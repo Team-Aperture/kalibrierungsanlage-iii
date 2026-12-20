@@ -212,7 +212,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     for (const hit of hits) {
       let el = hitEls.get(hit.id);
       if (!el) {
-        el = h('button', { class: 'tile-btn', type: 'button' }) as HTMLButtonElement;
+        el = h('button', { class: 'tile-btn', type: 'button', 'data-hit': hit.id }) as HTMLButtonElement;
         const id = hit.id;
         el.addEventListener('click', (e) => {
           e.stopPropagation();

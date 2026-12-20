@@ -104,13 +104,23 @@ export class Actor {
   /** Plays a one-shot action and resolves when its last frame has shown; then idles. */
   playOnce(action: string, hold = false): Promise<void> {
     return new Promise((resolve) => {
+      this.once?.();
       this.action = action;
       this.animT = 0;
-      this.once = () => {
-        this.once = null;
-        if (!hold) this.action = 'idle';
+      const anim = this.frames.anims[this.animName(action)];
+      // Safety net: a scene must never wait forever on an animation (actor removed, paused tab).
+      const limit = anim ? (anim.frames.length / anim.fps) * 1000 + 1500 : 0;
+      let settled = false;
+      const timer = window.setTimeout(() => finish(), limit);
+      const finish = (): void => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        if (this.once === finish) this.once = null;
+        if (!hold && this.action === action) this.action = 'idle';
         resolve();
       };
+      this.once = finish;
       this.applyFrame();
     });
   }
@@ -255,13 +265,12 @@ export class Actor {
       this.animT += dt;
       const n = anim.frames.length;
       let i = Math.floor(this.animT * anim.fps);
-      if (!anim.loop && i >= n) {
-        i = n - 1;
-        if (this.once) {
-          const done = this.once;
-          done();
-        }
+      // A one-shot ends after one full cycle – also for actions that loop (wave, hold).
+      if (i >= n && this.once) {
+        const done = this.once;
+        done();
       }
+      if (!anim.loop && i >= n) i = n - 1;
       const f = anim.frames[anim.loop ? i % n : Math.min(i, n - 1)];
       if (f !== this.frame) {
         this.frame = f;

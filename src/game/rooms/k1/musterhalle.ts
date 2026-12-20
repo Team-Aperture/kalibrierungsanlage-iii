@@ -27,7 +27,7 @@ import type { GameState } from '../../../state/gameState';
 import type { Reply } from '../../../state/types';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
-import { benchDone, bothWings, box, eastDone, gunAt, hintSent, k1, k1Room, liveDone, look, met, offered, rect, reiheDone, say, top, westDone, zottlAt } from './common';
+import { benchDone, bothWings, box, eastDone, gunAt, hintSent, k1, k1Room, liveDone, look, met, offered, rect, reiheDone, say, top, westDone } from './common';
 
 const anim = { shutter: null as number | null, button: false, flag: false, light: null as string | null };
 
@@ -487,6 +487,16 @@ async function shutterRise(c: ScriptCtx): Promise<void> {
 
 async function quietSuccess(c: ScriptCtx): Promise<void> {
   await c.cutscene(async () => {
+    // R-3MI comes over to wherever the player came in, and stops a step away.
+    const r = c.actor('r3mi');
+    const p = c.scene.player;
+    if (r) {
+      const dx = r.x - p.x;
+      const dy = r.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 16) await c.move('r3mi', p.x + (dx / d) * 12, p.y + (dy / d) * 12);
+    }
+    c.faceActor('r3mi');
     c.look('r3mi');
     await c.act('r3mi', 'hold', true);
     await c.say(RM('„Weißt du, was ich gut fand?“', 'soft'), N('Er dreht den kleinen Pinguin in den Händen.'), RM('„Dass du mir nicht einfach den richtigen gezeigt hast.“', 'soft'));
@@ -532,15 +542,6 @@ export const musterhalle = k1Room({
     { exit: 'lack', name: 'Lacknische 77', box: [MH.doors.lack.x0, -2, 0, MH.doors.lack.x1, 0, MH.doors.lack.h], hotspot: { x: 36, y: 0, z: 50 }, look: 'LACKNISCHE 77. Aus dem Türspalt riecht es nach Lösungsmittel und guter Laune.' },
     { exit: 'post', name: 'Hauspost', box: [MH.doors.post.x0, -2, 0, MH.doors.post.x1, 0, MH.doors.post.h], hotspot: { x: 319, y: 0, z: 54 }, look: (s) => (bothWings(s) ? 'HAUSPOST. Dahinter rattert die Hängebahn.' : 'HAUSPOST. Dahinter ist es still.') },
     { exit: 'rangier', name: 'Rangierboden', box: [MH.L - 4, MH.gate.y0, 0, MH.L, MH.gate.y1, MH.gate.h], hotspot: { x: MH.L, y: 144, z: 76 }, look: (s) => (eastDone(s) ? 'Das große Tor zum Rangierboden. Der Lastenaufzug ist oben.' : 'Das große Tor zum Rangierboden. Von dort kam das Ding.') },
-  ],
-  zones: [
-    {
-      id: 'quiet',
-      rect: { x0: 200, y0: 30, x1: 320, y1: 90 },
-      active: (s) => liveDone(s) && !s.flag('k1.quiet'),
-      enter: quietSuccess,
-      triggerOnSpawn: true,
-    },
   ],
   status: (s) => `SEKTOR 1 · MUSTERHALLE · FENSTER: ${westDone(s) ? 'OFFEN' : 'ZU'} · PULT: ${eastDone(s) ? 'IN DER KABINE' : 'FEHLT'}`,
   lightingKey: (s) => anim.light ?? (westDone(s) && (s.flag('k1.shutter.seen') || anim.shutter === null) ? 'open' : 'closed'),
@@ -608,7 +609,10 @@ export const musterhalle = k1Room({
     }
     if (!offered(s)) c.setFlag('k1.offer');
     if (westDone(s) && !s.flag('k1.shutter.seen')) await shutterRise(c);
-    if (zottlAt(s) === 'musterhalle') void 0;
+    if (liveDone(s) && !s.flag('k1.quiet')) {
+      await c.wait(c.settings.reducedMotion ? 100 : 500);
+      await quietSuccess(c);
+    }
   },
 });
 

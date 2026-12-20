@@ -95,12 +95,12 @@ const props: PropDef[] = [
       name: 'Bemalter Würfel',
       points: [{ x: 80, y: 66 }],
       hotspot: { x: 80, y: 44, z: 34 },
-      verbs: () => [
+      verbs: (ctx) => [
+        { id: 'use', label: taken(ctx.state) ? 'Foto' : 'Ausrichten', primary: true, run: useStand },
         look(async (c) => {
           c.setFlag('k1.graffiti.3');
           await c.say('Jemandes Lieblingswürfel. Ein Bolzen, ein Typenschild, ein Herz, ein Lächeln, ein Streifen, ein Stern. Das Lächeln hat drei kleine Haarsträhnen.');
         }),
-        { id: 'use', label: 'Ausrichten', run: useStand },
       ],
     },
   },

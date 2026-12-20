@@ -176,8 +176,11 @@ export function buildBarrier(i: number): Surface {
 export const LIFT_FRAMES = 6;
 export const LIFT_BOX: Box3 = [RB.lift.x0, RB.lift.y0, 0, RB.lift.x1, RB.lift.y1, 3];
 
-/** Lift platform at height fraction k/LIFT_FRAMES; `slip` shows the shipping slip on its back. */
-export function buildLift(k: number, slip: boolean): Surface {
+/**
+ * Lift platform at height fraction k/LIFT_FRAMES; `slip` shows the shipping slip on its
+ * back, `photo` the Lacknische photograph waiting in a clip (taken before the desk came).
+ */
+export function buildLift(k: number, slip: boolean, photo = false): Surface {
   const lf = RB.lift;
   const z = (k / LIFT_FRAMES) * (lf.top - 6);
   const s = surfaceFor([[lf.x0, lf.y0, z, lf.x1, lf.y1, z + 3], [lf.x0, lf.y0 - 3, z, lf.x1, lf.y0, z + 16]]);
@@ -192,6 +195,24 @@ export function buildLift(k: number, slip: boolean): Surface {
     if (f.tag === FACE.LEFT && slip && f.u > 30 && f.u < 40 && f.v > 3 && f.v < 10) {
       f.mat = M.PAPER;
       f.alb = Math.floor(f.v) % 2 ? 0.88 : 0.6;
+    }
+    if (f.tag === FACE.LEFT && photo && f.u > 8 && f.u < 17 && f.v > 2 && f.v < 10) {
+      // A little white-rimmed print: warm sweep, a dark blob (the penguins), a pale cube.
+      const rim = f.u < 9.5 || f.u > 15.5 || f.v < 3.5 || f.v > 8.5;
+      if (rim) {
+        f.mat = M.PAPER;
+        f.alb = 0.92;
+      } else if (f.u < 12) {
+        f.mat = M.CLOTH_DARK;
+        f.alb = 0.3;
+      } else {
+        f.mat = f.v > 6 ? M.RED_FLAT : M.PAPER;
+        f.alb = f.v > 6 ? 0.7 : 0.75;
+      }
+    }
+    if (f.tag === FACE.LEFT && photo && f.u > 11 && f.u < 14 && f.v >= 10 && f.v < 11.5) {
+      f.mat = M.COPPER;
+      f.alb = 0.8;
     }
     bevel(f, 0.2);
     return true;
@@ -344,7 +365,7 @@ export function frameGlass(f: Frag): void {
 export const RBK = {
   bg: 'rb.bg',
   barrier: (i: number) => `rb.barrier.${i}`,
-  lift: (k: number, slip: boolean) => `rb.lift.${k}${slip ? '.slip' : ''}`,
+  lift: (k: number, slip: boolean, photo = false) => `rb.lift.${k}${slip ? '.slip' : ''}${photo ? '.photo' : ''}`,
   hatch: (o: boolean) => `rb.hatch.${o ? 'open' : 'shut'}`,
   crates: 'rb.crates',
   carton: 'rb.carton',
@@ -362,6 +383,7 @@ export function rangierJobs(): BakeJob[] {
   ];
   SPERRGUT.obstacles.forEach((_o, i) => j.push({ key: RBK.barrier(i), build: () => buildBarrier(i) }));
   for (let k = 0; k <= LIFT_FRAMES; k++) for (const slip of [false, true]) j.push({ key: RBK.lift(k, slip), build: () => buildLift(k, slip) });
+  j.push({ key: RBK.lift(0, false, true), build: () => buildLift(0, false, true) });
   for (const d of ['E', 'W', 'S', 'N'] as DeskDir[]) j.push({ key: RBK.desk(d), build: () => buildDesk(d) });
   return j;
 }

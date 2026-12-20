@@ -119,7 +119,8 @@ async function chooseNameplate(c: ScriptCtx): Promise<void> {
   k1(c.state).bench.plate = pick;
   c.persist();
   c.sfx('tink');
-  await c.say(N(`Z0TTL-77 beschriftet ein kleines Messingschild: „${pick}“. Mit Herz auf dem i, auch wenn es kein i gibt.`));
+  const heart = /i/i.test(pick) ? 'Der i-Punkt ist ein kleines Herz.' : 'Mit Herz auf dem i, auch wenn es kein i gibt.';
+  await c.say(N(`Z0TTL-77 beschriftet ein kleines Messingschild: „${pick}“. ${heart}`));
 }
 
 async function rehearsal(c: ScriptCtx): Promise<void> {

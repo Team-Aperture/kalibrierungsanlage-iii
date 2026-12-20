@@ -11,7 +11,7 @@ import { barrierBox, DESK_C, deskDir, deskLocalBox, deskOffset, HATCH_BOX, LIFT_
 import { middle, SPERRGUT, type DeskState } from '../../puzzles/sperrgut';
 import type { GameState } from '../../../state/gameState';
 import type { SortBox } from '../../../core/depthSort';
-import { openSperrgut } from '../../k1/panels';
+import { openSperrgut, showPhoto } from '../../k1/panels';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
 import { box, callToPost, eastDone, k1, k1Room, offered, rect, say, westDone, zottlAt } from './common';
@@ -132,6 +132,9 @@ async function handle(c: ScriptCtx): Promise<void> {
   else await c.followPlayer(rm ? 200 : 600);
 }
 
+/** The Lacknische photo was taken before the desk came: it waits in a clip on the lift. */
+const photoWaiting = (s: GameState): boolean => k1(s).photo.taken && k1(s).photo.before && !k1(s).sperr.docked;
+
 async function dockScene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   const st = deskState(c.state);
@@ -149,6 +152,7 @@ async function dockScene(c: ScriptCtx): Promise<void> {
     anim.z = 1;
     c.refresh();
     await c.say(N('Der Lift hebt das Pult an, Stück für Stück, bis es oben in der Ladeluke zur Regie verschwindet. Von irgendwo über der Halle: ein gedämpftes Ding.'));
+    if (k1(c.state).photo.taken && k1(c.state).photo.before) await c.say(N('Das Foto aus der Klammer fährt mit nach oben. Es gehört jetzt zum Pult.'));
     c.sfx('bell', { volume: 0.25, rate: 0.9 });
     anim.slip = true;
     for (let k = LIFT_FRAMES; k >= 0; k--) {
@@ -220,7 +224,7 @@ const props: PropDef[] = [
   {
     id: 'lift',
     box: box(LIFT_BOX),
-    texture: (s) => RBK.lift(anim.lift, anim.slip || eastDone(s)),
+    texture: (s) => RBK.lift(anim.lift, anim.slip || eastDone(s), k1(s).photo.taken && k1(s).photo.before && anim.lift === 0 && !anim.slip && !eastDone(s)),
     interact: {
       name: 'Lift',
       points: [{ x: 184, y: 134 }],
@@ -243,7 +247,12 @@ const props: PropDef[] = [
                 },
               },
             ]
-          : [say('Die Liftplattform. Gelb-schwarzer Rand, ein Herz-Umriss mit Kreide auf dem Blech, genau da, wo das volle Herz hin soll.')],
+          : photoWaiting(ctx.state)
+            ? [
+                { id: 'photo', label: 'Foto ansehen', primary: true, run: (c) => showPhoto(c, 'Das Foto aus der Lacknische. Es wartet in einer Klammer am Lift auf das Pult.') },
+                say('Die Liftplattform. Ein Herz-Umriss mit Kreide auf dem Blech. Und an der Rückwand, in einer Klammer: das Foto aus der Lacknische. Es fährt mit, wenn das Pult kommt.'),
+              ]
+            : [say('Die Liftplattform. Gelb-schwarzer Rand, ein Herz-Umriss mit Kreide auf dem Blech, genau da, wo das volle Herz hin soll.')],
     },
   },
   {

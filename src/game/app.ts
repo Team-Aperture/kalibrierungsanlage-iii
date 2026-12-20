@@ -647,6 +647,29 @@ export class GameApp {
     this.enterPlay({ roomId: room, arrival: 'start' });
   }
 
+  /**
+   * Test hook: start chapter 1 in a room with a given story state. `k1` is merged one
+   * level deep into the chapter data (e.g. `{ sperr: { docked: true } }`).
+   */
+  debugK1(room: RoomId, patch: { flags?: Record<string, boolean>; k1?: Record<string, unknown>; arrival?: string } = {}): void {
+    const d = defaultSave(1);
+    Object.assign(d.flags, patch.flags ?? {});
+    const k = d.k1 as unknown as Record<string, unknown>;
+    for (const [key, v] of Object.entries(patch.k1 ?? {})) {
+      const cur = k[key];
+      k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
+    }
+    d.room = room;
+    this.ui.closeAll();
+    this.state.load(defaultFile());
+    this.state.reset(d);
+    this.hasSave = true;
+    const arrivals = ROOMS[room].arrivals;
+    const a = arrivals[patch.arrival ?? 'start'] ?? Object.values(arrivals)[0];
+    this.state.setRoom(room, a.x, a.y, a.facing);
+    this.enterPlay({ roomId: room, arrival: patch.arrival ?? 'saved' });
+  }
+
   /** Page (CSS pixel) coordinates of a world point – used by automated tests. */
   debugScreenPoint(x: number, y: number, z = 0): { x: number; y: number } | null {
     const s = this.scene;
@@ -664,6 +687,34 @@ export class GameApp {
     if (!h) return null;
     // Aim slightly below the marker so the click lands on the object itself.
     return this.debugScreenPoint(h.x, h.y, Math.max(0, h.z - 6));
+  }
+
+  /**
+   * Test hook: a page point where a click really lands on this object (the topmost
+   * interactive thing under it), searched around its hotspot; null if none is visible.
+   */
+  debugClickPoint(id: string): { x: number; y: number } | null {
+    const s = this.scene;
+    const prop = s?.room.props.find((p) => p.id === id);
+    const h = prop?.interact?.hotspot;
+    if (!s || !h) return null;
+    const cam = s.cameras.main;
+    const view = cam.worldView;
+    const r = this.game.canvas.getBoundingClientRect();
+    const kx = r.width / s.scale.width;
+    const ky = r.height / s.scale.height;
+    const sx0 = h.x - h.y;
+    const sy0 = (h.x + h.y) / 2 - Math.max(0, h.z - 6);
+    for (let rad = 0; rad <= 30; rad += 3) {
+      for (let a = 0; a < (rad ? 12 : 1); a++) {
+        const wx = sx0 + Math.cos((a / 12) * Math.PI * 2) * rad;
+        const wy = sy0 + Math.sin((a / 12) * Math.PI * 2) * rad;
+        if (wx < view.x + 8 || wx > view.right - 8 || wy < view.y + 30 || wy > view.bottom - 40) continue;
+        if (s.pickAt(wx, wy, false)?.id !== id) continue;
+        return { x: r.left + (wx - view.x) * kx, y: r.top + (wy - view.y) * ky };
+      }
+    }
+    return null;
   }
 
   /** Debug / test hook. */
