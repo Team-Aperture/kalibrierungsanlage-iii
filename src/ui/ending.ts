@@ -1,4 +1,4 @@
-/** Chapter completion screen. */
+/** Chapter completion screen (any chapter). */
 
 import { emblemMark } from './brand';
 import { bannerMark } from './brandBanner';
@@ -6,37 +6,53 @@ import { button, h } from './dom';
 import type { Modal } from './ui';
 
 export interface EndingOpts {
+  /** "KAPITEL 0" */
+  label: string;
+  /** "NULLSIGNAL" */
+  name: string;
   playTime: number;
-  hints: number;
+  /** Stats shown after the play time, e.g. "HINWEISE 1/3". */
+  stats: string[];
+  /** Optional keepsake shown under the banner (chapter 1: the first given hint). */
+  record?: HTMLElement;
   reducedMotion: boolean;
+  next?: { label: string; onNext: () => void };
+  stay?: { label: string; onStay: () => void };
   onReplay: () => void;
   onMenu: () => void;
 }
 
-function fmtTime(s: number): string {
+export function fmtTime(s: number): string {
   const m = Math.floor(s / 60);
   const r = Math.floor(s % 60);
   return `${m}:${String(r).padStart(2, '0')} MIN`;
 }
 
 export function endingPanel(o: EndingOpts): Modal {
-  const l1 = h('div', { class: 'line1', text: 'KAPITEL 0 ABGESCHLOSSEN' });
+  const l1 = h('div', { class: 'line1', text: `${o.label} ABGESCHLOSSEN` });
   const l2 = h('div', { class: 'line2' }, bannerMark({ cls: 'ending-banner', label: 'Die Kalibrierungsanlage III – Die Übergabe' }), h('span', { class: 'sr-only', text: 'DIE KALIBRIERUNGSANLAGE III' }));
-  const credit = h('div', { class: 'credit' }, emblemMark('simple', { cls: 'ending-emblem', boot: 4700 * (o.reducedMotion ? 0.25 : 1) }), h('span', { text: 'EIN PROTOTYP VON TEAM_APERTURE' }));
-  const stats = h('div', { class: 'stats', text: `NULLSIGNAL · SPIELZEIT ${fmtTime(o.playTime)} · HINWEISE ${o.hints}/3` });
-  const replay = button('Kapitel 0 erneut spielen', o.onReplay, { cls: 'mint', id: 'btn-replay' });
-  const menu = button('Hauptmenü', o.onMenu, { id: 'btn-menu' });
-  const row = h('div', { class: 'button-row' }, replay, menu);
-  const wrap = h('div', { class: 'ending', role: 'dialog', 'aria-label': 'Kapitel 0 abgeschlossen' }, l1, l2, stats, credit, row);
+  const credit = h('div', { class: 'credit' }, emblemMark('simple', { cls: 'ending-emblem', boot: 4700 * (o.reducedMotion ? 0.25 : 1) }), h('span', { text: 'TEAM_APERTURE' }));
+  const stats = h('div', { class: 'stats', text: [o.name, `SPIELZEIT ${fmtTime(o.playTime)}`, ...o.stats].join(' · ') });
+  const buttons: HTMLButtonElement[] = [];
+  if (o.next) buttons.push(button(o.next.label, o.next.onNext, { cls: 'mint', id: 'btn-next' }));
+  if (o.stay) buttons.push(button(o.stay.label, o.stay.onStay, { cls: o.next ? '' : 'mint', id: 'btn-stay' }));
+  const replay = button(`${o.label.charAt(0)}${o.label.slice(1).toLowerCase()} erneut spielen`, o.onReplay, { cls: buttons.length ? '' : 'mint', id: 'btn-replay' });
+  buttons.push(replay, button('Hauptmenü', o.onMenu, { id: 'btn-menu' }));
+  const row = h('div', { class: 'button-row' }, ...buttons);
+  const parts: HTMLElement[] = [l1, l2];
+  if (o.record) parts.push(o.record);
+  parts.push(stats, credit, row);
+  const wrap = h('div', { class: 'ending', role: 'dialog', 'aria-label': `${o.label} abgeschlossen` }, ...parts);
   const el = h('div', { class: 'overlay opaque', id: 'ending' }, wrap);
   const d = o.reducedMotion ? 0.25 : 1;
   setTimeout(() => l1.classList.add('show'), 300 * d);
   setTimeout(() => l2.classList.add('show'), 2600 * d);
+  if (o.record) setTimeout(() => o.record!.classList.add('show'), 3600 * d);
   setTimeout(() => stats.classList.add('show'), 4200 * d);
   setTimeout(() => credit.classList.add('show'), 4500 * d);
   setTimeout(() => {
     row.classList.add('show');
-    replay.focus({ preventScroll: true });
+    buttons[0].focus({ preventScroll: true });
   }, 4800 * d);
   return { el, closable: false };
 }

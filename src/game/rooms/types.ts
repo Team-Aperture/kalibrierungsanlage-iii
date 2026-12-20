@@ -62,6 +62,23 @@ export interface Zone {
   triggerOnSpawn?: boolean;
 }
 
+/**
+ * A way out of the room. Walking into `rect` (player centre) or using a door's
+ * action leads to exactly one transition; `approach` is a reachable point inside
+ * `rect` that the door's action walks to. Arrivals of the target room must lie
+ * outside its own exits (no ping-pong).
+ */
+export interface ExitDef {
+  id: string;
+  rect: Rect;
+  approach: Vec2;
+  to: RoomId;
+  arrival: string;
+  active?: (s: GameState) => boolean;
+  /** Runs once before the fade (sounds, flags). */
+  before?: (ctx: ScriptCtx) => Promise<void> | void;
+}
+
 export interface RoomHooks {
   update?: (dt: number, time: number) => void;
   /** Called after any world-state change so overlays can follow. */
@@ -83,6 +100,9 @@ export interface RoomDef {
   camera: () => { x: number; y: number; w: number; h: number };
   status: (s: GameState) => string;
   zones?: Zone[];
+  exits?: ExitDef[];
+  /** Ambient sound for this room (set on enter). */
+  ambience?: (s: GameState) => import('../../audio/audio').Ambience;
   bake: (scene: Phaser.Scene, progress: (p: number) => void) => Promise<void>;
   setup?: (ctx: ScriptCtx) => RoomHooks;
   onEnter?: (ctx: ScriptCtx, arrival: string) => Promise<void>;

@@ -21,7 +21,7 @@ async function boot(): Promise<void> {
   setBrandMotion(settings.reducedMotion);
   document.body.classList.toggle('reduce-motion', settings.reducedMotion);
   const save = loadSave();
-  const bootScreen = showBootScreen({ reduced: settings.reducedMotion, signal: save.ok && save.data.chapterComplete });
+  const bootScreen = showBootScreen({ reduced: settings.reducedMotion, signal: save.ok && !!save.file.slots[0]?.chapterComplete });
   const { GameApp } = await appModule;
   const app = new GameApp();
   app.bootScreen = bootScreen;

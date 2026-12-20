@@ -24,7 +24,22 @@ export type SfxName =
   | 'ratchet'
   | 'gate'
   | 'signal'
-  | 'ui';
+  | 'ui'
+  | 'click'
+  | 'bell'
+  | 'thud'
+  | 'slat'
+  | 'chirpL'
+  | 'chirpR'
+  | 'cap'
+  | 'lift'
+  | 'rail'
+  | 'feet'
+  | 'whir'
+  | 'paper'
+  | 'call'
+  | 'shutter'
+  | 'motif';
 
 export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet';
 
@@ -247,6 +262,79 @@ export class AudioEngine {
       }
       case 'ui':
         this.tone('square', 1200, 1200, t, 0.03, 0.03 * v, out);
+        break;
+      case 'click':
+        this.burst(t, 0.03, 0.25 * v, 'bandpass', 1800, 3, out);
+        this.tone('square', 220, 160, t, 0.03, 0.04 * v, out);
+        break;
+      case 'bell': {
+        // A small brass desk bell: one strike, inharmonic partials. Near and far are the same sound at different volumes.
+        const r = opts.rate ?? 1;
+        const f = 2093 * r;
+        this.tone('sine', f, f * 0.998, t, 1.4, 0.09 * v, out, 0.002);
+        this.tone('sine', f * 2.76, f * 2.75, t, 0.7, 0.04 * v, out, 0.002);
+        this.tone('sine', f * 5.4, f * 5.4, t, 0.3, 0.02 * v, out, 0.002);
+        this.burst(t, 0.02, 0.12 * v, 'highpass', 6000, 1, out);
+        break;
+      }
+      case 'thud':
+        this.tone('sine', 90, 50, t, 0.18, 0.18 * v, out);
+        this.burst(t, 0.08, 0.12 * v, 'lowpass', 500, 1, out);
+        break;
+      case 'slat':
+        this.burst(t, 0.05, 0.22 * v, 'bandpass', 1400 * (opts.rate ?? 1), 5, out);
+        this.tone('triangle', 330 * (opts.rate ?? 1), 300, t, 0.08, 0.05 * v, out);
+        break;
+      case 'chirpL':
+        // Left head: rising two-note chirp.
+        this.tone('square', 1320, 1760, t, 0.05, 0.035 * v, out);
+        this.tone('square', 1760, 1980, t + 0.06, 0.05, 0.03 * v, out);
+        break;
+      case 'chirpR':
+        // Right head: falling, slightly lower – the counterexample voice.
+        this.tone('square', 1480, 1170, t, 0.05, 0.035 * v, out);
+        this.tone('square', 1170, 990, t + 0.06, 0.06, 0.03 * v, out);
+        break;
+      case 'cap':
+        // The marker cap: on, then the click a fraction too late.
+        this.burst(t, 0.02, 0.12 * v, 'bandpass', 3000, 3, out);
+        this.burst(t + 0.38, 0.015, 0.2 * v, 'bandpass', 4200, 6, out);
+        break;
+      case 'lift':
+        this.tone('sawtooth', 70, 90, t, 2.2, 0.05 * v, out, 0.3);
+        this.burst(t, 2.2, 0.08 * v, 'lowpass', 300, 1, out, 600);
+        this.burst(t + 2.2, 0.1, 0.25 * v, 'lowpass', 700, 1, out);
+        break;
+      case 'rail':
+        this.tone('triangle', 180, 200, t, 1.6, 0.03 * v, out, 0.2);
+        for (let i = 0; i < 6; i++) this.burst(t + i * 0.26, 0.02, 0.06 * v, 'bandpass', 2600, 6, out);
+        break;
+      case 'feet':
+        for (let i = 0; i < 4; i++) this.burst(t + i * 0.09, 0.02, 0.08 * v, 'bandpass', 3200 + (i % 2) * 500, 5, out);
+        break;
+      case 'whir':
+        this.tone('sawtooth', 300, 420, t, 0.4, 0.02 * v, out, 0.05);
+        break;
+      case 'paper':
+        for (let i = 0; i < 8; i++) this.burst(t + i * 0.05, 0.03, 0.06 * v, 'highpass', 3500, 1, out);
+        break;
+      case 'call':
+        // FERNLEITUNG: an old line lamp with a soft double ding.
+        this.tone('sine', 988, 988, t, 0.5, 0.06 * v, out);
+        this.tone('sine', 784, 784, t + 0.32, 0.7, 0.06 * v, out);
+        break;
+      case 'shutter':
+        this.burst(t, 0.8, 0.15 * v, 'bandpass', 900, 2, out, 1500);
+        break;
+      case 'motif':
+        // The two heads' little motif, resolving: L asks, R answers, together home.
+        [
+          [784, 0],
+          [988, 0.14],
+          [880, 0.32],
+          [740, 0.46],
+          [784, 0.66],
+        ].forEach(([f, d]) => this.tone('triangle', f, f, t + d, 0.16, 0.045 * v, out));
         break;
     }
   }

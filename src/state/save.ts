@@ -2,22 +2,48 @@
  * Local save data. Everything is validated on load: a missing, corrupt or
  * incompatible save never crashes the game – it is reported and replaced by
  * defaults (the menu then simply offers no "Fortsetzen").
+ *
+ * Format v2 (`ka3.save.v2`) keeps one slot per chapter, so replaying a chapter never
+ * touches the progress of another. A v1 save (`ka3.save.v1`, chapter 0 only) is
+ * migrated into slot 0 the first time it is found; the v1 entry itself is left in
+ * place untouched as a recoverable original. Migration is idempotent: once a v2
+ * save exists, v1 is never read again.
  */
 
 import { ENERGIEPFAD, isValidRotation } from '../game/puzzles/energiepfad';
 import type { Facing8 } from '../core/projection';
-import type { DoorState, ItemId, RoomId, SaveData } from './types';
+import { defaultK1, validateK1 } from './k1';
+import type { ChapterId, DoorState, ItemId, RoomId, SaveData, SaveFile } from './types';
 
-export const SAVE_KEY = 'ka3.save.v1';
+export const SAVE_KEY = 'ka3.save.v2';
+export const LEGACY_SAVE_KEY = 'ka3.save.v1';
 
-const ROOMS: RoomId[] = ['wartungszelle', 'schleuse'];
-const ITEMS: ItemId[] = ['sicherung', 'kurbel'];
+const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
+  0: ['wartungszelle', 'schleuse'],
+  1: ['schleuse', 'wartungszelle', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
+};
+const ITEMS: ItemId[] = ['sicherung', 'kurbel', 'kappe'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 
-export function defaultSave(): SaveData {
-  return {
+/** Everything chapter 0 leaves behind, as the world chapter 1 starts in. */
+const CHAPTER0_DONE_FLAGS = [
+  'intro.done',
+  'terminal.read',
+  'fuse.taken',
+  'fuse.inserted',
+  'schleuse.seen',
+  'locker.open',
+  'crank.taken',
+  'crank.used',
+  'signal.started',
+  'signal.done',
+];
+
+export function defaultSave(chapter: ChapterId = 0): SaveData {
+  const d: SaveData = {
     v: 1,
+    chapter,
     room: 'wartungszelle',
     player: { x: 54, y: 118, facing: 'NE' },
     inventory: [],
@@ -27,21 +53,38 @@ export function defaultSave(): SaveData {
     seen: [],
     playTime: 0,
     chapterComplete: false,
+    hintsUsed: 0,
     savedAt: 0,
+    k1: defaultK1(),
   };
+  if (chapter === 1) {
+    // Chapter 1 opens where chapter 0 ended: on the walkway, by Schleuse 0-2.
+    d.room = 'schleuse';
+    d.player = { x: 276, y: 26, facing: 'E' };
+    for (const f of CHAPTER0_DONE_FLAGS) d.flags[f] = true;
+    d.doors = { schleuse01: 'OPEN', schott02: 'OPEN', schleuse02: 'LOCKED' };
+    d.puzzles.energiepfad = { rot: ENERGIEPFAD.solution.slice(), solved: true, hints: 0, moves: 0 };
+  }
+  return d;
 }
 
-export type LoadResult = { ok: true; data: SaveData } | { ok: false; reason: 'missing' | 'corrupt' | 'incompatible' };
+export function defaultFile(): SaveFile {
+  return { v: 2, current: 0, slots: { 0: defaultSave(0) }, savedAt: 0 };
+}
+
+export type LoadResult = { ok: true; file: SaveFile; migrated?: boolean } | { ok: false; reason: 'missing' | 'corrupt' | 'incompatible' };
 
 function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** Validates untrusted JSON. Returns a clean copy or null. */
-export function validateSave(raw: unknown): SaveData | null {
+/** Validates one untrusted chapter slot (also accepts a whole v1 save as slot 0). */
+export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | null {
   if (!isObj(raw) || raw.v !== 1) return null;
-  const d = defaultSave();
-  if (typeof raw.room !== 'string' || !ROOMS.includes(raw.room as RoomId)) return null;
+  const ch: ChapterId = raw.chapter === 1 ? 1 : raw.chapter === 0 || raw.chapter === undefined ? 0 : (-1 as ChapterId);
+  if (ch !== chapter) return null;
+  const d = defaultSave(chapter);
+  if (typeof raw.room !== 'string' || !CHAPTER_ROOMS[chapter].includes(raw.room as RoomId)) return null;
   d.room = raw.room as RoomId;
   const p = raw.player;
   if (!isObj(p) || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
@@ -55,6 +98,7 @@ export function validateSave(raw: unknown): SaveData | null {
     d.inventory = [...new Set(d.inventory)];
   }
   if (isObj(raw.flags)) {
+    d.flags = chapter === 1 ? d.flags : {};
     for (const [k, v] of Object.entries(raw.flags)) if (typeof v === 'boolean') d.flags[k] = v;
   }
   if (isObj(raw.doors)) {
@@ -67,10 +111,12 @@ export function validateSave(raw: unknown): SaveData | null {
     d.puzzles.energiepfad.hints = Number.isInteger(pz.hints) ? Math.max(0, Math.min(3, pz.hints as number)) : 0;
     d.puzzles.energiepfad.moves = Number.isInteger(pz.moves) ? Math.max(0, pz.moves as number) : 0;
   }
-  if (Array.isArray(raw.seen)) d.seen = raw.seen.filter((s): s is string => typeof s === 'string').slice(0, 200);
+  if (Array.isArray(raw.seen)) d.seen = raw.seen.filter((s): s is string => typeof s === 'string').slice(0, 400);
   d.playTime = Number.isFinite(raw.playTime) ? Math.max(0, raw.playTime as number) : 0;
   d.chapterComplete = raw.chapterComplete === true;
+  d.hintsUsed = Number.isInteger(raw.hintsUsed) ? Math.max(0, raw.hintsUsed as number) : chapter === 0 ? d.puzzles.energiepfad.hints : 0;
   d.savedAt = Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0;
+  d.k1 = chapter === 1 ? validateK1(raw.k1) : defaultK1();
   return normalize(d);
 }
 
@@ -104,47 +150,109 @@ export function normalize(d: SaveData): SaveData {
   } else if (f['crank.taken'] && !d.inventory.includes('kurbel')) {
     d.inventory.push('kurbel');
   }
-  if (d.room === 'schleuse' && d.doors.schleuse01 !== 'OPEN') {
+  if (d.chapter === 0 && d.room === 'schleuse' && d.doors.schleuse01 !== 'OPEN') {
     d.room = 'wartungszelle';
     d.player = { x: 142, y: 26, facing: 'SW' };
+  }
+  if (d.chapter === 1) {
+    // Beyond Schleuse 0-2 only once it has been opened from the other side.
+    const beyond = d.room !== 'schleuse' && d.room !== 'wartungszelle';
+    if (f['k1.door.opened']) d.doors.schleuse02 = 'OPEN';
+    if (beyond && d.doors.schleuse02 !== 'OPEN') {
+      d.room = 'schleuse';
+      d.player = { x: 276, y: 26, facing: 'E' };
+    }
   }
   return d;
 }
 
+export function validateFile(raw: unknown): SaveFile | null {
+  if (!isObj(raw) || raw.v !== 2 || !isObj(raw.slots)) return null;
+  const file: SaveFile = { v: 2, current: 0, slots: {}, savedAt: Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0 };
+  for (const ch of [0, 1] as ChapterId[]) {
+    const s = raw.slots[String(ch)];
+    if (s === undefined || s === null) continue;
+    const v = validateSave(s, ch);
+    if (!v) return null;
+    file.slots[ch] = v;
+  }
+  if (!file.slots[0] && !file.slots[1]) return null;
+  // Chapter 1 is reached through chapter 0: a chapter-1 slot implies chapter 0 was completed.
+  if (file.slots[1] && !file.slots[0]) {
+    const done = defaultSave(0);
+    done.chapterComplete = true;
+    file.slots[0] = done;
+  }
+  const cur = raw.current === 1 && file.slots[1] ? 1 : 0;
+  file.current = cur;
+  return file;
+}
+
+/** Wraps a validated v1 save as a v2 file (slot 0). */
+export function migrateV1(raw: unknown): SaveFile | null {
+  const slot = validateSave(raw, 0);
+  if (!slot) return null;
+  return { v: 2, current: 0, slots: { 0: slot }, savedAt: slot.savedAt };
+}
+
+function read(storage: Storage, key: string): { text: string | null; failed: boolean } {
+  try {
+    return { text: storage.getItem(key), failed: false };
+  } catch {
+    return { text: null, failed: true };
+  }
+}
+
 export function loadSave(storage: Storage | null = safeStorage()): LoadResult {
   if (!storage) return { ok: false, reason: 'missing' };
-  let text: string | null = null;
-  try {
-    text = storage.getItem(SAVE_KEY);
-  } catch {
-    return { ok: false, reason: 'missing' };
+  const v2 = read(storage, SAVE_KEY);
+  if (v2.failed) return { ok: false, reason: 'missing' };
+  if (v2.text) {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(v2.text);
+    } catch {
+      return { ok: false, reason: 'corrupt' };
+    }
+    if (isObj(raw) && raw.v !== 2) return { ok: false, reason: 'incompatible' };
+    const file = validateFile(raw);
+    return file ? { ok: true, file } : { ok: false, reason: 'corrupt' };
   }
-  if (!text) return { ok: false, reason: 'missing' };
+  // No v2 yet: look for a chapter-0 save from before chapters existed.
+  const v1 = read(storage, LEGACY_SAVE_KEY);
+  if (v1.failed || !v1.text) return { ok: false, reason: 'missing' };
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    raw = JSON.parse(v1.text);
   } catch {
     return { ok: false, reason: 'corrupt' };
   }
   if (isObj(raw) && raw.v !== 1) return { ok: false, reason: 'incompatible' };
-  const data = validateSave(raw);
-  return data ? { ok: true, data } : { ok: false, reason: 'corrupt' };
+  const file = migrateV1(raw);
+  if (!file) return { ok: false, reason: 'corrupt' };
+  // Persist the migrated copy; the v1 original stays where it is.
+  writeSave(file, storage);
+  return { ok: true, file, migrated: true };
 }
 
-export function writeSave(data: SaveData, storage: Storage | null = safeStorage()): boolean {
+export function writeSave(file: SaveFile, storage: Storage | null = safeStorage()): boolean {
   if (!storage) return false;
   try {
-    data.savedAt = Date.now();
-    storage.setItem(SAVE_KEY, JSON.stringify(data));
+    file.savedAt = Date.now();
+    const slot = file.slots[file.current];
+    if (slot) slot.savedAt = file.savedAt;
+    storage.setItem(SAVE_KEY, JSON.stringify(file));
     return true;
   } catch {
     return false;
   }
 }
 
+/** Removes the save (both formats, so a deleted save cannot be "migrated" back). */
 export function clearSave(storage: Storage | null = safeStorage()): void {
   try {
     storage?.removeItem(SAVE_KEY);
+    storage?.removeItem(LEGACY_SAVE_KEY);
   } catch {
     /* storage unavailable */
   }

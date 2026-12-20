@@ -7,15 +7,35 @@
 import type { Facing8, Vec3 } from '../core/projection';
 import type { ItemId, RoomId } from '../state/types';
 import type { GameApp } from './app';
-import type { WorldScene } from './scenes/WorldScene';
-import type { Line } from '../ui/dialogue';
+import type { AddActorOpts, WorldScene } from './scenes/WorldScene';
+import type { Actor, ActorFacing } from './entities/Actor';
+import type { Choice, Line } from '../ui/dialogue';
 import type { SfxName } from '../audio/audio';
 
 export class ScriptCtx {
+  private readonly epoch: number;
+
   constructor(
     readonly app: GameApp,
     readonly scene: WorldScene,
-  ) {}
+  ) {
+    this.epoch = app.worldEpoch;
+  }
+
+  /** False once the world this script runs in has been left (room change, main menu). */
+  get alive(): boolean {
+    return this.app.worldEpoch === this.epoch;
+  }
+
+  /**
+   * Passes `p` through while the script's world is alive. Afterwards the script simply stops
+   * at this step: the menu force-closes dialogue, and a resolved line or a default choice must
+   * not let an old cutscene talk over the menu or save story flags nobody picked.
+   */
+  hold<T>(p: Promise<T>): Promise<T> {
+    if (!this.alive) return new Promise<T>(() => {});
+    return p.then((v) => (this.alive ? v : new Promise<T>(() => {})));
+  }
 
   get state() {
     return this.app.state;
@@ -27,7 +47,12 @@ export class ScriptCtx {
 
   /** Shows one or more lines of German text and waits until they are dismissed. */
   say(...lines: Array<string | Line>): Promise<void> {
-    return this.app.ui.dialogue.say(lines.map((l) => (typeof l === 'string' ? { text: l } : l)));
+    return this.hold(this.app.ui.dialogue.say(lines.map((l) => (typeof l === 'string' ? { text: l } : l))));
+  }
+
+  /** Asks a short question; resolves with the chosen option's id. */
+  choose(choices: Choice[], prompt?: string | Line): Promise<string> {
+    return this.hold(this.app.ui.dialogue.choose(choices, typeof prompt === 'string' ? { text: prompt } : prompt));
   }
 
   toast(text: string): void {
@@ -35,7 +60,7 @@ export class ScriptCtx {
   }
 
   wait(ms: number): Promise<void> {
-    return this.scene.wait(ms);
+    return this.hold(this.scene.wait(ms));
   }
 
   sfx(name: SfxName, opts?: { volume?: number; rate?: number }): void {
@@ -55,15 +80,15 @@ export class ScriptCtx {
   }
 
   panTo(p: Vec3, ms = 900): Promise<void> {
-    return this.scene.cameraPanTo(p, ms);
+    return this.hold(this.scene.cameraPanTo(p, ms));
   }
 
   followPlayer(ms = 700): Promise<void> {
-    return this.scene.cameraFollowPlayer(ms);
+    return this.hold(this.scene.cameraFollowPlayer(ms));
   }
 
   async walkTo(x: number, y: number): Promise<boolean> {
-    const r = await this.scene.walkTo(x, y);
+    const r = await this.hold(this.scene.walkTo(x, y));
     return r === 'arrived';
   }
 
@@ -94,11 +119,63 @@ export class ScriptCtx {
     this.scene.refreshProps();
   }
 
+  /** Uses one of the room's exits (walks onto it first). Exactly one transition. */
+  exit(id: string): Promise<boolean> {
+    return this.scene.exitVia(id);
+  }
+
   changeRoom(room: RoomId, arrival: string): Promise<void> {
     return this.app.changeRoom(room, arrival);
   }
 
   persist(): void {
     this.app.persist();
+  }
+
+  // ---------------------------------------------------------------- cast
+
+  actor(id: string): Actor | undefined {
+    return this.scene.actor(id);
+  }
+
+  addActor(o: AddActorOpts): Actor {
+    return this.scene.addActor(o);
+  }
+
+  removeActor(id: string): void {
+    this.scene.removeActor(id);
+  }
+
+  /** Walks an NPC to a floor point (pathfinding); resolves on arrival. */
+  move(id: string, x: number, y: number, face?: ActorFacing): Promise<boolean> {
+    return this.hold(this.scene.actorWalk(id, x, y)).then((ok) => {
+      if (face) this.scene.actor(id)?.face(face);
+      return ok;
+    });
+  }
+
+  /** Plays a one-shot action on an NPC (press, wave, nod…), then idles. */
+  async act(id: string, action: string, hold = false): Promise<void> {
+    const a = this.scene.actor(id);
+    if (!a || !a.hasAction(action)) return;
+    await this.hold(a.playOnce(action, hold));
+  }
+
+  /** NPC turns to the player (or to a point). */
+  look(id: string, at?: { x: number; y: number }): void {
+    const a = this.scene.actor(id);
+    if (!a) return;
+    const p = at ?? this.scene.player;
+    a.faceTowards(p.x, p.y);
+  }
+
+  /** The player turns to an NPC. */
+  faceActor(id: string): void {
+    const a = this.scene.actor(id);
+    if (a) this.scene.player.faceTowards(a.x, a.y);
+  }
+
+  callout(id: string, text: string, ms?: number): void {
+    this.scene.actor(id)?.callout(text, ms);
   }
 }

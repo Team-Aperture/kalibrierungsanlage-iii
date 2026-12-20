@@ -57,6 +57,7 @@ export class UI {
   private hoverEl: HTMLElement;
   private hintEl: HTMLElement;
   private bigEl: HTMLElement;
+  private loadEl: HTMLElement;
   private modals: Array<Modal & { release: () => void }> = [];
   private focus: FocusInfo | null = null;
   private toastTimer = 0;
@@ -92,12 +93,15 @@ export class UI {
     this.hoverEl = h('div', { class: 'hover-label', 'aria-hidden': 'true' });
     this.hintEl = h('div', { class: 'hint-line' });
     this.bigEl = h('div', { class: 'big-message', 'aria-live': 'assertive' });
+    this.loadEl = h('div', { class: 'room-loading', role: 'status', 'aria-live': 'polite' });
     this.hud.append(this.toastEl, this.hoverEl, this.hintEl, this.bigEl);
+    this.stage.append(this.loadEl);
     this.stage.append(this.hud);
 
     // Dock (dialogue + context actions).
     this.dock = h('div', { id: 'dock' });
     this.dialogue = new Dialogue(this.dock);
+    this.dialogue.blocked = () => this.hasModal;
     this.actions = h('div', { class: 'actions', 'aria-label': 'Aktionen' });
     this.itemStrip = h('div', { class: 'item-strip', 'aria-label': 'Gegenstände' });
     this.dock.append(this.actions, this.itemStrip);
@@ -285,11 +289,36 @@ export class UI {
 
   // ------------------------------------------------------------------ feedback
 
+  /** Small indicator while a room bakes for the first time (behind the fade). */
+  loading(on: boolean, progress?: number): void {
+    this.loadEl.classList.toggle('show', on);
+    this.loadEl.textContent = on ? `BAUE RAUM${progress !== undefined ? ` · ${Math.round(progress * 100)} %` : ' …'}` : '';
+  }
+
   toast(text: string, ms = 2600): void {
     this.toastEl.textContent = text;
     this.toastEl.classList.add('show');
     window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('show'), ms);
+  }
+
+  /** Chapter title painted into the light: fades in, holds, fades out (still with reduced motion). */
+  chapterTitle(label: string, name: string, ms = 4200): void {
+    const el = document.createElement('div');
+    el.className = 'chapter-title';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '';
+    const a = document.createElement('div');
+    a.className = 'ct-label';
+    a.textContent = label;
+    const b = document.createElement('div');
+    b.className = 'ct-name';
+    b.textContent = name;
+    el.append(a, b);
+    document.getElementById('ui-root')?.append(el) ?? document.body.append(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    window.setTimeout(() => el.classList.remove('show'), ms);
+    window.setTimeout(() => el.remove(), ms + 1200);
   }
 
   itemReceived(item: ItemId): void {

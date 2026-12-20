@@ -11,10 +11,12 @@ import { PLAYER_RADIUS } from '../../src/game/entities/Player';
 import { GameState } from '../../src/state/gameState';
 import { defaultSave } from '../../src/state/save';
 
-function state(mut: (d: ReturnType<typeof defaultSave>) => void = () => undefined): GameState {
-  const d = defaultSave();
+function state(mut: (d: ReturnType<typeof defaultSave>) => void = () => undefined, chapter: 0 | 1 = 0): GameState {
+  const d = defaultSave(chapter);
   mut(d);
-  return new GameState(d);
+  const g = new GameState();
+  g.reset(d);
+  return g;
 }
 
 const solved = (d: ReturnType<typeof defaultSave>) => {
@@ -34,13 +36,27 @@ function reachable(room: RoomDef, s: GameState, from: { x: number; y: number }, 
   return res.reachedTarget || Math.hypot(end.x - to.x, end.y - to.y) <= reach * 0.8;
 }
 
+/** Chapter-1 state with every one-way passage open (doors, the Rücksteg latch). */
+const openK1 = () =>
+  state((d) => {
+    d.doors.schleuse02 = 'OPEN';
+    d.flags['k1.latch'] = true;
+  }, 1);
+
+const CH0 = new Set(['wartungszelle']);
+
 describe('room layouts', () => {
   for (const [id, room] of Object.entries(ROOMS)) {
-    const st = id === 'schleuse' ? state(solved) : state();
+    const st = CH0.has(id) ? state() : id === 'schleuse' ? state(solved) : openK1();
     describe(id, () => {
       it('arrival points are free', () => {
         const world = { bounds: room.bounds, solids: room.solids(st) };
-        for (const a of Object.values(room.arrivals)) expect(isFree(world, a.x, a.y, PLAYER_RADIUS)).toBe(true);
+        const st1 = id === 'schleuse' ? openK1() : st;
+        const world1 = { bounds: room.bounds, solids: room.solids(st1) };
+        for (const [name, a] of Object.entries(room.arrivals)) {
+          const w = name.startsWith('k1') || name === 'fromVorraum' ? world1 : world;
+          expect(isFree(w, a.x, a.y, PLAYER_RADIUS), name).toBe(true);
+        }
       });
 
       it('has at least six objects with meaningful interactions', () => {
@@ -62,11 +78,11 @@ describe('room layouts', () => {
 
   it('Wartungszelle: the exit is reachable once the door is open', () => {
     const room = ROOMS.wartungszelle;
-    const zone = room.zones!.find((z) => z.id === 'exit')!;
+    const exit = room.exits!.find((z) => z.id === 'exit')!;
     const s = state(solved);
-    expect(zone.active(s)).toBe(true);
-    expect(zone.active(state())).toBe(false);
-    expect(reachable(room, s, room.arrivals.start, { x: (zone.rect.x0 + zone.rect.x1) / 2, y: zone.rect.y1 - 3 }, 4)).toBe(true);
+    expect(exit.active!(s)).toBe(true);
+    expect(exit.active!(state())).toBe(false);
+    expect(reachable(room, s, room.arrivals.start, exit.approach, 0)).toBe(true);
   });
 
   it('Schleuse: the gate blocks the way until it is cranked open', () => {
@@ -91,8 +107,32 @@ describe('room layouts', () => {
 
   it('Schleuse: the way back is always available', () => {
     const room = ROOMS.schleuse;
-    const zone = room.zones!.find((z) => z.id === 'back')!;
-    expect(reachable(room, state(solved), room.arrivals.fromZelle, { x: 3, y: 21 }, 4)).toBe(true);
-    expect(zone.active(state(solved))).toBe(true);
+    const exit = room.exits!.find((z) => z.id === 'back')!;
+    expect(exit.active?.(state(solved)) ?? true).toBe(true);
+    expect(reachable(room, state(solved), room.arrivals.fromZelle, exit.approach, 0)).toBe(true);
   });
+});
+
+/** The player's centre must be able to stand inside an exit; arrivals must not stand inside one. */
+describe('exits', () => {
+  const inRect = (r: { x0: number; y0: number; x1: number; y1: number }, p: { x: number; y: number }) => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+  for (const [id, room] of Object.entries(ROOMS)) {
+    for (const exit of room.exits ?? []) {
+      it(`${id} → ${exit.to}: the approach point lies in a reachable cell inside the exit`, () => {
+        expect(inRect(exit.rect, exit.approach)).toBe(true);
+        const s = id === 'wartungszelle' || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : openK1();
+        const world = { bounds: room.bounds, solids: room.solids(s) };
+        const nav = new NavGrid(world, PLAYER_RADIUS, 4);
+        const c = nav.cellOf(exit.approach.x, exit.approach.y);
+        expect(nav.isWalkableCell(c.c, c.r)).toBe(true);
+        expect(inRect(exit.rect, nav.center(c.c, c.r))).toBe(true);
+      });
+      it(`${id} → ${exit.to}: the arrival in the target room is outside its exits`, () => {
+        const target = ROOMS[exit.to];
+        const a = target.arrivals[exit.arrival];
+        expect(a, `${exit.to}.${exit.arrival}`).toBeDefined();
+        for (const back of target.exits ?? []) expect(inRect(back.rect, a), `${exit.to}.${back.id}`).toBe(false);
+      });
+    }
+  }
 });

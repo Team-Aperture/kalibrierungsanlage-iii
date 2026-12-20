@@ -7,20 +7,22 @@
 import Phaser from 'phaser';
 import { AudioEngine, type Ambience } from '../audio/audio';
 import { GameState } from '../state/gameState';
-import { clearSave, defaultSave, loadSave, writeSave } from '../state/save';
+import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../state/save';
 import { loadSettings, saveSettings } from '../state/settings';
-import type { ItemId, RoomId, Settings } from '../state/types';
+import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
+import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
 import { endingPanel } from '../ui/ending';
 import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
 import { setBrandMotion } from '../ui/brand';
-import { aboutPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
+import { aboutPanel, chapterPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
 import { puzzlePanel } from '../ui/puzzlePanel';
 import { reader } from '../ui/terminal';
 import { UI } from '../ui/ui';
 import type { DisplayLayout } from './display';
 import { InputManager, type GameAction } from './input';
 import { ROOMS } from './rooms';
+import { bakeRoom, isBaked, prewarm } from './rooms/bakeQueue';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneData } from './scenes/WorldScene';
 
@@ -35,6 +37,11 @@ export class GameApp {
   game!: Phaser.Game;
   scene: WorldScene | null = null;
   mode: Mode = 'boot';
+  /**
+   * Counts world starts (room change, main menu, continue). A script belongs to the world it
+   * started in: closing its dialogue or panel from the menu must not let it run on.
+   */
+  worldEpoch = 0;
   private hasSave = false;
   /** Boot screen shown by main.ts while textures bake. */
   bootScreen: BootScreen | null = null;
@@ -116,18 +123,23 @@ export class GameApp {
     this.game.scale.setZoom(l.cssPx);
   }
 
-  /** Called by BootScene once every texture is baked. */
-  booted(): void {
+  /** Called by BootScene before baking: loads the save and names the room to bake first. */
+  prepareBoot(): RoomId {
     const res = loadSave();
     if (res.ok) {
-      this.state.reset(res.data);
+      this.state.load(res.file);
       this.hasSave = true;
     } else {
-      this.state.reset(defaultSave());
+      this.state.load(defaultFile());
       this.hasSave = false;
       if (res.reason === 'corrupt') this.saveNotice = 'Der gespeicherte Spielstand war beschädigt und wurde ignoriert.';
       if (res.reason === 'incompatible') this.saveNotice = 'Der gespeicherte Spielstand stammt aus einer inkompatiblen Version.';
     }
+    return this.state.room;
+  }
+
+  /** Called by BootScene once the first room is baked. */
+  booted(): void {
     const boot = this.bootScreen;
     this.bootScreen = null;
     if (boot) {
@@ -141,6 +153,8 @@ export class GameApp {
 
   sceneReady(scene: WorldScene): void {
     this.scene = scene;
+    // Pre-warm the rooms next door while this one is being played.
+    if (!scene.attract) scene.time.delayedCall(1500, () => prewarm(scene, scene.room.id));
     this.ui.setStatus(scene.room.status(this.state));
     this.ui.setInventoryCount(this.state.data.inventory.length);
     this.ui.setItems(this.state.data.inventory);
@@ -151,7 +165,20 @@ export class GameApp {
   }
 
   private startWorld(data: WorldSceneData): void {
-    this.game.scene.start('world', data);
+    this.worldEpoch++;
+    // A cutscene cut short by the menu never reaches its own cleanup.
+    this.ui.setCinematic(false);
+    if (isBaked(data.roomId)) {
+      this.game.scene.start('world', data);
+      return;
+    }
+    // Not baked yet (chapter select, new chapter): bake behind the loading veil first.
+    const host = this.scene ?? (this.game.scene.getScene('boot') as Phaser.Scene);
+    this.ui.loading(true);
+    void bakeRoom(host, data.roomId, (p) => this.ui.loading(true, p)).then(() => {
+      this.ui.loading(false);
+      this.game.scene.start('world', data);
+    });
   }
 
   // ------------------------------------------------------------------ menus
@@ -162,13 +189,17 @@ export class GameApp {
     this.ui.setInGame(false);
     this.audio.duck(true);
     this.startWorld({ roomId: this.state.room, arrival: 'saved', attract: true });
+    const ch = chapterDef(this.state.chapter);
     const info = this.hasSave
-      ? `SPIELSTAND: ${ROOMS[this.state.room].title.toUpperCase()}${this.state.data.chapterComplete ? ' · ABGESCHLOSSEN' : ''}`
+      ? `SPIELSTAND: ${ch.label} · ${ROOMS[this.state.room].title.toUpperCase()}${this.state.data.chapterComplete ? ' · ABGESCHLOSSEN' : ''}`
       : this.saveNotice || undefined;
+    const ch0done = !!this.state.slot(0)?.chapterComplete;
     const menu = mainMenu({
       hasSave: this.hasSave,
       saveInfo: info,
-      signal: this.hasSave && this.state.data.chapterComplete,
+      chapterLine: `${ch.label} — ${ch.name}`,
+      signal: this.hasSave && ch0done,
+      chapters: this.hasSave && CHAPTERS.length > 1 && chapterUnlocked(this.state.file, 1),
       onContinue: () => {
         this.ui.closeModal(menu.el);
         this.continueGame();
@@ -181,7 +212,7 @@ export class GameApp {
         }
         const c = confirmPanel(
           'NEUES SPIEL',
-          'Der vorhandene Spielstand wird überschrieben.',
+          'Der vorhandene Spielstand wird überschrieben – alle Kapitel. Um nur ein Kapitel neu zu spielen, nimm „Kapitel“.',
           'Neu beginnen',
           () => {
             this.ui.closeModal(c.el);
@@ -192,6 +223,7 @@ export class GameApp {
         );
         this.ui.openModal(c);
       },
+      onChapters: () => this.openChapters(menu.el),
       onSettings: () => this.openSettings(),
       onAbout: () => {
         const a = aboutPanel(() => this.ui.closeModal(a.el));
@@ -201,13 +233,80 @@ export class GameApp {
     this.ui.openModal(menu);
   }
 
+  /** Chapter select: continue or replay one chapter without touching the others. */
+  private openChapters(menuEl: HTMLElement): void {
+    const file = this.state.file;
+    const panel = chapterPanel({
+      chapters: CHAPTERS.map((c) => {
+        const slot = file.slots[c.id];
+        return {
+          id: c.id,
+          label: c.label,
+          name: c.name,
+          unlocked: chapterUnlocked(file, c.id),
+          started: !!slot && (slot.playTime > 0 || slot.chapterComplete),
+          complete: !!slot?.chapterComplete,
+          playTime: slot?.playTime ?? 0,
+        };
+      }),
+      onPlay: (id) => {
+        this.ui.closeModal(panel.el);
+        this.ui.closeModal(menuEl);
+        this.resumeChapter(id);
+      },
+      onReplay: (id) => {
+        const later = CHAPTERS.some((c) => c.id > id && file.slots[c.id]);
+        const c = confirmPanel(
+          `${chapterDef(id).label} NEU SPIELEN`,
+          later
+            ? 'Dieses Kapitel beginnt von vorn. Dein Fortschritt in späteren Kapiteln bleibt erhalten.'
+            : 'Dieses Kapitel beginnt von vorn.',
+          'Von vorn',
+          () => {
+            this.ui.closeModal(c.el);
+            this.ui.closeModal(panel.el);
+            this.ui.closeModal(menuEl);
+            this.startChapter(id, true);
+          },
+          () => this.ui.closeModal(c.el),
+        );
+        this.ui.openModal(c);
+      },
+      onClose: () => this.ui.closeModal(panel.el),
+    });
+    this.ui.openModal(panel);
+  }
+
   newGame(): void {
     this.audio.unlock();
-    clearSave();
-    this.state.reset(defaultSave());
+    // A fresh v2 save; an old v1 save (if any) stays untouched as a backup.
+    this.state.load(defaultFile());
     this.hasSave = true;
+    this.startChapter(0, true);
+  }
+
+  /** Starts a chapter (fresh = reset only that chapter's slot). */
+  startChapter(id: ChapterId, fresh: boolean): void {
+    this.audio.unlock();
+    this.state.useChapter(id, fresh);
+    this.hasSave = true;
+    const start = chapterDef(id).start;
+    const a = ROOMS[start.room].arrivals[start.arrival] ?? ROOMS[start.room].arrivals.start;
+    this.state.setRoom(start.room, a.x, a.y, a.facing);
+    this.mode = 'play';
     this.persistNow();
-    this.enterPlay({ roomId: 'wartungszelle', arrival: 'start' });
+    this.enterPlay({ roomId: start.room, arrival: start.arrival });
+  }
+
+  /** Continues a chapter where it was left (or starts it if it never was). */
+  resumeChapter(id: ChapterId): void {
+    const slot = this.state.slot(id);
+    if (!slot || (slot.playTime === 0 && !slot.chapterComplete)) {
+      this.startChapter(id, !slot);
+      return;
+    }
+    this.state.useChapter(id);
+    this.continueGame();
   }
 
   continueGame(): void {
@@ -281,7 +380,7 @@ export class GameApp {
         this.ui.closeTop();
         return;
       }
-      if (this.ui.dialogue.open) return;
+      // Pausing works mid-conversation too; the line waits behind the pause menu.
       if (this.mode === 'play' || this.mode === 'paused') this.togglePause();
       return;
     }
@@ -308,7 +407,7 @@ export class GameApp {
                 () => {
                   clearSave();
                   this.hasSave = false;
-                  this.state.reset(defaultSave());
+                  this.state.load(defaultFile());
                   this.ui.closeAll();
                   this.showMainMenu();
                 },
@@ -374,7 +473,10 @@ export class GameApp {
         onLine: () => this.audio.sfx('type', { volume: 0.6 }),
         onClose: () => this.ui.closeModal(r.el),
       });
-      r.onClose = () => resolve();
+      const epoch = this.worldEpoch;
+      r.onClose = () => {
+        if (epoch === this.worldEpoch) resolve();
+      };
       this.ui.openModal(r);
     });
   }
@@ -430,6 +532,11 @@ export class GameApp {
       scene.cameras.main.fadeOut(this.settings.reducedMotion ? 150 : 500, 7, 8, 13);
       scene.cameras.main.once('camerafadeoutcomplete', () => resolve());
     });
+    if (!isBaked(room)) {
+      this.ui.loading(true);
+      await bakeRoom(scene, room, (p) => this.ui.loading(true, p));
+      this.ui.loading(false);
+    }
     this.state.setRoom(room, a.x, a.y, a.facing);
     this.persistNow();
     this.transitioning = false;
@@ -470,19 +577,42 @@ export class GameApp {
     this.applySettings(next, true);
   }
 
-  async chapterComplete(): Promise<void> {
-    this.state.data.chapterComplete = true;
+  /**
+   * Ends the current chapter. `extra` lets a chapter add its own keepsake and an
+   * option to keep exploring afterwards.
+   */
+  async chapterComplete(extra: { record?: HTMLElement; stay?: boolean } = {}): Promise<void> {
+    const id = this.state.chapter;
+    const def = chapterDef(id);
+    const slot = this.state.data;
+    slot.chapterComplete = true;
     this.persistNow();
     this.mode = 'ending';
     this.ui.setInGame(false);
     this.audio.ambience('none');
+    const next = nextChapter(id);
+    const stats =
+      id === 0 ? [`HINWEISE ${slot.puzzles.energiepfad.hints}/3`] : [`HILFE GEHOLT ${slot.hintsUsed}`, 'HINWEIS GEGEBEN 1'];
     const p = endingPanel({
-      playTime: this.state.data.playTime,
-      hints: this.state.puzzle.hints,
+      label: def.label,
+      name: def.name,
+      playTime: slot.playTime,
+      stats,
+      record: extra.record,
       reducedMotion: this.settings.reducedMotion,
+      next: next ? { label: `Weiter zu ${next.label.charAt(0)}${next.label.slice(1).toLowerCase()}`, onNext: () => (this.ui.closeAll(), this.resumeChapter(next.id)) } : undefined,
+      stay: extra.stay
+        ? {
+            label: 'Weiter umsehen',
+            onStay: () => {
+              this.ui.closeAll();
+              this.enterPlay({ roomId: this.state.room, arrival: 'saved' });
+            },
+          }
+        : undefined,
       onReplay: () => {
         this.ui.closeAll();
-        this.newGame();
+        this.startChapter(id, true);
       },
       onMenu: () => {
         this.ui.closeAll();
@@ -505,13 +635,13 @@ export class GameApp {
     window.clearTimeout(this.persistTimer);
     if (this.mode === 'menu' || this.mode === 'boot') return;
     if (this.scene && !this.scene.attract && !this.transitioning) this.scene.savePlayer();
-    writeSave(this.state.data);
+    writeSave(this.state.file);
     this.hasSave = true;
   }
 
   /** Test hook: jump to a room with the prerequisites for being there. */
   debugWarp(room: RoomId): void {
-    const d = defaultSave();
+    const d = defaultSave(0);
     d.flags['intro.done'] = true;
     if (room === 'schleuse') {
       d.flags['fuse.taken'] = true;
@@ -522,9 +652,33 @@ export class GameApp {
     }
     d.room = room;
     this.ui.closeAll();
+    this.state.load(defaultFile());
     this.state.reset(d);
     this.hasSave = true;
     this.enterPlay({ roomId: room, arrival: 'start' });
+  }
+
+  /**
+   * Test hook: start chapter 1 in a room with a given story state. `k1` is merged one
+   * level deep into the chapter data (e.g. `{ sperr: { docked: true } }`).
+   */
+  debugK1(room: RoomId, patch: { flags?: Record<string, boolean>; k1?: Record<string, unknown>; arrival?: string } = {}): void {
+    const d = defaultSave(1);
+    Object.assign(d.flags, patch.flags ?? {});
+    const k = d.k1 as unknown as Record<string, unknown>;
+    for (const [key, v] of Object.entries(patch.k1 ?? {})) {
+      const cur = k[key];
+      k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
+    }
+    d.room = room;
+    this.ui.closeAll();
+    this.state.load(defaultFile());
+    this.state.reset(d);
+    this.hasSave = true;
+    const arrivals = ROOMS[room].arrivals;
+    const a = arrivals[patch.arrival ?? 'start'] ?? Object.values(arrivals)[0];
+    this.state.setRoom(room, a.x, a.y, a.facing);
+    this.enterPlay({ roomId: room, arrival: patch.arrival ?? 'saved' });
   }
 
   /** Page (CSS pixel) coordinates of a world point – used by automated tests. */
@@ -544,6 +698,34 @@ export class GameApp {
     if (!h) return null;
     // Aim slightly below the marker so the click lands on the object itself.
     return this.debugScreenPoint(h.x, h.y, Math.max(0, h.z - 6));
+  }
+
+  /**
+   * Test hook: a page point where a click really lands on this object (the topmost
+   * interactive thing under it), searched around its hotspot; null if none is visible.
+   */
+  debugClickPoint(id: string): { x: number; y: number } | null {
+    const s = this.scene;
+    const prop = s?.room.props.find((p) => p.id === id);
+    const h = prop?.interact?.hotspot;
+    if (!s || !h) return null;
+    const cam = s.cameras.main;
+    const view = cam.worldView;
+    const r = this.game.canvas.getBoundingClientRect();
+    const kx = r.width / s.scale.width;
+    const ky = r.height / s.scale.height;
+    const sx0 = h.x - h.y;
+    const sy0 = (h.x + h.y) / 2 - Math.max(0, h.z - 6);
+    for (let rad = 0; rad <= 30; rad += 3) {
+      for (let a = 0; a < (rad ? 12 : 1); a++) {
+        const wx = sx0 + Math.cos((a / 12) * Math.PI * 2) * rad;
+        const wy = sy0 + Math.sin((a / 12) * Math.PI * 2) * rad;
+        if (wx < view.x + 8 || wx > view.right - 8 || wy < view.y + 30 || wy > view.bottom - 40) continue;
+        if (s.pickAt(wx, wy, false)?.id !== id) continue;
+        return { x: r.left + (wx - view.x) * kx, y: r.top + (wy - view.y) * ky };
+      }
+    }
+    return null;
   }
 
   /** Debug / test hook. */

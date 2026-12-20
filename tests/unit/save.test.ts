@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { defaultSave, loadSave, normalize, SAVE_KEY, validateSave, writeSave } from '../../src/state/save';
+import { defaultFile, defaultSave, LEGACY_SAVE_KEY, loadSave, normalize, SAVE_KEY, validateFile, validateSave, writeSave } from '../../src/state/save';
+import { GameState } from '../../src/state/gameState';
+import type { SaveFile } from '../../src/state/types';
+
+const fileOf = (d: ReturnType<typeof defaultSave>): SaveFile => ({ v: 2, current: d.chapter, slots: { [d.chapter]: d }, savedAt: 0 });
 
 class MemStorage implements Storage {
   private m = new Map<string, string>();
@@ -31,13 +35,14 @@ describe('save data', () => {
     d.inventory = ['sicherung'];
     d.player = { x: 100, y: 40, facing: 'SW' };
     d.puzzles.energiepfad.rot = [1, 2, 2, 0, 0, 0, 1, 0, 3];
-    expect(writeSave(d, st)).toBe(true);
+    expect(writeSave(fileOf(d), st)).toBe(true);
     const r = loadSave(st);
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.data.player).toEqual({ x: 100, y: 40, facing: 'SW' });
-      expect(r.data.inventory).toEqual(['sicherung']);
-      expect(r.data.puzzles.energiepfad.rot).toEqual([1, 2, 2, 0, 0, 0, 1, 0, 3]);
+      const s0 = r.file.slots[0]!;
+      expect(s0.player).toEqual({ x: 100, y: 40, facing: 'SW' });
+      expect(s0.inventory).toEqual(['sicherung']);
+      expect(s0.puzzles.energiepfad.rot).toEqual([1, 2, 2, 0, 0, 0, 1, 0, 3]);
     }
   });
 
@@ -48,9 +53,13 @@ describe('save data', () => {
     expect(loadSave(st)).toEqual({ ok: false, reason: 'corrupt' });
     st.setItem(SAVE_KEY, JSON.stringify({ v: 99 }));
     expect(loadSave(st)).toEqual({ ok: false, reason: 'incompatible' });
-    st.setItem(SAVE_KEY, JSON.stringify({ v: 1, room: 'mars' }));
+    st.setItem(SAVE_KEY, JSON.stringify({ v: 2, current: 0, slots: { 0: { v: 1, room: 'mars' } } }));
     expect(loadSave(st)).toEqual({ ok: false, reason: 'corrupt' });
     expect(loadSave(null)).toEqual({ ok: false, reason: 'missing' });
+    // Legacy saves are judged the same way.
+    const legacy = new MemStorage();
+    legacy.setItem(LEGACY_SAVE_KEY, JSON.stringify({ v: 1, room: 'mars' }));
+    expect(loadSave(legacy)).toEqual({ ok: false, reason: 'corrupt' });
   });
 
   it('cleans unknown items, bad flags and invalid puzzle data', () => {
@@ -94,5 +103,144 @@ describe('save data', () => {
     const ne = normalize(e);
     expect(ne.doors.schott02).toBe('OPEN');
     expect(ne.inventory).not.toContain('kurbel');
+  });
+});
+
+/** A chapter-0 save exactly as the released game wrote it (v1, before chapters). */
+function legacySave(mut: (d: Record<string, unknown>) => void = () => undefined): string {
+  const d: Record<string, unknown> = {
+    v: 1,
+    room: 'schleuse',
+    player: { x: 210, y: 30, facing: 'E' },
+    inventory: [],
+    flags: { 'intro.done': true, 'fuse.taken': true, 'fuse.inserted': true, 'crank.taken': true, 'crank.used': true, 'locker.open': true, 'signal.received': true },
+    doors: { schleuse01: 'OPEN', schott02: 'OPEN', schleuse02: 'LOCKED' },
+    puzzles: { energiepfad: { rot: [0, 0, 0, 0, 0, 0, 0, 0, 0], solved: true, hints: 1, moves: 17 } },
+    seen: ['t01', 'locker'],
+    playTime: 1312.5,
+    chapterComplete: true,
+    savedAt: 1765000000000,
+  };
+  mut(d);
+  return JSON.stringify(d);
+}
+
+describe('save file v2 and migration', () => {
+  it('migrates a completed v1 save into slot 0 and keeps the original untouched', () => {
+    const st = new MemStorage();
+    const original = legacySave();
+    st.setItem(LEGACY_SAVE_KEY, original);
+    const r = loadSave(st);
+    expect(r.ok && r.migrated).toBe(true);
+    if (!r.ok) return;
+    const s0 = r.file.slots[0]!;
+    expect(s0.chapterComplete).toBe(true);
+    expect(s0.playTime).toBeCloseTo(1312.5);
+    expect(s0.hintsUsed).toBe(1);
+    expect(r.file.slots[1]).toBeUndefined();
+    expect(st.getItem(LEGACY_SAVE_KEY)).toBe(original);
+    expect(st.getItem(SAVE_KEY)).not.toBeNull();
+  });
+
+  it('migration is idempotent: a second load reads v2 and changes nothing', () => {
+    const st = new MemStorage();
+    st.setItem(LEGACY_SAVE_KEY, legacySave());
+    const a = loadSave(st);
+    const written = st.getItem(SAVE_KEY);
+    const b = loadSave(st);
+    expect(b.ok && !b.migrated).toBe(true);
+    expect(st.getItem(SAVE_KEY)).toBe(written);
+    if (a.ok && b.ok) expect(b.file.slots[0]).toEqual(a.file.slots[0]);
+  });
+
+  it('migrates a mid-prologue v1 save as a chapter-0 game in progress', () => {
+    const st = new MemStorage();
+    st.setItem(
+      LEGACY_SAVE_KEY,
+      legacySave((d) => {
+        d.room = 'wartungszelle';
+        d.flags = { 'intro.done': true, 'fuse.taken': true };
+        d.doors = { schleuse01: 'LOCKED', schott02: 'LOCKED', schleuse02: 'LOCKED' };
+        d.inventory = ['sicherung'];
+        d.puzzles = { energiepfad: { rot: [1, 2, 2, 0, 0, 0, 1, 0, 3], solved: false, hints: 0, moves: 3 } };
+        d.chapterComplete = false;
+      }),
+    );
+    const r = loadSave(st);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const s0 = r.file.slots[0]!;
+    expect(s0.chapterComplete).toBe(false);
+    expect(s0.room).toBe('wartungszelle');
+    expect(s0.inventory).toEqual(['sicherung']);
+    expect(s0.puzzles.energiepfad.rot).toEqual([1, 2, 2, 0, 0, 0, 1, 0, 3]);
+    expect(r.file.current).toBe(0);
+  });
+
+  it('a v2 file wins over a leftover v1 save', () => {
+    const st = new MemStorage();
+    st.setItem(LEGACY_SAVE_KEY, legacySave());
+    const f = defaultFile();
+    f.slots[0]!.flags['fuse.taken'] = true;
+    writeSave(f, st);
+    const r = loadSave(st);
+    expect(r.ok && !r.migrated).toBe(true);
+    if (r.ok) expect(r.file.slots[0]!.chapterComplete).toBe(false);
+  });
+
+  it('chapter slots are independent: replaying chapter 0 keeps chapter 1', () => {
+    const g = new GameState();
+    const one = defaultSave(1);
+    one.k1.doppel.solved = true;
+    g.reset(one);
+    expect(g.chapter).toBe(1);
+    g.useChapter(0, true);
+    expect(g.chapter).toBe(0);
+    expect(g.slot(1)!.k1.doppel.solved).toBe(true);
+    g.useChapter(1);
+    expect(g.k1.doppel.solved).toBe(true);
+  });
+
+  it('chapter 1 starts on the walkway with the prologue already done', () => {
+    const d = defaultSave(1);
+    expect(d.chapter).toBe(1);
+    expect(d.room).toBe('schleuse');
+    expect(d.doors.schleuse01).toBe('OPEN');
+    expect(d.doors.schott02).toBe('OPEN');
+    expect(d.doors.schleuse02).toBe('LOCKED');
+    expect(d.puzzles.energiepfad.solved).toBe(true);
+  });
+
+  it('never puts a chapter-1 player beyond Schleuse 0-2 while it is shut', () => {
+    const d = defaultSave(1);
+    d.room = 'musterhalle';
+    expect(normalize(d).room).toBe('schleuse');
+    const e = defaultSave(1);
+    e.room = 'musterhalle';
+    e.flags['k1.door.opened'] = true;
+    expect(normalize(e).room).toBe('musterhalle');
+    expect(normalize(e).doors.schleuse02).toBe('OPEN');
+  });
+
+  it('rejects broken chapter-1 puzzle data instead of trusting it', () => {
+    const raw = JSON.parse(JSON.stringify(fileOf(defaultSave(1)))) as Record<string, any>;
+    const k = raw.slots[1].k1;
+    k.sperr = { h: [99, 99], d: [1, 1], docked: false, help: 9, moves: -2 };
+    k.bench = { slots: [1, 1, 1, 1, 1, 1], fair: true, rehearsals: 2, plate: 'Hacked', help: 1 };
+    k.hint = { target: 2, r: 3, v: 4, sent: true };
+    k.live = { target: 5, done: true };
+    k.reihe = { opening: 'R', trayL: 'L', trayR: 'L', solved: true, help: 0 };
+    const f = validateFile(raw)!;
+    const k1 = f.slots[1]!.k1;
+    expect(k1.sperr.h).toEqual([1, 2]);
+    expect(k1.sperr.help).toBe(3);
+    expect(k1.sperr.moves).toBe(0);
+    expect(k1.bench.slots).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(k1.bench.fair).toBe(false);
+    expect(k1.bench.plate).toBeNull();
+    // No fair build, no hint and no live test.
+    expect(k1.hint.sent).toBe(false);
+    expect(k1.live.done).toBe(false);
+    expect(f.slots[0]!.chapterComplete).toBe(true);
   });
 });

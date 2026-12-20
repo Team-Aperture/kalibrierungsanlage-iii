@@ -11,6 +11,7 @@ import { LIGHT_LEVELS, PLAYER_H, PLAYER_W, FRAMES_PER_DIR, FACINGS, renderPlayer
 import { bayer } from '../../art/dither';
 import type { GameApp } from '../app';
 import { ROOMS } from '../rooms';
+import { bakeRoom } from '../rooms/bakeQueue';
 import { VEIL_STAMPS } from '../systems/veil';
 
 function canvas(w: number, hh: number, draw: (u32: Uint32Array) => void): HTMLCanvasElement {
@@ -100,12 +101,9 @@ export class BootScene extends Phaser.Scene {
     }
     await nextFrame();
 
-    // Rooms.
-    const ids = Object.keys(ROOMS) as Array<keyof typeof ROOMS>;
-    for (let r = 0; r < ids.length; r++) {
-      const room = ROOMS[ids[r]];
-      await room.bake(this, (p) => set(0.1 + ((r + p) / ids.length) * 0.88, `BAUE ${room.title.toUpperCase()}`));
-    }
+    // Rooms: only the one the save is in (the menu backdrop); others bake on demand.
+    const first = app.prepareBoot();
+    await bakeRoom(this, first, (p) => set(0.1 + p * 0.88, `BAUE ${ROOMS[first].title.toUpperCase()}`));
     set(1, 'BEREIT');
     await nextFrame();
     app.booted();

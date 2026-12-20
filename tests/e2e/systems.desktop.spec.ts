@@ -53,19 +53,20 @@ test('settings apply immediately and persist', async ({ page }) => {
 
 test('missing, corrupt and incompatible saves are handled', async ({ page }) => {
   await page.goto('./?e2e=1');
-  await page.evaluate(() => localStorage.setItem('ka3.save.v1', '{"v":1,"room":'));
+  await page.evaluate(() => localStorage.setItem('ka3.save.v2', '{"v":2,"slots":'));
   await boot(page);
   await expect(page.locator('#main-menu')).toContainText('beschädigt');
   await expect(page.locator('#btn-continue')).toHaveCount(0);
-  await page.evaluate(() => localStorage.setItem('ka3.save.v1', JSON.stringify({ v: 7, room: 'x' })));
+  await page.evaluate(() => localStorage.setItem('ka3.save.v2', JSON.stringify({ v: 7, room: 'x' })));
   await page.reload();
   await boot(page);
   await expect(page.locator('#main-menu')).toContainText('inkompatiblen');
   // A new game replaces the broken save.
   await newGame(page);
   await page.evaluate(() => window.__ka3.persistNow());
-  const raw = await page.evaluate(() => JSON.parse(localStorage.getItem('ka3.save.v1')!));
-  expect(raw.v).toBe(1);
+  const raw = await page.evaluate(() => JSON.parse(localStorage.getItem('ka3.save.v2')!));
+  expect(raw.v).toBe(2);
+  expect(raw.slots['0'].room).toBe('wartungszelle');
 });
 
 test('browser resizing and orientation changes keep the game consistent', async ({ page }) => {

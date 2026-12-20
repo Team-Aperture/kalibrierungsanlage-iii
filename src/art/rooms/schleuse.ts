@@ -553,9 +553,25 @@ export function buildTerminal07(): Surface {
 export const T07_SCREEN = { O: { x: SL.terminal[0] + 5, y: 12.02, z: 22 }, U: { x: 22, y: 0, z: 0 }, V: { x: 0, y: 0, z: 15 }, w: 22, h: 15 };
 
 /** Sealed door "Schleuse 0-2" with a status display. */
-export function buildDoor2(): Surface {
-  const s = surfaceFor(SL.door2Box, [[SL.door2Box[0], 0, 0, SL.door2Box[3], 6, 58]]);
+/** Schleuse 0-2; `open` 0…1 slides the leaf up into the lintel and lets the far side's light in. */
+export function buildDoor2(open = 0): Surface {
+  const s = surfaceFor(SL.door2Box, [[SL.door2Box[0], -14, 0, SL.door2Box[3], 6, 58]]);
   const d = SL.door2;
+  if (open > 0) {
+    // The lit room beyond: warm floor and a bright back.
+    s.box(d.open0, -14, -1, d.open1, 0, 0, (f) => {
+      f.mat = M.COLD;
+      f.alb = 0.78 - (f.y + 14) * 0.01;
+      f.emi = (Math.floor(f.x) + Math.floor(f.y)) % 3 === 0 ? C.S10 : C.S9;
+      return true;
+    }, 1);
+    s.quad({ x: d.open0, y: -14, z: 0 }, { x: d.open1 - d.open0, y: 0, z: 0 }, { x: 0, y: 0, z: d.openH }, (f) => {
+      f.mat = M.COLD;
+      f.alb = 0.85;
+      f.emi = f.v < d.openH * open ? ((Math.floor(f.u) + Math.floor(f.v)) % 4 === 0 ? C.S10 : C.WHITE) : C.S8;
+      return true;
+    }, FACE.LEFT);
+  }
   const jamb: Shader = (f) => {
     steel(f, 0.48, 471);
     if (f.tag === FACE.LEFT) hazard(f, 6, 472);
@@ -579,7 +595,8 @@ export function buildDoor2(): Surface {
     }
     return true;
   });
-  s.box(d.open0, -2, 0, d.open1, 2, d.openH, (f) => {
+  const lift = open * d.openH;
+  if (lift < d.openH - 0.5) s.box(d.open0, -2, lift, d.open1, 2, d.openH, (f) => {
     steel(f, 0.44, 475);
     if (f.tag !== FACE.LEFT) return true;
     if (seam(f.u, 6, 1)) f.alb -= 0.12;

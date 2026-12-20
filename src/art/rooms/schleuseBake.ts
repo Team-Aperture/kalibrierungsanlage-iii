@@ -22,6 +22,7 @@ export const SLK = {
   sensor: 'sl.sensor',
   terminal: 'sl.t07',
   door2: 'sl.door2',
+  door2Open: (k: number) => (k <= 0 ? 'sl.door2' : `sl.door2.${k}`),
   crates: 'sl.crates',
   column: (i: number) => `sl.column.${i}`,
   gantry: 'sl.gantry',
@@ -37,6 +38,7 @@ export const SLK = {
 } as const;
 
 export const GATE_FRAMES = 8;
+export const DOOR2_FRAMES = 4;
 export const PISTON_PHASES = [0, 0.33, 0.66];
 
 export interface SlArt {
@@ -64,6 +66,7 @@ export async function bakeSchleuse(scene: Phaser.Scene, progress: (p: number) =>
     { key: SLK.gantry, build: () => A.buildGantry() },
   ];
   SL.columns.forEach((c, i) => jobs.push({ key: SLK.column(i), build: () => A.buildColumn(c) }));
+  for (let k = 1; k <= DOOR2_FRAMES; k++) jobs.push({ key: SLK.door2Open(k), build: () => A.buildDoor2(k / DOOR2_FRAMES), lights: ['hall'] });
   for (let k = 0; k <= GATE_FRAMES; k++) jobs.push({ key: SLK.gate(k), build: () => A.buildGate(k / GATE_FRAMES) });
   for (let f = 0; f < 4; f++) jobs.push({ key: SLK.fan(f), build: () => A.buildBigFan(f) });
   SL.pistons.forEach((px, i) => {

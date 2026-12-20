@@ -10,10 +10,15 @@ import type { Modal } from './ui';
 export interface MainMenuOpts {
   hasSave: boolean;
   saveInfo?: string;
+  /** "KAPITEL 1 — NACH DIR" for the chapter "Fortsetzen" resumes. */
+  chapterLine?: string;
   /** Chapter 0 finished (the stored signal shows up in the system texts). */
   signal?: boolean;
+  /** Offer the chapter select. */
+  chapters?: boolean;
   onContinue: () => void;
   onNew: () => void;
+  onChapters?: () => void;
   onSettings: () => void;
   onAbout: () => void;
 }
@@ -58,9 +63,9 @@ export function mainMenu(o: MainMenuOpts): Modal {
   const hero = h(
     'section',
     { class: 'hero' },
-    h('h1', { class: 'sr-only', text: 'Die Kalibrierungsanlage III – Die Übergabe. Kapitel 0: Nullsignal' }),
+    h('h1', { class: 'sr-only', text: `Die Kalibrierungsanlage III – Die Übergabe. ${o.chapterLine ?? 'KAPITEL 0 — NULLSIGNAL'}` }),
     logoWrap,
-    h('div', { class: 'subtitle', text: 'KAPITEL 0 — NULLSIGNAL' }),
+    h('div', { class: 'subtitle', text: o.chapterLine ?? 'KAPITEL 0 — NULLSIGNAL' }),
     o.saveInfo ? h('div', { class: 'meta', text: o.saveInfo }) : null,
   );
 
@@ -72,7 +77,9 @@ export function mainMenu(o: MainMenuOpts): Modal {
   }
   const nb = bracket('Neues Spiel', o.onNew, { primary: !o.hasSave, id: 'btn-new' });
   if (!o.hasSave) nb.dataset.autofocus = '';
-  buttons.append(nb, bracket('Einstellungen', o.onSettings, { id: 'btn-settings' }), bracket('Über diesen Prototyp', o.onAbout, { id: 'btn-about' }));
+  buttons.append(nb);
+  if (o.chapters && o.onChapters) buttons.append(bracket('Kapitel', o.onChapters, { id: 'btn-chapters' }));
+  buttons.append(bracket('Einstellungen', o.onSettings, { id: 'btn-settings' }), bracket('Über das Spiel', o.onAbout, { id: 'btn-about' }));
 
   const idleText = h('span', { class: 'idle-text' });
   const idle = h('aside', { class: 'idle-comment', 'aria-hidden': 'true' }, h('span', { class: 'idle-who', text: 'SYSTEM' }), idleText);
@@ -254,12 +261,53 @@ export function aboutPanel(onClose: () => void): Modal {
   for (const c of PALETTE_HEX) strip.append(h('span', { style: `background:${c}` }));
   const panel = h(
     'div',
-    { class: 'panel about', role: 'dialog', 'aria-label': 'Über diesen Prototyp' },
-    h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'ÜBER DIESEN PROTOTYP' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · PROTOTYP 0.1' }))),
-    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0' }), h('p', { text: 'Ein nicht-kanonischer technischer Vertical Slice für Die Kalibrierungsanlage III. Er zeigt Erkundung, Untersuchung, Inventar, ein Rätsel und die Reaktion der Anlage – ohne die eigentliche Geschichte vorwegzunehmen.' })),
+    { class: 'panel about', role: 'dialog', 'aria-label': 'Über das Spiel' },
+    h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'DIE ÜBERGABE' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · DER DRITTE TEIL' }))),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0 · NULLSIGNAL' }), h('p', { text: 'Der Prolog: eine dunkle Wartungszelle, ein Stromkreis, ein Gang über einer stillen Halle und ein Signal ohne Absender.' })),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 1 · NACH DIR' }), h('p', { text: 'Hinter Schleuse 0-2 liegt die Werkstatt, in der früher Tests gebaut wurden. Zwei alte Bekannte, drei neue – und ein Knopf, der auf einmal auf der anderen Seite klingelt.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'DARSTELLUNG' }), h('p', { text: 'Alles im Bild ist Code: 28 gesperrte Farben, Bayer-8×8-Dithering, gebackenes Licht. Isometrische Projektion 2:1, Tiefensortierung nach Bodenfläche, ganzzahlige Pixelskalierung. Auch das Emblem und das Logo werden aus diesen 28 Farben gebaut.' }), strip),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'TEAM_APERTURE' }), h('p', { text: 'Ein kleiner roter und ein großer grüner Roboter, die sich abklatschen. Ton synthetisch erzeugt · Schriften: Share Tech Mono, Space Mono, VT323 (SIL OFL).' })),
     h('div', { class: 'button-row' }, close),
   );
   return { el: h('div', { class: 'overlay' }, panel), closable: true };
+}
+
+export interface ChapterRow {
+  id: 0 | 1;
+  label: string;
+  name: string;
+  unlocked: boolean;
+  started: boolean;
+  complete: boolean;
+  playTime: number;
+}
+
+/** Chapter select: continue or replay one chapter; later chapters keep their progress. */
+export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: 0 | 1) => void; onReplay: (id: 0 | 1) => void; onClose: () => void }): Modal {
+  const rows = o.chapters.map((c) => {
+    const status = !c.unlocked
+      ? 'GESPERRT · erst das Kapitel davor abschließen'
+      : c.complete
+        ? `ABGESCHLOSSEN · ${Math.floor(c.playTime / 60)} MIN`
+        : c.started
+          ? `BEGONNEN · ${Math.floor(c.playTime / 60)} MIN`
+          : 'NOCH NICHT BEGONNEN';
+    const actions = h('div', { class: 'button-row' });
+    if (c.unlocked) {
+      const play = button(c.started && !c.complete ? 'Fortsetzen' : c.complete ? 'Ansehen' : 'Starten', () => o.onPlay(c.id), { cls: 'mint', id: `btn-chapter-${c.id}` });
+      actions.append(play);
+      if (c.started) actions.append(button('Von vorn', () => o.onReplay(c.id), { id: `btn-chapter-${c.id}-replay` }));
+    }
+    return h(
+      'div',
+      { class: `section chapter-row ${c.unlocked ? '' : 'locked'}` },
+      h('div', { class: 'title', text: `${c.label} — ${c.name}` }),
+      h('p', { text: status }),
+      actions,
+    );
+  });
+  const close = button('Zurück', o.onClose, { key: 'Esc' });
+  close.dataset.autofocus = '';
+  const panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'Kapitel' }, h('h2', { text: 'KAPITEL' }), ...rows, h('div', { class: 'button-row' }, close));
+  return { el: h('div', { class: 'overlay', id: 'chapters' }, panel), closable: true };
 }
