@@ -1,0 +1,312 @@
+/**
+ * NPC actor: an animated, depth-sorted character in world space. Actors walk on the
+ * room's navigation grid, face one of four screen directions, play named actions
+ * ("idle", "walk", "talk", "press", …) and can show a tiny pixel-text callout above
+ * their head for ambient remarks. Light follows the baked room lighting like the
+ * player's, by switching between pre-stepped palette sheets.
+ */
+
+import type Phaser from 'phaser';
+import { toScreen, type Vec2 } from '../../core/projection';
+import type { SortBox } from '../../core/depthSort';
+import { actorTexture, ensureActorTextures, type ActorFrames, type ActorKind } from '../../art/actors';
+import { drawText, textWidth } from '../../art/font';
+import { C, PALETTE_U32 } from '../../art/palette';
+
+export type ActorFacing = 'se' | 'sw' | 'ne' | 'nw';
+
+/** Screen-facing from a world-space direction (x → screen down-right, y → down-left). */
+export function facingFromDir(dx: number, dy: number): ActorFacing {
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? 'se' : 'nw';
+  return dy >= 0 ? 'sw' : 'ne';
+}
+
+export interface ActorOpts {
+  id: string;
+  kind: ActorKind;
+  x: number;
+  y: number;
+  facing?: ActorFacing;
+  /** Footprint radius (collision when solid, sorting). */
+  radius?: number;
+  height?: number;
+  speed?: number;
+  /** Floor height (actors seen below a gallery stand at a negative z). */
+  z?: number;
+}
+
+export class Actor {
+  readonly id: string;
+  readonly kind: ActorKind;
+  x: number;
+  y: number;
+  facing: ActorFacing;
+  readonly radius: number;
+  readonly height: number;
+  speed: number;
+  z: number;
+  readonly sprite: Phaser.GameObjects.Sprite;
+  readonly shadow: Phaser.GameObjects.Image;
+  readonly box: SortBox = { x0: 0, y0: 0, z0: 0, x1: 0, y1: 0, z1: 0 };
+  readonly frames: ActorFrames;
+  private action = 'idle';
+  private animT = 0;
+  private frame = 0;
+  private once: (() => void) | null = null;
+  private path: Vec2[] | null = null;
+  private pathDone: ((ok: boolean) => void) | null = null;
+  private level = 3;
+  private calloutObj: Phaser.GameObjects.Image | null = null;
+  private calloutTimer = 0;
+  /** Hidden actors are not drawn and not sorted. */
+  visible = true;
+
+  constructor(
+    private scene: Phaser.Scene,
+    o: ActorOpts,
+  ) {
+    this.id = o.id;
+    this.kind = o.kind;
+    this.x = o.x;
+    this.y = o.y;
+    this.facing = o.facing ?? 'sw';
+    this.radius = o.radius ?? 5;
+    this.height = o.height ?? 24;
+    this.speed = o.speed ?? 42;
+    this.z = o.z ?? 0;
+    this.frames = ensureActorTextures(scene, o.kind);
+    this.shadow = scene.add.image(0, 0, 'player.shadow').setOrigin(0.5, 0.5).setDepth(6);
+    this.sprite = scene.add.sprite(0, 0, actorTexture(o.kind, this.level), 0).setOrigin(this.frames.ax / this.frames.w, this.frames.ay / this.frames.h);
+    this.syncBox();
+    this.applyFrame();
+  }
+
+  private animName(action: string): string {
+    const a = this.frames.anims;
+    const want = `${action}_${this.facing}`;
+    if (a[want]) return want;
+    // Front-only actions fall back to the nearest front facing.
+    const front = this.facing === 'ne' ? 'se' : this.facing === 'nw' ? 'sw' : this.facing;
+    if (a[`${action}_${front}`]) return `${action}_${front}`;
+    if (a[`${action}_se`]) return `${action}_se`;
+    return a[`idle_${this.facing}`] ? `idle_${this.facing}` : Object.keys(a)[0];
+  }
+
+  /** Loops an action (idle, walk, talk…). */
+  play(action: string): void {
+    if (this.action === action && !this.once) return;
+    this.action = action;
+    this.animT = 0;
+    this.once = null;
+    this.applyFrame();
+  }
+
+  /** Plays a one-shot action and resolves when its last frame has shown; then idles. */
+  playOnce(action: string, hold = false): Promise<void> {
+    return new Promise((resolve) => {
+      this.action = action;
+      this.animT = 0;
+      this.once = () => {
+        this.once = null;
+        if (!hold) this.action = 'idle';
+        resolve();
+      };
+      this.applyFrame();
+    });
+  }
+
+  get currentAction(): string {
+    return this.action;
+  }
+
+  face(f: ActorFacing): void {
+    if (this.facing === f) return;
+    this.facing = f;
+    this.applyFrame();
+  }
+
+  faceTowards(x: number, y: number): void {
+    this.face(facingFromDir(x - this.x, y - this.y));
+  }
+
+  /** Follows world-space points; resolves true when arrived. */
+  follow(points: Vec2[]): Promise<boolean> {
+    this.cancel();
+    if (!points.length) return Promise.resolve(true);
+    this.path = points.slice();
+    this.play(this.walkAction);
+    return new Promise((resolve) => (this.pathDone = resolve));
+  }
+
+  cancel(): void {
+    if (!this.path) return;
+    this.path = null;
+    const r = this.pathDone;
+    this.pathDone = null;
+    this.play('idle');
+    r?.(false);
+  }
+
+  /** Z0TTL rolls; everyone else walks. */
+  get walkAction(): string {
+    return this.frames.anims.walk_se ? 'walk' : 'roll';
+  }
+
+  hasAction(action: string): boolean {
+    return !!(this.frames.anims[`${action}_se`] || this.frames.anims[`${action}_sw`]);
+  }
+
+  get walking(): boolean {
+    return this.path !== null;
+  }
+
+  teleport(x: number, y: number, facing?: ActorFacing): void {
+    this.cancel();
+    this.x = x;
+    this.y = y;
+    if (facing) this.facing = facing;
+    this.syncBox();
+    this.applyFrame();
+  }
+
+  setVisible(v: boolean): void {
+    this.visible = v;
+    this.sprite.setVisible(v);
+    this.shadow.setVisible(v);
+    if (!v) this.calloutObj?.setVisible(false);
+  }
+
+  setLightLevel(level: number): void {
+    if (level === this.level) return;
+    this.level = level;
+    this.applyFrame();
+  }
+
+  /** A tiny pixel-text bubble above the head (ambient remarks, "!", "?", "♥"). */
+  callout(text: string, ms = 1800): void {
+    const key = `callout.${text}`;
+    if (!this.scene.textures.exists(key)) {
+      const w = textWidth(text) + 4;
+      const h = 9;
+      const buf = new Uint8Array(w * h).fill(C.S2);
+      for (let x = 0; x < w; x++) {
+        buf[x] = C.S6;
+        buf[(h - 2) * w + x] = C.S6;
+      }
+      for (let y = 0; y < h - 1; y++) {
+        buf[y * w] = C.S6;
+        buf[y * w + w - 1] = C.S6;
+      }
+      // little tail
+      const tx = Math.floor(w / 2);
+      buf[(h - 1) * w + tx] = C.S6;
+      for (let x = 0; x < w; x++) if (x !== tx) buf[(h - 1) * w + x] = 255;
+      buf[0] = 255;
+      buf[w - 1] = 255;
+      drawText(buf, w, h, text, 2, 2, C.WHITE);
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d')!;
+      const img = ctx.createImageData(w, h);
+      const u32 = new Uint32Array(img.data.buffer);
+      for (let i = 0; i < w * h; i++) u32[i] = buf[i] === 255 ? 0 : PALETTE_U32[buf[i]];
+      ctx.putImageData(img, 0, 0);
+      this.scene.textures.addCanvas(key, cv);
+    }
+    if (!this.calloutObj) this.calloutObj = this.scene.add.image(0, 0, key).setOrigin(0.5, 1).setDepth(9300);
+    this.calloutObj.setTexture(key).setVisible(this.visible);
+    this.calloutTimer = ms / 1000;
+    this.placeCallout();
+  }
+
+  update(dt: number): void {
+    // Path following.
+    if (this.path) {
+      let left = this.speed * dt;
+      while (left > 0 && this.path.length) {
+        const t = this.path[0];
+        const dx = t.x - this.x;
+        const dy = t.y - this.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.01) {
+          this.path.shift();
+          continue;
+        }
+        this.face(facingFromDir(dx, dy));
+        const step = Math.min(d, left);
+        this.x += (dx / d) * step;
+        this.y += (dy / d) * step;
+        left -= step;
+        if (step >= d) this.path.shift();
+      }
+      if (!this.path.length) {
+        this.path = null;
+        const r = this.pathDone;
+        this.pathDone = null;
+        this.play('idle');
+        r?.(true);
+      }
+      this.syncBox();
+    }
+    // Animation.
+    const anim = this.frames.anims[this.animName(this.action)];
+    if (anim) {
+      this.animT += dt;
+      const n = anim.frames.length;
+      let i = Math.floor(this.animT * anim.fps);
+      if (!anim.loop && i >= n) {
+        i = n - 1;
+        if (this.once) {
+          const done = this.once;
+          done();
+        }
+      }
+      const f = anim.frames[anim.loop ? i % n : Math.min(i, n - 1)];
+      if (f !== this.frame) {
+        this.frame = f;
+        this.sprite.setFrame(f);
+      }
+    }
+    if (this.calloutObj?.visible) {
+      this.calloutTimer -= dt;
+      if (this.calloutTimer <= 0) this.calloutObj.setVisible(false);
+      else this.placeCallout();
+    }
+  }
+
+  private placeCallout(): void {
+    if (!this.calloutObj) return;
+    const s = toScreen(this.x, this.y, this.z + this.height + 4);
+    this.calloutObj.setPosition(Math.round(s.sx), Math.round(s.sy));
+  }
+
+  private applyFrame(): void {
+    const anim = this.frames.anims[this.animName(this.action)];
+    const f = anim ? anim.frames[0] : 0;
+    this.frame = f;
+    this.sprite.setTexture(actorTexture(this.kind, this.level), f);
+    const s = toScreen(this.x, this.y, this.z);
+    this.sprite.setPosition(Math.round(s.sx), Math.round(s.sy));
+    this.shadow.setPosition(Math.round(s.sx), Math.round(s.sy));
+  }
+
+  syncBox(): void {
+    const r = this.radius;
+    this.box.x0 = this.x - r;
+    this.box.x1 = this.x + r;
+    this.box.y0 = this.y - r;
+    this.box.y1 = this.y + r;
+    this.box.z0 = this.z;
+    this.box.z1 = this.z + this.height;
+    const s = toScreen(this.x, this.y, this.z);
+    this.sprite.setPosition(Math.round(s.sx), Math.round(s.sy));
+    this.shadow.setPosition(Math.round(s.sx), Math.round(s.sy));
+  }
+
+  destroy(): void {
+    this.sprite.destroy();
+    this.shadow.destroy();
+    this.calloutObj?.destroy();
+  }
+}

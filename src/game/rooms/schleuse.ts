@@ -16,7 +16,8 @@ import { drawText } from '../../art/font';
 import { drawScreenEmblem } from '../../art/brand/screens';
 import { C } from '../../art/palette';
 import { LIGHTING, PENDANTS, PISTON_FRAMES, SENSOR_EYE, T07_SCREEN, WALKWAY_BOX } from '../../art/rooms/schleuse';
-import { bakeSchleuse, GATE_FRAMES, SLK, slArt } from '../../art/rooms/schleuseBake';
+import { bakeSchleuse, DOOR2_FRAMES, GATE_FRAMES, SLK, slArt } from '../../art/rooms/schleuseBake';
+import { BEIDE, L, N, R } from '../../content/k1/lines';
 import type { GameState } from '../../state/gameState';
 import type { ScriptCtx } from '../script';
 import type { PropDef, RoomDef, Verb } from './types';
@@ -33,7 +34,15 @@ const anim = {
   pistonFrame: 0,
   lightsOff: new Set<string>(),
   pattern: false,
+  door2: null as number | null,
 };
+
+const ch1 = (s: GameState) => s.chapter === 1;
+const door2Open = (s: GameState) => ch1(s) && s.door('schleuse02') === 'OPEN';
+function door2Frame(s: GameState): number {
+  if (anim.door2 !== null) return anim.door2;
+  return door2Open(s) ? DOOR2_FRAMES : 0;
+}
 
 const gateOpen = (s: GameState) => s.door('schott02') === 'OPEN';
 const signalDone = (s: GameState) => s.flag('signal.done');
@@ -207,7 +216,7 @@ const props: PropDef[] = [
       hotspot: { x: 0, y: 21, z: SL.entrance.h + 4 },
       reach: 12,
       verbs: () => [
-        { id: 'use', label: 'Zurückgehen', primary: true, run: async (c) => void (await c.walkTo(2, 21)) },
+        { id: 'use', label: 'Zurückgehen', primary: true, run: async (c) => void (await c.exit('back')) },
         look(async (c) => c.say('Der Weg zurück in die Wartungszelle.')),
       ],
     },
@@ -426,15 +435,30 @@ const props: PropDef[] = [
   {
     id: 'door2',
     box: box(SL.door2Box),
-    texture: () => SLK.door2,
+    texture: (s) => SLK.door2Open(door2Frame(s)),
     interact: {
       name: 'Schleuse 0-2',
-      points: [{ x: 305, y: 18 }],
+      points: [{ x: 305, y: 11 }],
       hotspot: { x: 305, y: 2, z: 56 },
-      verbs: () => [
-        { ...look(async (c) => c.say('Schleuse 0-2. Fest verschlossen. Auf dem Display ein einziges Wort: WARTEN.')), primary: true },
-        { id: 'use', label: 'Öffnen', run: async (c) => c.say('Kein Griff, keine Kurbelaufnahme. Diese Tür öffnet sich nicht von dieser Seite.') },
-      ],
+      verbs: (ctx) => {
+        if (door2Open(ctx.state)) {
+          const doorstop = ctx.state.data.k1.reply === 'tuer';
+          return [
+            { id: 'use', label: 'Hindurchgehen', primary: true, run: async (c) => void (await c.exit('door2')) },
+            look(async (c) =>
+              c.say(
+                doorstop
+                  ? 'Schleuse 0-2 steht offen. Ein grüner Gummikeil klemmt unter dem Türblatt. Jemand hat „FÜR DICH“ daraufgeschrieben, sehr ordentlich.'
+                  : 'Schleuse 0-2 steht offen. Auf dem Display steht nicht mehr WARTEN, sondern ein einziges, etwas schief gesetztes Wort: OFFEN.',
+              ),
+            ),
+          ];
+        }
+        return [
+          { ...look(async (c) => c.say('Schleuse 0-2. Fest verschlossen. Auf dem Display ein einziges Wort: WARTEN.')), primary: true },
+          { id: 'use', label: 'Öffnen', run: async (c) => c.say('Kein Griff, keine Kurbelaufnahme. Diese Tür öffnet sich nicht von dieser Seite.') },
+        ];
+      },
     },
   },
   ...SL.columns.map((c, i): PropDef => ({ id: `column${i}`, box: box(c), texture: () => SLK.column(i), tall: true })),
@@ -538,6 +562,44 @@ async function signalEvent(ctx: ScriptCtx): Promise<void> {
   await ctx.app.chapterComplete();
 }
 
+/** Chapter 1 opening: an ordinary flipper on the far side changes WARTEN. */
+async function openingK1(ctx: ScriptCtx): Promise<void> {
+  const s = ctx.state;
+  const rm = ctx.settings.reducedMotion;
+  await ctx.cutscene(async () => {
+    if (!s.flag('k1.intro')) {
+      await ctx.wait(700);
+      await ctx.say(
+        N('Der große Lüfter dreht sich noch. Sonst nichts. Die Kolben stehen.'),
+        N('T-07 zeigt eine einzige Zeile: SIGNAL GESPEICHERT · 00:00:06 · WEITERLEITUNG GESPERRT.'),
+      );
+      ctx.setFlag('k1.intro');
+    }
+    await ctx.panTo({ x: 305, y: 4, z: 30 }, rm ? 300 : 1100);
+    ctx.sfx('tink', { volume: 0.5 });
+    await ctx.wait(rm ? 200 : 700);
+    await ctx.say(N('Hinter dem Drahtglas der Schleuse bewegt sich etwas. Ein kleiner, gepolsterter Flügel. Er tastet nach dem Schalter.'));
+    await ctx.say(L('„Hältst du mal kurz?“'), R('„Mach ich doch.“'), L('„Die Tür.“'));
+    ctx.sfx('clank');
+    s.setDoor('schleuse02', 'UNLOCKED');
+    for (let k = 1; k <= DOOR2_FRAMES; k++) {
+      anim.door2 = k;
+      ctx.refresh();
+      ctx.sfx('ratchet', { volume: 0.6 });
+      await ctx.wait(rm ? 60 : 240);
+    }
+    anim.door2 = null;
+    s.setDoor('schleuse02', 'OPEN');
+    ctx.persist();
+    ctx.refresh();
+    ctx.addActor({ id: 'gun', kind: 'gun', x: 305, y: -6, facing: 'se' });
+    await ctx.wait(rm ? 100 : 400);
+    await ctx.say(BEIDE('„Nach dir.“', 'beide_froh'));
+    ctx.app.ui.setStatus(schleuse.status(s));
+    await ctx.followPlayer(rm ? 200 : 700);
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Room
 // ---------------------------------------------------------------------------
@@ -559,23 +621,34 @@ export const schleuse: RoomDef = {
         ]
       : [rect(SL.gate)]),
     rect(SL.terminal),
-    { x0: SL.door2.x0, y0: 0, x1: SL.door2.x1, y1: 5 },
+    ...(door2Open(s) && anim.door2 === null
+      ? [
+          { x0: SL.door2.x0, y0: 0, x1: SL.door2.open0, y1: 5 },
+          { x0: SL.door2.open1, y0: 0, x1: SL.door2.x1, y1: 5 },
+        ]
+      : [{ x0: SL.door2.x0, y0: 0, x1: SL.door2.x1, y1: 5 }]),
     rect(SL.crates),
   ],
   lightingKey: (s) => (s.flag('signal.active') && !signalDone(s) ? 'dark' : 'hall'),
   arrivals: {
     start: { x: SL.spawn.x, y: SL.spawn.y, facing: 'SE' },
     fromZelle: { x: SL.spawn.x, y: SL.spawn.y, facing: 'SE' },
+    k1start: { x: 276, y: 26, facing: 'E' },
+    fromVorraum: { x: 305, y: 18, facing: 'S' },
   },
   camera: () => slArt().bounds,
-  status: (s) => `SEKTOR 0 · BEOBACHTUNGSGANG B-0 · KANAL 0: ${signalDone(s) ? 'SIGNAL GESPEICHERT' : '—'}`,
+  status: (s) =>
+    ch1(s)
+      ? `SEKTOR 0 · BEOBACHTUNGSGANG B-0 · SCHLEUSE 0-2: ${door2Open(s) ? 'OFFEN' : 'WARTEN'}`
+      : `SEKTOR 0 · BEOBACHTUNGSGANG B-0 · KANAL 0: ${signalDone(s) ? 'SIGNAL GESPEICHERT' : '—'}`,
+  exits: [
+    // The player's centre can come within 4.5 wu of the wall: the trigger reaches
+    // 8 wu in so it can actually be entered (the old 5 wu strip was unreachable by
+    // click or by the door's action – only the keyboard could squeeze in).
+    { id: 'back', rect: { x0: 0, y0: SL.entrance.y0 + 1, x1: 8, y1: SL.entrance.y1 - 1 }, approach: { x: 5.5, y: 21 }, to: 'wartungszelle', arrival: 'fromSchleuse' },
+    { id: 'door2', rect: { x0: SL.door2.open0 + 1, y0: 0, x1: SL.door2.open1 - 1, y1: 9 }, approach: { x: 305, y: 6 }, to: 'vorraum', arrival: 'fromCatwalk', active: (s) => door2Open(s) },
+  ],
   zones: [
-    {
-      id: 'back',
-      rect: { x0: 0, y0: SL.entrance.y0, x1: 5, y1: SL.entrance.y1 },
-      active: () => true,
-      enter: async (ctx) => ctx.changeRoom('wartungszelle', 'fromSchleuse'),
-    },
     {
       id: 'signal',
       rect: { x0: 236, y0: 0, x1: SL.L, y1: SL.Wd },
@@ -587,16 +660,25 @@ export const schleuse: RoomDef = {
   bake: async (scene, progress) => {
     await bakeSchleuse(scene, progress);
   },
-  onEnter: async (ctx) => {
+  onEnter: async (ctx, arrival) => {
     const s = ctx.state;
     ctx.app.ambience(signalDone(s) ? 'hallQuiet' : 'hall');
     ctx.app.ui.setStatus(schleuse.status(s));
+    if (ch1(s)) {
+      if (!door2Open(s)) await openingK1(ctx);
+      else if (arrival === 'fromVorraum' && !s.flag('k1.lookback')) {
+        ctx.setFlag('k1.lookback');
+        await ctx.wait(400);
+        await ctx.say('Von hier oben sieht der Gang kürzer aus als vorhin. Der Lüfter dreht sich immer noch.', 'Hinter dir fällt warmes Licht durch die offene Schleuse auf das Gitter. Dein Schatten zeigt in Richtung Tür.');
+      }
+      return;
+    }
     if (!s.flag('schleuse.seen')) {
       ctx.setFlag('schleuse.seen');
       await ctx.wait(600);
       await ctx.say('Kühlere Luft. Unter dem Gitterboden öffnet sich eine Halle – tief, laut, in Bewegung.');
     }
-    if (signalDone(s) && !s.data.chapterComplete) await ctx.app.chapterComplete();
+    if (s.chapter === 0 && signalDone(s) && !s.data.chapterComplete) await ctx.app.chapterComplete();
   },
   setup: (ctx) => setup(ctx),
 };

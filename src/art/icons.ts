@@ -45,6 +45,27 @@ const MAPS: Record<string, { rows: string[]; colors: Record<string, number> }> =
     ],
     colors: { k: 1, w: 10, s: 7, b: 17 },
   },
+  kappe: {
+    rows: [
+      '................',
+      '................',
+      '................',
+      '.......kk.......',
+      '......kaak......',
+      '.....kabbak.....',
+      '.....kabbak.....',
+      '.....kabbak.....',
+      '.....kabbak.....',
+      '....kkabbakk....',
+      '....kwwwwwwk....',
+      '....kwmmmmwk....',
+      '.....kkkkkk.....',
+      '.......rr.......',
+      '................',
+      '................',
+    ],
+    colors: { k: 1, a: 19, b: 18, w: 10, m: 7, r: 26 },
+  },
 };
 
 export function iconCanvas(id: string): HTMLCanvasElement {

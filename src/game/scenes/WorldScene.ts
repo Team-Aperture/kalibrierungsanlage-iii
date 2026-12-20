@@ -9,17 +9,20 @@
  */
 
 import Phaser from 'phaser';
-import type { CollisionWorld } from '../../core/collision';
+import type { CollisionWorld, Rect } from '../../core/collision';
 import { DepthSorter, updateBounds, type SortBox, type Sortable } from '../../core/depthSort';
 import { NavGrid } from '../../core/navgrid';
 import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../core/projection';
 import { bakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
+import { portraitCanvas, type ActorKind } from '../../art/actors';
+import type { Line } from '../../ui/dialogue';
+import { Actor, type ActorOpts } from '../entities/Actor';
 import type { RoomId } from '../../state/types';
 import type { GameApp } from '../app';
 import { Player, PLAYER_RADIUS, type WalkResult } from '../entities/Player';
 import { ROOMS } from '../rooms';
-import type { PropDef, RoomDef, RoomHooks, Verb } from '../rooms/types';
+import type { ExitDef, InteractDef, PropDef, RoomDef, RoomHooks, Verb } from '../rooms/types';
 import { ScriptCtx } from '../script';
 import { Veil } from '../systems/veil';
 
@@ -40,9 +43,23 @@ export interface Entry extends Sortable {
   attached: Attached[];
   prop?: PropDef;
   isPlayer?: boolean;
+  actor?: Actor;
   hull: Pt[];
   depth: number;
+  /** Screen offset of a prop sprite that was baked elsewhere (a carried object). */
+  off?: { dx: number; dy: number };
 }
+
+/** An NPC's interaction: like a prop's, with points and marker following the actor. */
+export type ActorInteract = Omit<InteractDef, 'points' | 'hotspot' | 'pick'>;
+
+export interface AddActorOpts extends ActorOpts {
+  /** Blocks the player while standing still (default true). */
+  solid?: boolean;
+  interact?: ActorInteract;
+}
+
+const WHO_KIND: Partial<Record<string, ActorKind>> = { r3mi: 'r3mi', vtgm: 'vtgm', gun: 'gun', zottl: 'zottl' };
 
 export interface WorldSceneData {
   roomId: RoomId;
@@ -140,10 +157,14 @@ export class WorldScene extends Phaser.Scene {
   private down: { x: number; y: number; t: number; right: boolean; touch: boolean; moved: boolean } | null = null;
   private longPressTimer: Phaser.Time.TimerEvent | null = null;
   private zonesInside = new Set<string>();
+  private exitsInside = new Set<string>();
+  private leaving = false;
   private lightTimer = 0;
   private saveTimer = 0;
   private tmpMove = { x: 0, y: 0 };
   private ready = false;
+  private actors = new Map<string, { actor: Actor; entry: Entry; solid: boolean }>();
+  private solidKey = '';
 
   constructor() {
     super('world');
@@ -158,6 +179,8 @@ export class WorldScene extends Phaser.Scene {
     this.sorted = [];
     this.propEntries.clear();
     this.zonesInside.clear();
+    this.exitsInside.clear();
+    this.leaving = false;
     this.locks = 0;
     this.busy = false;
     this.focusId = null;
@@ -165,6 +188,8 @@ export class WorldScene extends Phaser.Scene {
     this.allMarkers = [];
     this.showAllMarkers = false;
     this.ready = false;
+    this.actors = new Map();
+    this.solidKey = '';
   }
 
   create(): void {
@@ -224,6 +249,15 @@ export class WorldScene extends Phaser.Scene {
     this.setupCamera();
     this.scale.on('resize', this.onResize, this);
 
+    // Speech drives the cast: the speaker acts, the box shows their portrait.
+    const dlg = this.app.ui.dialogue;
+    dlg.onLine = (l) => this.actOnLine(l);
+    dlg.onTyped = (l) => this.stopTalking(l);
+    dlg.portraitFor = (l) => {
+      const kind = l.who ? WHO_KIND[l.who] : undefined;
+      return kind ? portraitCanvas(kind, l.mood ?? 'neutral') : null;
+    };
+
     // Room-specific overlays and behaviour.
     this.hooks = this.room.setup?.(this.ctx) ?? {};
 
@@ -251,6 +285,7 @@ export class WorldScene extends Phaser.Scene {
     }
     // Do not immediately re-trigger the zone we arrived in (unless it asks for it).
     for (const z of this.room.zones ?? []) if (!z.triggerOnSpawn && this.inRect(z.rect)) this.zonesInside.add(z.id);
+    for (const e of this.room.exits ?? []) if (this.inRect(e.rect)) this.exitsInside.add(e.id);
   }
 
   private firstLight(): string {
@@ -260,6 +295,12 @@ export class WorldScene extends Phaser.Scene {
   private cleanup(): void {
     this.scale.off('resize', this.onResize, this);
     this.hooks.destroy?.();
+    const dlg = this.app.ui.dialogue;
+    dlg.onLine = null;
+    dlg.onTyped = null;
+    dlg.portraitFor = null;
+    for (const a of this.actors.values()) a.actor.destroy();
+    this.actors.clear();
     this.longPressTimer?.remove();
     this.player?.destroy();
     this.veil?.destroy();
@@ -352,9 +393,9 @@ export class WorldScene extends Phaser.Scene {
   private updatePlayerLight(): void {
     const st = this.room.lighting[this.lightId];
     if (!st) return;
-    const l = lightLevelAt(st, this.player.x, this.player.y, 18).level;
-    const idx = Math.max(0, Math.min(5, Math.round((l - 0.2) / 0.2)));
-    this.player.setLightLevel(idx);
+    const level = (x: number, y: number) => Math.max(0, Math.min(5, Math.round((lightLevelAt(st, x, y, 18).level - 0.2) / 0.2)));
+    this.player.setLightLevel(level(this.player.x, this.player.y));
+    for (const { actor } of this.actors.values()) actor.setLightLevel(level(actor.x, actor.y));
   }
 
   // ---------------------------------------------------------------- props
@@ -372,11 +413,11 @@ export class WorldScene extends Phaser.Scene {
         continue;
       }
       const info = bakedInfo(lit(base, this.lightId));
-      if (!e.obj) e.obj = this.add.image(info.ox, info.oy, info.key).setOrigin(0, 0);
-      else e.obj.setTexture(info.key).setPosition(info.ox, info.oy).setVisible(true);
+      const o = e.off ?? { dx: 0, dy: 0 };
+      if (!e.obj) e.obj = this.add.image(info.ox + o.dx, info.oy + o.dy, info.key).setOrigin(0, 0);
+      else e.obj.setTexture(info.key).setPosition(info.ox + o.dx, info.oy + o.dy).setVisible(true);
     }
-    this.collision.solids = this.room.solids(s);
-    this.nav.rebuild(this.collision);
+    this.refreshSolids(true);
     this.hooks.refresh?.();
     this.app.ui.setStatus(this.room.status(s));
   }
@@ -387,8 +428,39 @@ export class WorldScene extends Phaser.Scene {
     if (!e) return;
     e.base = base;
     const info = bakedInfo(lit(base, this.lightId));
-    if (!e.obj) e.obj = this.add.image(info.ox, info.oy, info.key).setOrigin(0, 0);
-    else e.obj.setTexture(info.key).setPosition(info.ox, info.oy);
+    const o = e.off ?? { dx: 0, dy: 0 };
+    if (!e.obj) e.obj = this.add.image(info.ox + o.dx, info.oy + o.dy, info.key).setOrigin(0, 0);
+    else e.obj.setTexture(info.key).setPosition(info.ox + o.dx, info.oy + o.dy).setVisible(true);
+  }
+
+  private ghostImg: Phaser.GameObjects.Image | null = null;
+
+  /** A translucent preview of a baked prop image above everything (move previews). */
+  showGhost(base: string | null, off: { dx: number; dy: number } = { dx: 0, dy: 0 }): void {
+    if (!base) {
+      this.ghostImg?.setVisible(false);
+      return;
+    }
+    const info = bakedInfo(lit(base, this.lightId));
+    if (!this.ghostImg || !this.ghostImg.active) this.ghostImg = this.add.image(0, 0, info.key).setOrigin(0, 0).setAlpha(0.42).setDepth(9000);
+    this.ghostImg.setTexture(info.key).setPosition(info.ox + off.dx, info.oy + off.dy).setVisible(true);
+  }
+
+  /**
+   * Moves a prop: a new sort / pick box, a new baked image and the screen offset of
+   * that image (for objects baked once at a reference spot and carried around).
+   */
+  movePropTo(id: string, box: SortBox, base: string, off: { dx: number; dy: number }): void {
+    const e = this.propEntries.get(id);
+    if (!e || !e.prop) return;
+    e.box = box;
+    e.prop.box = box;
+    e.hull = hullOf(box);
+    e.off = off;
+    updateBounds(e);
+    e.base = null;
+    this.setPropBase(id, base);
+    this.refreshSolids(true);
   }
 
   /** Attaches an overlay object so it is drawn just above a prop (keeps occlusion). */
@@ -498,6 +570,7 @@ export class WorldScene extends Phaser.Scene {
   private isInteractive(e: Entry): boolean {
     const def = e.prop?.interact;
     if (!def) return false;
+    if (e.actor && !e.actor.visible) return false;
     return !def.enabled || def.enabled(this.app.state);
   }
 
@@ -702,7 +775,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------------------------------------------------------------- frame
 
   private sortNow(): void {
-    for (const e of this.entries) if (e.isPlayer) updateBounds(e);
+    for (const e of this.entries) if (e.isPlayer || e.actor) updateBounds(e);
     this.sorter.sort(this.entries, this.sorted);
     let depth = DEPTH_BASE;
     for (const e of this.sorted) {
@@ -749,6 +822,11 @@ export class WorldScene extends Phaser.Scene {
       this.lightTimer = 0;
       this.updatePlayerLight();
     }
+    for (const a of this.actors.values()) {
+      a.actor.update(dt);
+      this.syncActorEntry(a.entry);
+    }
+    this.refreshSolids();
     this.hooks.update?.(dt, time);
     if (this.attract) this.attractDrift(time);
     this.sortNow();
@@ -760,6 +838,7 @@ export class WorldScene extends Phaser.Scene {
       this.updateFocus();
       this.updateFocusMarker(time);
       this.checkZones();
+      this.checkExits();
       this.saveTimer += dt;
       if (this.saveTimer > 4) {
         this.saveTimer = 0;
@@ -779,6 +858,49 @@ export class WorldScene extends Phaser.Scene {
     const s = toScreen(h.x, h.y, h.z);
     const bob = this.app.settings.reducedMotion ? 0 : Math.round(Math.sin(time / 260) * 1.2);
     this.focusMarker.setVisible(true).setPosition(Math.round(s.sx), Math.round(s.sy) - 2 + bob);
+  }
+
+  /** Leaves through an exit: exactly one transition, however it was triggered. */
+  async leaveVia(exit: ExitDef): Promise<void> {
+    if (this.leaving) return;
+    if (exit.active && !exit.active(this.app.state)) return;
+    this.leaving = true;
+    this.lockInput(true);
+    this.player.cancelPath('cancelled');
+    try {
+      await exit.before?.(this.ctx);
+    } finally {
+      await this.app.changeRoom(exit.to, exit.arrival);
+    }
+  }
+
+  /** A door's action: walk onto the exit's approach point, then leave through it. */
+  async exitVia(id: string): Promise<boolean> {
+    const exit = this.room.exits?.find((e) => e.id === id);
+    if (!exit || (exit.active && !exit.active(this.app.state))) return false;
+    if (!this.inRect(exit.rect)) {
+      const r = await this.walkTo(exit.approach.x, exit.approach.y);
+      if (r === 'cancelled') return false;
+      if (!this.inRect(exit.rect)) {
+        this.ctx.toast('Dorthin führt kein Weg.');
+        return false;
+      }
+    }
+    await this.leaveVia(exit);
+    return true;
+  }
+
+  private checkExits(): void {
+    if (this.busy || this.locks > 0 || this.leaving) return;
+    for (const e of this.room.exits ?? []) {
+      const inside = this.inRect(e.rect);
+      if (inside && !this.exitsInside.has(e.id) && (!e.active || e.active(this.app.state))) {
+        this.exitsInside.add(e.id);
+        void this.leaveVia(e);
+        return;
+      }
+      if (!inside) this.exitsInside.delete(e.id);
+    }
   }
 
   private checkZones(): void {
@@ -802,6 +924,117 @@ export class WorldScene extends Phaser.Scene {
     const cy = c.y + c.h / 2 - 10 + Math.sin(t * 0.7) * 14;
     this.cameras.main.centerOn(Math.round(cx), Math.round(cy));
     if (this.veil.alpha < 0.3) this.veil.alpha = 0.3;
+  }
+
+  // ---------------------------------------------------------------- actors
+
+  /** Places an NPC in the room (sorted, lit, optionally solid and interactive). */
+  addActor(o: AddActorOpts): Actor {
+    this.removeActor(o.id);
+    const actor = new Actor(this, o);
+    const id = `actor:${o.id}`;
+    const entry: Entry = { id, box: actor.box, obj: actor.sprite, base: null, attached: [], actor, hull: [], depth: 0 };
+    if (o.interact) {
+      entry.prop = { id, box: actor.box, texture: null, interact: { ...o.interact, points: [], hotspot: { x: 0, y: 0, z: 0 } } };
+      this.propEntries.set(id, entry);
+    }
+    this.syncActorEntry(entry);
+    updateBounds(entry);
+    this.entries.push(entry);
+    this.actors.set(o.id, { actor, entry, solid: o.solid ?? true });
+    this.updatePlayerLight();
+    return actor;
+  }
+
+  actor(id: string): Actor | undefined {
+    return this.actors.get(id)?.actor;
+  }
+
+  removeActor(id: string): void {
+    const a = this.actors.get(id);
+    if (!a) return;
+    a.actor.destroy();
+    this.actors.delete(id);
+    this.entries = this.entries.filter((e) => e !== a.entry);
+    this.sorted = this.sorted.filter((e) => e !== a.entry);
+    this.propEntries.delete(a.entry.id);
+    if (this.focusId === a.entry.id) this.updateFocus(true);
+  }
+
+  /** Walks an actor along the navigation grid (it keeps out of solids, not out of the player). */
+  async actorWalk(id: string, x: number, y: number): Promise<boolean> {
+    const a = this.actors.get(id)?.actor;
+    if (!a) return false;
+    const res = this.navFor(a).findPath({ x: a.x, y: a.y }, { x, y });
+    if (!res || !res.points.length) {
+      a.teleport(x, y);
+      return false;
+    }
+    const pts = res.points.slice();
+    if (res.reachedTarget) pts[pts.length - 1] = { x, y };
+    return a.follow(pts);
+  }
+
+  /** Path grid without the walking actor's own footprint. */
+  private navFor(a: Actor): NavGrid {
+    const entry = [...this.actors.values()].find((v) => v.actor === a);
+    if (!entry?.solid) return this.nav;
+    const solids = this.room.solids(this.app.state).concat(this.actorFootprints(a));
+    return new NavGrid({ bounds: this.room.bounds, solids }, PLAYER_RADIUS, 4);
+  }
+
+  private actorFootprints(except?: Actor): Rect[] {
+    const out: Rect[] = [];
+    for (const { actor, solid } of this.actors.values()) {
+      if (!solid || actor === except || !actor.visible || actor.walking) continue;
+      const r = actor.radius;
+      out.push({ x0: actor.x - r, y0: actor.y - r, x1: actor.x + r, y1: actor.y + r });
+    }
+    return out;
+  }
+
+  /** Rebuilds collision when a solid actor has stopped, started or moved. */
+  private refreshSolids(force = false): void {
+    const feet = this.actorFootprints();
+    const key = feet.map((f) => `${f.x0.toFixed(1)},${f.y0.toFixed(1)}`).join('|');
+    if (!force && key === this.solidKey) return;
+    this.solidKey = key;
+    this.collision.solids = this.room.solids(this.app.state).concat(feet);
+    this.nav.rebuild(this.collision);
+    if (feet.length) this.ensurePlayerFree();
+  }
+
+  private syncActorEntry(e: Entry): void {
+    const a = e.actor!;
+    e.hull = a.visible ? hullOf(a.box) : [];
+    const def = e.prop?.interact;
+    if (def) {
+      const d = a.radius + PLAYER_RADIUS + 3;
+      def.points = [
+        { x: a.x + d, y: a.y },
+        { x: a.x, y: a.y + d },
+        { x: a.x - d, y: a.y },
+        { x: a.x, y: a.y - d },
+      ];
+      def.hotspot = { x: a.x, y: a.y, z: a.height + 3 };
+      e.prop!.box = a.box;
+    }
+    e.obj?.setVisible(a.visible);
+  }
+
+  private actOnLine(l: Line): void {
+    const kind = l.who ? WHO_KIND[l.who] : undefined;
+    for (const { actor } of this.actors.values()) {
+      if (actor.walking) continue;
+      if (kind && actor.kind === kind) {
+        const act = kind === 'gun' ? (l.side === 'rechts' ? 'talkR' : 'talkL') : 'talk';
+        if (actor.hasAction(act)) actor.play(act);
+      } else if (actor.currentAction.startsWith('talk')) actor.play('idle');
+    }
+  }
+
+  private stopTalking(_l: Line | null): void {
+    for (const { actor } of this.actors.values()) if (actor.currentAction.startsWith('talk')) actor.play('idle');
   }
 
   savePlayer(): void {

@@ -206,7 +206,7 @@ const props: PropDef[] = [
               : 'Ein schweres Schott. Vier Riegel sitzen fest im Rahmen. Über der Tür glüht eine rote Lampe: keine Energie.',
           ),
         );
-        if (open) return [{ id: 'use', label: 'Hindurchgehen', primary: true, run: async (c) => void (await c.walkTo(142, 4)) }, lookD];
+        if (open) return [{ id: 'use', label: 'Hindurchgehen', primary: true, run: async (c) => void (await c.exit('exit')) }, lookD];
         return [
           {
             id: 'use',
@@ -727,15 +727,15 @@ export const wartungszelle: RoomDef = {
     !s.flag('intro.done')
       ? 'SYSTEMSTATUS: UNBEKANNT'
       : `SEKTOR 0 · WARTUNGSZELLE 03 · NETZ B: ${s.puzzle.solved ? 'AKTIV' : 'UNTERBROCHEN'}`,
-  zones: [
+  exits: [
     {
       id: 'exit',
       rect: { x0: 128, y0: 0, x1: 156, y1: 9 },
+      approach: { x: 142, y: 5.5 },
+      to: 'schleuse',
+      arrival: 'fromZelle',
       active: (s) => s.door('schleuse01') === 'OPEN',
-      enter: async (ctx) => {
-        ctx.sfx('step');
-        await ctx.changeRoom('schleuse', 'fromZelle');
-      },
+      before: (ctx) => ctx.sfx('step'),
     },
   ],
   bake: async (scene, progress) => {

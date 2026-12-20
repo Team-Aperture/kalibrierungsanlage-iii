@@ -1,29 +1,83 @@
 /**
  * In-memory world state with change notifications. All persistent world changes
  * (doors, items, puzzle progress, flags) go through here; the app persists the
- * underlying SaveData after every meaningful change.
+ * underlying SaveFile after every meaningful change.
+ *
+ * `data` is the active chapter's slot; rooms only ever see their own chapter.
  */
 
 import { Emitter } from '../core/events';
 import type { Facing8 } from '../core/projection';
-import { defaultSave, normalize } from './save';
-import type { DoorState, ItemId, RoomId, SaveData } from './types';
+import { defaultFile, defaultSave, normalize } from './save';
+import { normalizeK1 } from './k1';
+import type { ChapterId, DoorState, ItemId, K1Data, RoomId, SaveData, SaveFile } from './types';
 
 export interface StateEvents extends Record<string, unknown> {
-  change: { kind: 'flag' | 'item' | 'door' | 'puzzle' | 'seen' | 'room'; key: string };
+  change: { kind: 'flag' | 'item' | 'door' | 'puzzle' | 'seen' | 'room' | 'k1'; key: string };
 }
 
 export class GameState extends Emitter<StateEvents> {
-  data: SaveData;
+  file: SaveFile;
 
-  constructor(data?: SaveData) {
+  constructor(file?: SaveFile) {
     super();
-    this.data = normalize(data ?? defaultSave());
+    this.file = file ?? defaultFile();
+    this.normalizeAll();
   }
 
-  reset(data?: SaveData): void {
-    this.data = normalize(data ?? defaultSave());
+  /** Replaces the whole save (load, delete). */
+  load(file: SaveFile): void {
+    this.file = file;
+    this.normalizeAll();
     this.emit('change', { kind: 'room', key: this.data.room });
+  }
+
+  /** Replaces one chapter's slot and makes it current (new game, chapter start, tests). */
+  reset(data?: SaveData): void {
+    const d = normalize(data ?? defaultSave(0));
+    d.k1 = normalizeK1(d.k1);
+    this.file.slots[d.chapter] = d;
+    this.file.current = d.chapter;
+    this.emit('change', { kind: 'room', key: d.room });
+  }
+
+  private normalizeAll(): void {
+    for (const ch of [0, 1] as ChapterId[]) {
+      const s = this.file.slots[ch];
+      if (s) {
+        normalize(s);
+        s.k1 = normalizeK1(s.k1);
+      }
+    }
+    if (!this.file.slots[this.file.current]) this.file.current = this.file.slots[0] ? 0 : 1;
+    if (!this.file.slots[this.file.current]) this.file.slots[0] = defaultSave(0);
+  }
+
+  get data(): SaveData {
+    return this.file.slots[this.file.current]!;
+  }
+
+  get chapter(): ChapterId {
+    return this.file.current;
+  }
+
+  slot(ch: ChapterId): SaveData | undefined {
+    return this.file.slots[ch];
+  }
+
+  /** Switches "Fortsetzen" to another chapter's slot (creating it fresh if needed). */
+  useChapter(ch: ChapterId, fresh = false): void {
+    if (fresh || !this.file.slots[ch]) this.file.slots[ch] = defaultSave(ch);
+    this.file.current = ch;
+    this.emit('change', { kind: 'room', key: this.data.room });
+  }
+
+  get k1(): K1Data {
+    return this.data.k1;
+  }
+
+  k1Changed(key: string): void {
+    this.emit('change', { kind: 'k1', key });
   }
 
   get room(): RoomId {
@@ -92,5 +146,10 @@ export class GameState extends Emitter<StateEvents> {
 
   puzzleChanged(): void {
     this.emit('change', { kind: 'puzzle', key: 'energiepfad' });
+  }
+
+  /** Counts one more help stage for the current chapter's statistics. */
+  usedHelp(): void {
+    this.data.hintsUsed += 1;
   }
 }

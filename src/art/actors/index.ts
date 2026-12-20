@@ -1,0 +1,109 @@
+/**
+ * Actor sprite registry: the cast's frame generators (see the modules next to this
+ * file) turned into lit Phaser textures on first use. Like the player, every actor
+ * exists at several brightness levels; a level is the base frames stepped up or down
+ * their own palette ramps (never tinted), so sprites stay inside the 28 colours.
+ */
+
+import type Phaser from 'phaser';
+import { stepped } from '../brand/fx';
+import { PALETTE_U32 } from '../palette';
+import { buildGunibande } from './gunibande';
+import { buildR3mi } from './r3mi';
+import { buildVtgm } from './vtgm';
+import { buildZottl } from './zottl';
+
+export interface ActorAnim {
+  frames: number[];
+  fps: number;
+  loop: boolean;
+}
+
+export interface ActorFrames {
+  w: number;
+  h: number;
+  ax: number;
+  ay: number;
+  frames: Uint8Array[];
+  anims: Record<string, ActorAnim>;
+  portraits?: Record<string, Uint8Array>;
+}
+
+export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl';
+
+const BUILDERS: Record<ActorKind, () => ActorFrames> = {
+  r3mi: buildR3mi,
+  vtgm: buildVtgm,
+  gun: buildGunibande,
+  zottl: buildZottl,
+};
+
+/** Palette steps per light level (dark → bright), matching the player's six levels. */
+export const ACTOR_LIGHT_STEPS = [-3, -2, -1, -1, 0, 1];
+
+const cache = new Map<ActorKind, ActorFrames>();
+
+export function actorFrames(kind: ActorKind): ActorFrames {
+  let a = cache.get(kind);
+  if (!a) {
+    a = BUILDERS[kind]();
+    cache.set(kind, a);
+  }
+  return a;
+}
+
+export const actorTexture = (kind: ActorKind, level: number) => `actor.${kind}@${level}`;
+
+function relit(src: Uint8Array, steps: number): Uint8Array {
+  if (steps === 0) return src;
+  const out = new Uint8Array(src.length);
+  for (let i = 0; i < src.length; i++) out[i] = src[i] === 255 ? 255 : stepped(src[i], steps);
+  return out;
+}
+
+/** Builds (once) the sprite sheets of an actor for every light level. */
+export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): ActorFrames {
+  const a = actorFrames(kind);
+  if (scene.textures.exists(actorTexture(kind, 0))) return a;
+  const cols = Math.min(16, a.frames.length);
+  const rows = Math.ceil(a.frames.length / cols);
+  ACTOR_LIGHT_STEPS.forEach((steps, level) => {
+    const cv = document.createElement('canvas');
+    cv.width = cols * a.w;
+    cv.height = rows * a.h;
+    const ctx = cv.getContext('2d')!;
+    const img = ctx.createImageData(cv.width, cv.height);
+    const u32 = new Uint32Array(img.data.buffer);
+    a.frames.forEach((f, i) => {
+      const px = relit(f, steps);
+      const ox = (i % cols) * a.w;
+      const oy = Math.floor(i / cols) * a.h;
+      for (let y = 0; y < a.h; y++) {
+        for (let x = 0; x < a.w; x++) {
+          const c = px[y * a.w + x];
+          if (c !== 255) u32[(oy + y) * cv.width + ox + x] = PALETTE_U32[c];
+        }
+      }
+    });
+    ctx.putImageData(img, 0, 0);
+    const tex = scene.textures.addCanvas(actorTexture(kind, level), cv)!;
+    a.frames.forEach((_f, i) => tex.add(i, 0, (i % cols) * a.w, Math.floor(i / cols) * a.h, a.w, a.h));
+  });
+  return a;
+}
+
+/** A 32×32 portrait as a canvas (for the dialogue box), or null. */
+export function portraitCanvas(kind: ActorKind, mood: string): HTMLCanvasElement | null {
+  const a = actorFrames(kind);
+  const p = a.portraits?.[mood] ?? (a.portraits ? Object.values(a.portraits)[0] : undefined);
+  if (!p) return null;
+  const cv = document.createElement('canvas');
+  cv.width = 32;
+  cv.height = 32;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(32, 32);
+  const u32 = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < 32 * 32; i++) u32[i] = p[i] === 255 ? 0 : PALETTE_U32[p[i]];
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
