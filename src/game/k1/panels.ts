@@ -25,8 +25,11 @@ export function showPanel(app: App, make: (close: () => void) => PixelPanel): Pr
     const close = () => panel && app.ui.closeModal(panel.el);
     panel = make(close);
     const p = panel;
+    const epoch = app.worldEpoch;
     p.onClose = () => {
       p.destroy();
+      // Closed by leaving the world (main menu): the script that opened it stops here.
+      if (epoch !== app.worldEpoch) return;
       app.scene?.refreshProps();
       resolve();
     };
@@ -154,7 +157,10 @@ export function showPhoto(c: ScriptCtx, caption: string): Promise<void> {
   const app = c.app;
   return new Promise((resolve) => {
     const m = photoModal(caption, () => app.ui.closeModal(m.el));
-    m.onClose = () => resolve();
+    const epoch = app.worldEpoch;
+    m.onClose = () => {
+      if (epoch === app.worldEpoch) resolve();
+    };
     app.ui.openModal(m);
   });
 }

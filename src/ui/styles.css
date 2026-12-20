@@ -1343,9 +1343,31 @@ body.reduce-motion .ka-btn {
   justify-items: center;
 }
 
+.puzzle .board-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
 .puzzle .board-wrap {
   position: relative;
   line-height: 0;
+}
+
+.puzzle .board-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.puzzle .board-actions:empty {
+  display: none;
+}
+
+.puzzle .board-actions .btn {
+  min-height: 44px;
+  justify-content: center;
 }
 
 .puzzle canvas {
@@ -1369,6 +1391,11 @@ body.reduce-motion .ka-btn {
 
 .puzzle .tile-btn[aria-disabled='true'] {
   cursor: not-allowed;
+}
+
+.puzzle .label-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 
 .puzzle .side {
@@ -1478,6 +1505,28 @@ body.reduce-motion .ka-btn {
   .puzzle.dock .rules {
     display: none;
   }
+}
+
+/* Focus-and-confirm pad for boards whose spots are too small to tap reliably. */
+.puzzle .cursor-pad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.puzzle .cursor-pad .pad-btn {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+  font-size: 18px;
+  justify-content: center;
+}
+
+.puzzle .cursor-pad .pad-btn.pick {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  flex: 1 1 auto;
 }
 
 /* Photograph from Lacknische 77 */

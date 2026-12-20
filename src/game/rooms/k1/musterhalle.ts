@@ -85,8 +85,10 @@ async function pressButton(c: ScriptCtx): Promise<void> {
 
 function buttonLook(s: GameState): string {
   const base = 'Der Besucherknopf. Auf dem Schild steht HILFE. Die rote Kappe hat eine Delle, ziemlich genau so groß wie ein Daumen.';
-  if (benchDone(s)) return `${base} Hinten am Gehäuse klebt ein Papieretikett: BITTE NICHT SO FEST. Die Delle geht mitten durch das BITTE.`;
-  return base;
+  const label = benchDone(s) ? ' Hinten am Gehäuse klebt ein Papieretikett: BITTE NICHT SO FEST. Die Delle geht mitten durch das BITTE.' : '';
+  // „… Hiii.“ at the reunion: R-3MI leaves the rehearsed note at the button when the shift ends.
+  const note = s.flag('k1.shift') && k1(s).reply === 'hiii' ? ' Auf der Kappe liegt ein Zettel, zweimal gefaltet. Innen steht nur: HIII.' : '';
+  return base + label + note;
 }
 
 // ---------------------------------------------------------------------------
@@ -174,6 +176,14 @@ async function talkHosts(c: ScriptCtx, who: 'r3mi' | 'vtgm'): Promise<void> {
   const s = c.state;
   const kk = k1(s);
   c.look(who);
+  if (s.flag('k1.shift')) {
+    await c.say(
+      RM('„Morgen ist die nächste Kammer dran. Heute sitzen wir nur.“', 'soft'),
+      VT('“Sitting is underrated.”', 'Sitzen wird unterschätzt.', 'amused'),
+      RM('„Rück mal.“', 'happy'),
+    );
+    return;
+  }
   if (liveDone(s)) {
     await c.say(RM('„Ich hab ihn mir geliehen. Den Pinguin. Nur bis morgen.“', 'soft'), VT('“He has a name for it already.”', 'Er hat schon einen Namen für ihn.', 'amused'), RM('„Noch nicht laut.“'));
     return;
@@ -342,10 +352,9 @@ const props: PropDef[] = [
       name: 'Besucherknopf',
       points: [{ x: 262, y: 38 }],
       hotspot: top(BUTTON_BOX, 6),
-      verbs: (ctx): Verb[] => [
+      verbs: (): Verb[] => [
         { id: 'use', label: 'Drücken', primary: true, run: (c) => pressButton(c) },
         look(async (c) => c.say(buttonLook(c.state)), false),
-        ...(ctx.state.flag('k1.button') ? [] : []),
       ],
     },
   },
@@ -502,6 +511,9 @@ async function quietSuccess(c: ScriptCtx): Promise<void> {
     await c.say(RM('„Weißt du, was ich gut fand?“', 'soft'), N('Er dreht den kleinen Pinguin in den Händen.'), RM('„Dass du mir nicht einfach den richtigen gezeigt hast.“', 'soft'));
     c.setFlag('k1.quiet');
   });
+  // Then both step away from the glass and sit down by the bench; the spot by the button is free.
+  void c.move('r3mi', 104, 236, 'se');
+  void c.move('vtgm', 138, 236, 'sw');
 }
 
 export const musterhalle = k1Room({
@@ -555,6 +567,8 @@ export const musterhalle = k1Room({
       y: R3MI_SPOT.y,
       facing: 'sw',
       when: () => true,
+      // Once the first test is done and said, they step away from the glass and sit by the bench.
+      at: (s) => (s.flag('k1.shift') || s.flag('k1.quiet') ? { x: 104, y: 236, facing: 'se' } : null),
       interact: { name: 'R-3MI', verbs: () => [{ id: 'talk', label: 'Ansprechen', primary: true, run: (c) => talkHosts(c, 'r3mi') }] },
     },
     {
@@ -564,6 +578,7 @@ export const musterhalle = k1Room({
       y: VTGM_SPOT.y,
       facing: 'sw',
       when: () => true,
+      at: (s) => (s.flag('k1.shift') || s.flag('k1.quiet') ? { x: 138, y: 236, facing: 'sw' } : null),
       interact: { name: 'V-TGM', verbs: () => [{ id: 'talk', label: 'Ansprechen', primary: true, run: (c) => talkHosts(c, 'vtgm') }] },
     },
     {

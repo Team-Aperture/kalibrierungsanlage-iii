@@ -128,10 +128,10 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
   function actions() {
     const goal = isGoal(cur());
     return [
-      { id: 'tipToward', label: 'Zur Kamera kippen', onClick: () => doMove('tipToward') },
-      { id: 'tipAway', label: 'Von der Kamera weg kippen', onClick: () => doMove('tipAway') },
-      { id: 'yawLeft', label: 'Teller nach links drehen', onClick: () => doMove('yawLeft') },
-      { id: 'yawRight', label: 'Teller nach rechts drehen', onClick: () => doMove('yawRight') },
+      { id: 'tipToward', label: 'Kippen: zur Kamera', aria: 'Zur Kamera kippen', group: 'board' as const, onClick: () => doMove('tipToward') },
+      { id: 'tipAway', label: 'Kippen: weg', aria: 'Von der Kamera weg kippen', group: 'board' as const, onClick: () => doMove('tipAway') },
+      { id: 'yawLeft', label: 'Teller: links', aria: 'Teller nach links drehen', group: 'board' as const, onClick: () => doMove('yawLeft') },
+      { id: 'yawRight', label: 'Teller: rechts', aria: 'Teller nach rechts drehen', group: 'board' as const, onClick: () => doMove('yawRight') },
       {
         id: 'undo',
         label: '↶ Rückgängig',

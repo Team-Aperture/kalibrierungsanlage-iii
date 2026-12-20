@@ -267,8 +267,8 @@ export const RG_DESK_BOX: Box3 = (() => {
   const b = deskLocalBox('E');
   return [b[0] + RG_DESK_C.x, b[1] + RG_DESK_C.y, 0, b[3] + RG_DESK_C.x, b[4] + RG_DESK_C.y, b[5]];
 })();
-export function buildRegieDesk(): Surface {
-  return buildDesk('E', 0, RG_DESK_C);
+export function buildRegieDesk(photo = false): Surface {
+  return buildDesk('E', 0, RG_DESK_C, photo ? 'photo' : 'empty');
 }
 
 /** Document camera with three stands: the hint goes on one, decoys on the others. */
@@ -347,7 +347,7 @@ export const RGK = {
   bg: 'rg.bg',
   sill: 'rg.sill',
   flap: (up: boolean) => `rg.flap.${up ? 'up' : 'down'}`,
-  desk: 'rg.desk',
+  desk: (photo: boolean) => `rg.desk${photo ? '.photo' : ''}`,
   doccam: 'rg.doccam',
   button: (p: boolean) => `rg.button.${p ? 'down' : 'up'}`,
   viewers: 'rg.viewers',
@@ -359,7 +359,8 @@ export function regieJobs(): BakeJob[] {
     { key: RGK.sill, build: buildSill },
     { key: RGK.flap(false), build: () => buildFlap(false) },
     { key: RGK.flap(true), build: () => buildFlap(true) },
-    { key: RGK.desk, build: buildRegieDesk },
+    { key: RGK.desk(false), build: () => buildRegieDesk(false) },
+    { key: RGK.desk(true), build: () => buildRegieDesk(true) },
     { key: RGK.doccam, build: buildDocCam },
     { key: RGK.button(false), build: () => buildPitButton(false) },
     { key: RGK.button(true), build: () => buildPitButton(true) },
@@ -374,7 +375,7 @@ export const PREVIEW = {
     { key: RGK.bg, build: buildRegieBg, bg: true },
     { key: RGK.sill, build: buildSill, box: B(SILL_BOX) },
     { key: 'flap', build: () => buildFlap(true), box: B(FLAP_BOX) },
-    { key: RGK.desk, build: buildRegieDesk, box: B(RG_DESK_BOX) },
+    { key: RGK.desk(true), build: () => buildRegieDesk(true), box: B(RG_DESK_BOX) },
     { key: RGK.doccam, build: buildDocCam, box: B(DOCCAM_BOX) },
     { key: 'button', build: () => buildPitButton(false), box: B(PIT_BUTTON_BOX) },
     { key: RGK.viewers, build: buildPitViewers, box: B(PIT_VIEWERS_BOX) },

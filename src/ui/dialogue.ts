@@ -63,6 +63,8 @@ export class Dialogue {
   private choicesEl: HTMLDivElement;
   private queue: Line[] = [];
   private resolve: (() => void) | null = null;
+  /** True while something above the dialogue (pause menu) owns the keyboard. */
+  blocked: (() => boolean) | null = null;
   private choiceResolve: ((id: string) => void) | null = null;
   private pendingChoices: Choice[] | null = null;
   private choiceReadyAt = 0;
@@ -115,7 +117,7 @@ export class Dialogue {
       this.advance();
     });
     window.addEventListener('keydown', (e) => {
-      if (!this.open) return;
+      if (!this.open || this.blocked?.()) return;
       if (this.pendingChoices) {
         const n = Number.parseInt(e.key, 10);
         if (Number.isInteger(n) && n >= 1 && n <= this.pendingChoices.length && performance.now() >= this.choiceReadyAt) {

@@ -37,6 +37,11 @@ export class GameApp {
   game!: Phaser.Game;
   scene: WorldScene | null = null;
   mode: Mode = 'boot';
+  /**
+   * Counts world starts (room change, main menu, continue). A script belongs to the world it
+   * started in: closing its dialogue or panel from the menu must not let it run on.
+   */
+  worldEpoch = 0;
   private hasSave = false;
   /** Boot screen shown by main.ts while textures bake. */
   bootScreen: BootScreen | null = null;
@@ -160,6 +165,9 @@ export class GameApp {
   }
 
   private startWorld(data: WorldSceneData): void {
+    this.worldEpoch++;
+    // A cutscene cut short by the menu never reaches its own cleanup.
+    this.ui.setCinematic(false);
     if (isBaked(data.roomId)) {
       this.game.scene.start('world', data);
       return;
@@ -372,7 +380,7 @@ export class GameApp {
         this.ui.closeTop();
         return;
       }
-      if (this.ui.dialogue.open) return;
+      // Pausing works mid-conversation too; the line waits behind the pause menu.
       if (this.mode === 'play' || this.mode === 'paused') this.togglePause();
       return;
     }
@@ -465,7 +473,10 @@ export class GameApp {
         onLine: () => this.audio.sfx('type', { volume: 0.6 }),
         onClose: () => this.ui.closeModal(r.el),
       });
-      r.onClose = () => resolve();
+      const epoch = this.worldEpoch;
+      r.onClose = () => {
+        if (epoch === this.worldEpoch) resolve();
+      };
       this.ui.openModal(r);
     });
   }

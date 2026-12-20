@@ -95,6 +95,10 @@ export interface Action {
   key?: string;
   disabled?: boolean;
   primary?: boolean;
+  /** Screen-reader label when the visible label is short. */
+  aria?: string;
+  /** 'board' puts the button in a grid under the board instead of the side column. */
+  group?: 'board';
   onClick: () => void;
 }
 
@@ -143,6 +147,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const readout = h('div', { class: 'readout', role: 'status', 'aria-live': 'polite' });
   const helpBox = h('div', { class: 'hint-box', 'aria-live': 'polite' });
   const actionRow = h('div', { class: 'button-row' });
+  const boardActions = h('div', { class: 'board-actions' });
   const helpBtn = spec.help ? button('', () => revealHelp(), { key: 'H' }) : null;
   const closeBtn = button('Schließen', () => spec.onClose(), { key: 'Esc' });
   const hitEls = new Map<string, HTMLButtonElement>();
@@ -150,16 +155,51 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   let focus: string | null = null;
   let css = 1;
 
+  // Focus-and-confirm pad: shown when the board is too small for 44 px touch targets
+  // (they would overlap). Arrows move the highlighted spot, „Wählen“ presses it.
+  const pad = h('div', { class: 'cursor-pad', role: 'group', 'aria-label': 'Auswahl auf dem Brett bewegen' });
+  const padMove = (key: string) => {
+    const cur = focus && hits.find((x) => x.id === focus) ? focus : hits[0]?.id;
+    if (!cur) return;
+    if (!focus) {
+      hitEls.get(cur)?.focus({ preventScroll: true });
+      return;
+    }
+    moveFocus(new KeyboardEvent('keydown', { key }), cur);
+  };
+  for (const [label, key, aria] of [
+    ['◀', 'ArrowLeft', 'Auswahl nach links'],
+    ['▲', 'ArrowUp', 'Auswahl nach oben'],
+    ['▼', 'ArrowDown', 'Auswahl nach unten'],
+    ['▶', 'ArrowRight', 'Auswahl nach rechts'],
+  ] as const) {
+    const b = h('button', { class: 'btn pad-btn', type: 'button', 'aria-label': aria, text: label }) as HTMLButtonElement;
+    // Keep the board button focused while the pad is used.
+    b.addEventListener('pointerdown', (e) => e.preventDefault());
+    b.addEventListener('click', () => padMove(key));
+    pad.append(b);
+  }
+  const pick = h('button', { class: 'btn pad-btn pick', type: 'button', text: 'Wählen' }) as HTMLButtonElement;
+  pick.addEventListener('pointerdown', (e) => e.preventDefault());
+  pick.addEventListener('click', () => {
+    const cur = hits.find((x) => x.id === focus);
+    if (cur && !cur.disabled) cur.onClick();
+    else if (!focus && hits[0]) hitEls.get(hits[0].id)?.focus({ preventScroll: true });
+  });
+  pad.append(pick);
+  pad.style.display = 'none';
+
   const side = h(
     'div',
     { class: 'side' },
     h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), h('span', { text: spec.title })),
+    pad,
     readout,
     h('div', { class: 'rules' }, h('b', { text: 'ZIEL' }), ...spec.rules.map((r) => h('div', { text: r }))),
     helpBox,
     actionRow,
   );
-  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}`, role: 'dialog', 'aria-label': spec.aria }, boardWrap, side);
+  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}`, role: 'dialog', 'aria-label': spec.aria }, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
 
   function layout(): void {
@@ -172,7 +212,8 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       maxW = narrow ? window.innerWidth - 24 : Math.min(window.innerWidth * 0.5, 520);
       maxH = window.innerHeight * (narrow ? 0.3 : 0.42);
     } else {
-      maxW = narrow ? Math.min(window.innerWidth - 32, 640) : Math.min(window.innerWidth * 0.6, 640);
+      // Beside the board the side column keeps room for its text (the panel is at most 900 px).
+      maxW = narrow ? Math.min(window.innerWidth - 32, 640) : Math.min(window.innerWidth * 0.6, 560);
       maxH = narrow ? window.innerHeight * 0.5 : window.innerHeight - 60;
     }
     const k = Math.max(1, Math.floor(Math.min((maxW * dpr) / spec.w, (maxH * dpr) / spec.h)));
@@ -182,21 +223,39 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     placeHits();
   }
 
+  /** Target rectangles in CSS px: tiny ones grow to 44 px around their centre. */
+  function grown(hit: Hit): { x: number; y: number; w: number; h: number } {
+    if (hit.w * css >= 44 && hit.h * css >= 44) return { x: hit.x * css, y: hit.y * css, w: hit.w * css, h: hit.h * css };
+    const w = Math.max(hit.w * css, 44);
+    const hh = Math.max(hit.h * css, 44);
+    return { x: (hit.x + hit.w / 2) * css - w / 2, y: (hit.y + hit.h / 2) * css - hh / 2, w, h: hh };
+  }
+
   function placeHits(): void {
-    for (const hit of hits) {
+    const rects = hits.map(grown);
+    // If grown targets would cover each other, keep the exact areas and offer the pad.
+    let overlap = false;
+    for (let i = 0; i < rects.length && !overlap; i++)
+      for (let j = i + 1; j < rects.length; j++) {
+        const a = rects[i];
+        const b = rects[j];
+        if (a.x < b.x + b.w - 0.5 && b.x < a.x + a.w - 0.5 && a.y < b.y + b.h - 0.5 && b.y < a.y + a.h - 0.5) {
+          overlap = true;
+          break;
+        }
+      }
+    const touch = window.matchMedia?.('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    pad.style.display = overlap && touch ? '' : 'none';
+    root.classList.toggle('has-pad', overlap);
+    hits.forEach((hit, i) => {
       const el = hitEls.get(hit.id);
-      if (!el) continue;
-      // Grow tiny targets to at least 44 CSS px around their centre.
-      const w = Math.max(hit.w * css, 44);
-      const hh = Math.max(hit.h * css, 44);
-      const cx = (hit.x + hit.w / 2) * css;
-      const cy = (hit.y + hit.h / 2) * css;
-      const tight = hit.w * css >= 44 && hit.h * css >= 44;
-      el.style.left = `${tight ? hit.x * css : cx - w / 2}px`;
-      el.style.top = `${tight ? hit.y * css : cy - hh / 2}px`;
-      el.style.width = `${tight ? hit.w * css : w}px`;
-      el.style.height = `${tight ? hit.h * css : hh}px`;
-    }
+      if (!el) return;
+      const r = overlap ? { x: hit.x * css, y: hit.y * css, w: hit.w * css, h: hit.h * css } : rects[i];
+      el.style.left = `${r.x}px`;
+      el.style.top = `${r.y}px`;
+      el.style.width = `${r.w}px`;
+      el.style.height = `${r.h}px`;
+    });
   }
 
   function syncHits(): void {
@@ -279,16 +338,27 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       if (typeof r === 'string') readout.append(h('div', { text: r }));
       else readout.append(h('div', { class: r[1], text: r[0] }));
     }
+    // Buttons are rebuilt on every change: keep keyboard focus on the same action.
+    const active = document.activeElement as HTMLElement | null;
+    const keep = active && root.contains(active) && active.id.startsWith('k1-act-') ? active.id : null;
     actionRow.innerHTML = '';
+    boardActions.innerHTML = '';
+    const built: HTMLButtonElement[] = [];
     for (const a of spec.actions()) {
       const b = button(a.label, () => {
         if (!a.disabled) a.onClick();
-      }, { key: a.key, cls: a.primary ? 'primary' : undefined, id: `k1-act-${a.id}` });
+      }, { key: a.key, cls: a.primary ? 'primary' : undefined, id: `k1-act-${a.id}`, aria: a.aria });
       b.disabled = !!a.disabled;
-      actionRow.append(b);
+      (a.group === 'board' ? boardActions : actionRow).append(b);
+      built.push(b);
     }
     if (helpBtn) actionRow.append(helpBtn);
     actionRow.append(closeBtn);
+    if (keep) {
+      const i = built.findIndex((b) => b.id === keep);
+      const target = i < 0 ? null : (built.slice(i).find((b) => !b.disabled) ?? built.slice(0, i).reverse().find((b) => !b.disabled) ?? null);
+      (target ?? closeBtn).focus({ preventScroll: true });
+    }
     renderHelp();
   }
 

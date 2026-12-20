@@ -101,6 +101,7 @@ export class UI {
     // Dock (dialogue + context actions).
     this.dock = h('div', { id: 'dock' });
     this.dialogue = new Dialogue(this.dock);
+    this.dialogue.blocked = () => this.hasModal;
     this.actions = h('div', { class: 'actions', 'aria-label': 'Aktionen' });
     this.itemStrip = h('div', { class: 'item-strip', 'aria-label': 'Gegenstände' });
     this.dock.append(this.actions, this.itemStrip);

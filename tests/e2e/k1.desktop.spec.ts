@@ -81,8 +81,15 @@ async function eastWing(page: Page, o: { photoOnLift?: boolean } = {}): Promise<
 }
 
 /** Hauspost: one refuted opening (counterexample), then the proof. */
-async function hauspost(page: Page): Promise<void> {
+async function hauspost(page: Page, o: { early?: boolean } = {}): Promise<void> {
   await go(page, 'post', 'hauspost');
+  if (o.early) {
+    // The booth has its window and its desk: the Regie can be seen before the birds arrive.
+    await go(page, 'regie', 'regie');
+    expect(await flag(page, 'k1.rg.early')).toBe(true);
+    expect((await use(page, 'desk')).join('\n')).toContain('noch in der Hauspost');
+    await go(page, 'stairs', 'hauspost');
+  }
   await use(page, 'table', undefined, { panel: true });
   await expect(page.locator('#k1-reihe')).toBeVisible();
   const good = (['L', 'R'] as End[]).find((e) => trayStatus(e, 'L', null) !== 'lost' && trayStatus(e, 'R', null) !== 'lost')!;
@@ -189,6 +196,8 @@ test('Kapitel 1: west wing first, shortcut, optional workshop skipped', async ({
     const all = lines.join('\n');
     expect(all).toContain('Dass du mir nicht einfach den richtigen gezeigt hast.');
     expect(all).toContain('Hast du kurz Zeit?');
+    // „… Hiii.“ at the reunion comes back as R-3MI's folded note on the visitor button.
+    expect(all).toContain('zweimal gefaltet');
     await expect(page.locator('#ending .k1-record-plate')).toContainText('Nach dir');
   });
   expect(errors).toEqual([]);
@@ -251,7 +260,7 @@ test('Kapitel 1: east wing first, photo early, reload mid-chapter', async ({ pag
     await go(page, 'hall', 'musterhalle');
   });
   await test.step('Hauspost and Regie, with the photo nameplate', async () => {
-    await hauspost(page);
+    await hauspost(page, { early: true });
     const lines = await regie(page, { plate: 'Amtlich unrund', visitHall: true });
     expect(lines.join('\n')).toContain('Dass du mir nicht einfach den richtigen gezeigt hast.');
     lines.push(...(await closeShift(page)));
@@ -315,5 +324,97 @@ test('old saves: a mid-prologue v1 save resumes chapter 0; its ending leads into
     expect(file.slots[0].chapterComplete).toBe(true);
     expect(file.slots[1].room).toBe('schleuse');
   });
+  expect(errors).toEqual([]);
+});
+
+/** The Regie just before the hint: both wings, the row, the bench and the rehearsal done. */
+async function seedRegieBeforeHint(page: Page): Promise<void> {
+  await boot(page);
+  const slots = fairArrangements()[0];
+  await page.evaluate((b) => {
+    window.__ka3.debugK1('regie', {
+      // A real save this far has seen the opening and opened Schleuse 0-2 (else loading moves it back).
+      flags: { 'k1.intro': true, 'k1.door.opened': true, 'k1.reunion': true, 'k1.offer': true, 'k1.title': true, 'k1.rg.seen': true, 'k1.sample': true, 'k1.rehearsal': true },
+      k1: {
+        reply: 'hiii',
+        order: ['west', 'ost'],
+        doppel: { solved: true },
+        sperr: { docked: true },
+        reihe: { solved: true },
+        bench: { slots: b, fair: true, rehearsals: 1, plate: 'Nach dir' },
+        hint: { target: 2 },
+      },
+    });
+  }, slots);
+  await waitReady(page);
+  await page.evaluate(() => window.__ka3.persistNow());
+}
+
+const lineIs = (page: Page, part: string) => async () => ((await page.evaluate(() => window.__ka3.ui.dialogue.text as string)) ?? '').includes(part);
+
+async function reloadAndContinue(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90_000 });
+  await continueGame(page);
+  await waitReady(page);
+}
+
+test('Kapitel 1: menu mid-cutscene, reloads during both calls and the live draw', async ({ page }) => {
+  test.setTimeout(420_000);
+  const errors = collectErrors(page);
+  await seedRegieBeforeHint(page);
+
+  // The hint call: send two decoys, reload while the camera call is still playing.
+  await use(page, 'desk', undefined, { panel: true });
+  await expect(page.locator('#k1-hintcam')).toBeVisible();
+  const d = decoys(fairArrangements()[0], 2)!;
+  await hit(page, 'stand.r');
+  await hit(page, `bird.${d.r}`);
+  await hit(page, 'stand.v');
+  await hit(page, `bird.${d.v}`);
+  await act(page, 'send');
+  await play(page, { until: lineIs(page, 'Kamera surrt') });
+  await reloadAndContinue(page);
+  expect((await k1(page)).hint.sent).toBe(true);
+  expect((await k1(page)).hint.r).toBe(d.r);
+  expect(await page.evaluate(() => !document.body.classList.contains('cinematic') && !window.__ka3.scene.inputLocked)).toBe(true);
+
+  // The live draw is stored before anything moves: a reload keeps the same bird.
+  await use(page, 'desk', undefined, { until: lineIs(page, 'verdeckte Wähler') });
+  const target = (await k1(page)).live.target;
+  expect(target).not.toBeNull();
+  await reloadAndContinue(page);
+  expect((await k1(page)).live).toEqual({ target, done: false });
+  const live = await use(page, 'desk');
+  expect((await k1(page)).live).toEqual({ target, done: true });
+  expect(live.join('\n')).toContain('Namensschild');
+
+  // Quitting to the main menu in the middle of the closing scene stops that scene for good.
+  await use(page, 'desk', undefined, { until: lineIs(page, 'Weißt du') });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /Speichern & Hauptmenü/ }).click();
+  await page.waitForFunction(() => window.__ka3.mode === 'menu');
+  await page.waitForTimeout(3000);
+  const quiet = await page.evaluate(() => ({
+    dialogue: window.__ka3.ui.dialogue.open as boolean,
+    ending: !!document.querySelector('#ending'),
+    cinematic: document.body.classList.contains('cinematic'),
+    shift: window.__ka3.state.flag('k1.shift') as boolean,
+  }));
+  expect(quiet).toEqual({ dialogue: false, ending: false, cinematic: false, shift: false });
+  await continueGame(page);
+  await waitReady(page);
+  expect(await page.evaluate(() => window.__ka3.scene.inputLocked)).toBe(false);
+
+  // The final call: reload while FERNLEITUNG waits to be answered. The call is not lost.
+  await use(page, 'desk', undefined, { until: async () => (await page.locator('.dialogue .choices button[data-choice="take"]').count()) > 0 });
+  expect(await flag(page, 'k1.quiet')).toBe(true);
+  await reloadAndContinue(page);
+  expect(await flag(page, 'k1.shift')).toBe(false);
+  const hosts = await page.evaluate(() => ['r3mi', 'vtgm'].filter((id) => window.__ka3.scene.actor(id)));
+  expect(hosts).toEqual([]);
+  const call = await closeShift(page);
+  expect(call.join('\n')).toContain('FERNLEITUNG');
+  expect(call.join('\n')).toContain('ohne mich zu fragen');
   expect(errors).toEqual([]);
 });

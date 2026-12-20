@@ -1,12 +1,12 @@
 <p align="center"><img src="docs/brand/banner.png" alt="Die Kalibrierungsanlage III – Die Übergabe" width="720"></p>
 
-# Die Kalibrierungsanlage III — Kapitel 0: NULLSIGNAL
+# Die Kalibrierungsanlage III — Kapitel 0: NULLSIGNAL · Kapitel 1: NACH DIR
 
 <img src="docs/brand/emblem-simple.png" alt="Team_Aperture emblem" width="96" align="right">
 
 **Team_Aperture · Prototyp 0.1** — a browser-based **2.5D pixel-art adventure**, and the technical and artistic foundation for the third *Kalibrierungsanlage* game.
 
-Chapter 0 is a **non-canonical vertical slice**. It demonstrates the full loop — explore, inspect, collect, operate machinery, solve a puzzle, watch the facility respond, move on — without establishing the actual KA-III story. All in-game text is German.
+Chapter 0 is a **non-canonical vertical slice**. It demonstrates the full loop — explore, inspect, collect, operate machinery, solve a puzzle, watch the facility respond, move on — without establishing the actual KA-III story. **Chapter 1 · NACH DIR** is the first story chapter: someone holds the door, R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one. All in-game text is German; V-TGM speaks English with German subtitles on every line.
 
 ![Wartungszelle, unpowered](docs/images/wartungszelle-dark.png)
 
@@ -38,7 +38,7 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 | Inventory | **I** | *Inventar* button / item strip (portrait) |
 | Highlight objects | **Tab** | ◇ button |
 | Pause | **Esc** | *Menü* button |
-| Puzzle tiles | Click, right click = back; arrows + Enter, Shift+Enter / R = back; **H** hint, **U** undo | Tap, long press = back |
+| Puzzle tiles | Click, right click = back; arrows + Enter, Shift+Enter / R = back; **H** hint, **U** undo | Tap, long press = back; on dense boards a ◀ ▲ ▼ ▶ + *Wählen* pad |
 
 ## Chapter 0 at a glance (spoilers)
 
@@ -55,6 +55,20 @@ A curious playthrough (reading terminals, the logbook and the shift log, inspect
 | --- | --- |
 | ![Puzzle](docs/images/puzzle.png) | ![Lit room](docs/images/wartungszelle-lit.png) |
 | ![Observation walkway](docs/images/schleuse.png) | ![Phone portrait](docs/images/phone-portrait.png) |
+
+## Chapter 1 · NACH DIR
+
+**How to get there:** finish Chapter 0 (its ending offers *Weiter zu Kapitel 1*), or choose **Kapitel → Kapitel 1** in the main menu once Chapter 0 is complete. Old saves from before Chapter 1 are migrated automatically and the original is kept.
+
+Nine places behind Schleuse 0-2: a guest entrance, the huge Musterhalle with its booth and visitor button, two wings in either order (**Doppelblick**, parallax in a storage rack, and **Sperrgut**, steering a three-square desk with a partner), a postal room where you play **Die letzte Reihe** against both possible replies, and the Regie, where you build **Dein erster Versuch** for the two hosts, give them a hint and watch them play it. Lacknische 77 holds an optional fifth puzzle and a photograph.
+
+| | |
+| --- | --- |
+| ![Reunion with German subtitles](docs/images/k1/reunion.png) | ![The hall after the shutter opens](docs/images/k1/hall-light.png) |
+| ![Doppelblick](docs/images/k1/doppelblick.png) | ![Die letzte Reihe](docs/images/k1/letzte-reihe.png) |
+| ![HINWEIS GEBEN](docs/images/k1/hinweis-geben.png) | ![The photo](docs/images/k1/photo.png) |
+
+**Length:** no one has played it yet, so there is no measured play time. The automated playthroughs, which know every solution and skip every line instantly, take 3.0 minutes (west wing first) and 3.8 minutes (east wing first, with the photo). The main path shows about 1,450 words of dialogue, roughly 7–10 minutes of reading on top of that. The full walkthrough, the comparison with earlier puzzles, the list of changes from the brief and the test record are in **[docs/KAPITEL1.md](docs/KAPITEL1.md)** (spoilers).
 
 ## Branding
 
@@ -87,6 +101,9 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **Ending and replay**.
 - **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, and the Canvas renderer fallback.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
+- **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
+
+The unit tests also re-check every reference number from the chapter-1 brief (puzzle state spaces, unique solutions, shortest routes, the 36 hint cases).
 
 In this container the browser binary is preinstalled; elsewhere run `npx playwright install chromium` first.
 
@@ -124,7 +141,7 @@ src/ui        HTML/CSS interface (HUD, dialogue, menus, inventory, terminal, puz
 src/audio     synthesized WebAudio sound
 tests/unit    Vitest
 tests/e2e     Playwright
-docs          architecture notes and screenshots
+docs          architecture notes, chapter-1 developer notes (KAPITEL1.md) and screenshots
 ```
 
 See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the rendering decisions, the systems, and a step-by-step guide to adding rooms and chapters.

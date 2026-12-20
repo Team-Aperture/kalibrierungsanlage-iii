@@ -260,6 +260,11 @@ export class WorldScene extends Phaser.Scene {
 
     // Room-specific overlays and behaviour.
     this.hooks = this.room.setup?.(this.ctx) ?? {};
+    // The cast placed by setup blocks paths from the first input on, not only from the first frame.
+    for (const a of this.actors.values()) this.syncActorEntry(a.entry);
+    this.refreshSolids(true);
+    // Likewise the camera: screen-to-world mapping is valid before the first frame is drawn.
+    this.cameras.main.preRender();
 
     // Input.
     this.setupPointer();

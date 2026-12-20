@@ -18,7 +18,7 @@ import { bothWings, box, gunAt, k1, k1Room, look, rect, reiheDone, say, zottlAt 
 
 const exits: ExitDef[] = [
   { id: 'hall', rect: { x0: 0, y0: HP.door.y0 + 2, x1: 8, y1: HP.door.y1 - 2 }, approach: { x: 5.5, y: 64 }, to: 'musterhalle', arrival: 'fromHauspost' },
-  { id: 'regie', rect: { x0: HP.regie.x0 + 2, y0: 0, x1: HP.regie.x1 - 2, y1: 8 }, approach: { x: 189, y: 5.5 }, to: 'regie', arrival: 'fromHauspost', active: (s) => reiheDone(s) },
+  { id: 'regie', rect: { x0: HP.regie.x0 + 2, y0: 0, x1: HP.regie.x1 - 2, y1: 8 }, approach: { x: 189, y: 5.5 }, to: 'regie', arrival: 'fromHauspost', active: (s) => reiheDone(s) || (bothWings(s) && s.flag('k1.post.seen')) },
 ];
 
 const GUN_SPOT = { x: 104, y: 98 };
@@ -66,6 +66,19 @@ async function arrival(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   c.setFlag('k1.post.seen');
   await c.cutscene(async () => {
+    // How the day went so far depends on which wing came first.
+    if (k1(c.state).order[0] === 'ost')
+      await c.say(
+        R('„Erst das Pult, dann das Licht. Das Pult stand eine ganze Weile im Dunkeln.“'),
+        L('„Es hat sich nicht beschwert.“'),
+        ZO('„Pulte beschweren sich nie. Deshalb mal ich ihnen Herzen.“', 'grin'),
+      );
+    else
+      await c.say(
+        L('„Erst das Licht, dann das Pult. Wie im Lehrbuch.“'),
+        R('„Welches Lehrbuch?“'),
+        L('„Unseres. Ich schreib es gerade.“'),
+      );
     await c.panTo({ x: TABLE_X, y: 40, z: 20 }, rm ? 200 : 800);
     await rideCarriage(c, PARK_X, TABLE_X, rm ? 200 : 1400);
     await c.say(N('Ein Postwagen rollt an der Deckenschiene herein und hält über dem Sortiertisch. Klappe auf.'));
@@ -252,7 +265,7 @@ export const hauspost = k1Room({
       name: 'Tür zur Regie',
       box: [HP.regie.x0, -2, 0, HP.regie.x1, 0, HP.regie.h],
       hotspot: { x: 189, y: 0, z: 40 },
-      look: (s) => (reiheDone(s) ? 'Die Tür zur Regie steht offen. Dahinter führt eine schmale Treppe nach oben.' : 'Eine Tür mit der Aufschrift REGIE. Ein Zettel klebt daran: ERST DIE POST.'),
+      look: (s) => (reiheDone(s) || (bothWings(s) && s.flag('k1.post.seen')) ? 'Die Tür zur Regie steht offen. Dahinter führt eine schmale Treppe nach oben.' : 'Eine Tür mit der Aufschrift REGIE. Ein Zettel klebt daran: ERST DIE POST.'),
       closed: () => 'Verschlossen. Auf dem Zettel: ERST DIE POST.',
     },
   ],

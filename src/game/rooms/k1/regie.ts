@@ -66,7 +66,9 @@ async function firstVisit(c: ScriptCtx): Promise<void> {
   await c.cutscene(async () => {
     await c.panTo({ x: 150, y: 70, z: -10 }, rm ? 200 : 900);
     await c.say(
-      N('Die Regie. Ein schmaler Raum über der Halle, eine lange Scheibe, darunter der Vorführboden. Auf dem Fensterbrett stehen die sechs Postpinguine in ihren Fächern.'),
+      c.state.flag('k1.rg.early')
+        ? N('Jetzt sitzen auf dem Fensterbrett die sechs Postpinguine, jeder in seinem Fach. Die Schiene hat sie in der alten Reihenfolge gebracht.')
+        : N('Die Regie. Ein schmaler Raum über der Halle, eine lange Scheibe, darunter der Vorführboden. Auf dem Fensterbrett stehen die sechs Postpinguine in ihren Fächern.'),
       N('Unten in der Halle stehen R-3MI und V-TGM, mit dem Rücken zur Scheibe.'),
     );
     await c.act('vtgm', 'fold');
@@ -80,6 +82,21 @@ async function firstVisit(c: ScriptCtx): Promise<void> {
       BEIDE('„Zusammen müssen sie immer genau einen finden. Bei jedem Vogel, der gezogen werden kann.“'),
     );
     await sampleGag(c);
+  });
+}
+
+/** Before the birds: the booth has its window and its desk, and nothing to do yet. */
+async function earlyVisit(c: ScriptCtx): Promise<void> {
+  c.setFlag('k1.rg.early');
+  const rm = c.settings.reducedMotion;
+  await c.cutscene(async () => {
+    await c.panTo({ x: 150, y: 70, z: -10 }, rm ? 200 : 900);
+    await c.say(
+      N('Die Regie. Ein schmaler Raum über der Halle, eine lange Scheibe, darunter der Vorführboden.'),
+      N('Das Pult steht schon an seinem Platz. Auf dem Fensterbrett warten sechs leere Fächer, dahinter endet die Postschiene aus der Hauspost.'),
+      N('Unten stehen R-3MI und V-TGM am Besucherknopf. Von hier oben sieht die Halle kleiner aus. Und näher.'),
+    );
+    await c.followPlayer(rm ? 200 : 600);
   });
 }
 
@@ -216,6 +233,8 @@ async function liveTest(c: ScriptCtx): Promise<void> {
     await c.followPlayer(rm ? 200 : 600);
     c.sfx('tink', { volume: 0.5 });
     await waddle(c.scene, bird, DESK_FRONT.x, DESK_FRONT.y, DESK_FRONT.z, rm ? 0 : 900, rm);
+    // The heads' little motif (L asks, R answers) resolves here, quietly, at the desk.
+    c.sfx('motif', { volume: 0.7 });
     await c.say(N(`Nummer ${pick + 1} watschelt über das Fensterbrett zum Pult und stellt das Namensschild vorn an die Kante: „${k.bench.plate}“.`));
     await c.act('gun', 'cuddle', true);
     await c.say(N('Die zwei Köpfe von GUN1-BANDE lehnen sich leise aneinander.'));
@@ -241,7 +260,11 @@ async function closeShift(c: ScriptCtx): Promise<void> {
     await Promise.all([c.actor('r3mi') ? c.move('r3mi', R3MI_PIT.x - 120, R3MI_PIT.y + 60, 'sw') : Promise.resolve(true), c.actor('vtgm') ? c.move('vtgm', VTGM_PIT.x - 110, VTGM_PIT.y + 64, 'sw') : Promise.resolve(true)]);
     c.removeActor('r3mi');
     c.removeActor('vtgm');
-    await c.say(N('Unten ist der Vorführboden leer. Nur das warme Licht liegt noch quer darüber.'));
+    await c.say(
+      N('Unten ist der Vorführboden leer. Nur das warme Licht liegt noch quer darüber.'),
+      // The reunion's „… Hiii.“ comes back as the note R-3MI rehearsed with.
+      ...(k1(c.state).reply === 'hiii' ? [N('Auf dem Besucherknopf liegt ein kleiner Zettel, zweimal gefaltet.')] : []),
+    );
     await c.wait(rm ? 300 : 1400);
     c.sfx('bell', { volume: 0.6, rate: 1.2 });
     await c.say(N('Ding.'), N('Am Pult leuchtet eine andere Lampe. Auf ihr steht: FERNLEITUNG.'));
@@ -277,15 +300,18 @@ async function deskLook(c: ScriptCtx): Promise<void> {
   const s = c.state;
   const k = k1(s);
   const lines = ['Das alte Hinweispult, jetzt an seinem Platz. Volles Herz nach rechts, Glocke obenauf, Mikrofon am Schwanenhals.'];
+  if (!reiheDone(s)) lines.push('Der Testaufbau braucht Vögel. Die sitzen noch in der Hauspost.');
   if (k.bench.plate) lines.push(`Vorn an der Kante das Namensschild: „${k.bench.plate}“.`);
-  if (k.photo.taken) lines.push('In einer Klammer am Rand steckt das Foto aus der Lacknische.');
+  lines.push(k.photo.taken ? 'In einer Klammer am Rand steckt das Foto aus der Lacknische.' : 'Am Rand sitzt eine kleine, leere Bilderklammer. Als hätte jemand hier etwas fest eingeplant.');
   if (liveDone(s) && followedGraffiti(s)) lines.push('Auf der Bedienseite, genau da, wo eine ruhende Hand liegen würde, ist ein winziges Herz gemalt. Man sieht es nur, wenn man die Hand wegnimmt.');
   await c.say(...lines);
 }
 
 function deskVerbs(s: GameState) {
   const verbs = [];
-  if (!s.flag('k1.sample')) verbs.push({ id: 'use', label: 'Werkbank', primary: true, run: async (c: ScriptCtx) => c.cutscene(() => sampleGag(c)) });
+  if (!reiheDone(s)) {
+    // The birds are still in the Hauspost: look only.
+  } else if (!s.flag('k1.sample')) verbs.push({ id: 'use', label: 'Werkbank', primary: true, run: async (c: ScriptCtx) => c.cutscene(() => sampleGag(c)) });
   else if (!benchDone(s)) verbs.push({ id: 'use', label: 'Test bauen', primary: true, run: useBench });
   else if (!rehearsed(s)) verbs.push({ id: 'use', label: 'Probe starten', primary: true, run: (c: ScriptCtx) => c.cutscene(() => rehearsal(c)) });
   else if (!hintSent(s)) verbs.push({ id: 'use', label: 'HINWEIS GEBEN', primary: true, run: giveHint });
@@ -301,7 +327,7 @@ const props: PropDef[] = [
   {
     id: 'desk',
     box: box(RG_DESK_BOX),
-    texture: () => RGK.desk,
+    texture: (s) => RGK.desk(k1(s).photo.taken),
     interact: {
       name: 'Hinweispult',
       points: [{ x: 136, y: 24 }],
@@ -317,7 +343,13 @@ const props: PropDef[] = [
       name: 'Fensterbrett',
       points: [{ x: 110, y: 30 }],
       hotspot: { x: 140, y: 55, z: 26 },
-      verbs: () => [say('Das Fensterbrett mit sechs nummerierten Fächern. Von unten sieht man die Vögel in voller Größe. Von hier oben sieht man vor allem ihre Hinterköpfe.')],
+      verbs: (ctx) => [
+        say(
+          reiheDone(ctx.state)
+            ? 'Das Fensterbrett mit sechs nummerierten Fächern. Von unten sieht man die Vögel in voller Größe. Von hier oben sieht man vor allem ihre Hinterköpfe.'
+            : 'Das Fensterbrett mit sechs nummerierten Fächern, alle leer. In jedem liegt ein kleines Kissen, schon etwas platt gesessen.',
+        ),
+      ],
     },
   },
   {
@@ -392,7 +424,7 @@ export const regie = k1Room({
   exits,
   doors: [{ exit: 'stairs', name: 'Treppe zur Hauspost', box: [-2, RG.door.y0, 0, 0, RG.door.y1, RG.door.h], hotspot: { x: 0, y: 26, z: 40 }, look: 'Die schmale Treppe hinunter zur Hauspost.' }],
   status: (s) =>
-    `SEKTOR 1 · REGIE · ${shiftDone(s) ? 'SCHICHT ABGESCHLOSSEN' : liveDone(s) ? 'ERSTER TEST: BESTANDEN' : hintSent(s) ? 'HINWEIS GEGEBEN' : rehearsed(s) ? 'HINWEIS ANGEFORDERT' : benchDone(s) ? 'TEST: FAIR' : 'TEST: IM BAU'}`,
+    `SEKTOR 1 · REGIE · ${shiftDone(s) ? 'SCHICHT ABGESCHLOSSEN' : liveDone(s) ? 'ERSTER TEST: BESTANDEN' : hintSent(s) ? 'HINWEIS GEGEBEN' : rehearsed(s) ? 'HINWEIS ANGEFORDERT' : benchDone(s) ? 'TEST: FAIR' : reiheDone(s) ? 'TEST: IM BAU' : 'FÄCHER: LEER'}`,
   cast: [
     {
       id: 'gun',
@@ -453,7 +485,7 @@ export const regie = k1Room({
     anim.button = false;
     anim.flap = rehearsed(c.state) && !hintSent(c.state);
     birds = [];
-    spawnBirds(c, c.state.flag('k1.sample') ? (k1(c.state).bench.slots as Array<Head | 0>) : [0, 0, 0, 0, 0, 0]);
+    if (reiheDone(c.state)) spawnBirds(c, c.state.flag('k1.sample') ? (k1(c.state).bench.slots as Array<Head | 0>) : [0, 0, 0, 0, 0, 0]);
     // The live test's bird stays at the front of the desk with the nameplate.
     const t = k1(c.state).live.target;
     if (liveDone(c.state) && t !== null) {
@@ -470,5 +502,6 @@ export const regie = k1Room({
   },
   onEnter: async (c) => {
     if (reiheDone(c.state) && !c.state.flag('k1.rg.seen')) await firstVisit(c);
+    else if (!reiheDone(c.state) && !c.state.flag('k1.rg.early')) await earlyVisit(c);
   },
 });

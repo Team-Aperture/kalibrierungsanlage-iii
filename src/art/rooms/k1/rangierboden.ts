@@ -282,7 +282,11 @@ export const DESK_C = { x: G.x0 + (G.cols * CELL) / 2, y: G.y0 + (G.rows * CELL)
  * H end. Filled heart, notch and microphone on H; outline heart and bell towards D.
  * In game the texture is shifted by the projected offset from DESK_C.
  */
-export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DESK_C): Surface {
+/**
+ * The hint desk. `clip` adds the little picture clip on the operator's edge (only once
+ * the desk stands in the Regie): empty, or holding the Lacknische photo.
+ */
+export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DESK_C, clip?: 'empty' | 'photo'): Surface {
   const cx = c.x;
   const cy = c.y;
   const lb = deskLocalBox(dir);
@@ -347,6 +351,30 @@ export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DE
   const my = cy + ay * 18;
   for (let t = 0; t < 7; t += 0.4) s.point(mx - ax * t * 0.4, my - ay * t * 0.4, zt + t, M.STEEL, 0.6);
   s.box(mx - ax * 3 - 1, my - ay * 3 - 1, zt + 6.5, mx - ax * 3 + 1, my - ay * 3 + 1, zt + 8, (f) => ((f.mat = M.RUBBER), (f.alb = 0.25), true));
+  if (clip && ax !== 0) {
+    // Picture clip on the far (operator) edge, between bell and plate area.
+    const px = cx - ax * 5;
+    const py = cy - (DESK_HALF_W - 1.4);
+    s.box(px - 0.6, py - 0.6, zt, px + 0.6, py + 0.6, zt + 1.6, (f) => ((f.mat = M.STEEL), (f.alb = 0.3), true));
+    if (clip === 'photo') {
+      s.box(px - 3.2, py - 0.3, zt + 1.2, px + 3.2, py + 0.3, zt + 6.2, (f) => {
+        const rim = f.u < 0.9 || f.u > f.w - 0.9 || f.v < 0.9 || f.v > f.h - 0.9;
+        if (rim || f.tag === FACE.TOP) {
+          f.mat = M.PAPER;
+          f.alb = 0.9;
+        } else if (f.u < f.w * 0.45) {
+          f.mat = M.CLOTH_DARK;
+          f.alb = 0.28;
+        } else {
+          f.mat = f.v < f.h / 2 ? M.PAPER : M.RED_FLAT;
+          f.alb = 0.72;
+        }
+        return true;
+      });
+    }
+    // The clip's brass jaws on top.
+    s.box(px - 1, py - 0.5, zt + (clip === 'photo' ? 5.6 : 1.4), px + 1, py + 0.5, zt + (clip === 'photo' ? 6.8 : 2.6), (f) => ((f.mat = M.COPPER), (f.alb = 0.8), true));
+  }
   return s;
 }
 

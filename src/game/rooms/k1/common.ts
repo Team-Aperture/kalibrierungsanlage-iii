@@ -122,6 +122,8 @@ export function doorProp(d: DoorSpec, exits: ExitDef[]): PropDef {
 export interface CastSpot extends AddActorOpts {
   /** Present in this room right now? */
   when: (s: GameState) => boolean;
+  /** Where the actor stands in the current story state (default: x, y, facing). */
+  at?: (s: GameState) => { x: number; y: number; facing?: AddActorOpts['facing'] } | null;
 }
 
 /** Places (or removes) the cast according to the saved story state. */
@@ -129,7 +131,7 @@ export function placeCast(ctx: ScriptCtx, cast: CastSpot[]): void {
   for (const c of cast) {
     const here = c.when(ctx.state);
     const existing = ctx.actor(c.id);
-    if (here && !existing) ctx.addActor(c);
+    if (here && !existing) ctx.addActor({ ...c, ...(c.at?.(ctx.state) ?? {}) });
     else if (!here && existing) ctx.removeActor(c.id);
   }
 }
