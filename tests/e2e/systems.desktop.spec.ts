@@ -19,6 +19,7 @@ test('pause menu freezes the world and Escape resumes', async ({ page }) => {
   await page.getByRole('button', { name: 'Pausenmenü öffnen' }).click();
   await page.locator('#pause-menu').getByRole('button', { name: /Inventar/ }).click();
   await expect(page.locator('#inventory')).toContainText('Keine Gegenstände');
+  await expect(page.locator('#inventory').getByRole('button', { name: /Schließen/ })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#inventory')).toBeHidden();
   await page.locator('#pause-menu').getByRole('button', { name: /Fortsetzen/ }).click();

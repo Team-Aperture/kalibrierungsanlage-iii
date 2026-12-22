@@ -400,7 +400,9 @@ export class UI {
       const at = document.activeElement;
       // Something newer is on top, or the player has already moved on.
       if (this.modals[this.modals.length - 1]?.el !== m.el || (at !== home && m.el.contains(at))) return;
-      m.el.querySelector<HTMLElement>('[data-autofocus], button, [tabindex="0"]')?.focus({ preventScroll: true });
+      // What the window marks, not simply its first button: a question must never preselect "yes".
+      const find = (sel: string) => m.el.querySelector<HTMLElement>(sel);
+      (find('[data-autofocus]:not(:disabled)') ?? find('button:not(:disabled), [tabindex="0"]'))?.focus({ preventScroll: true });
     });
   }
 

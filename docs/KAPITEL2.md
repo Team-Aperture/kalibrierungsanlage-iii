@@ -214,6 +214,9 @@ Dabei gefunden und behoben:
 * War der Browser beim Öffnen einer Tafel gerade beschäftigt, ging die erste Taste verloren. Und nach einem Klick auf
   *Hilfe holen* oder neben die Tafel kam höchstens noch eine Taste an. Jetzt gehört die Tastatur sofort dem Fenster, das
   oben liegt, und findet auch nach so einem Klick dorthin zurück. Das gilt für alle Fenster in allen Kapiteln.
+* Bei Rückfragen war *Ja* vorausgewählt statt *Abbrechen*: Zweimal Enter auf *Neues Spiel*, und alle Kapitel haben von vorn
+  begonnen. Jetzt ist *Abbrechen* ausgewählt, in der Kapitelliste das Kapitel, das als Nächstes dran ist. Außerdem schließt Esc
+  die Einstellungen auch dann, wenn gerade ein Regler ausgewählt ist.
 
 Nicht getestet: echte Geräte, der Ton (er wurde nie gehört, nur ausgelöst), Vorlesehilfen, Handys schmaler als 360 Pixel. Und ob die
 Rätsel beim ersten Mal genau richtig schwer sind, kann kein Test sagen.

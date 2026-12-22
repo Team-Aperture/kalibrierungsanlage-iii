@@ -242,8 +242,9 @@ export function settingsPanel(o: SettingsOpts): Modal {
     });
     rows.push(h('div', { class: 'setting' }, h('span', { text: 'Vollbild' }), b));
   }
+  // Start at the top: Enter changes nothing on a slider, and Tab goes on from there.
+  rows[0].querySelector('input')!.dataset.autofocus = '';
   const close = button('Zurück', o.onClose, { cls: 'mint', key: 'Esc' });
-  close.dataset.autofocus = '';
   const actions = h('div', { class: 'button-row' }, close);
   if (o.onDeleteSave) actions.append(button('Spielstand löschen', o.onDeleteSave));
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'Einstellungen' }, h('h2', { text: 'EINSTELLUNGEN' }), ...rows, actions);
@@ -290,6 +291,8 @@ export interface ChapterRow {
 
 /** Chapter select: continue or replay one chapter; later chapters keep their progress. */
 export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: ChapterId) => void; onReplay: (id: ChapterId) => void; onFilm: (id: ChapterId) => void; onClose: () => void }): Modal {
+  // The chapter to go on with is preselected.
+  const next = o.chapters.find((c) => c.unlocked && !c.complete);
   const rows = o.chapters.map((c) => {
     const status = !c.unlocked
       ? 'GESPERRT · erst das Kapitel davor abschließen'
@@ -301,6 +304,7 @@ export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: ChapterId
     const actions = h('div', { class: 'button-row' });
     if (c.unlocked) {
       const play = button(c.started && !c.complete ? 'Fortsetzen' : c.complete ? 'Ansehen' : 'Starten', () => o.onPlay(c.id), { cls: 'mint', id: `btn-chapter-${c.id}` });
+      if (c === next) play.dataset.autofocus = '';
       actions.append(play);
       if (c.started) actions.append(button('Von vorn', () => o.onReplay(c.id), { id: `btn-chapter-${c.id}-replay` }));
       if (c.film) actions.append(button('Vorspann ansehen', () => o.onFilm(c.id), { id: c.id === 0 ? 'btn-film' : `btn-film-${c.id}` }));
@@ -314,7 +318,7 @@ export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: ChapterId
     );
   });
   const close = button('Zurück', o.onClose, { key: 'Esc' });
-  close.dataset.autofocus = '';
+  if (!next) close.dataset.autofocus = '';
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'Kapitel' }, h('h2', { text: 'KAPITEL' }), ...rows, h('div', { class: 'button-row' }, close));
   return { el: h('div', { class: 'overlay', id: 'chapters' }, panel), closable: true };
 }

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors } from './helpers';
+import { boot, collectErrors, info } from './helpers';
 import { act, use } from './k1helpers';
-import { k2, seedK2 } from './k2helpers';
+import { k2, savedAfterTwo, seedK2, seedStorage } from './k2helpers';
 
 /**
  * The keyboard belongs to the window on top: from the moment it opens, and also after a
@@ -51,5 +51,32 @@ test('a board hears the very first key, and still listens after clicks on it and
   await act(page, 'undo');
   want--;
   await step('ArrowDown', 'after a step back');
+  expect(errors).toEqual([]);
+});
+
+test('menus preselect the button they mark: a second Enter never starts over', async ({ page }) => {
+  const errors = collectErrors(page);
+  await seedStorage(page, savedAfterTwo());
+  await boot(page);
+  const saved = () => page.evaluate(() => localStorage.getItem('ka3.save.v2'));
+  const before = await saved();
+  await expect(page.locator('#btn-continue')).toBeFocused();
+  await page.locator('#btn-new').focus();
+  await page.keyboard.press('Enter');
+  const question = page.getByRole('alertdialog');
+  await expect(question.getByRole('button', { name: 'Abbrechen' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(question).toHaveCount(0);
+  await expect(page.locator('#btn-new')).toBeFocused();
+  expect((await info(page)).mode).toBe('menu');
+  expect(await saved()).toBe(before);
+  // The list starts at the chapter that comes next, the settings at the top.
+  await page.click('#btn-chapters');
+  await expect(page.locator('#btn-chapter-2')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await page.click('#btn-settings');
+  await expect(page.getByRole('slider', { name: 'CRT-Intensität' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#settings')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

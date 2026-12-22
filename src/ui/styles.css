@@ -1321,6 +1321,11 @@ body.reduce-motion .ka-btn {
   height: 32px;
 }
 
+.setting input[type='range']:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
 .toggle {
   min-width: 88px;
 }

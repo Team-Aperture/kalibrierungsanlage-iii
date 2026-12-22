@@ -53,12 +53,12 @@ export class InputManager extends Emitter<InputEvents> {
     if (e.defaultPrevented) return;
     const target = e.target as HTMLElement | null;
     const inField = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
-    if (inField) return;
-    if (e.code === 'Escape' || e.code === 'KeyP') {
-      // Escape is always routed (overlays close themselves first).
+    if (e.code === 'Escape' || (e.code === 'KeyP' && !inField)) {
+      // Escape is always routed, also from a slider (overlays close themselves first).
       if (!e.repeat) this.emit('action', 'pause');
       return;
     }
+    if (inField) return;
     if (this.blocked()) return;
     if (MOVE[e.code]) {
       this.pressed.add(e.code);
