@@ -44,13 +44,15 @@ test('Kapitel 0 is completable with mouse + keyboard and survives reloads', asyn
       expect((b[axis] - a[axis]) * sign, key).toBeGreaterThan(4);
     }
     // Diagonal (two keys) follows an iso axis.
-    const a = (await info(page)).player!;
+    // Measured only while both are down: on a slow machine the moment between two key events is a step of its own.
     await page.keyboard.down('KeyD');
     await page.keyboard.down('KeyS');
+    await page.waitForTimeout(60);
+    const a = (await info(page)).player!;
     await page.waitForTimeout(350);
+    const b = (await info(page)).player!;
     await page.keyboard.up('KeyD');
     await page.keyboard.up('KeyS');
-    const b = (await info(page)).player!;
     expect(b.x - a.x).toBeGreaterThan(4);
     expect(Math.abs(b.y - a.y)).toBeLessThan(2);
   });

@@ -65,30 +65,33 @@ src/
     rooms/     per-room geometry + materials + lighting (no gameplay knowledge)
     rooms/k1/  the seven chapter-1 rooms beyond Schleuse 0-2 (shared room kit in musterhalle.ts)
     rooms/k2/  Werkstatt, Prüfstrecke, Fundbüro, Lichthof and the roof (night and morning)
+    rooms/k3/  the corridor of Flügel C, the archive hall and the five game rooms
     umlauf.ts  the lift that never stops, drawn live into the wall of every chapter-2 room
-    actors/    GUN1-BANDE, Z0TTL-77, R-3MI, V-TGM, B-RADF1SH, H1, HATZZ and the six mail penguins
+    actors/    GUN1-BANDE, Z0TTL-77, R-3MI, V-TGM, B-RADF1SH, H1, HATZZ, N3-CR0W and the six mail penguins
     brand/     Team_Aperture emblem, KA-III banner, pulse clock, CRT boot reveal, decals
-  content/     layouts (shared by art + gameplay), item texts, hint texts; content/k1, content/k2:
+  content/     layouts (shared by art + gameplay), item texts, hint texts; content/k1 to content/k3:
                conversations and chapter data
   film/        the film player, its shots and the scripts of all films
   game/
     app.ts     GameApp: owns state, settings, audio, input, UI; drives Phaser
     chapters.ts chapter registry (id, title, start room) and unlock rule
     scenes/    BootScene (bakes the menu room), WorldScene (runs one room, bakes others on demand)
-    rooms/     gameplay room definitions: props, verbs, German texts, scripts; rooms/k1, rooms/k2
+    rooms/     gameplay room definitions: props, verbs, German texts, scripts; rooms/k1 to rooms/k3
     entities/  Player, Actor (NPCs: pathfinding walk, one-shot actions, callouts)
     systems/   Veil (darkness with light holes for intro / events)
     puzzles/   pure puzzle logic: Energiepfad (ch. 0); Doppelblick, Sperrgut, Die letzte Reihe,
-               Dein erster Versuch, Würfel (ch. 1); puzzles/k2: the seven boards of ch. 2
+               Dein erster Versuch, Würfel (ch. 1); puzzles/k2: the seven boards of ch. 2;
+               puzzles/k3: the eight boards of ch. 3
     k1/        chapter-1 glue between scripts and puzzle panels (panels.ts), conversations (talk.ts)
     k2/        chapter-2 story conditions, the lift, the two companions, puzzle panels
+    k3/        chapter-3 story conditions, the big scenes, high scores, puzzle panels
     goal.ts    the "Als Nächstes" line for every point of every chapter
     script.ts  ScriptCtx: the API content is written against
     input.ts   keyboard + joystick
-  state/       SaveData types, validation/normalisation, GameState, settings; k1.ts, k2.ts: chapter data
+  state/       SaveData types, validation/normalisation, GameState, settings; k1.ts to k3.ts: chapter data
   ui/          HTML/CSS interface: boot screen, title screen, HUD, dialogue, menus, inventory,
                terminal reader, puzzle panel, logo components; ui/k1: pixel puzzle panels + photo;
-               ui/k2: the boards of chapter 2
+               ui/k2, ui/k3: the boards of chapters 2 and 3
   audio/       WebAudio synthesiser (ambience + effects)
 ```
 
@@ -121,6 +124,14 @@ Verbs and scripts are `async` functions using `ScriptCtx`. They can show German 
 - **The companions** (`game/k2/companions.ts`). H1 and HATZZ hover after the player, look at whatever is near and keep out of the way of clicks (`aside`). `staged(ctx, fn)` takes them over for a scene and gives them back afterwards; `fly` moves one of them straight across furniture.
 
 The story conditions live in `game/k2/story.ts` and are derived from saved data like in chapter 1. A scene sets its flag at the end, and `onEnter` plays an unfinished one again, so a reload never skips or loses a scene.
+
+### Chapter-3 rooms (`src/game/rooms/k3/common.ts`)
+
+`k3Room(spec)` is `k1Room` plus the two companions from chapter 2 (there is no lift in this wing). The conditions live in `game/k3/story.ts`, the scenes in `game/k3/szenen.ts` and `zwischen.ts`.
+
+- **Four greens.** A lighting state may set `mono`, a ramp of four palette colours: the room is baked and the people are lit in exactly these. `monoFolk` gives people a ramp of their own, so they stay readable when the contrast wheel makes the room pale.
+- **People who arrive in a scene.** A scene may add somebody with `addActor` and let them walk in. As soon as the story state says that this person belongs in the room, `placeCast` leaves them where they are and gives them the interaction from their `CastSpot`.
+- **Boards are replayed, not trusted.** `state/k3.ts` stores moves, never results. On load every board plays its moves again with its own rules, and a position that can't exist starts from the beginning.
 
 ### Films (`src/film/`)
 

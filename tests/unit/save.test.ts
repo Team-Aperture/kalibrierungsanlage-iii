@@ -380,3 +380,145 @@ describe('the slot of Kapitel 2', () => {
     expect(g.k2.gleich.solved).toBe(true);
   });
 });
+
+describe('the slot of Kapitel 3', () => {
+  /** As the released game writes it after three chapters: no slot 3, and no `k3` anywhere. */
+  const released = (): string => {
+    const slot = (ch: 0 | 1 | 2): Record<string, unknown> => {
+      const d = defaultSave(ch) as unknown as Record<string, unknown>;
+      delete d.k3;
+      return { ...d, chapterComplete: true, playTime: 1234 };
+    };
+    return JSON.stringify({ v: 2, current: 2, slots: { 0: slot(0), 1: slot(1), 2: slot(2) }, savedAt: 1 });
+  };
+  const roundTrip = (d: ReturnType<typeof defaultSave>) => {
+    const st = new MemStorage();
+    writeSave(fileOf(d), st);
+    const r = loadSave(st);
+    if (!r.ok) throw new Error(r.reason);
+    return r.file.slots[3]!;
+  };
+
+  it('a save from the released game keeps its three chapters and unlocks the fourth', () => {
+    const st = new MemStorage();
+    st.setItem(SAVE_KEY, released());
+    const r = loadSave(st);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const ch of [0, 1, 2] as const) expect(r.file.slots[ch]!.playTime, `${ch}`).toBe(1234);
+    expect(r.file.slots[3]).toBeUndefined();
+    expect(chapterUnlocked(r.file, 3)).toBe(true);
+    const half = JSON.parse(released());
+    half.slots[2].chapterComplete = false;
+    expect(chapterUnlocked(validateFile(half)!, 3)).toBe(false);
+  });
+
+  it('starts in front of the door with everything still to do', () => {
+    const d = defaultSave(3);
+    expect(d.room).toBe('fluegelc');
+    expect(d.inventory).toEqual([]);
+    expect(d.k3.kontrast).toEqual({ round: 0, acts: [], solved: false, help: 0 });
+    expect(d.k3.eier).toEqual([]);
+    expect(d.k3.gabe).toBeNull();
+  });
+
+  it('every board comes back exactly as it was left', () => {
+    const d = defaultSave(3);
+    d.k3.kontrast.solved = true;
+    d.k3.gruft = { round: 1, fights: [[0, 1], [2, 0]], solved: true, help: 2 };
+    d.k3.spring = { round: 1, setup: [null, 'feder', null, null, 'schild', null, null], solved: false, help: 1, runs: 7 };
+    d.k3.verben = { round: 1, moves: [['oeffne', 'kiste'], ['nimm', 'laterne']], solved: false, help: 0 };
+    d.k3.dunkel = { solved: true, visits: 3 };
+    d.k3.eier = ['flur', 'gruft'];
+    d.k3.gabe = 'zwieback';
+    d.flags['k3.zwei'] = true;
+    d.room = 'kulisse';
+    const back = roundTrip(d);
+    expect(back.room).toBe('kulisse');
+    for (const id of ['gruft', 'spring', 'verben', 'dunkel', 'eier', 'gabe'] as const) expect(back.k3[id], id).toEqual(d.k3[id]);
+    expect(back.k3.kontrast.solved).toBe(true);
+  });
+
+  it('the last boards come back too', () => {
+    const d = defaultSave(3);
+    for (const id of ['kontrast', 'gruft', 'spring', 'verben', 'mikro'] as const) d.k3[id].solved = true;
+    d.k3.passwort = { round: 1, entry: [3, null, 0, null], solved: true, help: 0, tries: 2 };
+    d.k3.zuzweit = { round: 0, gos: ['l', 'w'], solved: false, help: 1 };
+    const back = roundTrip(d);
+    expect(back.k3.passwort).toEqual(d.k3.passwort);
+    expect(back.k3.zuzweit).toEqual(d.k3.zuzweit);
+  });
+
+  it('the tokens are in the bag until they are in the cabinet', () => {
+    const d = defaultSave(3);
+    d.k3.kontrast.solved = true;
+    expect(normalize(d).inventory).toEqual(['marken']);
+    d.inventory.push('siegel');
+    expect(normalize(d).inventory).toEqual(['marken']);
+    d.flags['k3.tuch'] = true;
+    expect(normalize(d).inventory).toEqual([]);
+  });
+
+  it('nobody is anywhere they could not have got to', () => {
+    const d = defaultSave(3);
+    d.room = 'mikro';
+    expect(normalize(d).room).toBe('fluegelc');
+    d.k3.kontrast.solved = true;
+    d.room = 'spielhalle';
+    expect(normalize(d).room).toBe('archiv');
+    d.k3.gruft.solved = true;
+    d.flags['k3.zwei'] = true;
+    d.room = 'spielhalle';
+    expect(normalize(d).room).toBe('spielhalle');
+    d.room = 'dach';
+    expect(normalize(d).room).toBe('archiv');
+  });
+
+  it('a later puzzle is never solved without the earlier ones', () => {
+    const raw = JSON.parse(JSON.stringify(defaultSave(3)));
+    raw.k3.zuzweit.solved = true;
+    const d = validateSave(raw, 3)!;
+    for (const id of ['kontrast', 'gruft', 'spring', 'verben', 'mikro', 'passwort', 'zuzweit'] as const) expect(d.k3[id].solved, id).toBe(true);
+    expect(d.k3.dunkel.solved).toBe(false);
+    for (const f of ['k3.da', 'k3.tuer', 'k3.zwei', 'k3.vier', 'k3.tuch']) expect(d.flags[f], f).toBe(true);
+  });
+
+  it('broken boards are replaced instead of trusted', () => {
+    const raw = JSON.parse(JSON.stringify(defaultSave(3)));
+    raw.k3 = {
+      kontrast: { round: 7, acts: ['x'], solved: 'ja', help: -1 },
+      gruft: { round: 1, fights: [[5, 1]], help: 12 },
+      spring: { round: 0, setup: ['feder', 'feder', 'feder'], runs: -3 },
+      verben: { round: 1, moves: [['rede', 'faehrmann']] },
+      mikro: { round: 1, game: 400, wrong: 'oft' },
+      passwort: { round: 0, entry: [9, 9, 9], tries: null },
+      zuzweit: { round: 'a', gos: 'uuuu' },
+      dunkel: 'an',
+      eier: ['gruft', 'gruft', 'osterhase'],
+      gabe: 'gold',
+    };
+    const k = validateSave(raw, 3)!.k3;
+    expect(k.kontrast).toEqual({ round: 2, acts: [], solved: false, help: 0 });
+    expect(k.gruft).toEqual({ round: 1, fights: [], solved: false, help: 3 });
+    expect(k.spring.setup.every((p) => p === null)).toBe(true);
+    expect(k.spring.runs).toBe(0);
+    expect(k.verben.moves).toEqual([]);
+    expect(k.mikro).toEqual({ round: 1, game: 6, solved: false, help: 0, wrong: 0 });
+    expect(k.passwort.entry).toEqual([null, null, null]);
+    expect(k.zuzweit.gos).toEqual([]);
+    expect(k.dunkel).toEqual({ solved: false, visits: 0 });
+    expect(k.eier).toEqual(['gruft']);
+    expect(k.gabe).toBeNull();
+  });
+
+  it('replaying an earlier chapter keeps Kapitel 3 where it is', () => {
+    const g = new GameState();
+    const three = defaultSave(3);
+    three.k3.kontrast.solved = true;
+    g.reset(three);
+    g.useChapter(2, true);
+    expect(g.chapter).toBe(2);
+    g.useChapter(3);
+    expect(g.k3.kontrast.solved).toBe(true);
+  });
+});

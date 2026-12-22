@@ -79,6 +79,11 @@ export class Companions {
     }
   }
 
+  /** They float over a stool, but not inside a lamp or a cabinet. */
+  private clear(x: number, y: number): boolean {
+    return !this.c.scene.room.props.some((p) => !p.embedded && p.box.z1 > 16 && p.box.z0 < 30 && x > p.box.x0 && x < p.box.x1 && y > p.box.y0 && y < p.box.y1);
+  }
+
   /** The point `back` units behind the player on the walked way, a little to one side. */
   private behind(back: number, side: number): { x: number; y: number } {
     const p = this.c.scene.player;
@@ -90,7 +95,11 @@ export class Companions {
         const k = left / d;
         const nx = (q.y - prev.y) / d;
         const ny = -(q.x - prev.x) / d;
-        return { x: prev.x + (q.x - prev.x) * k + nx * side, y: prev.y + (q.y - prev.y) * k + ny * side };
+        const x = prev.x + (q.x - prev.x) * k;
+        const y = prev.y + (q.y - prev.y) * k;
+        // Where the player walked there is room; next to it there may be furniture.
+        for (const s of [side, -side]) if (this.clear(x + nx * s, y + ny * s)) return { x: x + nx * s, y: y + ny * s };
+        return { x, y };
       }
       left -= d;
       prev = q;
@@ -99,7 +108,9 @@ export class Companions {
     const d = Math.hypot(prev.x - p.x, prev.y - p.y);
     if (d < 12) {
       const a = this.c.actor(side > 0 ? 'h1' : 'hatzz');
-      return a && Math.hypot(a.x - p.x, a.y - p.y) < back + 14 ? { x: a.x, y: a.y } : { x: p.x + (side > 0 ? -back : back) * 0.7, y: p.y - 10 };
+      if (a && Math.hypot(a.x - p.x, a.y - p.y) < back + 14 && this.clear(a.x, a.y)) return { x: a.x, y: a.y };
+      const at = { x: p.x + (side > 0 ? -back : back) * 0.7, y: p.y - 10 };
+      return this.clear(at.x, at.y) ? at : { x: p.x, y: p.y - 8 };
     }
     return prev;
   }

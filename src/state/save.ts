@@ -14,6 +14,7 @@ import { ENERGIEPFAD, isValidRotation } from '../game/puzzles/energiepfad';
 import type { Facing8 } from '../core/projection';
 import { defaultK1, validateK1 } from './k1';
 import { defaultK2, validateK2 } from './k2';
+import { defaultK3, marken, validateK3 } from './k3';
 import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type RoomId, type SaveData, type SaveFile } from './types';
 
 export const SAVE_KEY = 'ka3.save.v2';
@@ -23,8 +24,9 @@ const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
   0: ['wartungszelle', 'schleuse'],
   1: ['schleuse', 'wartungszelle', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
   2: ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'],
+  3: ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'],
 };
-const ITEMS: ItemId[] = ['sicherung', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling'];
+const ITEMS: ItemId[] = ['sicherung', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 
@@ -59,6 +61,7 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     savedAt: 0,
     k1: defaultK1(),
     k2: defaultK2(),
+    k3: defaultK3(),
   };
   if (chapter === 1) {
     // Chapter 1 opens where chapter 0 ended: on the walkway, by Schleuse 0-2.
@@ -72,6 +75,12 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     // Chapter 2 starts where the lift lets the player out: B-RADF1SH's workshop.
     d.room = 'werkstatt';
     d.player = { x: 46, y: 26, facing: 'S' };
+    d.doors = {};
+  }
+  if (chapter === 3) {
+    // Chapter 3 starts in the closed wing the window was blinking in.
+    d.room = 'fluegelc';
+    d.player = { ...FLUEGEL_START };
     d.doors = {};
   }
   return d;
@@ -127,6 +136,7 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
   d.savedAt = Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0;
   d.k1 = chapter === 1 ? validateK1(raw.k1) : defaultK1();
   d.k2 = chapter === 2 ? validateK2(raw.k2) : defaultK2();
+  d.k3 = chapter === 3 ? validateK3(raw.k3) : defaultK3();
   return normalize(d);
 }
 
@@ -138,6 +148,7 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
 export function normalize(d: SaveData): SaveData {
   const f = d.flags;
   if (d.chapter === 2) return normalizeChapter2(d);
+  if (d.chapter === 3) return normalizeChapter3(d);
   // Carried items imply they were picked up (prevents duplicates from the world).
   if (d.inventory.includes('sicherung')) f['fuse.taken'] = true;
   if (d.inventory.includes('kurbel')) {
@@ -173,6 +184,32 @@ export function normalize(d: SaveData): SaveData {
       d.room = 'schleuse';
       d.player = { x: 276, y: 26, facing: 'E' };
     }
+  }
+  return d;
+}
+
+/** Where the player stands in the first room of Kapitel 3. */
+const FLUEGEL_START = { x: 286, y: 60, facing: 'W' as Facing8 };
+const ARCHIV_START = { x: 40, y: 150, facing: 'SE' as Facing8 };
+
+/** Kapitel 3: tokens and rooms follow from the boards that are done. */
+function normalizeChapter3(d: SaveData): SaveData {
+  const k = d.k3;
+  const f = d.flags;
+  if (marken(k)) f['k3.da'] = true;
+  if (f['k3.da']) f['k3.tuer'] = true;
+  if (k.spring.solved || k.verben.solved) f['k3.zwei'] = true;
+  if (k.mikro.solved) f['k3.vier'] = true;
+  if (k.passwort.solved) f['k3.tuch'] = true;
+  d.inventory = marken(k) > 0 && !f['k3.tuch'] ? ['marken'] : [];
+  const open: RoomId[] = ['fluegelc'];
+  if (f['k3.tuer']) open.push('archiv');
+  if (f['k3.da']) open.push('tasche', 'gruft');
+  if (f['k3.zwei'] && k.kontrast.solved && k.gruft.solved) open.push('spielhalle', 'kulisse');
+  if (f['k3.vier'] && k.spring.solved && k.verben.solved) open.push('mikro');
+  if (!open.includes(d.room)) {
+    d.room = f['k3.tuer'] ? 'archiv' : 'fluegelc';
+    d.player = f['k3.tuer'] ? { ...ARCHIV_START } : { ...FLUEGEL_START };
   }
   return d;
 }

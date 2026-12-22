@@ -11,6 +11,7 @@ import { PALETTE_U32 } from '../palette';
 import { buildBrad } from './bradf1sh';
 import { buildGunibande } from './gunibande';
 import { buildR3mi } from './r3mi';
+import { buildCrow } from './n3cr0w';
 import { buildH1, buildHatzz } from './schluessel';
 import { buildVtgm } from './vtgm';
 import { buildZottl } from './zottl';
@@ -35,7 +36,7 @@ export interface ActorFrames {
   maxStep?: number;
 }
 
-export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad';
+export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad' | 'crow';
 
 const BUILDERS: Record<ActorKind, () => ActorFrames> = {
   r3mi: buildR3mi,
@@ -45,6 +46,7 @@ const BUILDERS: Record<ActorKind, () => ActorFrames> = {
   h1: buildH1,
   hatzz: buildHatzz,
   brad: buildBrad,
+  crow: buildCrow,
 };
 
 /** Palette steps per light level (dark → bright), matching the player's six levels. */
@@ -70,6 +72,36 @@ export function relit(a: ActorFrames, src: Uint8Array, steps: number): Uint8Arra
   const out = new Uint8Array(src.length);
   for (let i = 0; i < src.length; i++) out[i] = src[i] === 255 || a.glow?.includes(src[i]) ? src[i] : stepped(src[i], steps);
   return out;
+}
+
+/** The light level of people inside a monochrome screen (LightingState.mono). */
+export const MONO_LEVEL = ACTOR_LIGHT_STEPS.length;
+
+/** Recolours a sprite sheet with the few colours of a monochrome room, by brightness; frames are kept. */
+export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonly number[]): void {
+  const key = `${base}@${MONO_LEVEL}`;
+  if (scene.textures.exists(key)) return;
+  const src = scene.textures.get(`${base}@4`);
+  const from = src.getSourceImage() as HTMLCanvasElement;
+  const cv = document.createElement('canvas');
+  cv.width = from.width;
+  cv.height = from.height;
+  const g = cv.getContext('2d')!;
+  g.drawImage(from, 0, 0);
+  const img = g.getImageData(0, 0, cv.width, cv.height);
+  const u32 = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < u32.length; i++) {
+    if (!img.data[i * 4 + 3]) continue;
+    const v = (img.data[i * 4] * 0.3 + img.data[i * 4 + 1] * 0.59 + img.data[i * 4 + 2] * 0.11) / 256;
+    // Figures use the whole range: their dark parts are the screen's darkest green, faces its lightest.
+    u32[i] = PALETTE_U32[four[Math.max(0, Math.min(four.length - 1, Math.floor((v * 1.35 - 0.04) * four.length)))]];
+  }
+  g.putImageData(img, 0, 0);
+  const tex = scene.textures.addCanvas(key, cv)!;
+  for (const name of src.getFrameNames()) {
+    const f = src.frames[name as keyof typeof src.frames] as Phaser.Textures.Frame;
+    tex.add(Number(name), 0, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
+  }
 }
 
 /** Builds (once) the sprite sheets of an actor for every light level. */

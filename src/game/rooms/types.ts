@@ -95,6 +95,8 @@ export interface RoomDef {
   solids: (s: GameState) => Rect[];
   props: PropDef[];
   bg: string;
+  /** Another background for one of the lighting states (what is outside the window changes). */
+  bgs?: Record<string, string>;
   lighting: Record<string, LightingState>;
   lightingKey: (s: GameState, time: number, settings: Settings) => string;
   arrivals: Record<string, Arrival>;

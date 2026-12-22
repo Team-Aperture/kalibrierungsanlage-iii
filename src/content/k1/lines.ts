@@ -23,3 +23,5 @@ export const BF = (text: string, mood?: string): Line => ({ who: 'brad', text, m
 export const H1 = (text: string, mood?: string): Line => ({ who: 'h1', text, mood });
 export const HZ = (text: string, mood?: string): Line => ({ who: 'hatzz', text, mood });
 export const H2 = (text: string, mood?: string): Line => ({ who: 'h1hatzz', text, mood });
+/** N3-CR0W, the archivist of Flügel C: calm, exact, dry. */
+export const CR = (text: string, mood?: string): Line => ({ who: 'crow', text, mood });

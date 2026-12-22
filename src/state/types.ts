@@ -1,7 +1,7 @@
 import type { Facing8 } from '../core/projection';
 
-export type ChapterId = 0 | 1 | 2;
-export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2];
+export type ChapterId = 0 | 1 | 2 | 3;
+export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2, 3];
 
 export type RoomId =
   | 'wartungszelle'
@@ -20,12 +20,20 @@ export type RoomId =
   | 'vorablauf'
   | 'fundbuero'
   | 'lichthof'
-  | 'dach';
+  | 'dach'
+  // Kapitel 3
+  | 'fluegelc'
+  | 'archiv'
+  | 'tasche'
+  | 'gruft'
+  | 'spielhalle'
+  | 'kulisse'
+  | 'mikro';
 
 /** Persistent door progression: LOCKED → POWERED → UNLOCKED → OPEN. */
 export type DoorState = 'LOCKED' | 'POWERED' | 'UNLOCKED' | 'OPEN';
 
-export type ItemId = 'sicherung' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling';
+export type ItemId = 'sicherung' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken';
 
 export interface PuzzleSave {
   /** Rotation (0…3, quarter turns clockwise) of each of the nine tiles. */
@@ -57,13 +65,14 @@ export interface SaveData {
   k1: K1Data;
   /** Chapter-2 progress (inert in the other chapters). */
   k2: K2Data;
+  k3: K3Data;
 }
 
 /** The whole save: one slot per chapter, and which one "Fortsetzen" resumes. */
 export interface SaveFile {
   v: 2;
   current: ChapterId;
-  slots: { 0?: SaveData; 1?: SaveData; 2?: SaveData };
+  slots: { 0?: SaveData; 1?: SaveData; 2?: SaveData; 3?: SaveData };
   savedAt: number;
 }
 
@@ -112,6 +121,23 @@ export interface K1Data {
 }
 
 export type Trade = 'fahrschein' | 'schraube' | 'tannenzapfen';
+
+/** Everything Kapitel 3 has to remember about its boards. */
+export interface K3Data {
+  kontrast: { round: number; acts: Array<'u' | 'd' | 'l' | 'r' | '+' | '-'>; solved: boolean; help: number };
+  gruft: { round: number; fights: Array<[room: number, take: 0 | 1]>; solved: boolean; help: number };
+  spring: { round: number; setup: Array<'feder' | 'schild' | 'brett' | null>; solved: boolean; help: number; runs: number };
+  verben: { round: number; moves: Array<[verb: string, to: string, with_?: string]>; solved: boolean; help: number };
+  mikro: { round: number; game: number; solved: boolean; help: number; wrong: number };
+  passwort: { round: number; entry: Array<number | null>; solved: boolean; help: number; tries: number };
+  zuzweit: { round: number; gos: Array<'u' | 'd' | 'l' | 'r' | 'w'>; solved: boolean; help: number };
+  /** The unreleased cabinet; optional. */
+  dunkel: { solved: boolean; visits: number };
+  /** Easter eggs found. */
+  eier: string[];
+  /** What the player left in the Zwischenspeicher. */
+  gabe: 'tipp' | 'zeichnung' | 'zwieback' | null;
+}
 
 export interface K2Data {
   /** Rätsel 1 – screws: which clamp, and the jumps made on it (from, to). */

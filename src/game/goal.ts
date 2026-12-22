@@ -6,6 +6,7 @@
 import type { GameState } from '../state/gameState';
 import { benchDone, bothWings, eastDone, hintSent, liveDone, met, offered, reiheDone, shiftDone, westDone } from './k1/story';
 import { awake, dawn, doorOpen, gathered, hasLenses, hasSeal, level, remiOut, signed, underway, upstairs } from './k2/story';
+import { abend, anzahl, duoDone, enthuellt, fuenfOffen, gesendet, gruftDone, inside, kontrastDone, metCrow, mikroDone, passwortDone, springDone, verbenDone, vier, vierOffen, vorbei, zwei } from './k3/story';
 
 function prologue(s: GameState): string | null {
   if (!s.flag('intro.done') || s.data.chapterComplete) return null;
@@ -25,7 +26,7 @@ function prologue(s: GameState): string | null {
 function nachDir(s: GameState): string | null {
   const room = s.room;
   if (!met(s)) {
-    if (room === 'schleuse') return s.flag('k1.intro') ? 'Die Schleuse 0-2 ist offen. Geh hindurch.' : null;
+    if (room === 'schleuse') return s.door('schleuse02') === 'OPEN' ? 'Die Schleuse 0-2 ist offen. Geh hindurch.' : null;
     return room === 'vorraum' ? 'Geh durch das große Tor in die Halle.' : null;
   }
   if (!offered(s)) return null;
@@ -80,6 +81,36 @@ function imUmlauf(s: GameState): string | null {
   return s.flag('k2.schluss') ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
 }
 
+/** Kapitel 3: which game hangs, and where it stands. */
+function nochEineRunde(s: GameState): string | null {
+  const room = s.room;
+  if (!inside(s)) return s.flag('k3.intro') ? 'Klopf an die Tür am Ende des Flurs.' : null;
+  if (!metCrow(s)) return room === 'archiv' ? null : 'Geh durch die Tür ins Archiv.';
+  if (!zwei(s)) {
+    if (room === 'tasche' && !kontrastDone(s)) return 'Bring das Taschenspiel auf dem Sockel zu Ende.';
+    if (room === 'gruft' && !gruftDone(s)) return 'Bring das Spiel am Steintisch zu Ende.';
+    if (kontrastDone(s)) return 'Das zweite Spiel hängt nebenan: Raum 2, die Gruft.';
+    if (gruftDone(s)) return 'Das erste Spiel hängt nebenan: Raum 1, die Hosentasche.';
+    return 'Zwei Spiele hängen: in Raum 1 (Hosentasche) und in Raum 2 (Gruft).';
+  }
+  if (!vierOffen(s)) return 'Zeig N3-CR0W in der Archivhalle die Spielmarken.';
+  if (!vier(s)) {
+    if (room === 'spielhalle' && !springDone(s)) return 'Bring den Automaten SPRINGINSFELD zum Laufen.';
+    if (room === 'kulisse' && !verbenDone(s)) return 'Bring das Abenteuer am Regiepult zu Ende.';
+    if (springDone(s)) return 'Das vierte Spiel hängt in Raum 4, in der Kulisse.';
+    if (verbenDone(s)) return 'Das dritte Spiel hängt in Raum 3, in der Spielhalle.';
+    return 'Weiter geht es in Raum 3 (Spielhalle) und Raum 4 (Kulisse).';
+  }
+  if (!fuenfOffen(s)) return 'Zeig N3-CR0W in der Archivhalle die Spielmarken.';
+  if (!mikroDone(s)) return room === 'mikro' ? 'Bring das Mikrochaos hinter dich.' : 'Das letzte Spiel hängt in Raum 5.';
+  if (!enthuellt(s)) return `Du hast alle ${anzahl(s)} Spielmarken. In der Archivhalle steht noch ein Automat unter einem Tuch.`;
+  if (!passwortDone(s)) return 'Der Automat für zwei will ein Passwort. Finde es mit dem alten Heft heraus.';
+  if (!duoDone(s)) return 'Spiel mit N3-CR0W am Automaten ZU ZWEIT.';
+  if (!abend(s)) return null;
+  if (!gesendet(s)) return 'Das Fenster blinkt wieder. Geh zum alten Fernseher.';
+  return vorbei(s) ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
+}
+
 export function goalFor(s: GameState): string | null {
-  return s.chapter === 0 ? prologue(s) : s.chapter === 1 ? nachDir(s) : imUmlauf(s);
+  return s.chapter === 0 ? prologue(s) : s.chapter === 1 ? nachDir(s) : s.chapter === 2 ? imUmlauf(s) : nochEineRunde(s);
 }

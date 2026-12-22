@@ -1,0 +1,257 @@
+# Kapitel 3 · NOCH EINE RUNDE
+
+Entwicklungsnotizen: Geschichte, Orte, Rätsel, Lösungen, Tests. **Voller Spoiler.** Wer nur spielen will, sollte hier nicht weiterlesen.
+
+## So kommt man hin
+
+| Ausgangspunkt | Weg |
+| --- | --- |
+| Kapitel 2 gerade abgeschlossen | Das Ende bietet **Weiter zu Kapitel 3** an. |
+| Alter Spielstand mit abgeschlossenem Kapitel 2 | Hauptmenü → **Kapitel** → **Kapitel 3**. Der Spielstand bleibt, wie er ist, und bekommt nur ein neues Fach dazu. |
+| Entwicklung | `npm run dev`, dann `/?e2e=1` öffnen und in der Konsole `__ka3.debugK3('archiv', { flags: { 'k3.intro': true, … }, k3: { … }, arrival: 'saved' })`. Beispiele stehen in `tests/e2e/k3.mobile.spec.ts`. |
+
+## Worum es geht
+
+Darf ein Spiel zu Ende gehen?
+
+Am Ende von Kapitel 2 blinkt in Flügel C ein Fenster, im Muster von Kanal 0. Nach dem Frühstück auf dem Dach gehen H1, HATZZ
+und du hinüber. „Aber wir klopfen vorher an.“ Hinter der Tür liegt ein Archiv für Spiele, fünf Räume für fünf Generationen,
+und darin wohnt N3-CR0W: Archivar und Totenbeschwörer, letzteres halbtags.
+
+Seit dem Stromausfall hängen alle Spiele genau da, wo zuletzt jemand aufgehört hat. Man müsste sie nur zu Ende spielen. Das
+tut N3-CR0W aber nicht. „Archivare spielen nicht. Archivare bewahren auf.“ Mitten in der Halle steht unter einem roten Tuch
+der einzige Automat, der nicht hängt: ZU ZWEIT. Er hat ihn vor Jahren an der Stelle ausgemacht, hinter der er den Weg nicht
+mehr kannte. Solange er nicht weiterspielt, ist es nicht vorbei. Nur unterbrochen.
+
+Was er bis zum Abend herausfindet: *Vorbei ist nicht dasselbe wie weg.*
+
+### Was sich durch das Kapitel zieht
+
+| Faden | Anfang | Auflösung |
+| --- | --- | --- |
+| BITTE KLOPFEN | Das Schild hängt seit Jahren an einer Tür, die nie abgeschlossen war. Es hat nur nie jemand geklopft. | Am Ende bleibt es hängen. „Ich habe heute gelernt, dass ich das Geräusch mag.“ |
+| Die andere Hälfte vom Tag | HATZZ fragt, was ein halbtags angestellter Totenbeschwörer sonst macht. N3-CR0W reicht die Antwort nach. | „Ich habe gerade frei. Und ich bräuchte jemanden für den linken Knüppel.“ |
+| Die Tafel | Links, was er ändern kann: Blumen gießen, Staub. Rechts, was nicht. Ganz unten: HATZZ, unterstrichen. | Links kommt dazu: „Wer dabei neben mir sitzt.“ |
+| Die Karteikarten | Auf 4.112 Karten gibt es das Feld „Zu Ende gespielt“. Angekreuzt ist es keinmal. Das erste Kreuz machst du. | Das sechste macht er selbst, und zwar so, wie du es am Vormittag gemacht hast. „Dann fehlen ja nur noch viertausendeinhundertsechs.“ – „Ja. Ist das nicht schön?“ |
+| Staub | In der ganzen Halle gibt es keinen. Trotzdem staubt er jeden Morgen den Automaten ab. | „Ich glaube, da ist jetzt kein Staub mehr.“ |
+| N3C | Fast alle Rekorde in der Spielhalle. „Eine sehr verbreitete Abkürzung.“ | Im Abspann steht: SPIELER 2: N3C. |
+| Das Fragezeichen | Knuts Abenteuer endet mit „ENDE?“. In der Akte steht es unter „Mängel“. | H1: „Ein Fragezeichen heißt ja nur, dass noch jemand fragt.“ |
+| Die Dose | Kapitel 2: H1-HATZZ haben auf dem Dach eine Dose für den Nächsten versteckt. | N3-CR0W hat auch so etwas: den Zwischenspeicher. Nur hat noch nie jemand etwas hineingelegt. |
+| Kanal 0 | N3-CR0W hat das Muster für einen Schummelcode gehalten. | „Ich habe mich kein einziges Mal gefragt, wer da drückt.“ Ihr klopft zurück. Auf dem Fernseher erscheint: SPIELER 3 … |
+
+Wer da antwortet, bleibt offen, und über die nächsten Kapitel wird nichts verraten.
+
+### Regeln für die Figuren
+
+* **N3-CR0W** (Krähe in dunkler Kutte, Stab mit zwei Antennen): ruhig, trocken, genau. „Er“. Sagt einen Satz erst, wenn er fertig
+  gedacht ist. Witzig, weil er es ernst meint. Er wird nie ausgelacht und muss sich für nichts rechtfertigen.
+* Sein Buch heißt **„Gleichmut für jeden Tag“** und ist erfunden. Alle Sätze daraus sind für dieses Spiel geschrieben und nicht zitiert.
+* **R-3MI** und **V-TGM** kommen zum zweiten Mal dazu und haben jemanden zum Sorgenmachen und eine Lampe zum Ausmachen.
+* **GUN1-BANDE** wohnt fast in Raum 5 und sagt Onkel. **Z0TTL-77** kommt am Abend und bringt ein Schild mit.
+* Sonst gelten die Regeln aus [Kapitel 2](KAPITEL2.md#regeln-für-die-figuren).
+
+### Fünf Generationen, fünf erfundene Spiele
+
+Die Räume feiern Gattungen, keine bestimmten Spiele. Namen, Figuren, Bilder und Töne sind alle eigene.
+
+| Raum | Generation | Das Spiel |
+| --- | --- | --- |
+| 1 Hosentasche | Taschengerät mit vier Grüntönen | „Der Grüne Wald“: Ein Wanderer will nach Hause. |
+| 2 Gruft | Rollenspiel mit sehr viel Drama | Die Heldenrolle ist im ersten Raum gestolpert. Du spielst die Totenbeschwörung und hilfst allen wieder auf. |
+| 3 Spielhalle | Hüpfspiel am Automaten | SPRINGINSFELD läuft immer nur geradeaus. |
+| 4 Kulisse | Klick-Abenteuer mit neun Verben | „Knut in der Flaute“, ein Stück in drei Akten. |
+| 5 Mikro | lauter Vier-Sekunden-Spiele | Zwanzig Stück, mit Hausregeln, die nie wieder weggehen. |
+| Halle | Automat für zwei | ZU ZWEIT. Fünf Bilder. |
+| Raum 3, hinten links | nie veröffentlicht | **DUNKELPROTOKOLL.** Von R-3MI und V-TGM für den Pausenraum gebaut, aus Versehen gruselig geworden. Freiwillig. |
+
+## Orte
+
+```
+Kapitel 2 ·· Dach ·· Wiese ·· Flügel C ── ARCHIVHALLE ─┬─ 1 Hosentasche   ┐ von Anfang an
+                                                       ├─ 2 Gruft         ┘
+                                                       ├─ 3 Spielhalle    ┐ nach zwei Spielen
+                                                       ├─ 4 Kulisse       ┘
+                                                       └─ 5 Mikro           nach vier Spielen
+```
+
+| | |
+| --- | --- |
+| ![Die Archivhalle](images/k3/archiv.png) | ![Die Gruft](images/k3/gruft.png) |
+| ![Die Spielhalle](images/k3/spielhalle.png) | ![Die Hosentasche in vier Grüntönen](images/k3/tasche.png) |
+
+## Ablauf
+
+1. **Vorspann.** Frühstück auf dem Dach, durch die nasse Wiese, die Außentür.
+2. **Flügel C.** Tücher, Staub und eine gegossene Pflanze. Du suchst aus, wie geklopft wird.
+3. **Archivhalle.** N3-CR0W, der Fernseher ohne Stecker, fünf Bögen, das Tuch.
+4. **Raum 1 und Raum 2** in beliebiger Reihenfolge. Dazwischen: die Karteikarten. Danach kommen R-3MI und V-TGM.
+5. **Raum 3 und Raum 4** in beliebiger Reihenfolge. Dazwischen: R-3MI hat vorgeblättert. Danach steckt HATZZ unter dem Tuch.
+6. **Raum 5.** Danach übt jemand vor dem Tuch, und alle tun so, als hätten sie es nicht gesehen.
+7. **Das Tuch.** Das Passwort im alten Heft, zwei Bilder, die Tür, hinter der er nie war, drei Bilder, der Abspann.
+8. **Abend.** Die Tafel, die letzte Karte, Kanal 0, SPIELER 3 …
+
+Freiwillig: **DUNKELPROTOKOLL**, **sieben bemalte Eier** (eins in jedem Raum; N3-CR0W versteckt sie im Frühling und sucht sie dann
+selbst), der **Zwischenspeicher** und alles, was herumsteht.
+
+| Ei | Versteck |
+| --- | --- |
+| Flur | zwischen den Blättern der Topfpflanze |
+| Archivhalle | hinter den Kassetten im Regal |
+| Hosentasche | auf Knopf A |
+| Gruft | in der Schatztruhe |
+| Spielhalle | im Greifautomaten, durch die Klappe |
+| Kulisse | unter der Ruderbank |
+| Mikro | im Riesenschuh |
+
+Wer in Kapitel 2 den Abdruck gelöst hat, hat noch den **Rohling** in der Tasche. Er passt an die Kette vom DUNKELPROTOKOLL, nachdem
+H1 und HATZZ kurz hingesehen haben. Ohne Rohling hat N3-CR0W den Schlüssel als Lesezeichen im Buch.
+
+### DUNKELPROTOKOLL, und wie gruselig es ist
+
+Vor dem Automaten wird gefragt, ob man möchte. Nein ist eine völlig richtige Antwort, und es fehlt danach nichts von der Geschichte.
+Es ist dunkel, es regnet, und ein rotes Auge sucht dich. Es gibt keine Schreckbilder und keine lauten Schläge, man kann nicht
+verlieren, und V-TGM redet die ganze Zeit freundlich mit. Das Auge will nur eine Unterschrift. Mit *Bewegung reduzieren* und ohne
+*Bildschirmflackern* blitzt und wackelt nichts.
+
+## Rätsel
+
+Kein Rätsel aus Kapitel 3 kommt in einem anderen Teil der Reihe vor. Verglichen wurde mit KA-I, KA-II (alle zehn Kapitel),
+KA-III Kapitel 0 bis 2 und allen Nebenspielen.
+
+| Nr. | Name | Idee | Nächster Verwandter in der Reihe, und was anders ist |
+| --- | --- | --- | --- |
+| 1 | Der Grüne Wald | Was man bei diesem Kontrast nicht sieht, gibt es nicht. Drehen kostet Batterie. | keiner |
+| 2 | Die Gruft | Besiegte Monster laufen mit. Jedes erschreckt ein anderes. Eine Reihenfolge finden, für die die Herzen reichen. | Pflanzenfolge (KA-II) war auch eine Reihenfolge, aber eine feste, die man abliest |
+| 3 | Springinsfeld | Er läuft von allein. Man stellt nur die Welt um ihn herum auf. | Strahlumleitung (KA-I) hatte Spiegel, aber nichts, das fällt und springt |
+| 4 | Neun Verben | Ein Klick-Abenteuer, in dem jedes Verb nur einmal hält | keiner |
+| 5 | Mikrochaos | Befehle, deren Bedeutung sich durch immer mehr Hausregeln ändert | keiner |
+| 6 | Das Passwort | Aus alten Spielständen herausfinden, wie die Buchstaben zustande kommen | Black Box (KA-II) hatte eine Regel und Ja/Nein, hier hat jeder Buchstabe eine eigene |
+| 7 | Zu zweit | Er geht genau deinen Weg, nur drei Schritte später | Im Gleichschritt (Kapitel 2) bewegt beide gleichzeitig |
+| opt. | DUNKELPROTOKOLL | Drei Blätter im Dunkeln einsammeln, nur mit den Ohren und V-TGM | keiner |
+
+Jedes Rätsel hat eine Übungsrunde, einen Satz Ziel, nummerierte Schritte, eine Anzeige, die sagt, was gerade nicht stimmt, und drei
+Hilfestufen. Nichts läuft auf Zeit, auch nicht die Mikrospiele. Eindeutigkeit und kürzeste Wege prüfen die Unit-Tests durch
+vollständiges Durchzählen mit eigenen, vom Spielcode unabhängigen Regeln (`tests/unit/k3.puzzles.test.ts`).
+
+<img src="images/k3/phone-verben.png" alt="Knuts Abenteuer auf dem Handy" width="300">
+
+### Lösungen
+
+**1 · Der Grüne Wald.** `+` und `−` drehen am Kontrastrad, der Rest sind Schritte. Kürzeste Wege nach Batterie:
+
+| Bild | Schritte |
+| --- | --- |
+| Die Wiese (Übung) | → → + → → ↑ ← ← ↑ ↑ − − → → |
+| Der Wald | ← ← + ↓ ↓ ↑ ↑ → → − − → → ↓ → ↓ ↓ ← ← ← ↓ + ← ← → ↑ → → → − → ↓ + + ↓ ← ← |
+| Die Insel | ↓ + → ↓ ↑ ← ↑ − − ↑ ← + + ← ↓ ↓ ↓ − − ↓ ↓ ↑ ↑ ↑ ↑ + + ↑ ↑ → → − − → → → + → ↓ |
+
+**2 · Die Gruft.** Spalte/Reihe auf dem Spielplan. Danach läuft immer das zuletzt besiegte Monster mit, außer wo es anders dasteht.
+Die Reihenfolge der Räume ist in jedem Stockwerk die einzige, für die die Herzen reichen.
+
+| Stockwerk | Reihenfolge |
+| --- | --- |
+| Vorraum (Übung) | Spinne 2/2, Fledermaus 2/1, Gespenst 1/2, Schleim 3/2 |
+| Gewölbe | Gespenst 2/3, Spinne 3/3 *(Gespenst behalten)*, Schleim 3/2 *(Gespenst behalten)*, Schleim 3/1, Rüstung 2/2, Spinne 4/3, Fledermaus 1/3 |
+| Ganz unten | Spinne 2/3, Rüstung 2/2, Spinne 2/1 *(Rüstung behalten)*, Spinne 3/1, Fledermaus 3/3, Gespenst 1/2, Schleim 1/3, Fledermaus 1/1 *(Schleim behalten)*, Rüstung 4/1, Spinne 3/2 |
+
+**3 · Springinsfeld.** Spalte/Zeile im Bild. Es gibt jeweils nur diese eine Aufstellung.
+
+| Welt | Aufstellung |
+| --- | --- |
+| Übung | Umkehrschild 1/4, Trampolin 8/4 |
+| Welt 1 | Umkehrschild 5/1, Trampoline 8/5 und 4/6 |
+| Welt 2 | Umkehrschilder 6/1 und 5/5, Brett 9/2, Trampoline 3/4 und 4/5 |
+
+**4 · Neun Verben.** Welche Dinge man tun muss, ist eindeutig. Die Reihenfolge ist es nur da, wo eins das andere voraussetzt.
+
+| Akt | Lösung |
+| --- | --- |
+| Knuts Flur | Ziehe Fußmatte · Nimm Schlüssel · Benutze Schlüssel mit Haustür |
+| Der Hafen | Öffne Fischkiste · Nimm Laterne · Drücke Laterne · Ziehe Glocke · Gib dem Fährmann die Laterne · Rede mit dem Fährmann |
+| Zur Flaute | Schau Gemälde an · Gib dem Papagei den Zwieback · Rede mit dem Wirt · Schließe Fenster · Öffne Schrank · Drücke Fass · Nimm Schlüssel am Haken · Benutze Schlüssel mit Falltür · Ziehe Falltür |
+
+**5 · Mikrochaos.** Spalte/Zeile auf dem Bildschirm.
+
+| Runde | Antworten |
+| --- | --- |
+| Aufwärmen | Fisch 2/3, Zwieback 3/3, Knopf 4/2, Vogel 3/1 |
+| Runde 1 | Würfel 2/1, Fisch 5/3, Vogel 3/3, Knopf 4/3, Schlüssel 4/3, Zwieback 2/2, Fisch 3/2 |
+| Runde 2 | Knopf 5/3, Knopf 3/1, Fisch 5/2, Schlüssel 3/1, Vogel 2/3, Zwieback 4/1, Würfel 5/2, Fisch 2/2, Knopf 5/2 |
+
+**6 · Das Passwort.** Übung **FDM**, die Seite im Heft **GDFK**, der Teefleck **BDBTR**.
+
+Beim Teefleck: Der 1. Buchstabe ist der Raum, der 2. sind die Herzen minus Raum, der 3. die Federn plus 3, der 4. zweimal die Herzen
+plus die Federn, der 5. alles zusammen (immer im Buchstabenkreis des Spiels gezählt).
+
+**7 · Zu zweit.** Kürzeste Wege. `·` heißt warten.
+
+| Bild | Schritte |
+| --- | --- |
+| 1 (11) | ↑ ↑ ← ← ↓ ↑ ↓ ← ← ← ↑ |
+| 2 (25) | · ↓ → → → → → ← ← ↑ ↓ ← ← ← · ← ← ↑ ↑ ↑ ↑ → → → → |
+| 3 (14) | ↑ ↑ → ↓ ↑ ↓ ↓ ↓ ↑ → → ↓ ← ← |
+| 4 (24) | → ↑ ↑ → → ↓ → ↓ ↓ ↓ ← ← ← ← ← ↑ ↑ ← ↑ ← ↓ ↓ ↑ → |
+| 5 (32) | ↓ ← ← ↓ ← ← ← ↑ ← ↑ ↑ → → → ↑ → → → → ↓ ↑ ↓ → ↓ ↓ ↓ ↓ ← ← ↑ → → |
+
+**DUNKELPROTOKOLL.** Drei Blätter, die Reihenfolge ist egal. Danach stehen bleiben und warten: Es will wirklich nur eine Unterschrift.
+
+## Technik
+
+* `src/game/rooms/k3/` die sieben Räume, `src/game/k3/` Szenen (`szenen.ts`, `zwischen.ts`), Bedingungen (`story.ts`) und Abschluss,
+  `src/ui/k3/` die Rätseltafeln, `src/game/puzzles/k3/` die reine Rätsellogik, `src/content/k3/` alle Gespräche.
+* **Vier Grüntöne:** Eine Beleuchtung kann `mono` setzen. Dann werden Raum und Figuren in genau diesen Farben gezeichnet; `monoFolk`
+  gibt den Figuren mehr Kontrast als dem Raum, damit man sie auch dann sieht, wenn das Kontrastrad auf „schwach“ steht.
+* **H1 und HATZZ** weichen jetzt Lampen und Automaten aus, statt darin zu schweben. Das gilt auch für Kapitel 2.
+* **Spielstand:** Format v2, Kapitel 3 legt `k3` an (`src/state/k3.ts`). Jede Tafel wird beim Laden mit ihren eigenen Regeln nachgespielt;
+  eine Stellung, die es nicht geben kann, fängt von vorn an. Marken, Räume und Merkzeichen folgen aus den gelösten Tafeln.
+
+## Was wirklich getestet wurde
+
+Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. **Ein Mensch hat
+Kapitel 3 noch nicht gespielt.**
+
+* **Rätsel** (`tests/unit/k3.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine: jede
+  Aufstellung bei Springinsfeld, jeder Satz Taten bei den neun Verben, jede Antwort im Mikrochaos und jeder Buchstabe im Passwort.
+  In der Gruft führt nur ein winziger Teil aller Reihenfolgen ans Ziel, und die ersten Bilder von ZU ZWEIT schafft man wirklich nicht
+  allein. Die kürzesten Wege stimmen mit den Tabellen oben überein.
+* **Geschichte** (`tests/unit/story.test.ts`, `rooms.test.ts`): An allen 19 Stationen der Handlung ist jedes benutzbare Ding
+  zu Fuß erreichbar, jede Figur hat etwas zu sagen und keine Szene ist nur ein Einzeiler.
+* **Spielstände** (`tests/unit/save.test.ts`): Ein Spielstand aus der veröffentlichten Version mit drei Kapiteln bekommt das neue Fach.
+  Unmögliche Stellungen fangen von vorn an.
+* **Das ganze Kapitel, Räume der Reihe nach:** vom Kapitelmenü bis zum Abschluss, mit echten Klicks und echten Zügen auf jeder Tafel.
+* **Das ganze Kapitel andersherum, mit allem Freiwilligen:** alle sieben Eier, der Zwischenspeicher, DUNKELPROTOKOLL erst abgelehnt und
+  dann doch gespielt, alles angesehen, was herumsteht, am Ende *Weiter umsehen* und noch einmal zurück zum Abschluss.
+* **Mittendrin neu geladen:** beim Kennenlernen, beim Besuch, mit HATZZ unter dem Tuch, in den Tafeln, beim Enthüllen, nach dem Passwort,
+  beim letzten Bild und nachdem jemand geantwortet hat. Danach geht es jedes Mal richtig weiter, und niemand fehlt oder steht doppelt da.
+* **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende, dazu der ganze Abend.
+* **Filme:** jede Bildunterschrift auf allen Bildschirmgrößen.
+* **Zufällige Eingaben:** zwölf Stationen lang wildes Klicken, Tippen und Drücken, je rund eine Minute. Nichts ist abgestürzt oder
+  hängen geblieben.
+* **Angesehen** (Bildschirmfotos): alle Räume, Tafeln und Filme am Rechner, die Tafeln auch auf dem Handy.
+
+Dabei gefunden und behoben:
+
+* Wer in einer Szene dazukam, ließ sich danach erst ansprechen, wenn man den Raum einmal verlassen hatte. Direkt nach dem Kennenlernen
+  konnte man deshalb nicht mit N3-CR0W reden.
+* V-TGM verschwand mitten im Gespräch, sobald sich das letzte Rollo öffnete, und nach dem Ende von DUNKELPROTOKOLL. Jetzt gehen Gäste
+  erst nach der Szene, und zwar zu Fuß.
+* H1 und HATZZ konnten in der Stehlampe zur Ruhe kommen. Das galt auch für hohe Möbel in Kapitel 2.
+* Im blassen Taschengerät-Raum waren die Figuren kaum noch zu sehen.
+* Der Fährmann in Knuts Abenteuer schwebte über seinem Boot.
+* R-3MI las in einem Buch, das N3-CR0W zur gleichen Zeit in der Hand hatte. Jetzt gibt es ein Zweitexemplar.
+* Als am Abend jemand antwortet, stand N3-CR0W genau hinter dem Lampenschirm, und du standest vor dem Bildschirm.
+* In drei Räumen hat N3-CR0W beim Reden allen den Rücken zugedreht, auch dir vor dem Bildschirm.
+
+Nicht getestet: echte Geräte, der Ton (er wurde nie gehört, nur ausgelöst), Vorlesehilfen, Handys schmaler als 360 Pixel. Und ob die
+Rätsel beim ersten Mal genau richtig schwer sind und die Witze sitzen, kann kein Test sagen.
+
+### Zeiten
+
+| Lauf | Zeit | Text |
+| --- | --- | --- |
+| Der Reihe nach, ohne Freiwilliges | 8,2 min | 643 Zeilen, rund 6.740 Wörter |
+| Andersherum, mit allem | 12,7 min | 917 Zeilen, rund 9.850 Wörter |
+
+Die Filme (rund 370 Wörter) werden dabei übersprungen und zählen nicht mit. Zum Vergleich: Kapitel 2 hat auf demselben Weg gemessen
+533 Zeilen und rund 6.060 Wörter. Die Tests kennen jede Lösung und klicken jede Zeile sofort weiter. 6.740 Wörter zu lesen dauert bei
+150 bis 220 Wörtern in der Minute ungefähr **31 bis 45 Minuten**. Das Knobeln kommt dazu und ist nicht gemessen.

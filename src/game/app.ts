@@ -10,6 +10,7 @@ import { GameState } from '../state/gameState';
 import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../state/save';
 import { validateK1 } from '../state/k1';
 import { MAENGEL, validateK2 } from '../state/k2';
+import { EIER, validateK3 } from '../state/k3';
 import { loadSettings, saveSettings } from '../state/settings';
 import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
 import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
@@ -648,6 +649,7 @@ export class GameApp {
       0: () => [`HINWEISE ${slot.puzzles.energiepfad.hints}/3`],
       1: () => [`HILFE GEHOLT ${slot.hintsUsed}`, 'HINWEIS GEGEBEN 1'],
       2: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `MÄNGEL GEFUNDEN ${slot.k2.maengel.length}/${MAENGEL.length}`],
+      3: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `OSTEREIER GEFUNDEN ${slot.k3.eier.length}/${EIER.length}`],
     }[id]();
     const p = endingPanel({
       label: def.label,
@@ -728,17 +730,23 @@ export class GameApp {
     this.debugChapter(2, room, patch.flags, patch.k2, patch.arrival);
   }
 
-  private debugChapter(id: 1 | 2, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
+  /** And for chapter 3. */
+  debugK3(room: RoomId, patch: { flags?: Record<string, boolean>; k3?: Record<string, unknown>; arrival?: string } = {}): void {
+    this.debugChapter(3, room, patch.flags, patch.k3, patch.arrival);
+  }
+
+  private debugChapter(id: 1 | 2 | 3, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
     const d = defaultSave(id);
     Object.assign(d.flags, flags);
-    const k = (id === 1 ? d.k1 : d.k2) as unknown as Record<string, unknown>;
+    const k = (id === 1 ? d.k1 : id === 2 ? d.k2 : d.k3) as unknown as Record<string, unknown>;
     for (const [key, v] of Object.entries(data)) {
       const cur = k[key];
       k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
     }
     // The same check a real save goes through, so no board is shown in a state it cannot have.
     if (id === 1) d.k1 = validateK1(d.k1);
-    else d.k2 = validateK2(d.k2);
+    else if (id === 2) d.k2 = validateK2(d.k2);
+    else d.k3 = validateK3(d.k3);
     d.room = room;
     this.ui.closeAll();
     this.state.load(defaultFile());

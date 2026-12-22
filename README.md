@@ -4,11 +4,12 @@
 
 <img src="docs/brand/emblem-simple.png" alt="Team_Aperture emblem" width="96" align="right">
 
-**Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Three chapters are playable:
+**Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Four chapters are playable:
 
 - **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then you wake the lights.
 - **Kapitel 1 · NACH DIR.** Someone holds the door. R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one.
 - **Kapitel 2 · VIER AUGEN.** B-RADF1SH has two keys that are stuck to their plate. H1 looks twice, HATZZ has already pressed the button, and together they want to show you something they hid at the very top of the building.
+- **Kapitel 3 · NOCH EINE RUNDE.** A window in the closed wing has been blinking. Behind it lies an archive of games, five rooms for five generations, and its keeper N3-CR0W, archivist and part-time necromancer, who hasn't finished a single one of them.
 
 All in-game text is German; V-TGM speaks English with German subtitles on every line.
 
@@ -94,6 +95,30 @@ Six new puzzles and an optional seventh, none of which appears anywhere else in 
 
 The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL2.md](docs/KAPITEL2.md)** (German, full of spoilers).
 
+## Chapter 3 · NOCH EINE RUNDE
+
+**How to get there:** finish Chapter 2 (its ending offers *Weiter zu Kapitel 3*), or choose **Kapitel → Kapitel 3** in the main menu. Saves that already have Chapter 2 completed unlock it straight away.
+
+Is a game allowed to end? Since the power cut every game in the archive hangs exactly where somebody last stopped playing. N3-CR0W keeps them all, reads a page of stoic calm every morning, and has one machine under a red cloth that he switched off himself, years ago. The rooms celebrate kinds of games, not particular ones; every game in there, with its name, art and sound, was made up for this chapter:
+
+- a **handheld** in four shades of green, where whatever you can't see at this contrast doesn't exist;
+- a ridiculously dramatic **crypt** in which you play the necromancer and help everybody back up;
+- an **arcade** whose hero only ever walks straight ahead;
+- a **point-and-click** play with nine verbs, each good for one use;
+- a room of **four-second games** (without a clock) whose house rules pile up and never leave again;
+- the machine under the cloth, **ZU ZWEIT**, for two players;
+- and, only for those who ask, **DUNKELPROTOKOLL**, a game for the break room that turned out scary by accident. No jump scares, you can't lose, and saying no is a perfectly good answer.
+
+Seven new puzzles and the optional eighth, none of which appears anywhere else in the series. Two pairs of rooms can be visited in either order, and seven painted eggs are hidden.
+
+| | |
+| --- | --- |
+| ![The archive hall](docs/images/k3/archiv.png) | ![The outside door, shut for years](docs/images/k3/aussentuer.png) |
+| ![The handheld room in four greens](docs/images/k3/tasche.png) | ![The crypt](docs/images/k3/gruft.png) |
+| ![The arcade](docs/images/k3/spielhalle.png) | ![ZU ZWEIT](docs/images/k3/zuzweit.png) |
+
+The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL3.md](docs/KAPITEL3.md)** (German, full of spoilers).
+
 ## Branding
 
 The Team_Aperture emblem (a small red robot and a taller green robot high-fiving inside a red/green ring) and the KA-III banner are pixel art generated from the same 28-colour palette as the game. There is a reusable logo system with four emblem sizes (full, simple, screen, badge), subtle light animation and a CRT boot reveal. The marks appear on:
@@ -125,6 +150,7 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **Ending and replay**.
 - **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, the Canvas renderer fallback, and that the open window always gets the keys, even on a slow machine or after a click beside it.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
+- **Chapter 3**: the whole chapter in both orders with real moves on every board, everything optional, reloads in the middle of scenes, boards and the evening, and every board by touch in portrait and landscape.
 - **Chapter 2**: the whole chapter in both orders with real moves on every board, all optional finds, reloads in the middle of a board and in the middle of the big scenes, a two-chapter save from the released version, and every board by touch in portrait and landscape.
 - **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
 
@@ -164,13 +190,13 @@ src/art/brand Team_Aperture emblem + KA-III banner (logo system, animation, deca
 src/content   layouts, item texts, hint texts
 src/game      app, scenes, rooms (verbs + German texts + scripts), player, puzzle logic, input
 src/state     save data, validation/normalisation, settings
-src/film      the short pixel-art films (opening, lift rides, sunrise) and their player
+src/film      the short pixel-art films (opening, lift rides, sunrise, the closed wing, credits) and their player
 src/ui        HTML/CSS interface (HUD, dialogue, menus, inventory, terminal, puzzle panels)
 src/audio     synthesized WebAudio sound
 scripts       helper scripts: pictures for the docs, timing, logo export
 tests/unit    Vitest
 tests/e2e     Playwright
-docs          architecture notes, chapter notes (KAPITEL1.md, KAPITEL2.md) and screenshots
+docs          architecture notes, chapter notes (KAPITEL1.md, KAPITEL2.md, KAPITEL3.md) and screenshots
 ```
 
 See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the rendering decisions, the systems, and a step-by-step guide to adding rooms and chapters.
