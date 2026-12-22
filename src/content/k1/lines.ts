@@ -30,3 +30,7 @@ export const HZ = (text: string, mood?: string): Line => ({ who: 'hatzz', text, 
 export const H2 = (text: string, mood?: string): Line => ({ who: 'h1hatzz', text, mood });
 /** N3-CR0W, the archivist of Flügel C: calm, exact, dry. */
 export const CR = (text: string, mood?: string): Line => ({ who: 'crow', text, mood });
+/** Somebody who can be heard but not seen: a voice from the air duct, or one on the line from far away. */
+export const VOX = (speaker: string, text: string): Line => ({ speaker, text });
+/** L-UX, who watches from Sektor 3 and hardly ever needs a second word. */
+export const LUX = (text: string): Line => VOX('L-UX · FERNLEITUNG', text);

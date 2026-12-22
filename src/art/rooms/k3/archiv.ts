@@ -457,6 +457,68 @@ export function buildCache(): Surface {
   return s;
 }
 
+/** The pneumatic post: a brass tube out of the ceiling, a box with a flap, and a tidy pile underneath. */
+export const POST_BOX: Box3 = AR.post;
+export function buildPost(offen: boolean): Surface {
+  const [x0, , z0, x1, y1, z1] = AR.post;
+  const cx = (x0 + x1) / 2;
+  const s = surfaceFor([[x0 - 2, 0, z0 - 4, x1 + 2, y1 + 6, H]]);
+  const brass = (alb: number): Shader => (f) => {
+    f.mat = M.COPPER;
+    f.alb = alb;
+    // Couplings, one every arm's length.
+    if (f.v % 26 < 2.4) f.alb = alb + 0.3;
+    return true;
+  };
+  s.cylV(cx, 4, 3.4, z1, H, brass(0.62));
+  // The little shelf with the letters of eleven years.
+  s.box(x0 - 1, 0, z0 - 2, x1 + 1, y1 + 2, z0, (f) => {
+    planks(f, 3240, 30, 0.6);
+    return true;
+  });
+  s.box(x0, 0, z0, x1, y1, z1, (f) => {
+    f.mat = M.STEEL;
+    f.alb = 0.52;
+    if (f.tag === FACE.LEFT) {
+      const u = f.u;
+      const v = f.v;
+      if (u < 1.2 || u > x1 - x0 - 1.2 || v > z1 - z0 - 1.2) {
+        f.mat = M.COPPER;
+        f.alb = 0.8;
+      } else if (v < 9 && u > 2.4 && u < 14.6) {
+        // The pile: one envelope per year, edge on.
+        f.mat = M.PAPER;
+        f.alb = v % 1.7 < 0.5 ? 0.3 : 0.86;
+        if (u > 6 && u < 8 && v > 7) {
+          f.mat = M.RED_FLAT;
+          f.alb = 0.8;
+        }
+      } else if (v > 11 && v < 21.5 && u > 2.6 && u < 14.4) {
+        // The mouth of the tube, and the flap in front of it.
+        f.mat = offen ? M.STEEL_DARK : M.COPPER;
+        f.alb = offen ? 0.08 : 0.62;
+        if (!offen && (v < 12.4 || v > 20 || u < 4 || u > 13)) f.alb = 0.9;
+        if (!offen && v > 14.6 && v < 16 && u > 6.4 && u < 10.6) f.alb = 0.16;
+      }
+    }
+    bevel(f, 0.14);
+    return true;
+  });
+  // The lever.
+  s.box(x1, 4, z0 + 15, x1 + 1.6, 5.6, z0 + 23, (f) => ((f.mat = M.RED_FLAT), (f.alb = 0.8), true));
+  if (offen) {
+    // Flap down, and a card that has only just arrived.
+    s.box(x0 + 3, y1, z0 + 10, x1 - 3, y1 + 5, z0 + 11, (f) => ((f.mat = M.COPPER), (f.alb = 0.9), true));
+    s.box(x0 + 4.4, y1 - 0.4, z0 + 11, x1 - 4.4, y1 + 3.4, z0 + 17, (f) => {
+      f.mat = M.PAPER;
+      f.alb = 0.96;
+      if (f.tag === FACE.LEFT && f.v > 2 && f.v < 3 && f.u > 1.4 && f.u < 6) f.alb = 0.3;
+      return true;
+    });
+  }
+  return s;
+}
+
 export const AEGG_BOX = eggBox(AR.egg);
 export function buildAEgg(): Surface {
   const s = surfaceFor([AEGG_BOX]);
@@ -497,6 +559,8 @@ export const ARK = {
   bench: 'ar.bench',
   cache: 'ar.cache',
   egg: 'ar.egg',
+  post0: 'ar.post0',
+  post1: 'ar.post1',
   blind3: 'ar.blind3',
   blind4: 'ar.blind4',
   blind5: 'ar.blind5',
@@ -523,6 +587,8 @@ export function archivJobs(): BakeJob[] {
     { key: ARK.bench, build: buildABench },
     { key: ARK.cache, build: buildCache },
     { key: ARK.egg, build: buildAEgg },
+    { key: ARK.post0, build: () => buildPost(false) },
+    { key: ARK.post1, build: () => buildPost(true) },
     { key: ARK.blind3, build: () => buildBlind('a3') },
     { key: ARK.blind4, build: () => buildBlind('a4') },
     { key: ARK.blind5, build: () => buildBlind('a5') },
@@ -553,6 +619,7 @@ export const PREVIEW = {
     { key: ARK.bench, build: buildABench, box: B(ABENCH_BOX) },
     { key: ARK.cache, build: buildCache, box: B(CACHE_BOX) },
     { key: ARK.egg, build: buildAEgg, box: B(AEGG_BOX) },
+    { key: ARK.post0, build: () => buildPost(light === 'abend'), box: B(POST_BOX) },
     { key: ARK.postA, build: () => edgeGatePart(AR_GATE.postA), box: B(AR_GATE.postA) },
     { key: ARK.postB, build: () => edgeGatePart(AR_GATE.postB), box: B(AR_GATE.postB) },
     { key: ARK.lintel, build: () => edgeGatePart(AR_GATE.lintel, 'FLÜGEL C'), box: B(AR_GATE.lintel) },

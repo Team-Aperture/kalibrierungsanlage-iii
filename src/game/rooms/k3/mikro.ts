@@ -6,14 +6,13 @@
 
 import { MI } from '../../../content/rooms/k3.layout';
 import { CR, H1, HZ, L, ME, N, R } from '../../../content/k1/lines';
-import { gunStage3 } from '../../../content/k3/talks';
+import { gunStage3, gunTopics3 } from '../../../content/k3/talks';
 import { BUTTON_BOX, MEGG_BOX, MIK, mikroJobs, MI_LIGHTING, SHOE_BOX, SPOON_BOX, TINY_BOX, TOWER1_BOX, TOWER2_BOX } from '../../../art/rooms/k3/mikro';
-import { talk } from '../../k1/talk';
 import { openMikro } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { abend, anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, k3Room, look, mikroDone, rect, say, spielmarken, staged, type Spot } from './common';
+import { abend, anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, gunInHalle, k3Room, look, mikroDone, rect, say, spielmarken, staged, visitorSpot } from './common';
 
 const CROW = { x: 66, y: 62, facing: 'sw' as const };
 const GUN = { x: 176, y: 92, facing: 'sw' as const };
@@ -147,30 +146,6 @@ const props: PropDef[] = [
   },
 ];
 
-const GUN_SPOT: Spot = {
-  id: 'gun',
-  kind: 'gun',
-  ...GUN,
-  radius: 6,
-  when: (s) => fuenfOffen(s) && !abend(s),
-  interact: {
-    name: 'GUN1-BANDE',
-    reach: 13,
-    verbs: () => [
-      {
-        id: 'talk',
-        label: 'Reden',
-        primary: true,
-        run: async (c) => {
-          c.look('gun');
-          c.faceActor('gun');
-          await talk(c, gunStage3(c.state), []);
-        },
-      },
-    ],
-  },
-};
-
 export const mikro = k3Room({
   id: 'mikro',
   title: 'Mikro',
@@ -186,7 +161,7 @@ export const mikro = k3Room({
   doors: [{ exit: 'archiv', name: 'Zurück ins Archiv', box: [-1, MI.door.y0, 0, 1, MI.door.y1, MI.door.h], hotspot: { x: 0, y: 90, z: 46 }, look: 'Hinter dem Bogen passiert immer nur eine Sache auf einmal.' }],
   ambience: () => 'none',
   status: (s) => `RAUM 5 · ${mikroDone(s) ? 'ZIMMERLAUTSTÄRKE' : 'ALLES GLEICHZEITIG!'} · ${spielmarken(s)}`,
-  cast: [crowSpot(CROW, (s) => fuenfOffen(s) && !s.flag('k3.m5')), GUN_SPOT],
+  cast: [crowSpot(CROW, (s) => fuenfOffen(s) && !s.flag('k3.m5')), visitorSpot('gun', GUN, (s) => fuenfOffen(s) && !gunInHalle(s) && !abend(s), gunStage3, gunTopics3)],
   onEnter: async (c) => {
     c.app.audio.music('mikro');
     const s = c.state;

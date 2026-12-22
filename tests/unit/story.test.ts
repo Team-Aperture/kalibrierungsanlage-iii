@@ -20,7 +20,7 @@ import { atK2, K2_STEPS } from './k2steps';
 import * as T3 from '../../src/content/k3/talks';
 import { EI_TEXT, eierLines } from '../../src/content/k3/eier';
 import { EIER } from '../../src/state/k3';
-import { atK3, K3_STEPS } from './k3steps';
+import { atK3, atOldK3, K3_STEPS } from './k3steps';
 import { defaultSave } from '../../src/state/save';
 import { GameState } from '../../src/state/gameState';
 import type { RoomId } from '../../src/state/types';
@@ -319,21 +319,22 @@ describe('conversations in Kapitel 2', () => {
 
 describe('conversations in Kapitel 3', () => {
   const ROOMS3: RoomId[] = ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'];
-  /** Every state of the story, with every room and one egg found. */
+  /** Every state of the story, with every room and one egg found, in new games and in old ones. */
   function* everywhere(): Generator<GameState> {
-    for (let i = 0; i < K3_STEPS.length; i++)
-      for (const room of ROOMS3)
-        for (const dark of [false, true]) {
-          const s = atK3(i, (d) => ((d.k3.eier = ['flur']), void (d.k3.dunkel.solved = dark)));
-          s.data.room = room;
-          yield s;
-        }
+    for (const at of [atK3, atOldK3])
+      for (let i = 0; i < K3_STEPS.length; i++)
+        for (const room of ROOMS3)
+          for (const dark of [false, true]) {
+            const s = at(i, (d) => ((d.k3.eier = ['flur']), void (d.k3.dunkel.solved = dark)));
+            s.data.room = room;
+            yield s;
+          }
   }
 
   it('everybody has something to say in every room and at every point, and never just one line', () => {
     const all = new Map<string, Stage>();
     for (const s of everywhere()) for (const st of [T3.crowStage(s), T3.keyTalk3(s, 'h1').stage, T3.keyTalk3(s, 'hatzz').stage, T3.remiStage3(s), T3.vtgmStage3(s), T3.gunStage3(s), T3.zottlStage3(s)]) all.set(st.id, st);
-    expect(all.size).toBeGreaterThan(40);
+    expect(all.size).toBeGreaterThan(54);
     const short: string[] = [];
     for (const st of all.values()) {
       expect(st.scenes.length, st.id).toBeGreaterThan(0);
@@ -350,7 +351,7 @@ describe('conversations in Kapitel 3', () => {
   it('questions have unique ids and full answers', () => {
     const seen = new Set<string>();
     for (const s of everywhere()) {
-      const topics = [...T3.crowTopics(s), ...T3.keyTalk3(s, 'h1').topics, ...T3.keyTalk3(s, 'hatzz').topics, ...T3.PAUSE_TOPICS];
+      const topics = [...T3.crowTopics(s), ...T3.keyTalk3(s, 'h1').topics, ...T3.keyTalk3(s, 'hatzz').topics, ...T3.PAUSE_TOPICS, ...T3.remiTopics3(s), ...T3.vtgmTopics3(s), ...T3.gunTopics3(s), ...T3.zottlTopics3(s)];
       expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
       for (const t of topics) {
         expect(t.label, t.id).toMatch(/^„.*“$/);
@@ -361,7 +362,16 @@ describe('conversations in Kapitel 3', () => {
         expect(lines.length, t.id).toBeGreaterThanOrEqual(3);
       }
     }
-    expect(seen.size).toBeGreaterThan(12);
+    expect(seen.size).toBeGreaterThan(24);
+  });
+
+  it('nobody from the main building only drops by for a line or two', () => {
+    const text = ['src/game/k3', 'src/game/rooms/k3', 'src/content/k3', 'src/film'].flatMap((dir) => (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`${dir}/${f}`, 'utf8'))).join('\n');
+    const lines = (voice: string): number => text.match(new RegExp(`\\b(?:${voice})\\((?:'„|\`„|'“)`, 'g'))?.length ?? 0;
+    expect(lines('RM')).toBeGreaterThan(120);
+    expect(lines('VT')).toBeGreaterThan(90);
+    expect(lines('L|R|BEIDE')).toBeGreaterThan(100);
+    expect(lines('ZO')).toBeGreaterThan(60);
   });
 
   it('every egg can be looked at and talked about', () => {

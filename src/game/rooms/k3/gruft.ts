@@ -5,15 +5,20 @@
  */
 
 import { GR } from '../../../content/rooms/k3.layout';
-import { CR, H1, HZ, ME, N, SYS } from '../../../content/k1/lines';
+import { CR, H1, HZ, ME, N, RM, SYS, VT } from '../../../content/k1/lines';
+import { remiStage3, remiTopics3, vtgmStage3, vtgmTopics3 } from '../../../content/k3/talks';
 import { CHEST_BOX, COFFIN_BOX, DRAMA_BOX, GEGG_BOX, GRK, GR_LIGHTING, gruftJobs, GTABLE_BOX, ORGAN_BOX, STATUE_BOX, standeeBox } from '../../../art/rooms/k3/gruft';
 import { openGruft } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, gruftDone, k3Room, look, rect, right, spielmarken, staged, turn } from './common';
+import { anzahl, around, besuch, besuchFrueh, box, crowSpot, eggProp, fly, front, gameVerbs, gruftDone, k3Room, look, rect, right, spielmarken, staged, turn, visitorSpot } from './common';
 
 const CROW = { x: 160, y: 88, facing: 'sw' as const };
+/** R-3MI keeps an eye on the way out, V-TGM on the light. */
+const RM_AT = { x: 40, y: 104, facing: 'se' as const };
+const VT_AT = { x: 62, y: 146, facing: 'ne' as const };
+const TUER = { x: 12, y: 88 };
 
 /** The thunder machine has its own opinion about what is dramatic. */
 async function donner(c: ScriptCtx, volume = 0.8): Promise<void> {
@@ -56,7 +61,16 @@ async function intro(c: ScriptCtx): Promise<void> {
     void c.act('crow', 'beschwoeren');
     await c.say(
       N('N3-CR0W breitet die Flügel aus. Die Orgel spielt einen gewaltigen Akkord. An der Orgel sitzt niemand.'),
-      CR('„EINST WAR DIES EIN REICH VOLLER LICHT! DANN KAM DIE FINSTERNIS! Und dann kam sie noch einmal, weil sich der erste Teil so gut verkauft hatte.“', 'ernst'),
+      CR('„EINST WAR DIES EIN REICH VOLLER LICHT! DANN KAM DIE FINSTERNIS!“', 'ernst'),
+      RM('„AAAAAAH!“', 'nervous'),
+    );
+    await zuZweitInDerTuer(c);
+    void c.panTo({ x: 118, y: 62, z: 30 }, rm ? 200 : 1100);
+    void c.act('crow', 'beschwoeren');
+    await c.say(
+      CR('„Wo war ich?“'),
+      VT('“Darkness.”', 'Bei der Finsternis.', 'deadpan'),
+      CR('„Ach ja. UND DANN KAM SIE NOCH EINMAL! Weil sich der erste Teil so gut verkauft hatte.“', 'ernst'),
       ME('„Das klingt nach einem Rollenspiel.“'),
       CR('„Man erkennt es daran, dass alle Namen mindestens einen Apostroph haben.“', 'trocken'),
       ME('„Dann bin ich der Held? Oder die Heldin? Oder was Ähnliches?“'),
@@ -68,23 +82,82 @@ async function intro(c: ScriptCtx): Promise<void> {
     );
     void c.panTo({ x: 206, y: 100, z: 16 }, rm ? 200 : 1100);
     await c.say(
-      H1('„Und die Monster? Sind die gefährlich?“', 'skeptisch'),
-      CR('„Die stehen da nur, weil ihnen irgendwann jemand gesagt hat, dass sie da stehen sollen.“'),
+      RM('„Und die Monster? Sind die GEFÄHRLICH? Das linke GUCKT!“', 'nervous'),
+      CR('„Das ist ein Schleim. Der guckt immer so. Sie stehen da nur, weil ihnen irgendwann jemand gesagt hat, dass sie da stehen sollen.“'),
       H1('„Das kenne ich. Bei uns war es eine Platte.“', 'erstaunt'),
       CR('„Seit dem Stromausfall wissen sie nicht mehr, auf wessen Seite sie gehören. Man muss jedes einmal besiegen, dann fällt es ihnen wieder ein. Und dann laufen sie dir nach.“'),
       CR('„Nur reichen deine Herzen nicht für jede Reihenfolge. Der Spielplan liegt auf dem Steintisch. Pass auf die Kerzen auf, die sind neu.“'),
     );
+    c.setFlag('k3.besuch');
     c.setFlag('k3.gruft');
     await c.followPlayer(rm ? 200 : 800);
   });
+}
+
+/** Two more have followed the trail through the wet meadow, and one of them regrets it at once. */
+async function zuZweitInDerTuer(c: ScriptCtx): Promise<void> {
+  const rm = c.settings.reducedMotion;
+  if (!c.actor('r3mi')) c.addActor({ id: 'r3mi', kind: 'r3mi', x: 14, y: 82, facing: 'se', radius: 6, guest: true });
+  if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', x: 14, y: 97, facing: 'se', radius: 6, guest: true });
+  void fly(c, 'hatzz', 104, 140, { face: 'nw' });
+  for (const id of ['h1', 'crow']) c.look(id, TUER);
+  c.scene.player.faceTowards(TUER.x, TUER.y);
+  await c.panTo({ x: 44, y: 92, z: 20 }, rm ? 200 : 800);
+  await c.say(
+    N('In der Tür stehen zwei. Genauer gesagt: V-TGM steht. R-3MI hält sich an V-TGM fest.'),
+    CR('„… Und dann kam Besuch.“', 'staunen'),
+    RM('„Da SEID ihr ja! Ihr wart auf einmal weg vom Frühstück! Ich hab mir Sorgen gemacht! Und dann geht man durch EINE Tür, und dahinter ist die FINSTERNIS!“', 'nervous'),
+    VT('“Good lighting.”', 'Gutes Licht.', 'amused'),
+    CR('„Danke. Das sagt sonst nie jemand.“', 'freude'),
+  );
+  void c.move('r3mi', 44, 92, 'se');
+  void c.move('vtgm', 34, 116, 'se');
+  await c.say(
+    RM('„Und wer bist DU?“', 'nervous'),
+    CR('„N3-CR0W. Archivar. Und Totenbeschwörer.“'),
+    RM('„TOTENBESCHWÖRER?“', 'nervous'),
+    CR('„Nur halbtags.“', 'trocken'),
+    RM('„Und welche Hälfte ist JETZT?“', 'nervous'),
+    CR('„Die ungünstige.“', 'trocken'),
+    ME('„Keine Angst. Er meint Spiele. Er bringt alte Spiele wieder zum Laufen.“'),
+    RM('„Ach so! Das ist ja NETT! Und was ist das hier dann für ein Raum? Außer furchtbar?“', 'nervous'),
+    CR('„Die Gruft.“'),
+  );
+  await donner(c, 0.8);
+  await c.say(
+    RM('„WAS WAR DAS?“', 'nervous'),
+    HZ('„Das ist die DONNERMASCHINE! Die hört auf ein Wort! Soll ich es sagen? Ich kann es SEHR gut!“', 'froh'),
+    H1('„Du hast es eben schon oft genug gesagt. Das reicht noch bis Mittag.“', 'skeptisch'),
+    N('V-TGM sieht sich das Pult mit dem Regler an. Dann die Orgel. Dann nickt V-TGM.'),
+    VT('“Crypt.”', 'Gruft.', 'neutral'),
+    N('Nichts passiert.'),
+    CR('„Sie versteht nur Deutsch. Es ist eine ältere Maschine.“', 'trocken'),
+    N('V-TGM denkt einen Moment lang nach.'),
+    VT('“… Gruft.”', '… Gruft.', 'soft'),
+  );
+  await donner(c, 1);
+  await c.say(
+    RM('„Du kannst DEUTSCH? Wir arbeiten seit JAHREN zusammen! Seit WANN kannst du DEUTSCH?“', 'nervous'),
+    VT('“One word. I was saving it.”', 'Ein Wort. Ich habe es mir aufgehoben.', 'deadpan'),
+    ME('„Und? Hat es sich gelohnt?“'),
+    VT('“Yes.”', 'Ja.', 'amused'),
+  );
+  for (const id of ['h1', 'hatzz']) c.look(id);
+  c.faceActor('crow');
 }
 
 async function nachher(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
     c.refresh();
+    const da = besuch(c.state);
     void c.panTo({ x: 128, y: 92, z: 20 }, rm ? 200 : 700);
-    await Promise.all([c.walkTo(124, 120), fly(c, 'h1', 92, 118, { face: 'ne' }), fly(c, 'hatzz', 150, 126, { face: 'nw' })]);
+    await Promise.all([
+      c.walkTo(124, 120),
+      fly(c, 'h1', da ? 88 : 92, da ? 96 : 118, { face: da ? 'se' : 'ne' }),
+      fly(c, 'hatzz', 150, 126, { face: 'nw' }),
+      ...(da ? [c.move('r3mi', 74, 116, 'ne'), c.move('vtgm', 119, 149, 'ne')] : []),
+    ]);
     c.face('N');
     turn(c, 'crow');
     c.sfx('organ', { rate: 1.2 });
@@ -94,12 +167,22 @@ async function nachher(c: ScriptCtx): Promise<void> {
       HZ('„Der Schleim hat GEWUNKEN!“', 'froh'),
       H1('„Er hat doch gar keine Arme.“'),
       HZ('„Mit ALLEM!“', 'froh'),
+      ...(da ? [RM('„Und ich hab ZURÜCKGEWUNKEN! Das ging ganz von allein!“', 'happy'), VT('“They all got up.”', 'Sie sind alle wieder aufgestanden.', 'soft')] : []),
       CR('„Das ist mein liebstes Ende in der ganzen Sammlung. In allen anderen Spielen dieser Sorte ist der Keller am Schluss leer. Hier ist er voll.“', 'freude'),
       ME('„Nennst du dich deshalb Totenbeschwörer?“'),
       CR('„Als ich hier angefangen habe, war alles aus. Jedes einzelne Gerät. Ich habe eins wieder zum Laufen gebracht. Und dann noch eins. Es war sonst nicht viel los.“'),
       CR('„Irgendwann hat jemand gesagt: ‚Du bist ja ein richtiger Totenbeschwörer.‘ Es war als Witz gemeint. Ich habe mir noch am selben Tag eine Kutte gekauft.“', 'trocken'),
-      H1('„Ist ein Spiel denn tot, wenn es aus ist?“'),
+      da ? RM('„Ist ein Spiel denn TOT, wenn es aus ist?“', 'soft') : H1('„Ist ein Spiel denn tot, wenn es aus ist?“'),
       CR('„Nein. Aus ist aus. Tot ist es erst, wenn keiner mehr anfängt.“', 'ernst'),
+      ...(da
+        ? [
+            RM('„Bei uns war auch mal alles aus. Die ganze Anlage. Jahrelang.“', 'soft'),
+            CR('„Und dann?“'),
+            RM('„Dann ist jemand durch die Tür gekommen und hat wieder angefangen.“', 'soft'),
+            N('R-3MI guckt dich an. V-TGM auch. Einen Moment lang ist es richtig feierlich. Und das in einer Gruft aus Pappe.'),
+            CR('„Dann wisst ihr ja, wie das geht.“', 'freude'),
+          ]
+        : []),
       ME('„Und wenn einer nicht zu Ende spielt?“'),
       N('N3-CR0W rückt eine Kerze gerade, die schon gerade steht.'),
       CR('„Dafür habe ich noch keine Kategorie.“', 'zu'),
@@ -107,8 +190,19 @@ async function nachher(c: ScriptCtx): Promise<void> {
     );
     await marke(c, anzahl(c.state));
     c.setFlag('k3.m2');
-    await c.say(HZ('„Darf ich zum Abschied noch EINMAL?“'), CR('„Einmal.“', 'freude'), HZ('„Gruft.“', 'froh'));
-    await donner(c, 0.5);
+    if (da) {
+      await c.say(
+        HZ('„Darf ich zum Abschied noch EINMAL?“'),
+        CR('„Einmal.“', 'freude'),
+        N('HATZZ holt Luft für das größte „Gruft“ des ganzen Tages. V-TGM ist schneller.'),
+        VT('“Gruft.”', 'Gruft.', 'amused'),
+      );
+      await donner(c, 0.8);
+      await c.say(HZ('„Das war MEINS!“', 'erstaunt'), VT('“I know.”', 'Ich weiß.', 'deadpan'), H1('„Zum ersten Mal weiß HATZZ, wie sich das anfühlt.“', 'froh'));
+    } else {
+      await c.say(HZ('„Darf ich zum Abschied noch EINMAL?“'), CR('„Einmal.“', 'freude'), HZ('„Gruft.“', 'froh'));
+      await donner(c, 0.5);
+    }
     await c.followPlayer(rm ? 200 : 600);
   });
 }
@@ -177,7 +271,7 @@ const props: PropDef[] = [
         look(async (c) =>
           c.say(
             N('Im Sarg liegen ein Kissen, eine Decke mit kleinen Autos darauf und ein aufgeschlagenes Buch.'),
-            ME('„Du schläfst in einem SARG?“'),
+            besuchFrueh(c.state) ? RM('„Du schläfst in einem SARG?“', 'nervous') : ME('„Du schläfst in einem SARG?“'),
             CR('„Mittags. Er ist sehr gut gepolstert.“', 'trocken'),
             H1('„Und die Autos auf der Decke?“'),
             CR('„Die sind auch sehr gut gepolstert.“', 'zu'),
@@ -244,10 +338,16 @@ const props: PropDef[] = [
             const quiet = !c.state.flag('k3.ruhe');
             c.sfx('dial');
             c.setFlag('k3.ruhe', quiet);
-            if (quiet) await c.say(N('Das Flackern hört auf. Man sieht jetzt, dass die Mauern aus Pappe sind und dass jemand jeden Stein einzeln gemalt hat.'), CR('„So gefällt es mir auch. Aber sagt es der Orgel nicht.“', 'freude'));
+            const da = besuchFrueh(c.state);
+            if (quiet)
+              await c.say(
+                N('Das Flackern hört auf. Man sieht jetzt, dass die Mauern aus Pappe sind und dass jemand jeden Stein einzeln gemalt hat.'),
+                ...(da ? [RM('„Danke. Wirklich. DANKE.“', 'soft'), VT('“Put it back.”', 'Mach es wieder an.', 'deadpan')] : []),
+                CR('„So gefällt es mir auch. Aber sagt es der Orgel nicht.“', 'freude'),
+              );
             else {
               await donner(c);
-              await c.say(CR('„Elf. Ein Klassiker.“', 'trocken'));
+              await c.say(CR('„Elf. Ein Klassiker.“', 'trocken'), ...(da ? [VT('“Better.”', 'Besser.', 'amused')] : []));
             }
           },
         },
@@ -286,7 +386,11 @@ export const gruft = k3Room({
   doors: [{ exit: 'archiv', name: 'Zurück ins Archiv', box: [-1, GR.door.y0, 0, 1, GR.door.y1, GR.door.h], hotspot: { x: 0, y: 88, z: 46 }, look: 'Hinter dem Bogen wird es wieder warm und undramatisch.' }],
   ambience: () => 'none',
   status: (s) => `RAUM 2 · ${gruftDone(s) ? 'ALLE AUFGESTANDEN' : 'DRAMA: ' + (s.flag('k3.ruhe') ? 'VIEL' : 'ELF')} · ${spielmarken(s)}`,
-  cast: [crowSpot(CROW)],
+  cast: [
+    crowSpot(CROW),
+    visitorSpot('r3mi', RM_AT, besuchFrueh, remiStage3, remiTopics3),
+    visitorSpot('vtgm', VT_AT, besuchFrueh, vtgmStage3, vtgmTopics3),
+  ],
   onEnter: async (c) => {
     c.app.audio.music('gruft');
     const s = c.state;

@@ -5,18 +5,16 @@
 
 import { AR } from '../../../content/rooms/k3.layout';
 import { CR, H1, HZ, ME, N } from '../../../content/k1/lines';
-import { gunStage3, remiStage3, vtgmStage3, zottlStage3 } from '../../../content/k3/talks';
-import { ABENCH_BOX, AEGG_BOX, archivJobs, ARK, AR_GATE, AR_LIGHTING, ASHELF_BOX, blindBox, BOOKS_BOX, CACHE_BOX, CHAIR_BOX, DUO_BOX, LAMP_BOX, TV_BOX } from '../../../art/rooms/k3/archiv';
+import { gunStage3, gunTopics3, remiStage3, remiTopics3, vtgmStage3, vtgmTopics3, zottlStage3, zottlTopics3 } from '../../../content/k3/talks';
+import { ABENCH_BOX, AEGG_BOX, archivJobs, ARK, AR_GATE, AR_LIGHTING, ASHELF_BOX, blindBox, BOOKS_BOX, CACHE_BOX, CHAIR_BOX, DUO_BOX, LAMP_BOX, POST_BOX, TV_BOX } from '../../../art/rooms/k3/archiv';
 import type { GameState } from '../../../state/gameState';
 import { GABEN, type Gabe } from '../../../state/k3';
-import type { ActorKind } from '../../../art/actors';
-import { talk, type Stage } from '../../k1/talk';
 import { abschluss, GABE_NAME } from '../../k3/rekord';
-import { antworten, CROW_HUB, CROW_TV, danach, GUN_HUB, passwortAuf, RM_HUB, RM_TV, schluss, SEAT2, spielen, treffen, tuchSzene, vierSzene, VT_HUB, VT_TV, ZO_HUB, zweiSzene } from '../../k3/szenen';
-import { dreiSzene, einsSzene, fuenfSzene } from '../../k3/zwischen';
+import { antworten, CROW_HUB, CROW_TV, danach, passwortAuf, RM_TV, schluss, SEAT2, spielen, treffen, tuchSzene, vierSzene, VT_TV, zweiSzene } from '../../k3/szenen';
+import { dreiSzene, einsSzene, fuenfSzene, GUN_HUB, RM_HUB, VT_HUB, ZO_HUB } from '../../k3/zwischen';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
-import { abend, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, vorbei, vtgmInHalle, zwei, turn, type CrowPlace, type Spot } from './common';
+import { abend, besuch, besuchFrueh, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, gunInHalle, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, visitorSpot, vorbei, vtgmInHalle, zottlInHalle, zwei, type CrowPlace } from './common';
 
 const crowAt = (s: GameState): CrowPlace => {
   if (vorbei(s)) return { ...SEAT2, facing: 'ne' };
@@ -25,35 +23,6 @@ const crowAt = (s: GameState): CrowPlace => {
   if (enthuellt(s)) return { x: 236, y: 152, facing: 'nw' };
   return CROW_HUB;
 };
-
-function visitor(id: 'r3mi' | 'vtgm' | 'gun' | 'zottl', name: string, stage: (s: GameState) => Stage, when: (s: GameState) => boolean, at: (s: GameState) => CrowPlace): Spot {
-  return {
-    id,
-    kind: id as ActorKind,
-    x: 0,
-    y: 0,
-    facing: 'sw',
-    radius: 6,
-    when,
-    at,
-    interact: {
-      name,
-      reach: 13,
-      verbs: () => [
-        {
-          id: 'talk',
-          label: 'Reden',
-          primary: true,
-          run: async (c) => {
-            turn(c, id);
-            c.faceActor(id);
-            await talk(c, stage(c.state), []);
-          },
-        },
-      ],
-    },
-  };
-}
 
 // ---------------------------------------------------------------- the Zwischenspeicher
 
@@ -132,6 +101,45 @@ function duoVerbs({ state: s }: ScriptCtx): Verb[] {
   return [say_(vorbei(s) ? 'NOCH EINE RUNDE? JA / JA. Auf dem linken Knüppel sind jetzt auch Spuren.' : 'Auf dem Bildschirm steht: NOCH EINE RUNDE? Aber erst mal blinkt da hinten etwas.', true)];
 }
 const say_ = (text: string, primary = false): Verb => look(async (c) => c.say(text), primary);
+
+/** One letter a year from the archive in Sektor 8, where nothing is ever left open. */
+async function briefe(c: ScriptCtx): Promise<void> {
+  c.sfx('paper', { volume: 0.5 });
+  await c.hold(
+    c.app.openReader(
+      'POST AUS SEKTOR 8',
+      [
+        'JAHR 1',
+        'Servus. Anbei tausend Karteikarten. Unten ist ein Feld. Es ist wichtig.',
+        '',
+        'JAHR 2',
+        'Servus. Die Durchschläge sind da. Unten ist überall leer. Interessant.',
+        '',
+        'JAHR 5',
+        'Servus. Das Feld ist keine Verzierung.',
+        '',
+        'JAHR 8',
+        'Servus. Leer ist auch eine Angabe. Ich wüsste nur gern, welche.',
+        '',
+        'JAHR 11',
+        'Servus. Ich frage nicht mehr. Ich lege nur jedes Jahr eine frische Karte bei. Für alle Fälle.',
+        '',
+        ...(vorbei(c.state) && c.state.flag('k3.post') ? ['HEUTE', 'Servus. Ein Kreuz. Interessant. Ist vollständig.', ''] : []),
+        'AGN-H3R, ARCHIV SEKTOR 8',
+      ],
+      true,
+    ),
+  );
+  if (!c.state.flag('k3.briefe')) {
+    c.setFlag('k3.briefe');
+    await c.say(
+      ME('„Du hast sie alle aufgehoben.“'),
+      CR('„Selbstverständlich. Sie sind sehr gut geschrieben.“', 'trocken'),
+      ME('„Und du hast kein einziges Mal geantwortet?“'),
+      CR('„Ich habe jedes Mal angefangen. Aber dann hätte ich ja auch einen Schluss schreiben müssen.“', 'zu'),
+    );
+  }
+}
 
 const props: PropDef[] = [
   {
@@ -224,6 +232,10 @@ const props: PropDef[] = [
             CR('„Das heißt so. Es ist ein sehr ehrliches Spiel. Man gewinnt, indem man es im Regal lässt.“', 'trocken'),
             H1('„Und wie steht es?“'),
             CR('„Ich führe.“', 'freude'),
+            ME('„Und das hier? ‚Bestimmt nur eine Tür‘?“'),
+            CR('„Von FAX-N. Es besteht aus vierzig Türen. Neununddreißig davon sind gemalt.“', 'trocken'),
+            ME('„Und die vierzigste?“'),
+            CR('„Führt zum Anfang zurück. Er hat mir geschrieben, das sei die Stelle, auf die er am stolzesten ist.“', 'freude'),
           ),
         ),
       ],
@@ -246,6 +258,26 @@ const props: PropDef[] = [
     box: box(CACHE_BOX),
     texture: () => ARK.cache,
     interact: { name: 'Zwischenspeicher', points: [{ x: 308, y: 48 }, { x: 326, y: 66 }], hotspot: { x: 326, y: 48, z: 26 }, reach: 13, enabled: metCrow, verbs: ({ state: s }) => [{ id: 'use', label: s.k3.gabe ? 'Hineinsehen' : 'Klappe öffnen', primary: true, run: speicher }, say_(`Ein grüner Blechkasten mit einer Klappe. CACHE steht darauf, und darunter, etwas kleiner: ZWISCHENSPEICHER.${s.k3.gabe ? ' Seit heute ist er nicht mehr leer.' : ''}`)] },
+  },
+  {
+    id: 'rohrpost',
+    box: box(POST_BOX),
+    texture: () => ARK.post0,
+    interact: {
+      name: 'Rohrpost',
+      points: [{ x: 88, y: 20 }, { x: 78, y: 20 }, { x: 98, y: 20 }],
+      hotspot: { x: 88, y: 6, z: 42 },
+      reach: 13,
+      enabled: metCrow,
+      verbs: ({ state: s }) => [
+        look(async (c) => {
+          await c.say('Ein Messingrohr kommt aus der Decke und endet in einem Kasten mit Klappe. Hier ist jahrelang alles angekommen, was das Haupthaus nicht mehr haben wollte.');
+          if (s.flag('k3.post')) await c.say('Auf dem Stapel darunter liegt jetzt obenauf eine Karteikarte. Nein: ein Abdruck davon. Das Original steckt in einer Kutte.');
+          else await c.say('Darunter liegt ein sehr ordentlicher Stapel Briefe. Es sind elf. Alle haben denselben Absender: ARCHIV, SEKTOR 8.');
+        }, false),
+        { id: 'use', label: 'Die Briefe lesen', primary: true, run: briefe },
+      ],
+    },
   },
   eggProp('archiv', AEGG_BOX, ARK.egg, [{ x: 112, y: 208 }, { x: 128, y: 222 }], { x: AR.egg.x, y: AR.egg.y, z: 48 }),
   {
@@ -375,10 +407,10 @@ export const archiv = k3Room({
   status: (s) => (vorbei(s) ? 'ARCHIV · NOCH EINE RUNDE' : abend(s) ? 'ARCHIV · KANAL 0' : duoDone(s) || passwortDone(s) ? 'ARCHIV · ZU ZWEIT' : metCrow(s) ? `ARCHIV · ${spielmarken(s)}` : 'ARCHIV'),
   cast: [
     crowSpot(crowAt),
-    visitor('r3mi', 'R-3MI', remiStage3, vierOffen, (s) => (abend(s) ? RM_TV : RM_HUB)),
-    visitor('vtgm', 'V-TGM', vtgmStage3, vtgmInHalle, (s) => (abend(s) ? VT_TV : VT_HUB)),
-    visitor('gun', 'GUN1-BANDE', gunStage3, (s) => s.flag('k3.danach'), (s) => (vorbei(s) ? { x: 180, y: 166, facing: 'ne' } : GUN_HUB)),
-    visitor('zottl', 'Z0TTL-77', zottlStage3, (s) => s.flag('k3.danach'), () => ZO_HUB),
+    visitorSpot('r3mi', (s) => (abend(s) ? RM_TV : RM_HUB), (s) => besuch(s) || vierOffen(s), remiStage3, remiTopics3),
+    visitorSpot('vtgm', (s) => (abend(s) ? VT_TV : VT_HUB), (s) => besuchFrueh(s) || vtgmInHalle(s), vtgmStage3, vtgmTopics3),
+    visitorSpot('gun', (s) => (vorbei(s) ? { x: 180, y: 166, facing: 'ne' } : GUN_HUB), (s) => gunInHalle(s) || s.flag('k3.danach'), gunStage3, gunTopics3),
+    visitorSpot('zottl', ZO_HUB, zottlInHalle, zottlStage3, zottlTopics3),
   ],
   setup: (c) => {
     const name = (): void => {

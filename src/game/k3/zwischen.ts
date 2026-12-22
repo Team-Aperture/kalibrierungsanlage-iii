@@ -3,11 +3,15 @@
  * the index cards, the book one must not read ahead in, and somebody who practises.
  */
 
-import { CR, H1, HZ, ME, N, RM } from '../../content/k1/lines';
+import { CR, H1, HZ, L, ME, N, R, RM, VT, ZO } from '../../content/k1/lines';
 import type { Line } from '../../ui/dialogue';
 import { fly, staged, turn } from '../k2/crew';
 import type { ScriptCtx } from '../script';
-import { kontrastDone } from './story';
+import { besuch, kontrastDone, zottlInHalle } from './story';
+
+/** Where R-3MI and V-TGM stand in the hall when nothing in particular is going on. */
+export const RM_HUB = { x: 164, y: 194, facing: 'ne' as const };
+export const VT_HUB = { x: 130, y: 176, facing: 'se' as const };
 
 /** How many games there are, and how many of them somebody has seen to the end. */
 export const KARTEN = 'viertausendeinhundertzwölf';
@@ -15,18 +19,30 @@ export const KARTEN = 'viertausendeinhundertzwölf';
 export async function einsSzene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
+    const da = besuch(c.state);
     c.actor('crow')?.teleport(84, 124, 'se');
-    await Promise.all([c.walkTo(130, 136), fly(c, 'h1', 126, 106, { face: 'sw' }), fly(c, 'hatzz', 104, 160, { face: 'nw' })]);
-    void c.panTo({ x: 104, y: 132, z: 18 }, rm ? 200 : 800);
+    c.actor('r3mi')?.teleport(154, 128, 'sw');
+    c.actor('vtgm')?.teleport(134, 182, 'ne');
+    await Promise.all([c.walkTo(130, 136), fly(c, 'h1', da ? 112 : 126, da ? 98 : 106, { face: 'sw' }), fly(c, 'hatzz', 104, 160, { face: 'nw' })]);
+    void c.panTo({ x: da ? 116 : 104, y: 132, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
     turn(c, 'crow');
     await c.say(
       CR('„Eins. Einen Moment, das muss ich eintragen.“', 'freude'),
       N('Er zieht eine Karteikarte aus der Kutte. Sie ist an den Rändern so weich wie ein altes Taschentuch.'),
       CR('„Jedes Spiel hat hier so eine Karte. Titel, Zustand, Bemerkungen. Und ganz unten: ‚Zu Ende gespielt, Ja oder Nein.‘“'),
-      H1('„Das ist ja ein richtiges Formular. Das müsste R-3MI sehen. Der würde weinen vor Glück.“', 'froh'),
-      CR('„Wer?“'),
-      H1('„Das erklärt sich von selbst, sobald er durch die Tür kommt.“'),
+      ...(da
+        ? [
+            RM('„Das ist ja ein FORMULAR! Ein richtiges FORMULAR! Mit zwei KÄSTCHEN!“', 'happy'),
+            N('R-3MI wird ganz feucht ums Auge.'),
+            CR('„Stimmt etwas nicht?“', 'staunen'),
+            VT('“He is fine. He likes boxes.”', 'Ihm geht es gut. Er mag Kästchen.', 'deadpan'),
+          ]
+        : [
+            H1('„Das ist ja ein richtiges Formular. Das müsste R-3MI sehen. Der würde weinen vor Glück.“', 'froh'),
+            CR('„Wer?“'),
+            H1('„Das erklärt sich von selbst, sobald er durch die Tür kommt.“'),
+          ]),
       HZ('„Und wie viele Karten haben ein JA?“', 'froh'),
       CR('„Das ist eine statistische Frage.“', 'zu'),
       H1('„HATZZ meint eine Zahl.“', 'skeptisch'),
@@ -34,9 +50,14 @@ export async function einsSzene(c: ScriptCtx): Promise<void> {
       ME('„Null von wie vielen?“'),
       CR(`„Von ${KARTEN}.“`, 'zu'),
       N('HATZZ versucht, sich das vorzustellen, und muss zwischendurch zweimal blinzeln.'),
+      ...(da ? [RM('„Dann sind das ja viertausendeinhundertzwölf OFFENE VORGÄNGE!“', 'nervous')] : []),
       CR('„Ich bringe sie wieder zum Laufen. Ich sehe mir das erste Bild an. Dann mache ich sie vorsichtig aus und stelle sie zurück. Mehr ist in meiner Stelle nicht vorgesehen.“'),
       ME('„Und wer kreuzt dann das ‚Ja‘ an?“'),
-      CR('„Das Feld war schon auf den Karten, als ich sie bekommen habe. Ich habe es immer für Verzierung gehalten.“', 'trocken'),
+      CR('„Das Feld ist nicht von mir. Die Karten schickt das andere Archiv, das große drüben in Sektor 8. AGN-H3R. Ich habe es immer für Verzierung gehalten.“', 'trocken'),
+      ME('„AGN-H3R kenne ich! Da heißt es am Ende immer: ‚Ist vollständig.‘“'),
+      CR('„Einmal im Jahr kommt mit der Rohrpost ein Brief, dass es keine Verzierung ist.“'),
+      ME('„Und was schreibst du zurück?“'),
+      CR('„Ich dachte, es wäre eine Feststellung.“', 'zu'),
       N('Er setzt den Stift an. Er setzt ihn wieder ab. Und dann hält er ihn dir hin.'),
       CR('„Du hast es gespielt. Dann solltest du es auch ankreuzen.“', 'ernst'),
     );
@@ -74,10 +95,20 @@ export async function einsSzene(c: ScriptCtx): Promise<void> {
       HZ('„Als jemand KAM!“', 'froh'),
       N('Er steckt die Karte zurück in die Kutte. Aber diesmal in die Tasche ganz vorn.'),
       CR(`„In Raum ${kontrastDone(c.state) ? 2 : 1} hängt übrigens noch eins. Ich erwähne das nur. Als Archivar.“`, 'freude'),
+      // With these two in the hall, the crypt is already behind you: the next one is the green room.
+      ...(da
+        ? [
+            RM('„Ist es da AUCH so finster?“', 'nervous'),
+            CR('„Nein. Da ist es grün.“'),
+            RM('„Grün ist GUT! Aber wir warten trotzdem hier! Falls jemand das Regal umar… bewachen muss!“', 'happy'),
+          ]
+        : []),
     );
     c.setFlag('k3.eins');
     await c.followPlayer(rm ? 200 : 700);
   });
+  void c.move('r3mi', RM_HUB.x, RM_HUB.y, RM_HUB.facing);
+  void c.move('vtgm', VT_HUB.x, VT_HUB.y, VT_HUB.facing);
 }
 
 export async function dreiSzene(c: ScriptCtx): Promise<void> {
@@ -152,11 +183,14 @@ export async function dreiSzene(c: ScriptCtx): Promise<void> {
 export async function fuenfSzene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
+    const zottl = zottlInHalle(c.state);
     c.actor('crow')?.teleport(217, 157, 'ne');
     c.actor('r3mi')?.teleport(66, 164, 'se');
+    c.actor('zottl')?.teleport(94, 198, 'ne');
     await Promise.all([c.walkTo(52, 182), fly(c, 'h1', 46, 154, { face: 'se' }), fly(c, 'hatzz', 34, 200, { face: 'se' })]);
     c.scene.player.faceTowards(206, 150);
     c.scene.actor('r3mi')?.faceTowards(206, 150);
+    c.scene.actor('zottl')?.faceTowards(206, 150);
     await c.panTo({ x: 200, y: 146, z: 26 }, rm ? 200 : 1500);
     await c.say(
       N('N3-CR0W steht vor dem roten Tuch und staubt ab. Er tut das sehr gründlich, und zwar immer an derselben Stelle.'),
@@ -177,6 +211,7 @@ export async function fuenfSzene(c: ScriptCtx): Promise<void> {
       RM('„… Und es ist trotzdem gut ausgegangen.“', 'soft'),
       ME('„Ja. Ist es.“'),
       H1('„Dann würde ich vorschlagen: Wir gehen noch mal raus. Und dann kommen wir ein bisschen lauter wieder rein.“'),
+      ...(zottl ? [ZO('„Ich kann uns ein Schild malen! ‚ACHTUNG, LAUT‘!“', 'grin'), H1('„Ein Schild hört man nicht.“', 'skeptisch'), ZO('„Dieses schon.“', 'grin')] : []),
       N('Das ist einer von den Plänen, bei denen sofort alle mitmachen.'),
     );
     await Promise.all([c.walkTo(20, 185), fly(c, 'h1', 26, 168, { face: 'nw' }), fly(c, 'hatzz', 24, 202, { face: 'nw' })]);
@@ -186,13 +221,25 @@ export async function fuenfSzene(c: ScriptCtx): Promise<void> {
       await c.wait(rm ? 60 : 170);
     }
     void c.panTo({ x: 176, y: 152, z: 24 }, rm ? 200 : 1300);
-    void Promise.all([c.walkTo(154, 166), fly(c, 'h1', 146, 140, { face: 'se' }), fly(c, 'hatzz', 120, 190, { face: 'ne' }), c.move('r3mi', 120, 164, 'se')]);
+    // Loud is something these two can do without practising.
+    if (!c.actor('gun')) c.addActor({ id: 'gun', kind: 'gun', x: 16, y: 178, facing: 'se', radius: 6, guest: true });
+    void Promise.all([
+      c.walkTo(154, 166),
+      fly(c, 'h1', 146, 140, { face: 'se' }),
+      fly(c, 'hatzz', 120, 190, { face: 'ne' }),
+      c.move('r3mi', 120, 164, 'se'),
+      c.move('gun', 150, 198, 'ne'),
+      ...(zottl ? [c.move('zottl', 190, 196, 'ne')] : []),
+      ...(c.actor('vtgm') ? [c.move('vtgm', 100, 158, 'se')] : []),
+    ]);
     await c.say(
       HZ('„WIR SIND WIEDER DA! WIR KOMMEN GERADE ERST REIN! WIR HABEN GAR NICHTS GESEHEN!“', 'froh'),
+      L('„Und WIR sind AUCH da! Und wir haben AUCH nichts gesehen!“'),
+      R('„Ich habe etwas gesehen. Aber ich sage nicht, was.“'),
       N('Als du wieder hinsiehst, hat N3-CR0W den Lappen in der Hand.'),
     );
     c.look('crow', { x: 154, y: 166 });
-    for (const id of ['h1', 'hatzz', 'r3mi']) c.look(id, { x: 217, y: 157 });
+    for (const id of ['h1', 'hatzz', 'r3mi', 'gun', 'zottl']) c.look(id, { x: 217, y: 157 });
     c.faceActor('crow');
     await c.say(
       CR('„Ach. Ihr seid es. Ich habe gerade … abgestaubt.“', 'zu'),
@@ -206,7 +253,12 @@ export async function fuenfSzene(c: ScriptCtx): Promise<void> {
     c.setFlag('k3.fuenf');
     await c.followPlayer(rm ? 200 : 700);
   });
+  void c.move('r3mi', RM_HUB.x, RM_HUB.y, RM_HUB.facing);
+  void c.move('gun', GUN_HUB.x, GUN_HUB.y, GUN_HUB.facing);
+  if (c.actor('zottl')) void c.move('zottl', ZO_HUB.x, ZO_HUB.y, ZO_HUB.facing);
 }
+export const GUN_HUB = { x: 232, y: 178, facing: 'ne' as const };
+export const ZO_HUB = { x: 312, y: 128, facing: 'ne' as const };
 
 /** In the evening the card of the cabinet for two gets its cross as well; he makes it himself. */
 export function karteAmAbend(c: ScriptCtx): Line[] {
@@ -223,3 +275,20 @@ export function karteAmAbend(c: ScriptCtx): Line[] {
     CR('„Ja. Ist das nicht schön?“', 'freude'),
   ];
 }
+
+/** … and then it goes where somebody has been waiting for it, one letter a year. */
+export async function karteAbschicken(c: ScriptCtx): Promise<void> {
+  const rm = c.settings.reducedMotion;
+  void c.panTo({ x: 80, y: 60, z: 26 }, rm ? 200 : 1100);
+  await c.move('crow', POST.x, POST.y, 'ne');
+  c.sfx('hatch', { volume: 0.6 });
+  await c.wait(rm ? 150 : 450);
+  c.sfx('whir', { volume: 0.7 });
+  await c.say(
+    N('Dann rollt er die Karte zusammen, steckt sie in die Rohrpost und drückt den Hebel. Es macht „fupp“.'),
+    CR('„Für AGN-H3R. Seit elf Jahren kommt jedes Jahr dieselbe Frage: ob in dem Feld irgendwann noch etwas steht.“', 'ernst'),
+    RM('„Er hat ein FORMULAR ausgefüllt! Und ABGESCHICKT! Und das ganz FREIWILLIG!“', 'happy'),
+  );
+}
+/** In front of the pneumatic post. */
+export const POST = { x: 88, y: 20 };

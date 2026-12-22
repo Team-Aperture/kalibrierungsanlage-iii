@@ -58,6 +58,8 @@ export const AR = {
   shelf: [30, 218, 0, 118, 232, 34] as Box3,
   bench: [146, 214, 0, 206, 232, 20] as Box3,
   cache: [318, 40, 0, 334, 56, 16] as Box3,
+  /** Pneumatic post, on the wall between rooms 1 and 2. */
+  post: [80, 0, 24, 96, 8, 50] as Box3,
   gate: { y0: 146, y1: 182, h: 56 },
   egg: { x: 112, y: 225, z: 36 },
   rug: { x: 206, y: 158, r: 58 },
