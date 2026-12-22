@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { boot, clickObject, clickWorld, collectErrors, dismissDialogue, info, newGame, solvePuzzle, waitDialogue, waitIdle } from './helpers';
+import { boot, clickObject, clickWorld, collectErrors, continueGame, dismissDialogue, info, newGame, solvePuzzle, waitDialogue, waitIdle } from './helpers';
+import { play, waitReady } from './k1helpers';
 
 test('Kapitel 0 is completable with touch only', async ({ page }) => {
   test.setTimeout(360_000);
@@ -101,5 +102,67 @@ test('Kapitel 0 is completable with touch only', async ({ page }) => {
     await expect(page.locator('#btn-continue')).toBeVisible();
   });
 
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+/*
+ * Straight from the end of the prologue into Kapitel 1, the way a new game is played. The
+ * signal leaves the hall in the dark, and the next chapter starts in the very same place.
+ */
+test('Kapitel 0 into Kapitel 1: the lights are back on and Schleuse 0-2 really opens', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.evaluate(() => {
+    const g = window.__ka3;
+    g.debugWarp('schleuse');
+    for (const f of ['schleuse.seen', 'locker.open', 'crank.taken', 'crank.used']) g.state.setFlag(f);
+    g.state.setDoor('schott02', 'OPEN');
+  });
+  await waitReady(page);
+
+  await test.step('the signal ends the prologue in the dark', async () => {
+    // Too far for one tap on a phone: the point is off the screen from here.
+    await page.evaluate(() => {
+      window.__ka3.scene.refreshProps();
+      void window.__ka3.scene.walkTo(250, 26);
+    });
+    await page.waitForFunction(() => window.__ka3.state.flag('signal.started'), null, { timeout: 25_000 });
+    await waitDialogue(page, 30_000);
+    await dismissDialogue(page, true);
+    await waitDialogue(page, 15_000);
+    await dismissDialogue(page, true);
+    await page.locator('#btn-next').tap({ timeout: 20_000 });
+  });
+
+  await test.step('the door opens and says so', async () => {
+    await play(page, { touch: true, until: async () => (await info(page)).doors.schleuse02 === 'OPEN' });
+    await play(page, { touch: true });
+    expect(await page.evaluate(() => window.__ka3.scene.lightId)).toBe('hall');
+    await expect(page.locator('.hud-goal')).toContainText('Die Schleuse 0-2 ist offen');
+  });
+
+  await test.step('and you can walk through it', async () => {
+    await clickObject(page, 'door2', { touch: true });
+    await page.waitForFunction(() => window.__ka3.scene?.room.id === 'vorraum', null, { timeout: 20_000 });
+  });
+
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('Kapitel 1: leaving for the menu while Schleuse 0-2 is opening does not lock it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.evaluate(() => window.__ka3.debugK1('schleuse', { arrival: 'k1start' }));
+  await waitReady(page);
+  await play(page, { touch: true, until: async () => (await info(page)).doors.schleuse02 === 'UNLOCKED' });
+  await expect(page.locator('.hud-goal')).not.toContainText('ist offen');
+  await page.evaluate(() => window.__ka3.showMainMenu());
+  await continueGame(page);
+  await play(page, { touch: true, until: async () => (await info(page)).doors.schleuse02 === 'OPEN' });
+  await play(page, { touch: true });
+  await expect(page.locator('.hud-goal')).toContainText('Die Schleuse 0-2 ist offen');
+  await clickObject(page, 'door2', { touch: true });
+  await page.waitForFunction(() => window.__ka3.scene?.room.id === 'vorraum', null, { timeout: 20_000 });
   expect(errors, errors.join('\n')).toEqual([]);
 });

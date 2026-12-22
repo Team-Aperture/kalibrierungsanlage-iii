@@ -725,6 +725,7 @@ function setup(ctx: ScriptCtx) {
   const s = ctx.state;
   const art = slArt();
   anim.gate = null;
+  anim.door2 = null;
   anim.pistons = !signalDone(s);
   anim.lightsOff.clear();
   anim.pattern = false;

@@ -26,7 +26,7 @@ function prologue(s: GameState): string | null {
 function nachDir(s: GameState): string | null {
   const room = s.room;
   if (!met(s)) {
-    if (room === 'schleuse') return s.flag('k1.intro') ? 'Die Schleuse 0-2 ist offen. Geh hindurch.' : null;
+    if (room === 'schleuse') return s.door('schleuse02') === 'OPEN' ? 'Die Schleuse 0-2 ist offen. Geh hindurch.' : null;
     return room === 'vorraum' ? 'Geh durch das große Tor in die Halle.' : null;
   }
   if (!offered(s)) return null;

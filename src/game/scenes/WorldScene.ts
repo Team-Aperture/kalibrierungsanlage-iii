@@ -13,7 +13,7 @@ import type { CollisionWorld, Rect } from '../../core/collision';
 import { DepthSorter, updateBounds, type SortBox, type Sortable } from '../../core/depthSort';
 import { NavGrid } from '../../core/navgrid';
 import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../core/projection';
-import { bakedInfo } from '../../art/bake';
+import { bakedInfo, hasBaked, type BakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
 import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
 import type { Line } from '../../ui/dialogue';
@@ -195,6 +195,25 @@ export class WorldScene extends Phaser.Scene {
     this.ready = false;
     this.actors = new Map();
     this.solidKey = '';
+    // The scene object outlives the room: what a script changed must not leak into the next one.
+    // (The dark at the end of Kapitel 0 once kept Schleuse 0-2 shut in Kapitel 1.)
+    this.overrideLight = null;
+    this.hooks = {};
+    this.ghostImg = null;
+    this.down = null;
+  }
+
+  /**
+   * The baked image of something in a given light. A picture that is missing in this light is a
+   * mistake and gets reported, but it must not stop a script halfway: another light will do.
+   */
+  private litInfo(base: string, light: string): BakedInfo {
+    const key = lit(base, light);
+    if (hasBaked(key)) return bakedInfo(key);
+    const other = Object.keys(this.room.lighting).map((l) => lit(base, l)).find(hasBaked);
+    if (!other) return bakedInfo(key);
+    console.error(`Texture not baked: ${key}, using ${other}`);
+    return bakedInfo(other);
   }
 
   create(): void {
@@ -275,6 +294,8 @@ export class WorldScene extends Phaser.Scene {
 
     // Room-specific overlays and behaviour.
     this.hooks = this.room.setup?.(this.ctx) ?? {};
+    // Setup forgets animation frames of scripts that were cut short: show what is really there.
+    this.refreshTextures();
     // The cast placed by setup blocks paths from the first input on, not only from the first frame.
     for (const a of this.actors.values()) this.syncActorEntry(a.entry);
     this.refreshSolids(true);
@@ -423,9 +444,9 @@ export class WorldScene extends Phaser.Scene {
   private applyLighting(id: string, force = false): void {
     if (id === this.lightId && !force) return;
     this.lightId = id;
-    this.bg.setTexture(lit(this.room.bgs?.[id] ?? this.room.bg, id));
+    this.bg.setTexture(this.litInfo(this.room.bgs?.[id] ?? this.room.bg, id).key);
     for (const e of this.entries) {
-      if (e.obj && e.base && !e.isPlayer) e.obj.setTexture(lit(e.base, id));
+      if (e.obj && e.base && !e.isPlayer) e.obj.setTexture(this.litInfo(e.base, id).key);
     }
     this.updatePlayerLight();
   }
@@ -455,6 +476,13 @@ export class WorldScene extends Phaser.Scene {
 
   /** Re-evaluates textures, collision and overlays from the world state. */
   refreshProps(): void {
+    this.refreshTextures();
+    this.refreshSolids(true);
+    this.hooks.refresh?.();
+    this.app.ui.setStatus(this.room.status(this.app.state));
+  }
+
+  private refreshTextures(): void {
     const s = this.app.state;
     for (const e of this.entries) {
       if (!e.prop?.texture) continue;
@@ -465,14 +493,11 @@ export class WorldScene extends Phaser.Scene {
         e.obj?.setVisible(false);
         continue;
       }
-      const info = bakedInfo(lit(base, this.lightId));
+      const info = this.litInfo(base, this.lightId);
       const o = e.off ?? { dx: 0, dy: 0 };
       if (!e.obj) e.obj = this.add.image(info.ox + o.dx, info.oy + o.dy, info.key).setOrigin(0, 0);
       else e.obj.setTexture(info.key).setPosition(info.ox + o.dx, info.oy + o.dy).setVisible(true);
     }
-    this.refreshSolids(true);
-    this.hooks.refresh?.();
-    this.app.ui.setStatus(this.room.status(s));
   }
 
   /** Sets the texture of a prop directly (animation frames in cutscenes). */
@@ -480,7 +505,7 @@ export class WorldScene extends Phaser.Scene {
     const e = this.propEntries.get(id);
     if (!e) return;
     e.base = base;
-    const info = bakedInfo(lit(base, this.lightId));
+    const info = this.litInfo(base, this.lightId);
     const o = e.off ?? { dx: 0, dy: 0 };
     if (!e.obj) e.obj = this.add.image(info.ox + o.dx, info.oy + o.dy, info.key).setOrigin(0, 0);
     else e.obj.setTexture(info.key).setPosition(info.ox + o.dx, info.oy + o.dy).setVisible(true);
@@ -494,7 +519,7 @@ export class WorldScene extends Phaser.Scene {
       this.ghostImg?.setVisible(false);
       return;
     }
-    const info = bakedInfo(lit(base, this.lightId));
+    const info = this.litInfo(base, this.lightId);
     if (!this.ghostImg || !this.ghostImg.active) this.ghostImg = this.add.image(0, 0, info.key).setOrigin(0, 0).setAlpha(0.42).setDepth(9000);
     this.ghostImg.setTexture(info.key).setPosition(info.ox + off.dx, info.oy + off.dy).setVisible(true);
   }

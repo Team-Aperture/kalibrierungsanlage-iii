@@ -102,7 +102,12 @@ describe('the goal line', () => {
     const s = fresh(1);
     s.setFlag('k1.intro');
     s.data.room = 'schleuse';
-    expect(goalFor(s)).toContain('Schleuse 0-2');
+    // Not a word about an open door before it is open.
+    expect(goalFor(s)).toBeNull();
+    s.setDoor('schleuse02', 'UNLOCKED');
+    expect(goalFor(s)).toBeNull();
+    s.setDoor('schleuse02', 'OPEN');
+    expect(goalFor(s)).toContain('Schleuse 0-2 ist offen');
     const seen = new Set<string>();
     for (const [name, room, step] of FLOW) {
       step(s);
