@@ -79,6 +79,32 @@ export async function play(page: Page, o: PlayOpts = {}): Promise<string[]> {
   return seen;
 }
 
+/**
+ * Characters that stand where nobody can stand: outside the room, inside furniture, or on
+ * another floor level but within this room's walls (that is what "hangs in the air" means).
+ */
+export async function misplacedActors(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const s = window.__ka3.scene;
+    if (!s?.room) return [];
+    const b = s.room.bounds;
+    const solids = s.room.solids(window.__ka3.state) as Array<{ x0: number; y0: number; x1: number; y1: number }>;
+    // Standing on a crate or a podium is fine (Z0TTL-77 paints from one).
+    const on = (a: { x: number; y: number }) => solids.some((r) => a.x > r.x0 && a.x < r.x1 && a.y > r.y0 && a.y < r.y1);
+    const out: string[] = [];
+    for (const [id, { actor: a }] of s.actors as Map<string, { actor: { x: number; y: number; z: number; walking: boolean; visible: boolean } }>) {
+      if (!a.visible || a.walking) continue;
+      const at = `${s.room.id}: ${id} at ${a.x.toFixed(0)}/${a.y.toFixed(0)}/${a.z}`;
+      const inside = a.x > b.x0 && a.x < b.x1 && a.y > b.y0 && a.y < b.y1;
+      if (a.z !== 0) {
+        if (inside && !(a.z > 0 && on(a))) out.push(`${at} hangs in the air`);
+      } else if (a.x < b.x0 - 12 || a.x > b.x1 + 12 || a.y < b.y0 - 12 || a.y > b.y1 + 12) out.push(`${at} is outside the room`);
+      else if (solids.some((r) => a.x > r.x0 + 1 && a.x < r.x1 - 1 && a.y > r.y0 + 1 && a.y < r.y1 - 1)) out.push(`${at} stands inside something`);
+    }
+    return out;
+  });
+}
+
 async function answer(page: Page, o: PlayOpts): Promise<string[]> {
   const seen: string[] = [];
   const end = Date.now() + (o.timeout ?? 90_000);
@@ -100,7 +126,12 @@ async function answer(page: Page, o: PlayOpts): Promise<string[]> {
     }
     if (s.dlg) {
       const t = await page.evaluate(() => window.__ka3.ui.dialogue.text as string);
-      if (seen[seen.length - 1] !== t) seen.push(t);
+      if (seen[seen.length - 1] !== t) {
+        seen.push(t);
+        const wrong = await misplacedActors(page);
+        if (process.env.KA3_CAST) wrong.forEach((w) => appendFileSync(process.env.KA3_CAST!, `${w} | ${t.slice(0, 60)}\n`));
+        else expect(wrong, `everyone stands on the floor during: ${t.slice(0, 80)}`).toEqual([]);
+      }
       if (o.touch) await page.locator('.dialogue').tap();
       else await page.keyboard.press('Enter');
       await page.waitForTimeout(120);
@@ -243,4 +274,23 @@ export async function afterPanel(page: Page, o: PlayOpts = {}): Promise<string[]
   await expect(page.locator('.puzzle.k1')).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(200);
   return play(page, { timeout: 120_000, ...o });
+}
+
+/**
+ * The hosts seen below the Regie's glass stand on the hall floor (z −56, in front of the wall
+ * at y = 60): they once walked on the booth's own grid there and hung in the air afterwards.
+ */
+export async function expectHostsOnHallFloor(page: Page): Promise<void> {
+  const where = () =>
+    page.evaluate(() =>
+      ['r3mi', 'vtgm'].map((id) => {
+        const a = window.__ka3.scene.actor(id);
+        return a ? { id, x: Math.round(a.x), y: Math.round(a.y), z: a.z, walking: a.walking } : { id, gone: true };
+      }),
+    );
+  await expect.poll(async () => (await where()).every((a) => !a.gone && !a.walking)).toBe(true);
+  expect(await where()).toEqual([
+    { id: 'r3mi', x: 196, y: 106, z: -56, walking: false },
+    { id: 'vtgm', x: 250, y: 108, z: -56, walking: false },
+  ]);
 }

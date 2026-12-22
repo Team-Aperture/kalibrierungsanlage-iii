@@ -422,6 +422,8 @@ export const regie = k1Room({
   jobs: regieJobs,
   props,
   pad: { top: 30, bottom: 10 },
+  // The two hosts down in the hall belong in the picture, also on an upright phone.
+  frameDown: 36,
   solids: () => [rect(RG_DESK_BOX), rect(SILL_BOX), rect(DOCCAM_BOX), rect(FLAP_BOX), { x0: 0, y0: RG.W - 4, x1: RG.L, y1: RG.W }],
   bounds: { x0: 0, y0: 0, x1: RG.L, y1: RG.W },
   arrivals: RG.arrivals,

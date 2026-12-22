@@ -2267,8 +2267,9 @@ body.reduce-motion .ending .k1-record {
   opacity: 0.85;
 }
 .chapter-title .ct-name {
-  font-size: clamp(22px, 6vw, 44px);
+  font-size: clamp(14px, min(6vw, calc(92vw / (var(--ct-chars, 10) * 0.88))), 44px);
   margin-top: 0.25em;
+  white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
   .chapter-title {

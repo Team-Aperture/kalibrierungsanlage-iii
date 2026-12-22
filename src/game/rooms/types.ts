@@ -98,6 +98,8 @@ export interface RoomDef {
   arrivals: Record<string, Arrival>;
   /** Screen-space camera bounds. */
   camera: () => { x: number; y: number; w: number; h: number };
+  /** How far below the player the camera looks (rooms with something to see further down). */
+  frameDown?: number;
   status: (s: GameState) => string;
   zones?: Zone[];
   exits?: ExitDef[];

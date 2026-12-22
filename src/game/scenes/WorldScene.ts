@@ -323,8 +323,18 @@ export class WorldScene extends Phaser.Scene {
       cam.centerOn(c.x + c.w / 2, c.y + c.h / 2 - 10);
       return;
     }
-    cam.centerOn(this.player.sprite.x, this.player.sprite.y - 16);
-    cam.startFollow(this.player.sprite, true, this.followLerp(), this.followLerp(), 0, 16);
+    cam.centerOn(this.player.sprite.x, this.player.sprite.y - this.followRise());
+    cam.startFollow(this.player.sprite, true, this.followLerp(), this.followLerp(), 0, this.followRise());
+  }
+
+  /**
+   * The camera normally sits a little above the player's feet; a room may look further down.
+   * Wide views show less height, so there only a third of it (else the top runs under the HUD).
+   */
+  private followRise(): number {
+    const cam = this.cameras.main;
+    const down = this.room.frameDown ?? 0;
+    return 16 - (cam.height > cam.width * 0.9 ? down : Math.round(down / 3));
   }
 
   private followLerp(): number {
@@ -375,9 +385,9 @@ export class WorldScene extends Phaser.Scene {
 
   async cameraFollowPlayer(ms = 700): Promise<void> {
     const p = this.player.sprite;
-    await this.cameraPanTo(toWorldPoint(this.player.x, this.player.y, 16), ms);
+    await this.cameraPanTo(toWorldPoint(this.player.x, this.player.y, this.followRise()), ms);
     if (!p.active) return;
-    this.cameras.main.startFollow(p, true, this.followLerp(), this.followLerp(), 0, 16);
+    this.cameras.main.startFollow(p, true, this.followLerp(), this.followLerp(), 0, this.followRise());
   }
 
   // ---------------------------------------------------------------- lighting
@@ -398,9 +408,9 @@ export class WorldScene extends Phaser.Scene {
   private updatePlayerLight(): void {
     const st = this.room.lighting[this.lightId];
     if (!st) return;
-    const level = (x: number, y: number) => Math.max(0, Math.min(5, Math.round((lightLevelAt(st, x, y, 18).level - 0.2) / 0.2)));
+    const level = (x: number, y: number, z = 0) => Math.max(0, Math.min(5, Math.round((lightLevelAt(st, x, y, z + 18).level - 0.2) / 0.2)));
     this.player.setLightLevel(level(this.player.x, this.player.y));
-    for (const { actor } of this.actors.values()) actor.setLightLevel(level(actor.x, actor.y));
+    for (const { actor } of this.actors.values()) actor.setLightLevel(level(actor.x, actor.y, actor.z));
   }
 
   // ---------------------------------------------------------------- props
@@ -970,6 +980,9 @@ export class WorldScene extends Phaser.Scene {
   async actorWalk(id: string, x: number, y: number): Promise<boolean> {
     const a = this.actors.get(id)?.actor;
     if (!a) return false;
+    // The grid only knows this room's own floor. Someone on another level (the hall seen from
+    // the Regie) would be led onto it and hang in the air there: they walk straight instead.
+    if (a.z !== 0) return a.follow([{ x, y }]);
     const res = this.navFor(a).findPath({ x: a.x, y: a.y }, { x, y });
     if (!res || !res.points.length) {
       a.teleport(x, y);
@@ -1021,7 +1034,7 @@ export class WorldScene extends Phaser.Scene {
         { x: a.x - d, y: a.y },
         { x: a.x, y: a.y - d },
       ];
-      def.hotspot = { x: a.x, y: a.y, z: a.height + 3 };
+      def.hotspot = { x: a.x, y: a.y, z: a.z + a.height + 3 };
       e.prop!.box = a.box;
     }
     e.obj?.setVisible(a.visible);

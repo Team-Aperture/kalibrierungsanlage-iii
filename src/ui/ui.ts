@@ -338,6 +338,8 @@ export class UI {
     const b = document.createElement('div');
     b.className = 'ct-name';
     b.textContent = name;
+    // One line on every screen: long names get smaller letters instead of a line break.
+    el.style.setProperty('--ct-chars', String(Math.max(8, name.length)));
     el.append(a, b);
     document.getElementById('ui-root')?.append(el) ?? document.body.append(el);
     requestAnimationFrame(() => el.classList.add('show'));

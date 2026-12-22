@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors } from './helpers';
-import { act, afterPanel, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
+import { act, afterPanel, expectHostsOnHallFloor, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
 import { decoys, fairArrangements, type Head } from '../../src/game/puzzles/versuch';
 import { START, solve } from '../../src/game/puzzles/wuerfel';
@@ -152,6 +152,7 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     await tapAct(page, 'rehearse');
     await afterPanel(page, { touch: true, choose: ['Doppelt gesehen'] });
     expect((await k1(page)).bench.plate).toBe('Doppelt gesehen');
+    await expectHostsOnHallFloor(page);
 
     await use(page, 'desk', undefined, { touch: true, panel: true });
     await expect(page.locator('#k1-hintcam')).toBeVisible();

@@ -145,6 +145,7 @@ export interface K1RoomSpec {
   lightingKey?: (s: GameState) => string;
   ambience?: (s: GameState) => Ambience;
   pad?: { top?: number; bottom?: number };
+  frameDown?: number;
   bounds?: Rect;
   cast?: CastSpot[];
   setup?: (ctx: ScriptCtx) => RoomHooks;
@@ -164,6 +165,7 @@ export function k1Room(spec: K1RoomSpec): RoomDef {
     lightingKey: (s) => spec.lightingKey?.(s) ?? first,
     arrivals: { start: Object.values(spec.arrivals)[0], ...spec.arrivals },
     camera: () => k1Art(spec.id).bounds,
+    frameDown: spec.frameDown,
     status: spec.status,
     zones: spec.zones,
     exits: spec.exits,
