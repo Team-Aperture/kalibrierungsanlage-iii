@@ -46,7 +46,11 @@ export class Companions {
   gather(): void {
     const p = this.c.scene.player;
     this.trail = [{ x: p.x, y: p.y }];
-    for (const id of KEYS) this.c.actor(id)?.drift(p.x + (id === 'h1' ? -14 : 14), p.y - (id === 'h1' ? 8 : 4));
+    for (const id of KEYS) {
+      const a = this.c.actor(id);
+      a?.drift(p.x + (id === 'h1' ? -14 : 14), p.y - (id === 'h1' ? 8 : 4));
+      a?.hat?.duck();
+    }
   }
 
   update(dt: number): void {

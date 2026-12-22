@@ -60,7 +60,9 @@ export type SfxName =
   | 'thunder'
   | 'fuse'
   | 'knock'
-  | 'win8';
+  | 'win8'
+  | 'klack'
+  | 'boing';
 
 export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet' | 'rain' | 'drive' | 'water' | 'wind';
 
@@ -333,6 +335,22 @@ export class AudioEngine {
         this.tone('square', 1480, 1170, t, 0.05, 0.035 * v, out);
         this.tone('square', 1170, 990, t + 0.06, 0.06, 0.03 * v, out);
         break;
+      case 'klack': {
+        // One ring of a folding hat snaps open.
+        const r = opts.rate ?? 1;
+        this.burst(t, 0.018, 0.24 * v, 'bandpass', 2300 * r, 4, out);
+        this.tone('triangle', 400 * r, 350 * r, t + 0.008, 0.07, 0.09 * v, out);
+        break;
+      }
+      case 'boing': {
+        // Something long and soft that needs a moment to come to rest.
+        const r = opts.rate ?? 1;
+        for (let i = 0; i < 9; i++) {
+          const [a, b] = i % 2 ? [300, 215] : [215, 300];
+          this.tone('sine', a * r * (1 - i * 0.02), b * r * (1 - i * 0.02), t + i * 0.055, 0.065, (0.11 * v * (9 - i)) / 9, out);
+        }
+        break;
+      }
       case 'cap':
         // The marker cap: on, then the click a fraction too late.
         this.burst(t, 0.02, 0.12 * v, 'bandpass', 3000, 3, out);

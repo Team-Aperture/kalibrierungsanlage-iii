@@ -8,16 +8,17 @@
 import Phaser from 'phaser';
 import { LH } from '../../../content/rooms/k2.layout';
 import { H1, HZ, L, ME, N, R, RM, SYS, VT, ZO } from '../../../content/k1/lines';
-import { gunStage, REMI_TOPICS, remiStage, VTGM_TOPICS, vtgmStage, zottlStage } from '../../../content/k2/talks';
-import { ARROWS_BOX, CHANDELIER_BOX, dapples, LBENCH_BOX, LEAF_BOX, LH_LIGHTING, LHK, lichthofJobs, moonbeams, WINCH_BOX } from '../../../art/rooms/k2/lichthof';
+import { gunStage, GUN_TOPICS, REMI_TOPICS, remiStage, VTGM_TOPICS, vtgmStage, zottlStage, ZOTTL_TOPICS } from '../../../content/k2/talks';
+import { ARROWS_BOX, CHANDELIER_BOX, dapples, LBENCH_BOX, LEAF_BOX, LH_LIGHTING, LHK, lichthofJobs, moonbeams, morningPanes, SUNBEAMS, WINCH_BOX } from '../../../art/rooms/k2/lichthof';
 import { indicesToCanvas } from '../../../art/light';
 import { PALETTE_U32 } from '../../../art/palette';
 import type { GameState } from '../../../state/gameState';
+import { welsHut } from '../../k2/hut';
 import { talk, type Stage, type Topic } from '../../k1/talk';
 import { openBuehne, openLeuchter, openSchloss } from '../../k2/panels';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { around, box, doorOpen, fly, gathered, hasLenses, hasSeal, k2Room, level, look, mangel, rect, remiOut, say, staged, troupe, upstairs, type K1RoomSpec } from './common';
+import { around, box, dawn, doorOpen, fly, gathered, hasLenses, hasSeal, k2Room, level, look, mangel, rect, remiOut, say, staged, troupe, upstairs, type K1RoomSpec } from './common';
 
 type Spot = NonNullable<K1RoomSpec['cast']>[number];
 
@@ -292,7 +293,7 @@ const ZOTTL: Spot = {
   y: 70,
   facing: 'sw',
   when: (s) => gathered(s) && !upstairs(s),
-  interact: { name: 'Z0TTL-77', verbs: () => [chat('zottl', zottlStage)] },
+  interact: { name: 'Z0TTL-77', verbs: () => [chat('zottl', zottlStage, ZOTTL_TOPICS)] },
 };
 const GUN: Spot = {
   id: 'gun',
@@ -301,7 +302,7 @@ const GUN: Spot = {
   y: 82,
   facing: 'sw',
   when: (s) => gathered(s) && !upstairs(s),
-  interact: { name: 'GUN1-BANDE', verbs: () => [chat('gun', gunStage)] },
+  interact: { name: 'GUN1-BANDE', verbs: () => [chat('gun', gunStage, GUN_TOPICS)] },
 };
 
 function chat(id: string, stage: (s: GameState) => Stage, topics: Topic[] = []) {
@@ -528,6 +529,24 @@ async function plan(c: ScriptCtx): Promise<void> {
 
 // ---------------------------------------------------------------- props
 
+/** What is going on outside, window by window. */
+function outside(s: GameState): [string, string, string] {
+  const wer = welsHut(s) ? 'ein sehr hoher Hut' : 'etwas sehr Großes';
+  if (dawn(s))
+    return [
+      `Draußen liegt der Teich in der Morgensonne. Mitten darin zieht ${wer} einen sehr langsamen Kreis. Andere frühstücken um diese Zeit.`,
+      'An der Haltestelle ist die Lampe ausgegangen. Der erste Bus ist gerade vorbeigefahren. Er hat nicht gehalten, aber er hat gehupt.',
+      'Die Sterne sind weg. Auf dem Fensterbrett liegt noch der Zettel: „41“ und „NEIN, MEHR!!!“. Darunter steht jetzt: „1. Aber sehr nah.“',
+    ];
+  return [
+    welsHut(s)
+      ? 'Draußen liegt der Teich. Mitten darin zieht ein sehr hoher Hut einen sehr langsamen Kreis. Als er an der Mondspiegelung vorbeikommt, nickt er ihr kurz zu.'
+      : 'Draußen liegt der Teich. Mitten darin zieht etwas sehr Großes einen sehr langsamen Kreis. Als es an der Mondspiegelung vorbeikommt, schwimmt es höflich außen herum.',
+    'Zwischen den Bäumen brennt eine einzelne Lampe: die Haltestelle. Der letzte Bus ist schon lange weg, und der erste kommt morgen früh.',
+    'Sterne. Du zählst bis dreiundzwanzig, dann kommst du durcheinander. Auf dem Fensterbrett liegt ein Zettel in zwei Handschriften: „41“ und „NEIN, MEHR!!!“',
+  ];
+}
+
 const windows: PropDef[] = LH.windows.map((w, i) => ({
   id: `window${i}`,
   box: box([-2, w.y0, LH.windowZ.z0, 0, w.y1, LH.windowZ.z1]),
@@ -538,15 +557,7 @@ const windows: PropDef[] = LH.windows.map((w, i) => ({
     points: [{ x: 14, y: (w.y0 + w.y1) / 2 - (i === 1 ? 14 : 0) }],
     hotspot: { x: 0, y: (w.y0 + w.y1) / 2, z: 74 },
     reach: 14,
-    verbs: () => [
-      say(
-        [
-          'Draußen liegt der Teich. Mitten darin zieht etwas sehr Großes einen sehr langsamen Kreis. Als es an der Mondspiegelung vorbeikommt, schwimmt es höflich außen herum.',
-          'Zwischen den Bäumen brennt eine einzelne Lampe: die Haltestelle. Der letzte Bus ist schon lange weg, und der erste kommt morgen früh.',
-          'Sterne. Du zählst bis dreiundzwanzig, dann kommst du durcheinander. Auf dem Fensterbrett liegt ein Zettel in zwei Handschriften: „41“ und „NEIN, MEHR!!!“',
-        ][i],
-      ),
-    ],
+    verbs: ({ state: s }) => [say(outside(s)[i])],
   },
 }));
 
@@ -807,7 +818,9 @@ export const lichthof = k2Room({
       const on = raised(c.state);
       dim.setVisible(!on);
       if (!on || lit) return;
-      lit = overlay(c, 'lh.beams.lit', moonbeams(0.3), 8800);
+      const day = dawn(c.state);
+      if (day) overlay(c, 'lh.panes', morningPanes(), 1);
+      lit = overlay(c, day ? 'lh.beams.day' : 'lh.beams.lit', day ? moonbeams(0.24, SUNBEAMS) : moonbeams(0.3), 8800);
       spots = ([0, 1, 2] as const).map((p) => overlay(c, `lh.dapples.${p}`, dapples(p), 4).setVisible(false));
     };
     follow();

@@ -7,6 +7,7 @@ import type { GameState } from '../../../state/gameState';
 import { talk } from '../../k1/talk';
 import { Companions, type KeyId } from '../../k2/companions';
 import { setTroupe, troupe, turn } from '../../k2/crew';
+import { hutVerbs } from '../../k2/hutVerbs';
 import { anzahl } from '../../k3/story';
 import type { ScriptCtx } from '../../script';
 import type { ActorFacing } from '../../entities/Actor';
@@ -30,7 +31,7 @@ export function k3Room(spec: K1RoomSpec): RoomDef {
       const crew = new Companions(ctx, (id) => ({
         name: id === 'h1' ? 'H1' : 'HATZZ',
         reach: 12,
-        verbs: () => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }],
+        verbs: ({ state }) => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }, ...hutVerbs(state)],
       }));
       setTroupe(ctx, { lift: null, crew });
       const hooks = spec.setup?.(ctx) ?? {};

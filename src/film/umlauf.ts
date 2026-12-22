@@ -7,8 +7,10 @@ import type { Beat, Draw, Now, Shot, Size } from './film';
 import { readingTime } from './film';
 import { drawActor, drawPlayer } from './cast';
 import { aufzug } from './shots/aufzug';
-import { at, du, fahrgast, glide, HALF, haus, LOOP, WALL, type HouseLook, type Ride } from './shots/haus';
+import { bullauge } from './shots/bullauge';
+import { at, du, fahrgast, glide, HALF, haus, huete, LOOP, WALL, type HouseLook, type Ride } from './shots/haus';
 import { morgen } from './shots/morgen';
+import { teichHut } from './shots/teich';
 
 /** Seconds a beat stays, for a ride that should arrive with the last word. */
 const time = (b: Beat): number => (b.ms ?? readingTime(b.text ?? '', 60)) / 1000;
@@ -93,6 +95,7 @@ function zuDritt(id: string, beats: Beat[], from: number, to: number, look: Hous
           { cabin: 0, draw: fahrgast('h1', 'idle_se', -13, talks('H1')) },
           { cabin: 0, draw: fahrgast('hatzz', 'idle_sw', 13, talks('HATZZ')) },
           { cabin: 0, draw: du(o.facing ?? 'S') },
+          { cabin: 0, draw: huete(talks('H1'), talks('HATZZ')) },
           ...(o.remi === undefined ? [] : [{ cabin: o.remi, draw: fahrgast('r3mi', 'idle_se', 0, talks('R-3MI')) }]),
         ],
         extras: (g, n, m, y) => COURT_ACTORS(g, n, m, y),
@@ -157,6 +160,63 @@ export const FAHRT_OBEN: Shot[] = [
     // R-3MI comes down on the other side while the two of them are talking about him.
     { remi: 5 },
   ),
+];
+
+/**
+ * The first ride with hats. The third one is for the catfish, so it goes down first, past
+ * the round window; at night the pond gets a look at it, too.
+ */
+export const fahrtHut = (night: boolean): Shot[] => [
+  zuDritt(
+    'fahrt-hut',
+    [
+      { who: 'HATZZ', text: '„Abwärts! Wir fahren unten herum! Der dritte Hut ist doch für den Wels!“' },
+      { who: 'H1', text: '„An der Wand steht: 2 PERSONEN. Über Hüte steht da nichts.“' },
+      { who: 'H1', text: '„Meiner passt. Er muss dafür nur zweimal abbiegen.“' },
+      { text: 'Der Hut von HATZZ ist auch zu hoch für die Kabine. Er stößt an die Decke, knickt um und hört auf deinem Kopf auf. Er ist weich und überraschend warm.' },
+      { who: 'HATZZ', text: '„Dann hast du ja auch einen! Also, das letzte Stück von meinem!“' },
+      { who: 'H1', text: '„Zwei Hüte auf drei Köpfen. Das geht nicht auf.“' },
+      { who: 'HATZZ', text: '„Doch! Die sind doch alle AUF!“' },
+    ],
+    at(0, 'down') + 18,
+    at(-1, 'down') + 40,
+    { plate: 0 },
+  ),
+  {
+    id: 'bullauge',
+    ambience: 'hum',
+    music: 'umlauf',
+    make: bullauge,
+    beats: [
+      { who: 'HATZZ', text: '„Wels! WELS! Guck mal! Wir haben dir was mitgebracht!“', sfx: [['bubbles', 300, { volume: 0.4 }]] },
+      { who: 'H1', text: '„HATZZ. Zwischen dem Wels und uns ist eine Scheibe.“' },
+      { text: 'Unter der Scheibe ist eine kleine Klappe. Darauf steht: FUTTER.' },
+      { who: 'HATZZ', text: '„Eine KLAPPE!“', ms: 4600, sfx: [['klack', 900, { volume: 0.7, rate: 0.6 }], ['splash', 1750, { volume: 0.5 }], ['bubbles', 1900, { volume: 0.6 }]] },
+      { who: 'H1', text: '„Das war kein Futter, HATZZ.“' },
+      { who: 'HATZZ', text: '„Er muss ihn ja auch nicht ESSEN! Nur aufsetzen!“' },
+      {
+        text: 'Erst passiert gar nichts. Und dann macht es hinter der Scheibe zwölfmal Klack. Unter Wasser klingt das wie ein kleiner, sehr höflicher Applaus.',
+        ms: 8200,
+        sfx: [...Array.from({ length: 12 }, (_v, i): ['klack', number, { volume: number; rate: number }] => ['klack', 2300 + i * 110, { volume: 0.3, rate: 0.42 + i * 0.03 }]), ['boing', 3900, { volume: 0.4, rate: 0.6 }]],
+      },
+      { who: 'HATZZ', text: '„Er freut sich! H1, guck doch, wie er sich freut!“' },
+      { who: 'H1', text: '„Er guckt genau wie immer. Nur höher.“', ms: 6600, sfx: [['bubbles', 1500, { volume: 0.4 }]] },
+    ],
+  },
+  ...(night
+    ? [
+        {
+          id: 'teich-hut',
+          ambience: 'water' as const,
+          music: 'umlauf' as const,
+          make: teichHut,
+          beats: [
+            { text: 'Draußen am Kühlbecken ist es mitten in der Nacht vollkommen still. Dann fährt langsam ein hoher schwarzer Hut vorbei.', ms: 8200, sfx: [['splash', 700, { volume: 0.25 }]] as Beat['sfx'] },
+            { text: 'Auf dem Schild am Steg steht immer noch: 2,47 M. Das stimmt jetzt nur noch ohne Hut.', ms: 7600 },
+          ],
+        },
+      ]
+    : []),
 ];
 
 /** Dawn, seen from the road. */

@@ -39,6 +39,23 @@ Das ist, wofür sie da sind. Auf ihrer Platte steht es schon die ganze Zeit, nur
 Wer das Signal auf Kanal 0 geschickt hat, bleibt offen. Ganz am Schluss sehen nur H1, HATZZ und du ein Fenster in
 Flügel C, das im selben Muster blinkt. Mehr wird nicht verraten, auch nicht über das nächste Kapitel.
 
+### Drei Hüte (freiwillig)
+
+Im Fundbüro liegen ganz oben im Regal drei Klappzylinder. Wer das Regal untersucht, nachdem H1 und HATZZ wach sind, löst die
+Szene aus. H1 und HATZZ bekommen je einen, und die Hüte sind ein ganzes Stück höher als die beiden selbst. („Zylinder“ heißt
+auch das Teil im Schloss, in das der Schlüssel kommt.)
+
+* **Auf und ab:** Wer H1 oder HATZZ anspricht, kann die Hüte abnehmen und wieder aufsetzen lassen. In Kapitel 3 geht es so
+  weiter, wie Kapitel 2 verlassen wurde. Merkzeichen: `k2.hut` (gefunden), `hut.ab` und `hut.auf` (im Fach des jeweiligen Kapitels).
+* **Im Umlaufaufzug** passen sie nicht: H1s Hut biegt zweimal ab, HATZZs endet auf deinem Kopf.
+* **Der dritte** ist für den Wels. Bei der ersten Fahrt mit Hut geht es unten herum, am Bullauge vorbei (`k2.hut.wels`).
+  Danach sieht man ihn vom Dach und aus den Fenstern im Lichthof damit schwimmen.
+* **Mit fertigem Spielstand:** Nach dem Abschluss fährt die Lastenbühne vom Dach wieder hinunter, und HATZZ erinnert auf
+  Nachfrage daran. Oben ist dann schon Morgen, also auch in den Fenstern des Lichthofs. Wer im Fundbüro allein mit den beiden
+  ist, liest auf einem Kärtchen, was sonst Z0TTL-77 sagt.
+* Technik: Die Hüte sind keine Bilder, sondern werden entlang einer Linie gezeichnet (`src/art/actors/hut.ts`), damit sie
+  schwingen, umknicken und sich zusammenklappen können. Mit *Bewegung reduzieren* stehen sie still.
+
 ### Regeln für die Figuren
 
 * **H1** (Bernstein, Augenbraue): schaut zweimal hin, sammelt Schrauben, glaubt einem Schild erst, wenn es auch stimmt.
@@ -199,6 +216,9 @@ Kapitel 2 noch nicht gespielt.**
 * **Mitten in den großen Szenen neu geladen:** wenn R-3MI aussteigt, wenn alle zur Bühne kommen, wenn oben schon alle warten,
   beim Eintrag ins Logbuch und zweimal beim Sonnenaufgang. Danach geht es jedes Mal richtig weiter, und niemand steht doppelt da.
 * **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende.
+* **Die Hüte** (`tests/unit/hut.test.ts`, `tests/e2e/hut.desktop.spec.ts`): gefunden mit allen im Raum und mit fertigem Spielstand
+  vom Dach aus, ab- und aufgesetzt, die erste Fahrt mit Film bis zum Ende, die zweite ohne, und mit Hut nach Kapitel 3. Kein Hut
+  ragt durch die Decke der Kabine, und keiner wird am Bildrand abgeschnitten.
 * **Filme:** jede Bildunterschrift auf vier Bildschirmgrößen.
 * **Angesehen** (Bildschirmfotos): alle Räume und Tafeln am Rechner, die meisten Szenen auf dem Handy, dazu der Hebel, der
   Aufzug und R-3MIs Ausstieg mit *Bewegung reduzieren*.

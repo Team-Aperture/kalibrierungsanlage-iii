@@ -13,6 +13,7 @@ import { abend, enthuellt, fuenfOffen, gesendet, gruftDone, kontrastDone, metCro
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { CR, H1, HZ, L, ME, N, R, RM, VT, ZO } from '../k1/lines';
+import { HUT_CROW, HUT_H1_ARCHIV, HUT_HATZZ_ARCHIV } from '../k2/hut';
 import { eierLines } from './eier';
 
 // ---------------------------------------------------------------------------
@@ -324,7 +325,7 @@ const EIER_TOPIC = (n: number): Topic => ({
   lines: (s) => eierLines(s.k3.eier.length),
 });
 
-export const crowTopics = (s: GameState): Topic[] => (abend(s) && !gesendet(s) ? [] : [EIER_TOPIC(s.k3.eier.length), ...CROW_TOPICS]);
+export const crowTopics = (s: GameState): Topic[] => (abend(s) && !gesendet(s) ? [] : [EIER_TOPIC(s.k3.eier.length), HUT_CROW, ...CROW_TOPICS]);
 
 /** What can be asked in the break, when HATZZ has looked under the cloth. */
 export const PAUSE_TOPICS: Topic[] = [
@@ -423,6 +424,7 @@ function h1Stage3(s: GameState): Stage {
 }
 
 const H1_TOPICS3: Topic[] = [
+  HUT_H1_ARCHIV,
   {
     id: 'h13.cache',
     label: '„Er hat einen Zwischenspeicher. Ist das wie eure Dose?“',
@@ -484,6 +486,7 @@ function hatzzStage3(s: GameState): Stage {
 }
 
 const HATZZ_TOPICS3: Topic[] = [
+  HUT_HATZZ_ARCHIV,
   {
     id: 'hz3.rekord',
     label: '„Wie bist du auf Platz sechs gekommen?“',

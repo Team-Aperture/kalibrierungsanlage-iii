@@ -34,6 +34,8 @@ export interface ActorFrames {
   glow?: number[];
   /** Brightest relight step; characters whose colour matters stay at 0 (default 1). */
   maxStep?: number;
+  /** Per frame: where a hat sits (relative to the feet) and how far the head leans. */
+  heads?: Array<[x: number, y: number, tilt: number]>;
 }
 
 export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad' | 'crow';
@@ -77,6 +79,16 @@ export function relit(a: ActorFrames, src: Uint8Array, steps: number): Uint8Arra
 /** The light level of people inside a monochrome screen (LightingState.mono). */
 export const MONO_LEVEL = ACTOR_LIGHT_STEPS.length;
 
+/** One of the few colours of a monochrome room, by brightness (0…1). */
+const monoPick = (four: readonly number[], v: number): number =>
+  // Figures use the whole range: their dark parts are the screen's darkest green, faces its lightest.
+  PALETTE_U32[four[Math.max(0, Math.min(four.length - 1, Math.floor((v * 1.35 - 0.04) * four.length)))]];
+/** The same for a single palette colour. */
+export function monoOf(c: number, four: readonly number[]): number {
+  const v = PALETTE_U32[c];
+  return monoPick(four, ((v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11) / 256);
+}
+
 /** Recolours a sprite sheet with the few colours of a monochrome room, by brightness; frames are kept. */
 export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonly number[]): void {
   const key = `${base}@${MONO_LEVEL}`;
@@ -92,9 +104,7 @@ export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonl
   const u32 = new Uint32Array(img.data.buffer);
   for (let i = 0; i < u32.length; i++) {
     if (!img.data[i * 4 + 3]) continue;
-    const v = (img.data[i * 4] * 0.3 + img.data[i * 4 + 1] * 0.59 + img.data[i * 4 + 2] * 0.11) / 256;
-    // Figures use the whole range: their dark parts are the screen's darkest green, faces its lightest.
-    u32[i] = PALETTE_U32[four[Math.max(0, Math.min(four.length - 1, Math.floor((v * 1.35 - 0.04) * four.length)))]];
+    u32[i] = monoPick(four, (img.data[i * 4] * 0.3 + img.data[i * 4 + 1] * 0.59 + img.data[i * 4 + 2] * 0.11) / 256);
   }
   g.putImageData(img, 0, 0);
   const tex = scene.textures.addCanvas(key, cv)!;

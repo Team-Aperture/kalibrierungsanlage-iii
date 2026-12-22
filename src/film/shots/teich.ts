@@ -1,6 +1,7 @@
 /** Kühlbecken 4, seen from the side: a jetty, a lamp, and who has always lived here. */
 
 import { C, RAMP } from '../../art/palette';
+import { drawHat } from '../../art/actors/hut';
 import { drawPlayer } from '../cast';
 import { bayer, fbm, hash2, hex, layer, quantize, type Pix } from '../raster';
 import { clamp01, cone, fill, fir, grass, hills, lerp, sky, type G } from '../scenery';
@@ -10,8 +11,8 @@ import type { Draw, Size } from '../film';
 export const WATER = [0, 1, 21, 3, 22, 6] as const;
 const SKIN = [1, 11, 12, 13, 14, 15, 16, 20] as const;
 
-const FW = 196;
-const FH = 74;
+export const FW = 196;
+export const FH = 74;
 
 /** The Riesenwels from the side, facing left. Head at x = 0, tail at x = FW. */
 export function wels(p: Pix): void {
@@ -62,7 +63,7 @@ export function wels(p: Pix): void {
 }
 
 /** Two long barbels and a few short ones, always feeling around. */
-function barbels(g: G, x: number, y: number, t: number, dir: number, len: number, up = 0): void {
+export function barbels(g: G, x: number, y: number, t: number, dir: number, len: number, up = 0): void {
   g.fillStyle = hex(C.BR3);
   for (const [oy, l, ph] of [[0, len, 0], [3, len * 0.42, 1.3], [5, len * 0.34, 2.2]] as const) {
     for (let i = 0; i < l; i++) {
@@ -75,7 +76,7 @@ function barbels(g: G, x: number, y: number, t: number, dir: number, len: number
 }
 
 /** Draws the fish in slices so that a slow wave runs from head to tail. */
-function swim(g: G, cv: HTMLCanvasElement, x: number, y: number, t: number, still: boolean): void {
+export function swim(g: G, cv: HTMLCanvasElement, x: number, y: number, t: number, still: boolean): void {
   for (let i = 0; i < FW; i += 2) {
     const k = i / FW;
     const dy = still ? 0 : Math.sin(t * 2.1 - k * 4.2) * k * k * 9;
@@ -128,7 +129,8 @@ function welsUp(p: Pix, eyes: boolean): void {
   }
 }
 
-export function teich(s: Size): Draw {
+/** Everything that does not move, and where things are. */
+function becken(s: Size) {
   const { W, H } = s;
   const wl = Math.round(H * (s.portrait ? 0.45 : 0.47));
   const jx = Math.round(W * (s.portrait ? 0.4 : 0.36));
@@ -189,9 +191,23 @@ export function teich(s: Size): Draw {
     }
     grass(p, 0, 12, () => jy + 1, C.G1, 5, 4);
   });
+  return { back, wl, jx, jy, chim, deep: Math.round(lerp(wl, H, s.portrait ? 0.42 : 0.4)) };
+}
+
+/** Small waves along the surface; `gap` is where something big breaks it. */
+function surface(g: G, W: number, wl: number, t: number, gap?: [number, number]): void {
+  for (let x = 0; x < W; x += 2) {
+    const v = Math.sin(x * 0.11 + t * 1.6) + Math.sin(x * 0.043 - t * 1.1);
+    if (gap && x > gap[0] && x < gap[1]) continue;
+    fill(g, v > 0.9 ? C.S9 : v > -0.4 ? C.S6 : C.S4, x, wl, 2, 1);
+  }
+}
+
+export function teich(s: Size): Draw {
+  const { W, H } = s;
+  const { back, wl, jx, jy, chim, deep } = becken(s);
   const side = layer(FW, FH, wels);
   const up = [layer(UW, UH, (p) => welsUp(p, true)), layer(UW, UH, (p) => welsUp(p, false))];
-  const deep = Math.round(lerp(wl, H, s.portrait ? 0.42 : 0.4));
   const hx = jx + (s.portrait ? 26 : 34);
   return (g, n) => {
     g.drawImage(back, 0, 0);
@@ -246,19 +262,52 @@ export function teich(s: Size): Draw {
       }
     }
     // Surface.
-    for (let x = 0; x < W; x += 2) {
-      const v = Math.sin(x * 0.11 + n.t * 1.6) + Math.sin(x * 0.043 - n.t * 1.1);
-      if (rise > 0.9 && x > hx + 6 && x < hx + 86) continue;
-      fill(g, v > 0.9 ? C.S9 : v > -0.4 ? C.S6 : C.S4, x, wl, 2, 1);
-    }
+    surface(g, W, wl, n.t, rise > 0.9 ? [hx + 6, hx + 86] : undefined);
     const walk = n.beat > 0 || n.still ? 1 : clamp01(n.t / 4.6);
     const px = lerp(-12, jx - 22, walk);
     drawPlayer(g, px, jy + 2, walk < 1 ? 'E' : n.beat >= 3 ? 'E' : 'SE', walk < 1 ? 'walk' : 'idle', walk < 1 ? n.t * 8 : n.t * 2, 0.84);
   };
 }
 
+/** The same pond a little later: something tall and black is out for a slow ride. */
+export function teichHut(s: Size): Draw {
+  const { W, H } = s;
+  const { back, wl, jx, chim, deep } = becken(s);
+  const side = layer(FW, FH, wels);
+  return (g, n) => {
+    g.drawImage(back, 0, 0);
+    const on = n.still || Math.sin(n.t * 2.2) > -0.35;
+    fill(g, on ? C.RED : C.RED_D, chim, wl - 64, 2, 2);
+    for (let j = 0; j < 30; j++) if ((j + Math.floor(n.t * 6)) % 3 !== 2) fill(g, j < 10 && on ? C.RED : C.RED_D, chim + Math.sin(j * 0.8 + n.t * 2.4) * (1 + j * 0.09) - (j < 14 ? 1 : 0), wl + 2 + j, j < 14 ? 3 : 2, 1);
+    for (let j = 0; j < 22; j++) if ((j + Math.floor(n.t * 5)) % 3) fill(g, j < 9 ? C.AMBER : C.BR4, jx - 6 + Math.sin(j * 0.9 + n.t * 2) * (1 + j * 0.1), wl + 2 + j, j < 9 ? 3 : 2, 1);
+    // From the right edge past the lamp; when the sign is mentioned the hat is right next to it.
+    const goal = jx + (s.portrait ? 26 : 44);
+    const x = n.still ? goal : n.beat < 1 ? lerp(W + 14, goal + W * 0.16, clamp01(n.bt / 8)) : lerp(goal + W * 0.16, goal, 1 - (1 - clamp01(n.bt / 5)) ** 2);
+    // Deep enough for the fish, high enough for the hat.
+    const y = Math.max(deep - 22, wl + 14) + (n.still ? 0 : Math.sin(n.t * 0.7) * 1.5);
+    swim(g, side, x, y, n.t, n.still);
+    barbels(g, x + 5, y + 40, n.t, -1, 42);
+    const going = n.beat < 1 && !n.still;
+    drawHat(g, 'wels', { tilt: 0, sway: going ? 0.16 : 0.02, fall: 0, grow: 1 + (y + 18 - wl) / 90 }, x + 24, y + 18, -1);
+    g.save();
+    g.beginPath();
+    g.rect(0, wl + 1, W, H - wl);
+    g.clip();
+    g.fillStyle = tint(g);
+    g.fillRect(x - 40, wl + 1, FW + 60, H - wl);
+    g.restore();
+    surface(g, W, wl, n.t);
+    // A small wave on both sides of it, spreading behind.
+    for (let i = 0; i < 9; i++) {
+      const k = (i + (n.still ? 0 : (n.t * 1.6) % 1)) / 9;
+      fill(g, i < 4 ? C.S10 : C.S8, x + 32 + k * 46, wl + 1 + (i % 3), Math.max(1, 6 - k * 5), 1);
+      if (i < 4) fill(g, C.S9, x + 12 - i * 3, wl + 1 + (i % 2), 3, 1);
+    }
+  };
+}
+
 let tintPattern: CanvasPattern | null = null;
-function tint(g: G): CanvasPattern {
+export function tint(g: G): CanvasPattern {
   if (!tintPattern) tintPattern = g.createPattern(layer(8, 8, (p) => p.each(0, 0, 8, 8, (x, y) => (bayer(x, y) < 0.42 ? C.G0 : undefined))), 'repeat')!;
   return tintPattern;
 }

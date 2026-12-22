@@ -4,8 +4,9 @@
  * we ride in, how fast, and who else is on board.
  */
 
+import { TIGHT } from '../../art/actors/hut';
 import { C, RAMP } from '../../art/palette';
-import { drawActor, drawPlayer } from '../cast';
+import { drawActor, drawFolded, drawPlayer } from '../cast';
 import { bayer, fbm, hash2, layer, quantize, type Pix, type Ramp } from '../raster';
 import { cone, fill, hazard, moon, sky, wallLamp, type G } from '../scenery';
 import type { Now, Size } from '../film';
@@ -590,6 +591,12 @@ export function glide(stops: number[], seconds: number[]): (n: Now) => number {
 /** The usual passengers. */
 export const du = (facing: 'E' | 'W' | 'SE' | 'SW' | 'S' = 'SE', dx = 0) => (g: G, x: number, y: number, n: Now) => drawPlayer(g, x + dx, y, facing, 'idle', n.t * 2, 0.92);
 export const fahrgast = (kind: Parameters<typeof drawActor>[1], anim: string, dx: number, talkIn: number[] = []) => (g: G, x: number, y: number, n: Now) =>
-  drawActor(g, kind, talkIn.includes(n.beat) && !n.still ? anim.replace(/^[a-z]+/, 'talk') : anim, n.t, x + dx, y, 0);
+  drawActor(g, kind, talkIn.includes(n.beat) && !n.still ? anim.replace(/^[a-z]+/, 'talk') : anim, n.t, x + dx, y, 0, true);
+
+/** Their hats, if they wear any: folded under the ceiling, the end of HATZZ's on the player's hood. */
+export const huete = (h1Talks: number[], hatzzTalks: number[]) => (g: G, x: number, y: number, n: Now): void => {
+  drawFolded(g, 'hatzz', hatzzTalks.includes(n.beat) && !n.still ? 'talk_sw' : 'idle_sw', n.t, x, y, 13, TIGHT.film);
+  drawFolded(g, 'h1', h1Talks.includes(n.beat) && !n.still ? 'talk_se' : 'idle_se', n.t, x, y, -13, TIGHT.film);
+};
 
 export { HALF, WALL };

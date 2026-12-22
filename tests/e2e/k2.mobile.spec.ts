@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collectErrors, info } from './helpers';
-import { act, afterPanel, checkPanel, flag, hit, play, use, waitReady } from './k1helpers';
+import { act, afterPanel, checkPanel, flag, hit, lineIs, play, use, waitReady } from './k1helpers';
 import { k2, seedK2, solveChandelier, solveCourse, solveLockers, solvePins, solvePlatform, solvePrints, solveScrews } from './k2helpers';
 
 /*
@@ -75,6 +75,34 @@ test.describe('Kapitel 2 on a phone, touch only', () => {
     await solvePins(page, true);
     await afterPanel(page, T);
     expect(await flag(page, 'k2.tuer')).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('the tall hats stick out of the text box, and nothing else moves because of it', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = collectErrors(page);
+    await seedK2(page, 'fundbuero', [...LEVER, 'k2.vl', 'k2.siegel', 'k2.fb', 'k2.linsen'], { ...AWAKE, ...GOODS });
+    const dock = () => page.evaluate(() => {
+      const r = (s: string) => document.querySelector(s)?.getBoundingClientRect();
+      const [box, hat, face] = [r('.dialogue'), r('.dialogue .portrait canvas.hut'), r('.dialogue .portrait')];
+      return { box: box && { top: box.top, bottom: box.bottom, left: box.left, right: box.right }, hat: hat && { top: hat.top, left: hat.left }, face: face && { top: face.top, bottom: face.bottom } };
+    });
+    await use(page, 'shelf', undefined, { ...T, until: lineIs(page, 'Und? Steht er mir?') });
+    const before = await dock();
+    await play(page, { ...T, until: lineIs(page, 'WIE HOCH BIN ICH') });
+    const after = await dock();
+    const vp = page.viewportSize()!;
+    // The hat starts above the picture and well above the box; the box stays where it was.
+    expect(after.hat!.top).toBeLessThan(after.box!.top - 30);
+    expect(after.hat!.top).toBeGreaterThan(-5);
+    expect(after.face!.top).toBeGreaterThanOrEqual(after.box!.top);
+    expect(after.box!.bottom).toBeLessThanOrEqual(vp.height + 0.5);
+    expect(Math.abs(after.box!.left - before.box!.left)).toBeLessThan(1);
+    expect(Math.abs(after.box!.right - before.box!.right)).toBeLessThan(1);
+    await play(page, { ...T, timeout: 120_000 });
+    expect(await flag(page, 'k2.hut')).toBe(true);
+    await use(page, 'actor:h1', 'hut', T);
+    expect(await flag(page, 'hut.ab')).toBe(true);
     expect(errors).toEqual([]);
   });
 

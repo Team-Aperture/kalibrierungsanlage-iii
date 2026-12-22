@@ -7,14 +7,17 @@
 
 import { FB } from '../../../content/rooms/k2.layout';
 import { BEIDE, H1, HZ, L, ME, N, R, SYS, VT, ZO } from '../../../content/k1/lines';
+import { FUND, REGAL_LEER } from '../../../content/k2/hut';
 import { gunStage, GUN_FUND_TOPICS, vtgmStage, VTGM_TOPICS, zottlStage, ZOTTL_FUND_TOPICS } from '../../../content/k2/talks';
 import { BACK_BOX, CHAIRS_BOX, COUNTER_BOX, DISPLAY_BOX, FB_LIGHTING, FBK, fundJobs, HEAP_BOX, LOCKERS_BOX, MACHINE_BOX, SHELF_BOX, UMBRELLA_BOX } from '../../../art/rooms/k2/fundbuero';
 import type { GameState } from '../../../state/gameState';
 import { talk } from '../../k1/talk';
+import { hutGefunden } from '../../k2/hut';
+import { klacken } from '../../k2/hutVerbs';
 import { openFach } from '../../k2/panels';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { box, fly, gathered, hasLenses, hasSeal, k2Room, look, mangel, rect, remiOut, say, staged, troupe } from './common';
+import { awake, box, fly, gathered, hasLenses, hasSeal, k2Room, look, mangel, rect, remiOut, say, staged, troupe } from './common';
 
 /** In front of the counter, and behind the yellow line. */
 const TALK = { x: 76, y: 124 };
@@ -161,6 +164,60 @@ async function allOpen(c: ScriptCtx): Promise<void> {
   });
 }
 
+// ---------------------------------------------------------------- three hats
+
+/** The shelf has something on its top board for everybody who looks closely. */
+async function hats(c: ScriptCtx): Promise<void> {
+  const rm = c.settings.reducedMotion;
+  const here = open(c.state);
+  const hat = (id: 'h1' | 'hatzz') => c.actor(id)?.hat ?? null;
+  await staged(c, async () => {
+    void c.panTo({ x: 218, y: 28, z: 56 }, rm ? 200 : 800);
+    await Promise.all([c.walkTo(212, 30), fly(c, 'h1', 186, 40, { face: 'ne' }), fly(c, 'hatzz', 254, 36, { face: 'nw' })]);
+    c.face('N');
+    void c.act('hatzz', 'freude');
+    await c.say(...FUND.entdeckt(here));
+    c.sfx('slat', { volume: 0.35, rate: 1.4 });
+    c.scene.setPropBase('shelf', FBK.shelfLeer);
+    c.face('SE');
+    c.actor('hatzz')?.face('sw');
+    c.actor('h1')?.face('se');
+    hat('hatzz')?.stage(0);
+    c.sfx('paper', { volume: 0.5 });
+    await c.wait(rm ? 150 : 500);
+    await c.say(...FUND.flach);
+    c.callout('hatzz', 'KNOPF!', 900);
+    c.sfx('switch', { volume: 0.7 });
+    await klacken(c, true, (k) => hat('hatzz')?.stage(k));
+    c.sfx('boing', { volume: 0.8 });
+    await c.wait(rm ? 200 : 700);
+    await c.say(...FUND.hoch);
+    hat('h1')?.stage(0);
+    c.sfx('paper', { volume: 0.5 });
+    await c.wait(rm ? 150 : 500);
+    await c.say(...FUND.vorsicht);
+    await klacken(c, true, (k) => hat('h1')?.stage(k));
+    c.sfx('boing', { volume: 0.8, rate: 0.8 });
+    await c.wait(rm ? 200 : 900);
+    // From here on they are wearing them, whatever happens next.
+    c.setFlag('k2.hut');
+    c.refresh();
+    for (const id of ['h1', 'hatzz'] as const) hat(id)?.stage(null);
+    await c.say(...FUND.schief);
+    if (here) {
+      void c.panTo({ x: 176, y: 110, z: 30 }, rm ? 200 : 1000);
+      c.face('S');
+      await c.say(...FUND.wortspiel);
+      c.setFlag('k2.hut.wort');
+      void c.panTo({ x: 218, y: 28, z: 56 }, rm ? 200 : 900);
+      c.face('SE');
+    }
+    await c.say(...FUND.dritter(here));
+    c.toast('H1 und HATZZ tragen jetzt Hüte');
+    await c.followPlayer(rm ? 200 : 700);
+  });
+}
+
 // ---------------------------------------------------------------- small things
 
 let rings = 0;
@@ -231,7 +288,7 @@ const props: PropDef[] = [
   {
     id: 'shelf',
     box: box(SHELF_BOX),
-    texture: () => FBK.shelf,
+    texture: (s) => (hutGefunden(s) ? FBK.shelfLeer : FBK.shelf),
     tall: true,
     interact: {
       name: 'Fundregal',
@@ -242,11 +299,15 @@ const props: PropDef[] = [
       hotspot: { x: 214, y: 10, z: 82 },
       reach: 12,
       verbs: () => [
-        say(
-          'Über dem Regal steht: NACH TRAURIGKEIT SORTIERT. Ganz unten liegen ein einzelner Stiefel und eine Bowlingkugel. In der Mitte steht ein Taucherhelm.',
-          'Und ganz oben, bei den glücklichen Sachen, liegen drei Hüte.',
-          'Daneben steht ein Pokal: ZWEITER PLATZ. Er sieht sehr zufrieden aus. Wahrscheinlich waren es viele.',
-        ),
+        look(async (c) => {
+          const found = hutGefunden(c.state);
+          await c.say(
+            'Über dem Regal steht: NACH TRAURIGKEIT SORTIERT. Ganz unten liegen ein einzelner Stiefel und eine Bowlingkugel. In der Mitte steht ein Taucherhelm.',
+            'Ganz oben, bei den glücklichen Sachen, steht ein Pokal: ZWEITER PLATZ. Er sieht sehr zufrieden aus. Wahrscheinlich waren es viele.',
+            found ? REGAL_LEER : 'Und gleich daneben liegen drei Hüte.',
+          );
+          if (!found && awake(c.state)) await hats(c);
+        }),
       ],
     },
   },

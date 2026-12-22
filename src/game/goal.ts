@@ -74,11 +74,12 @@ function imUmlauf(s: GameState): string | null {
     if (!gathered(s)) return 'Geh durch die runde Tür zur Lastenbühne.';
     return 'Bring alle mit der Lastenbühne aufs Dach.';
   }
+  if (s.flag('k2.schluss')) return room === 'dach' ? 'Geschafft! Sieh dich um, so lange du magst.' : 'Geschafft! Sieh dich um, so lange du magst. Aufs Dach geht es wieder über den Lichthof.';
   if (room !== 'dach') return room === 'lichthof' ? 'Fahr mit der Lastenbühne wieder aufs Dach.' : 'Fahr in den Lichthof und von dort aufs Dach.';
   if (!s.flag('k2.da')) return null;
   if (!s.flag('k2.dose')) return signed(s) ? 'Leg die Dose wieder zurück.' : 'Such die Dose. HATZZ sagt dir, ob es wärmer wird.';
   if (!dawn(s)) return 'Geh zur Bank und warte mit den anderen auf die Sonne.';
-  return s.flag('k2.schluss') ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
+  return null;
 }
 
 /** Kapitel 3: which game hangs, and where it stands. */

@@ -18,6 +18,8 @@ import { lightLevelAt } from '../../art/light';
 import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
 import type { Line } from '../../ui/dialogue';
 import { Actor, type ActorOpts } from '../entities/Actor';
+import { hasHat, hatsOn, portraitHats, wearHats } from '../../art/actors/hut';
+import { hutAuf } from '../k2/hut';
 import type { RoomId } from '../../state/types';
 import type { GameApp } from '../app';
 import { Player, PLAYER_RADIUS, type WalkResult } from '../entities/Player';
@@ -291,6 +293,20 @@ export class WorldScene extends Phaser.Scene {
       });
       return cv;
     };
+    dlg.hatFor = (l) => {
+      const kinds = l.who ? WHO_KIND[l.who] : undefined;
+      if (!kinds?.some(hasHat) || this.app.state.chapter < 2) return null;
+      const two = kinds.length > 1;
+      const heads = (['h1', 'hatzz'] as const).flatMap((who) => {
+        // A scene may hand out the hats one after the other.
+        const hat = this.actors.get(who)?.actor.hat;
+        const grow = hat ? hat.worn : hatsOn() ? 1 : null;
+        if (!kinds.includes(who) || grow === null) return [];
+        const at = !two ? { x: 16, y: 1, scale: 1 } : who === 'h1' ? { x: 8.5, y: -4, scale: 0.78 } : { x: 23.5, y: 8, scale: 0.78 };
+        return [{ who, ...at, grow: Math.round(grow * 8) / 8 }];
+      });
+      return heads.length ? portraitHats(heads) : null;
+    };
 
     // Room-specific overlays and behaviour.
     this.hooks = this.room.setup?.(this.ctx) ?? {};
@@ -463,7 +479,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.setLightLevel(MONO_LEVEL);
       for (const { actor } of this.actors.values()) {
         ensureMonoSheet(this, `actor.${actor.kind}`, st.monoFolk ?? st.mono);
-        actor.setLightLevel(MONO_LEVEL);
+        actor.setLightLevel(MONO_LEVEL, st.monoFolk ?? st.mono);
       }
       return;
     }
@@ -484,6 +500,7 @@ export class WorldScene extends Phaser.Scene {
 
   private refreshTextures(): void {
     const s = this.app.state;
+    wearHats(hutAuf(s));
     for (const e of this.entries) {
       if (!e.prop?.texture) continue;
       const base = e.prop.texture(s);
@@ -859,7 +876,22 @@ export class WorldScene extends Phaser.Scene {
       e.depth = depth;
       e.obj?.setDepth(depth);
       for (const a of e.attached) a.obj.setDepth(depth + a.offset);
+      e.actor?.hat?.img.setDepth(depth + DEPTH_STEP / 2);
       depth += DEPTH_STEP;
+    }
+    this.thinHats();
+  }
+
+  /** A hat in front of the player turns half transparent; nobody should get lost behind one. */
+  private thinHats(): void {
+    if (!hatsOn()) return;
+    const { x, y } = this.player.sprite;
+    for (const { actor, entry } of this.actors.values()) {
+      const { hat } = actor;
+      if (!hat?.img.visible) continue;
+      let over = 0;
+      if (this.player.sprite.visible && entry.depth > this.playerEntry.depth) for (const dy of [4, 11, 18, 25]) for (const dx of [-5, 0, 5]) if (hat.covers(x + dx, y - dy)) over++;
+      hat.img.setAlpha(over > 1 ? 0.4 : 1);
     }
   }
 
@@ -1008,6 +1040,7 @@ export class WorldScene extends Phaser.Scene {
   addActor(o: AddActorOpts): Actor {
     this.removeActor(o.id);
     const actor = new Actor(this, o);
+    actor.calm = this.app.settings.reducedMotion;
     const id = `actor:${o.id}`;
     const entry: Entry = { id, box: actor.box, obj: actor.sprite, base: null, attached: [], actor, hull: [], depth: 0 };
     if (o.interact) this.makeUsable(entry, o.interact);

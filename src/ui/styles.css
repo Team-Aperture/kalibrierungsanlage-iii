@@ -551,6 +551,40 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
   display: block;
 }
 
+/* Very tall hats do not fit into the frame, so they simply go on above it (80 × 132 portrait pixels, the frame shows 32). */
+.dialogue .portrait {
+  position: relative;
+}
+
+.dialogue .portrait canvas.hut {
+  position: absolute;
+  left: -75%;
+  bottom: 0;
+  width: 250%;
+  height: 412.5%;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+
+.dialogue .portrait canvas.hut.pop {
+  animation: hut-pop 0.32s ease-out;
+}
+
+@keyframes hut-pop {
+  0% { transform: scaleY(0.4); }
+  55% { transform: scaleY(1.1); }
+  80% { transform: scaleY(0.96); }
+  100% { transform: none; }
+}
+
+body.reduce-motion .dialogue .portrait canvas.hut.pop {
+  animation: none;
+}
+
+#app.portrait #dock.poke {
+  overflow: visible;
+}
+
 .dialogue .sub {
   margin-top: 4px;
   font-size: 14px;

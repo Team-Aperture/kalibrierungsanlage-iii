@@ -10,7 +10,7 @@ import { h } from '../../../ui/dom';
 import { DA } from '../../../content/rooms/k2.layout';
 import { BF, H1, HZ, L, ME, N, R, RM, VT } from '../../../content/k1/lines';
 import { ENTRIES, pageFor, TRADE_LABEL, TRADE_NAME } from '../../../content/k2/logbuch';
-import { bradStage, BRAD_TOPICS, gunStage, REMI_TOPICS, remiStage, VTGM_TOPICS, vtgmStage, zottlStage } from '../../../content/k2/talks';
+import { bradStage, BRAD_TOPICS, gunStage, GUN_TOPICS, REMI_TOPICS, remiStage, VTGM_TOPICS, vtgmStage, zottlStage, ZOTTL_TOPICS } from '../../../content/k2/talks';
 import { dachJobs, DAK, DA_LIGHTING, DBENCH_BOX, HATCH_BOX, PLATTE_BOX, PLATTE_OFF, roofSky, STAIRS_BOX, TANK_BOX, TIN_BOX, WING_WINDOW } from '../../../art/rooms/k2/dach';
 import { indicesToCanvas } from '../../../art/light';
 import { C, PALETTE_U32, rgbNumber } from '../../../art/palette';
@@ -19,6 +19,7 @@ import type { GameState } from '../../../state/gameState';
 import { MAENGEL, TRADES } from '../../../state/k2';
 import type { Trade } from '../../../state/types';
 import { talk, type Stage, type Topic } from '../../k1/talk';
+import { welsHut } from '../../k2/hut';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
 import { around, box, dawn, fly, k2Room, look, rect, say, signed, staged, type K1RoomSpec } from './common';
@@ -437,7 +438,7 @@ async function morning(c: ScriptCtx): Promise<void> {
     c.face('NE');
     await c.say(
       N('Die anderen stehen schon an der Treppe und diskutieren, wer zuerst darf. Ihr drei bleibt noch kurz am Rand stehen. Nur um zu gucken.'),
-      N('Unten im Teich dreht der Wels eine Runde durch das Spiegelbild der gelben Buchstaben. Gemütszustand: gelassen. Das ist er immer, aber heute ganz besonders.'),
+      N(`Unten im Teich dreht der Wels eine Runde durch das Spiegelbild der gelben Buchstaben. ${welsHut(c.state) ? 'Als er am K vorbeikommt, sieht es kurz so aus, als würde er den Hut ziehen.' : 'Gemütszustand: gelassen. Das ist er immer, aber heute ganz besonders.'}`),
     );
     c.app.audio.music('none');
     await c.panTo({ x: 206, y: -70, z: 0 }, rm ? 200 : 1800);
@@ -551,13 +552,13 @@ const props: PropDef[] = [
       ],
       hotspot: { x: 52, y: 150, z: 12 },
       reach: 12,
-      verbs: ({ state: s }) =>
+      verbs: ({ state: s }) => [
+        // Not while everybody is waiting to read the sign.
+        ...(dawn(s) && !over(s) ? [] : [{ id: 'use', label: 'Noch mal hinunterfahren', primary: false, run: (c: ScriptCtx) => c.changeRoom('lichthof', 'fromRoof') }]),
         dawn(s)
-          ? [say('Die Lastenbühne. Der rote Knopf ist noch immer heil. HATZZ hat ihn dreimal besucht.')]
-          : [
-              { id: 'use', label: 'Noch mal hinunterfahren', primary: false, run: (c) => c.changeRoom('lichthof', 'fromRoof') },
-              look(async (c) => c.say('Die Klappe der Lastenbühne. Sie passt genau in den Boden, und in einer Ecke klebt ein sehr kleines Herz.')),
-            ],
+          ? say('Die Lastenbühne. Der rote Knopf ist noch immer heil. HATZZ hat ihn dreimal besucht.')
+          : look(async (c) => c.say('Die Klappe der Lastenbühne. Sie passt genau in den Boden, und in einer Ecke klebt ein sehr kleines Herz.')),
+      ],
     },
   },
   {
@@ -693,8 +694,10 @@ const props: PropDef[] = [
       verbs: ({ state: s }) => [
         say(
           dawn(s)
-            ? 'Der Teich ist jetzt nicht mehr schwarz, sondern orange. Der Wels ist einfach mitorange geworden.'
-            : 'Unten liegt der Teich, und darin zieht etwas sehr Großes einen sehr langsamen Kreis. Von hier oben sieht es aus, als würde jemand mit dem Finger auf die Welt malen.',
+            ? `Der Teich ist jetzt nicht mehr schwarz, sondern orange. Der Wels ist einfach mitorange geworden.${welsHut(s) ? ' Nur sein Hut ist schwarz geblieben. Der hat da seinen eigenen Kopf.' : ''}`
+            : welsHut(s)
+              ? 'Unten liegt der Teich, und darin zieht ein sehr hoher Hut einen sehr langsamen Kreis. Von hier oben sieht es aus, als würde jemand mit einem dicken Filzstift auf die Welt malen.'
+              : 'Unten liegt der Teich, und darin zieht etwas sehr Großes einen sehr langsamen Kreis. Von hier oben sieht es aus, als würde jemand mit dem Finger auf die Welt malen.',
         ),
       ],
     },
@@ -737,13 +740,15 @@ export const dach = k2Room({
     spot('brad', 'B-RADF1SH', bradStage, BRAD_TOPICS),
     spot('r3mi', 'R-3MI', remiStage, REMI_TOPICS),
     spot('vtgm', 'V-TGM', vtgmStage, VTGM_TOPICS),
-    spot('zottl', 'Z0TTL-77', zottlStage),
-    spot('gun', 'GUN1-BANDE', gunStage),
+    spot('zottl', 'Z0TTL-77', zottlStage, ZOTTL_TOPICS),
+    spot('gun', 'GUN1-BANDE', gunStage, GUN_TOPICS),
   ],
   setup: (c) => {
     c.scene.movePropTo('platte', box(PLATTE_BOX), over(c.state) ? DAK.platte1 : DAK.platte0, PLATTE_OFF);
     let day: 0 | 1 = dawn(c.state) ? 1 : 0;
     let img = sky(c, day);
+    // Down in the pond somebody is wearing a hat.
+    if (welsHut(c.state)) for (const [x, y, w, h] of [[-181, 17, 8, 1], [-179, 5, 4, 12]]) c.scene.add.rectangle(x, y, w, h, rgbNumber(C.S1)).setOrigin(0, 0).setDepth(1);
     // The window in Flügel C.
     const window_ = c.scene.add.rectangle(WING_WINDOW.x, WING_WINDOW.y, 3, 4, rgbNumber(C.AMBER)).setOrigin(0, 0).setDepth(1).setVisible(false);
     let blinking = false;
