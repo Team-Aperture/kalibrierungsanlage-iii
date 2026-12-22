@@ -108,8 +108,9 @@ function h1Stage(s: GameState): Stage {
         scenes: [
           [
             H1('„Diese Tür war beim Vorab-Lauf unsere letzte. Alles andere hatten wir durch. Dann standen wir hier und hatten zwei Augen zu wenig.“'),
-            HZ('„B-RADF1SH ist extra hochgekommen! Er hat links reingeguckt und rechts reingeguckt!“'),
-            H1('„Gleichzeitig. Er war der Einzige, der das konnte. Aber die Tür hat es nicht gelten lassen. Es waren ja beide Augen vom selben Fisch.“'),
+            HZ('„B-RADF1SH ist extra hochgekommen! Da waren es schon drei!“'),
+            H1('„Und weil dann immer noch ein Loch frei war, ist er zwischen den beiden letzten hin- und hergelaufen. So schnell er konnte. Die Tür hat es leider gemerkt.“'),
+            HZ('„Das war das einzige Mal, dass ich ihn hab RENNEN sehen!“', 'froh'),
             ME('„Und wie seid ihr dann aufs Dach gekommen?“'),
             H1('„Am letzten Abend kam ein Elektriker vorbei. Er musste oben etwas sehr Großes anschließen, und er hatte zwei Augen übrig.“'),
             ME('„Etwas Großes?“'),
@@ -568,7 +569,7 @@ export function bradStage(s: GameState): Stage {
           ? [
               [
                 HZ('„Wir haben das Siegel! Wir gehen noch! Steht drauf!“', 'froh'),
-                N('B-RADF1SH nimmt die Plakette, hält sie ans linke Auge, dann ans rechte, und gibt sie zurück.'),
+                N('B-RADF1SH nimmt die Plakette, hält sie ganz dicht vors Auge, dann ganz weit weg, und gibt sie zurück.'),
                 BF('„Mhm. Passt.“'),
                 H1('„Er hat ‚passt‘ gesagt. Ich kenne ihn seit Jahren. ‚Passt‘ ist bei ihm ungefähr ein Feuerwerk.“', 'erstaunt'),
                 BF('„Passt ist viel.“', 'schmunzeln'),
@@ -624,7 +625,7 @@ export const WAKE_TOPICS: Topic[] = [
     when: (s) => !s.k2.platte.solved,
     lines: [
       BF('„Versucht hab ich es. Jeden Montag. Montag ist hier Schraubentag.“'),
-      BF('„Ich hab mit dem linken Auge geguckt, ob rechts was verrutscht, und mit dem rechten, ob links was verrutscht. Die Schrauben waren dann in der Mitte.“', 'ernst'),
+      BF('„Aber mit einem Auge kann man entweder gucken, wo man schraubt, oder gucken, ob was verrutscht. Ich hab mich jedes Mal für das Falsche entschieden.“', 'ernst'),
       ME('„Und oben Bescheid sagen? R-3MI und V-TGM sind doch seit dem Sommer wieder da.“'),
       BF('„Die Leitung war tot. Und hochfahren wollte ich nicht. Stell dir vor, die zwei wachen auf, und es ist keiner da.“', 'ernst'),
       N('Er sagt das so nebenbei, wie andere Leute das Wetter erwähnen. Fünf Monate lang hat B-RADF1SH hier unten gewartet, damit die beiden nicht allein aufwachen.'),

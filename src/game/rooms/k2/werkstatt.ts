@@ -116,13 +116,13 @@ async function arrival(c: ScriptCtx): Promise<void> {
       BF('„Ihr letzter Auftrag war, sich an diese Platte zu hängen und auszuruhen. Nur bis zur Abnahme, hieß es. Das war im Sommer.“', 'ernst'),
       ME('„Und dann kam keine Abnahme.“'),
       BF('„Dann kam keine Abnahme. Dann kam Rost.“', 'ernst'),
-      BF('„Das mit den vier Augen hab ich dir ja am Telefon erklärt. Du hast zwei, ich hab zwei, das macht vier. In welche Richtung meine gucken, danach fragt dann keiner mehr.“', 'schmunzeln'),
+      BF('„Das mit den vier Augen hab ich dir ja am Telefon erklärt. Du hast zwei, ich hab eins, und eins drücken wir zu. Zugedrückte zählen mit. Steht so in der Vorschrift, ganz klein.“', 'schmunzeln'),
     );
     await ask(c, WAKE_TOPICS, '„Zeig mir, was ich tun soll.“');
     await c.say(
       BF('„Du schraubst, und ich gucke. Oben am Deckel kannst du üben, da kann nichts passieren. Also, nichts Schlimmes. Also, mir ist dabei mal eine Schraube ins Auge gesprungen.“'),
-      ME('„Oh nein. Ins gute?“'),
-      BF('„Ich hab kein gutes. Ich hab ein linkes und ein rechtes.“', 'schmunzeln'),
+      ME('„Oh nein. In welches?“'),
+      BF('„Ich hab nur das eine. Da muss man wenigstens nicht lange überlegen.“', 'schmunzeln'),
     );
     c.setFlag('k2.intro');
     await c.followPlayer(rm ? 200 : 700);
@@ -374,7 +374,7 @@ async function pullLever(c: ScriptCtx): Promise<void> {
     await c.say(
       H1('„Es gibt nur ein Problem. Zum Dach geht es durch die runde Tür im Lichthof. Und die ist zu.“'),
       ME('„Zu? Ich dachte, hier ist alles offen.“'),
-      BF('„Alles, was einer allein aufkriegt. Die runde Tür hat vier Gucklöcher, und da müssen vier Augen gleichzeitig hineinsehen. Die zähl ich nie mit. Dann muss ich nicht dran denken.“', 'ernst'),
+      BF('„Alles, was einer allein aufkriegt. Die runde Tür hat vier Gucklöcher, und da müssen vier Augen gleichzeitig hineinsehen. Zugedrückte lässt sie nicht gelten. Ich hab sie gefragt.“', 'ernst'),
       HZ('„Aber wir sind doch jetzt genug! Du hast zwei Augen, ich hab eins, und H1 hat eins! Das macht zusammen …“'),
       H1('„Vier.“'),
       HZ('„VIER!“', 'froh'),

@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { goalFor } from '../../src/game/goal';
 import { nextScene, openTopics, type Stage, type Topic } from '../../src/game/k1/talk';
@@ -248,5 +249,19 @@ describe('conversations in Kapitel 3', () => {
       check(EI_TEXT[id].talk, id);
     }
     for (let n = 1; n <= EIER.length; n++) check(eierLines(n), `eggs ${n}`);
+  });
+});
+
+describe('who has how many eyes', () => {
+  // B-RADF1SH, H1, HATZZ, R-3MI and V-TGM each have exactly one. The player has two.
+  it('nobody with a single eye ever talks about a left and a right one', () => {
+    const files = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.ts'));
+    expect(files.length).toBeGreaterThan(100);
+    for (const f of files) {
+      const text = readFileSync(`src/${f}`, 'utf8');
+      const wrong = text.match(/\b(BF|BRAD|H1|HZ|RM|VT)\('[^']*\b(meine (beiden )?Augen|ich hab(e)? zwei\b|linke[ns]? Auge|rechte[ns]? Auge)[^']*'/gi) ?? [];
+      expect(wrong, f).toEqual([]);
+      expect(text.match(/(ans|mit dem|das) (linken?|rechten?) Auge\b/gi) ?? [], f).toEqual([]);
+    }
   });
 });

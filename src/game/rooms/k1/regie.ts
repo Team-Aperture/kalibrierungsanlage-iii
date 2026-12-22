@@ -292,7 +292,9 @@ async function closeShift(c: ScriptCtx): Promise<void> {
       BRAD('„Hast du kurz Zeit? Ich hab hier jemanden, der dir was zeigen will.“'),
       ME('„Jemanden? Das klang nach zweien.“'),
       BRAD('„Das ist eine längere Geschichte. Die beiden klemmen fest, seit dem Sommer schon. Nichts Schlimmes, sie haben viel geschlafen. Aber allein krieg ich sie nicht los.“'),
-      BRAD('„Dafür braucht es vier Augen. Ich hab zwar zwei, aber die gucken in verschiedene Richtungen. Das lässt der Verschluss nicht gelten.“'),
+      BRAD('„Dafür braucht es vier Augen, das ist Vorschrift. Ich hab eins. Ich hab extra noch mal nachgezählt.“'),
+      ME('„Ich hätte zwei.“'),
+      BRAD('„Siehst du. Und das vierte drücken wir zu.“'),
       BRAD('„Nimm den Umlaufaufzug, gleich hinter der Regie. Er hält nicht an. Das ist kein Fehler, der ist so. Du steigst einfach ein, wenn ein Boden vorbeikommt.“'),
     );
     c.setFlag('k1.shift');
