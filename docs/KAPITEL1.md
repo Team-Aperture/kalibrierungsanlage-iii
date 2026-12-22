@@ -72,7 +72,7 @@ Nine walkable places: Schleuse 0-2 (reused from Kapitel 0 with a new opening), V
 6. **HINWEIS GEBEN** at the document camera: the wanted bird stands in the middle. Put the *other* bird with its headgear on R-3MI's place and the *other* bird with its belly on V-TGM's place; a small check list on each place shows what matches. The wanted bird itself gets a privacy blind from Z0TTL-77. Send it: the hosts reason out loud and find the bird.
 7. **Live-Test starten**: a new target. Each host calls out what they see, both name their two candidates, and only then do they agree. The bird walks the nameplate to the desk; the Gunibande heads lean together.
 8. „Geh ruhig runter. Ich glaube, R-3MI möchte dir etwas sagen.“ In the hall, R-3MI comes over: „Weißt du, was ich gut fand? … Dass du mir nicht einfach den richtigen gezeigt hast.“ Both hosts then sit down by the bench. (If you skip the walk, the same line plays through the glass before the call.)
-9. **Schicht abschließen**: the floor is empty. *Ding.* FERNLEITUNG. B-RADF1SH finishes the sentence from KA-II. The ending shows the record of the first **given** hint. *Weiter umsehen* returns you to the chapter.
+9. **Schicht abschließen**: the floor is empty. *Ding.* FERNLEITUNG. B-RADF1SH finishes the sentence from KA-II and asks for help: two keys have been stuck to their plate since the summer, and the clamp only opens for four eyes. The two of them can be heard squabbling in the background. The ending shows the record of the first **given** hint and offers *Weiter zu Kapitel 2* (the lift behind the Regie, see [KAPITEL2.md](KAPITEL2.md)). *Weiter umsehen* returns you to the chapter.
 
 ### Optional
 
@@ -123,7 +123,7 @@ Remi played the chapter and asked for clearer puzzles, characters who talk more 
 
 ## What was actually tested
 
-Automated, in this container's headless Chromium (software rendering). Remi has played the first version; the version after the second pass has only been played by the tests.
+Automated, in this container's headless Chromium (software rendering). The first version and the second pass have both been played by a person, the second one on a phone. The new closing call has only been played by the tests.
 
 - **Unit tests (Vitest)**: every reference number in the brief — 4 → 2 → 1 Doppelblick layouts, 66 desk states with four shortest 11-move routes and the witness, the Reihe proof against every reply (and the counterexample for a right-hand start), 90 → 10 → 6 fair builds and the bad sample, all 36 hint cases with exactly one decoy pair, 24 cube orientations with one goal pose and a three-move solution. Plus the goal line and the conversations at every story stage, save migration (v1 → v2, legacy kept), validation of every chapter-1 field, and room reachability (every exit approach reachable, every arrival outside the target room's exits).
 - **End-to-end (Playwright, production build)**:
@@ -135,9 +135,10 @@ Automated, in this container's headless Chromium (software rendering). Remi has 
   - Completion tests use real clicks and taps on the canvas (with the exact object under the pointer verified). A developer shortcut is used only for isolated checks (the robustness and phone tests seed a story state).
 - **Looked at** (screenshots inspected; the second pass at 1280×720, 844×390 and Pixel 7): every rebuilt board, the reunion, the hall and the goal line. From the first pass: guest entrance, hall before and after the shutter, the birds, the Regie through the glass and the photo. Dense boards on phones have a focus-and-confirm pad.
 - **Found while checking the second pass**: on phones, everything above the docked desk panel was black, so the desk could not be seen moving. Chromium skipped drawing the canvas there because the scrolling panel had a fully opaque background. Scrolling panels now use a 99 % background, and the phone test measures that the room is really drawn. The first version had the same background.
+- **Found by a person in the released version**: after the visitor button had been pressed, R-3MI's way back was planned on the Regie's own floor, so he ended up hovering in front of the booth wall. Characters on another floor level now walk straight, both hosts stay in view on phones, and every playthrough test checks that nobody stands where nobody can stand.
 - **Found by an earlier full run**: a room's guests only became obstacles one frame after the room opened, so a walk started in that instant could plan a path straight through Z0TTL-77 and stop with *Dorthin führt kein Weg.* Fixed in `WorldScene.create` (the cast and the camera are settled before the first input). The window was reproduced on the old build in 5 of 6 tries and was gone in 8 of 8 on the new one. It affected every room with a standing guest; a person can hardly act within that instant, but the automated tests could.
 
-Not tested: real devices, screen readers, a narrow phone below 360 px, tab hiding during a cutscene, sound by ear.
+Not tested: screen readers, a narrow phone below 360 px, tab hiding during a cutscene, sound by ear.
 
 ## Timing
 
@@ -155,5 +156,5 @@ These are not play-test numbers. The brief's planning scale suggests 11–16 rea
 
 - **Ambience**: chapter-1 rooms share two background beds (the hall and a workshop hum). Places are told apart by their prop sounds (rail, lift, bell, little feet, marker cap), not by distinct beds.
 - **No replay variants** (see above).
-- **No structured play test of the second pass yet, no real-device check, no screen-reader pass.**
+- **No structured play test with several people, no screen-reader pass.**
 - The music motif is a single short cue at the nameplate; Remi's music work can replace it.

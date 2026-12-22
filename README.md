@@ -60,6 +60,7 @@ A curious playthrough (reading terminals, the logbook and the shift log, inspect
 | --- | --- |
 | ![Puzzle](docs/images/puzzle.png) | ![Lit room](docs/images/wartungszelle-lit.png) |
 | ![Observation walkway](docs/images/schleuse.png) | ![Phone portrait](docs/images/phone-portrait.png) |
+| ![The opening film: the cooling pond](docs/images/film-teich.png) | |
 
 ## Chapter 1 · NACH DIR
 
@@ -84,6 +85,12 @@ Every puzzle opens with one sentence saying the goal, numbered steps and a statu
 Everything is open now. So what does a key do? H1-HATZZ walked through every door of KA-II before anybody else was allowed in, and every mistake you never tripped over there is one they tripped over first. From B-RADF1SH's workshop in the basement you ride up through the house in a paternoster that never stops: a test track, a lost-property office, a hall with real windows, and finally the roof.
 
 Six new puzzles and an optional seventh, none of which appears anywhere else in the series: **Die Ruheplatte**, **Im Gleichschritt**, **Schließfächer**, **Der Leuchter**, **Vier-Augen-Schloss**, **Lastenbühne** and **Der Abdruck**. Each starts with a practice round. Two of the places can be visited in either order, and seven things in the building are not quite right; finding them is what H1-HATZZ used to do for a living.
+
+| | |
+| --- | --- |
+| ![B-RADF1SH's workshop with H1-HATZZ](docs/images/k2/werkstatt.png) | ![The paternoster below the basement](docs/images/k2/umlauf.png) |
+| ![Im Gleichschritt](docs/images/k2/gleichschritt.png) | ![The lost-property office](docs/images/k2/fundbuero.png) |
+| ![The Lichthof by moonlight](docs/images/k2/lichthof.png) | ![Der Leuchter](docs/images/k2/leuchter.png) |
 
 The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL2.md](docs/KAPITEL2.md)** (German, full of spoilers).
 

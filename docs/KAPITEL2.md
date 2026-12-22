@@ -82,6 +82,10 @@ Fünf begehbare Orte und dazu die Kabine selbst. In jedem Raum läuft der Aufzug
 Aussteigen sind Teil der Szene; beim ersten Mal gibt es zu jeder Strecke einen kurzen Film (überspringbar, mit
 *Bewegung reduzieren* eine einfache Blende).
 
+| | |
+| --- | --- |
+| ![Der Lichthof bei Mondlicht](images/k2/lichthof.png) | ![Das Dach am Morgen](images/k2/dach.png) |
+
 ## Ablauf
 
 1. **Vorspann „Umlauf“.** Du steigst hinter der Regie in den Aufzug, der nicht anhält. Schnitt durch das Haus.
@@ -124,6 +128,8 @@ KA-III Kapitel 0 und 1 und allen Nebenspielen.
 Jedes Rätsel hat eine Übungsrunde, einen Satz Ziel, nummerierte Schritte, eine Anzeige, die sagt, was gerade nicht stimmt,
 und drei Hilfestufen. Formen und Zahlen stehen immer neben den Farben. Eindeutigkeit und kürzeste Wege prüfen die
 Unit-Tests durch vollständiges Durchzählen, unabhängig vom Spielcode (`tests/unit/k2.puzzles.test.ts`).
+
+<img src="images/k2/phone-stifte.png" alt="Das Vier-Augen-Schloss auf dem Handy" width="300">
 
 ### Lösungen
 
@@ -178,4 +184,43 @@ Alle sieben, 15 Fahrten: ↑ du + GUN1, ↓ du, ↑ du + R-3MI, ↓ du, ↑ du +
   einmal von vorn; ihr Rätsel bleibt gelöst. Das Logbuch merkt sich den Eintrag sofort.
 * **Spielstand:** Format v2 mit einem Fach pro Kapitel. Kapitel 2 legt `k2` an (`src/state/k2.ts`); fehlt es, wird es ergänzt.
 
-Das Testprotokoll folgt, sobald der volle Durchlauf auf allen Geräten durch ist.
+## Was wirklich getestet wurde
+
+Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. **Ein Mensch hat
+Kapitel 2 noch nicht gespielt.**
+
+* **Rätsel** (`tests/unit/k2.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine.
+  Die kürzesten Wege stimmen mit der Tabelle oben überein. Sackgassen werden erkannt.
+* **Geschichte** (`tests/unit/story.test.ts`, `rooms.test.ts`): An allen 14 Stationen der Handlung ist jedes benutzbare Ding
+  zu Fuß erreichbar, jede Figur hat etwas zu sagen und keine Szene ist nur ein Einzeiler.
+* **Das ganze Kapitel, Siegel zuerst:** vom Kapitelmenü bis zum Abschluss, mit echten Klicks und echten Zügen auf jeder Tafel.
+* **Das ganze Kapitel, Linsen zuerst:** Hebel in Ruhe gelassen, neu geladen mitten in einer Tafel, alle sieben Mängel, der
+  Abdruck, das Regal, der Pappknopf, am Ende *Weiter umsehen* und noch einmal zurück zum Abschluss.
+* **Mitten in den großen Szenen neu geladen:** wenn R-3MI aussteigt, wenn alle zur Bühne kommen, wenn oben schon alle warten,
+  beim Eintrag ins Logbuch und zweimal beim Sonnenaufgang. Danach geht es jedes Mal richtig weiter, und niemand steht doppelt da.
+* **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende.
+* **Filme:** jede Bildunterschrift auf vier Bildschirmgrößen.
+* **Angesehen** (Bildschirmfotos): alle Räume und Tafeln am Rechner, die meisten Szenen auf dem Handy, dazu der Hebel, der
+  Aufzug und R-3MIs Ausstieg mit *Bewegung reduzieren*.
+
+Dabei gefunden und behoben:
+
+* Bei der Ankunft auf dem Dach war die Steuerung schon mitten in der Szene wieder frei, weil die Szene im Lichthof beim Aufräumen
+  die Sperre des neuen Raums gelöst hat.
+* Die Lastenbühne konnte nach einer Fahrt gesperrt bleiben, wenn der Browser in genau diesem Moment kein Bild gezeichnet hat.
+* Brauchte das erste Bild eines Films lange, blieb *Überspringen* ausgewählt, und das nächste Enter hat den ganzen Film
+  übersprungen. Das betraf auch den Vorspann von Kapitel 0.
+* Die Knöpfe unter einem Abschluss ließen sich schon drücken, bevor man sie sehen konnte. Das betraf alle Kapitel.
+
+Nicht getestet: echte Geräte, der Ton (er wurde nie gehört, nur ausgelöst), Vorlesehilfen, Handys schmaler als 360 Pixel. Und ob die
+Rätsel beim ersten Mal genau richtig schwer sind, kann kein Test sagen.
+
+### Zeiten
+
+| Lauf | Zeit | Text |
+| --- | --- | --- |
+| Siegel zuerst, ohne Freiwilliges | 7,5–7,7 min | 533 Zeilen, rund 6.060 Wörter |
+| Linsen zuerst, mit allem | 10,4 min | 722 Zeilen, rund 8.430 Wörter |
+
+Die Tests kennen jede Lösung und klicken jede Zeile sofort weiter. 6.060 Wörter zu lesen dauert bei 150 bis 220 Wörtern in der Minute
+ungefähr **28 bis 40 Minuten**. Das Knobeln kommt dazu und ist nicht gemessen.
