@@ -13,9 +13,10 @@ import type { ActorKind } from '../../../art/actors';
 import { talk, type Stage } from '../../k1/talk';
 import { abschluss, GABE_NAME } from '../../k3/rekord';
 import { antworten, CROW_HUB, danach, GUN_HUB, passwortAuf, RM_HUB, schluss, SEAT2, spielen, treffen, tuchSzene, vierSzene, VT_HUB, ZO_HUB, zweiSzene } from '../../k3/szenen';
+import { dreiSzene, einsSzene, fuenfSzene } from '../../k3/zwischen';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
-import { abend, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, k3Room, look, metCrow, mikroDone, passwortDone, rect, spielmarken, vier, vierOffen, vorbei, vtgmInHalle, zwei, type CrowPlace, type Spot } from './common';
+import { abend, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, vorbei, vtgmInHalle, zwei, type CrowPlace, type Spot } from './common';
 
 const crowAt = (s: GameState): CrowPlace => {
   if (vorbei(s)) return { ...SEAT2, facing: 'ne' };
@@ -386,8 +387,12 @@ export const archiv = k3Room({
     const s = c.state;
     c.app.audio.music(abend(s) && !vorbei(s) ? 'none' : 'archiv');
     if (!metCrow(s)) return treffen(c);
+    // Coming back from a game: a stop in the hall after every one of the five.
+    if (kontrastDone(s) !== gruftDone(s) && !s.flag('k3.eins')) return einsSzene(c);
     if (zwei(s) && !vierOffen(s)) return zweiSzene(c);
+    if (vierOffen(s) && springDone(s) !== verbenDone(s) && !s.flag('k3.drei')) return dreiSzene(c);
     if (vier(s) && !fuenfOffen(s)) return vierSzene(c);
+    if (mikroDone(s) && !enthuellt(s) && !s.flag('k3.fuenf')) return fuenfSzene(c);
     if (duoDone(s) && !s.flag('k3.danach')) return abend(s) ? danach(c) : spielen(c);
     if (gesendet(s) && !vorbei(s)) return schluss(c);
   },

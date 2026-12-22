@@ -57,6 +57,8 @@ export interface AddActorOpts extends ActorOpts {
   /** Blocks the player while standing still (default true). */
   solid?: boolean;
   interact?: ActorInteract;
+  /** Here for a scene: the cast leaves them alone until the scene sends them off again. */
+  guest?: boolean;
 }
 
 /** Who acts when somebody speaks; H1-HATZZ often speak at the same time. */
@@ -166,7 +168,7 @@ export class WorldScene extends Phaser.Scene {
   private saveTimer = 0;
   private tmpMove = { x: 0, y: 0 };
   private ready = false;
-  private actors = new Map<string, { actor: Actor; entry: Entry; solid: boolean }>();
+  private actors = new Map<string, { actor: Actor; entry: Entry; solid: boolean; guest?: boolean }>();
   private solidKey = '';
 
   constructor() {
@@ -436,10 +438,10 @@ export class WorldScene extends Phaser.Scene {
     if (!st) return;
     if (st.mono) {
       // Whoever stands in a screen of four greens is made of four greens.
-      ensureMonoSheet(this, 'player', st.mono);
+      ensureMonoSheet(this, 'player', st.monoFolk ?? st.mono);
       this.player.setLightLevel(MONO_LEVEL);
       for (const { actor } of this.actors.values()) {
-        ensureMonoSheet(this, `actor.${actor.kind}`, st.mono);
+        ensureMonoSheet(this, `actor.${actor.kind}`, st.monoFolk ?? st.mono);
         actor.setLightLevel(MONO_LEVEL);
       }
       return;
@@ -983,16 +985,39 @@ export class WorldScene extends Phaser.Scene {
     const actor = new Actor(this, o);
     const id = `actor:${o.id}`;
     const entry: Entry = { id, box: actor.box, obj: actor.sprite, base: null, attached: [], actor, hull: [], depth: 0 };
-    if (o.interact) {
-      entry.prop = { id, box: actor.box, texture: null, interact: { ...o.interact, points: [], hotspot: { x: 0, y: 0, z: 0 } } };
-      this.propEntries.set(id, entry);
-    }
+    if (o.interact) this.makeUsable(entry, o.interact);
     this.syncActorEntry(entry);
     updateBounds(entry);
     this.entries.push(entry);
-    this.actors.set(o.id, { actor, entry, solid: o.solid ?? true });
+    this.actors.set(o.id, { actor, entry, solid: o.solid ?? true, guest: o.guest });
     this.updatePlayerLight();
     return actor;
+  }
+
+  private makeUsable(entry: Entry, interact: ActorInteract): void {
+    entry.prop = { id: entry.id, box: entry.actor!.box, texture: null, interact: { ...interact, points: [], hotspot: { x: 0, y: 0, z: 0 } } };
+    this.propEntries.set(entry.id, entry);
+  }
+
+  /** Someone from the cast stays for a scene, whatever the story state says meanwhile. */
+  keepActor(id: string): void {
+    const a = this.actors.get(id);
+    if (a) a.guest = true;
+  }
+
+  isGuest(id: string): boolean {
+    return !!this.actors.get(id)?.guest;
+  }
+
+  /** Somebody who came in with a scene belongs to the room now, and can be talked to. */
+  settleActor(id: string, interact?: ActorInteract): void {
+    const a = this.actors.get(id);
+    if (!a) return;
+    a.guest = false;
+    if (!interact || this.propEntries.has(a.entry.id)) return;
+    this.makeUsable(a.entry, interact);
+    this.syncActorEntry(a.entry);
+    updateBounds(a.entry);
   }
 
   actor(id: string): Actor | undefined {

@@ -188,7 +188,6 @@ export function normalize(d: SaveData): SaveData {
   return d;
 }
 
-/** Chapter 2: what the player carries and where they can be follows from the solved puzzles. */
 /** Where the player stands in the first room of Kapitel 3. */
 const FLUEGEL_START = { x: 286, y: 60, facing: 'W' as Facing8 };
 const ARCHIV_START = { x: 40, y: 150, facing: 'SE' as Facing8 };
@@ -215,6 +214,7 @@ function normalizeChapter3(d: SaveData): SaveData {
   return d;
 }
 
+/** Chapter 2: what the player carries and where they can be follows from the solved puzzles. */
 function normalizeChapter2(d: SaveData): SaveData {
   const k = d.k2;
   const carry = (item: ItemId, has: boolean) => {

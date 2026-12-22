@@ -25,10 +25,10 @@ export interface Dark {
   vx: number;
   vy: number;
   steps: number;
-  /** How often she has come in vain. */
+  /** How often the unit has come in vain. */
   visits: number;
   signed: boolean;
-  /** Steps she still spends at her desk, looking for a stamp. */
+  /** Steps the unit still spends at its desk, looking for a stamp. */
   rest: number;
   /** Cells that have been stood on or seen. */
   seen: Set<number>;
@@ -103,7 +103,7 @@ export function act(d: Dark, a: Act): { d: Dark; what: Happening } {
   let { vx, vy, visits, rest } = d;
   let signed: boolean = d.signed;
   const meets = () => vx === x && vy === y;
-  // She takes one step for every two of the player's: she is in no hurry, she is in the right.
+  // One step for every two of the player's: the unit is in no hurry, it is in the right.
   if (rest > 0) rest--;
   else if (!meets() && steps % 2 === 0) {
     const far = distances(x, y);

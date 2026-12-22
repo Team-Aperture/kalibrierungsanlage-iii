@@ -41,7 +41,7 @@ function boxes(round: number, p: Play): Record<string, Box> {
   if (round === 0) return { tuer: [146, 14, 38, 72], matte: f.has('matte.weg') ? [96, 84, 34, 16] : [140, 87, 50, 13], schublade: [16, 46, 50, 42], schluessel: [156, 87, 20, 12] };
   if (round === 1)
     return {
-      faehrmann: [152, 36, 30, 34],
+      faehrmann: [152, 44, 30, 34],
       glocke: [8, 18, 26, 40],
       kiste: [44, 56, 32, 24],
       laterne: [88, 40, 16, 16],
@@ -164,9 +164,10 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     for (let x = 0; x <= 28; x++) rect(b, 110 + x, Math.round(73 + Math.sin((x / 28) * Math.PI) * sag), 1, 2, C.PEACH);
     for (let i = 0; i < 12; i++) rect(b, 134 + i, 76 + i, 64 - i * 2, 1, i < 2 ? C.OCHRE : i < 5 ? C.RED_D : C.BR2);
     rect(b, 186, 44, 2, 32, C.BR3);
+    // Awake he stands on the deck, asleep he sits on it.
     const awake = f.has('wach');
-    sprite(b, ['...SSSS....', '..SSSSSSS..', '..KKKKKKKK.', awake ? '..pkppkp...' : '..pppppp...', '..pppppp...', '..wwwwww...', '..wwwwww...', '.SSwwwwSS..', '.SSSwwSSS..', '.SSSSSSSS..', '.pSSSSSSp..', '..SSSSSS...', '..KK..KK...', '..KK..KK...'], 160, 52 + (awake ? 0 : 3));
-    if (!awake) for (let i = 0; i < 3; i++) text(b, 'Z', 174 + i * 6, 44 - i * 7 + (o.reducedMotion ? 0 : Math.floor(t / 600 + i) % 2), C.S8);
+    sprite(b, ['...SSSS....', '..SSSSSSS..', '..KKKKKKKK.', awake ? '..pkppkp...' : '..pppppp...', '..pppppp...', '..wwwwww...', '..wwwwww...', '.SSwwwwSS..', '.SSSwwSSS..', '.SSSSSSSS..', '.pSSSSSSp..', '..SSSSSS...', ...(awake ? ['..KK..KK...', '..KK..KK...'] : [])], 160, awake ? 62 : 64);
+    if (!awake) for (let i = 0; i < 3; i++) text(b, 'Z', 174 + i * 6, 54 - i * 7 + (o.reducedMotion ? 0 : Math.floor(t / 600 + i) % 2), C.S8);
     if (f.has('laterne.dort')) lamp(b, 183, 38, true);
     const off = f.has('faehre.los');
     sprite(b, KNUT, off ? 142 : 74, off ? 59 : 82 - 21, {});

@@ -20,10 +20,10 @@ import { eierLines } from './eier';
 // ---------------------------------------------------------------------------
 
 const PAGES: Line[][] = [
-  [CR('„Seite des Tages: ‚Ärgere dich nicht über den Regen. Er meint dich nicht.‘“'), ME('„Hier drinnen regnet es doch gar nicht.“'), CR('„Deshalb klappt es heute auch so gut.“', 'trocken')],
-  [CR('„Seite des Tages: ‚Du hast nicht zu wenig Zeit. Du hast nur zu viele offene Spielstände.‘“'), ME('„Steht das wirklich da?“'), CR('„Sinngemäß. Der zweite Satz ist von mir.“', 'trocken')],
-  [CR('„Seite des Tages: ‚Tu heute das, was vor dir liegt. Das andere liegt morgen auch noch da.‘“'), H1('„Das klingt nach einem sehr aufgeräumten Menschen.“'), CR('„Es klingt nach einem mit einem sehr vollen Tisch.“', 'trocken')],
-  [CR('„Seite des Tages: ‚Wer verloren hat, weiß mehr als vorher. Wer gewonnen hat, weiß nur, dass er gewonnen hat.‘“'), HZ('„Dann weiß ich SEHR viel!“', 'froh')],
+  [CR('„Seite neunzig: ‚Ärgere dich nicht über den Regen. Er meint dich nicht.‘“'), ME('„Hier drinnen regnet es doch gar nicht.“'), CR('„Deshalb klappt es heute auch so gut.“', 'trocken')],
+  [CR('„Seite siebzehn: ‚Du hast nicht zu wenig Zeit. Du hast nur zu viele offene Spielstände.‘“'), ME('„Steht das wirklich da?“'), CR('„Sinngemäß. Der zweite Satz ist von mir.“', 'trocken')],
+  [CR('„Seite zweihundertvier: ‚Tu heute das, was vor dir liegt. Das andere liegt morgen auch noch da.‘“'), H1('„Das klingt nach einem sehr aufgeräumten Menschen.“'), CR('„Es klingt nach einem mit einem sehr vollen Tisch.“', 'trocken')],
+  [CR('„Seite dreihundertdrei: ‚Wer verloren hat, weiß mehr als vorher. Wer gewonnen hat, weiß nur, dass er gewonnen hat.‘“'), HZ('„Dann weiß ich SEHR viel!“', 'froh')],
 ];
 
 export function crowStage(s: GameState): Stage {

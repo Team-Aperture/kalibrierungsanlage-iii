@@ -20,8 +20,8 @@ export const FOUR = [C.G0, C.G1, C.G2, C.MINT] as const;
 
 const base = [lamp(94, 60, 60, 190, 1.5, 'neutral', { wrap: 0.5 }), lamp(170, 120, 80, 170, 1.1, 'neutral', { wrap: 0.6 }), lamp(20, 80, 60, 90, 0.7, 'neutral')];
 export const TA_LIGHTING: Record<string, LightingState> = {
-  /** Contrast turned all the way down: nearly nothing can be told apart. */
-  blass: { ...lighting('blass', 0.8, [lamp(94, 60, 60, 260, 0.5, 'neutral', { wrap: 1 })]), mono: [C.G1, C.G1, C.G2] },
+  /** Contrast too weak: everything is there, but washed out. Whoever walks about stays readable. */
+  blass: { ...lighting('blass', 0.62, base), mono: [C.G1, C.G2, C.G2, C.MINT], monoFolk: FOUR },
   klar: { ...lighting('klar', 0.34, base), mono: FOUR },
 };
 

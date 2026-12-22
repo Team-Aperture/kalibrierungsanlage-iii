@@ -175,10 +175,11 @@ export function openPasswort(c: ScriptCtx): Promise<boolean> {
 
 /** Screens 1 and 2 belong to the first sitting, the others to the second. */
 export const HALF = 2;
-export function openZuzweit(c: ScriptCtx): Promise<boolean> {
+export async function openZuzweit(c: ScriptCtx): Promise<boolean> {
   const d = c.state.k3.zuzweit;
   const first = d.round < HALF;
-  return board(c, d, (base, solved) =>
+  c.app.audio.music('zuzweit');
+  const done = await board(c, d, (base, solved) =>
     zuzweitPanel({
       ...base,
       round: d.round,
@@ -196,6 +197,8 @@ export function openZuzweit(c: ScriptCtx): Promise<boolean> {
       },
     }),
   );
+  c.app.audio.music('archiv');
+  return done;
 }
 
 export function openDunkel(c: ScriptCtx, comment: DunkelOpts['comment']): Promise<boolean> {

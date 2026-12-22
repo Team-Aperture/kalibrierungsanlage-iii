@@ -45,6 +45,8 @@ export interface LightingState {
   fog?: { z0: number; z1: number; amount: number };
   /** Everything in these few colours (dark → light), whatever it is made of: a monochrome screen. */
   mono?: readonly number[];
+  /** The same for people, if they should stand out more than the room does. */
+  monoFolk?: readonly number[];
 }
 
 const HUE_INDEX: Record<Hue, number> = { neutral: 0, green: 1, amber: 2, red: 3, cold: 4 };

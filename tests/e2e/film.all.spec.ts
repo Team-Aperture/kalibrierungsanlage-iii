@@ -112,3 +112,18 @@ test('the films of Kapitel 2: every beat fits the screen', async ({ page }) => {
   for (const part of ['EBENE −1', 'Hallo, Wels!', 'Das ist so gewollt', 'Er macht sogar den Motor aus']) expect(text).toContain(part);
   expect(errors).toEqual([]);
 });
+
+test('the films of Kapitel 3: every beat fits the screen', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = collectErrors(page);
+  await boot(page);
+  const all: string[] = [];
+  for (const first of ['brotzeit', 'abspann', 'lichter']) {
+    await page.evaluate((id) => window.__ka3.debugFilm(id, 0, false), first);
+    all.push(...(await watchFilm(page)));
+    await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
+  }
+  const text = all.join(' ');
+  for (const part of ['Zum Frühstück gibt es Zwieback', 'erst wird geklopft', 'DANKE, DASS IHR ZU ZWEIT GEKOMMEN SEID', 'Man wechselt sich ab']) expect(text).toContain(part);
+  expect(errors).toEqual([]);
+});

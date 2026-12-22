@@ -120,7 +120,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
 /** V-TGM never lets anybody open this one alone. */
 async function vtgmDazu(c: ScriptCtx): Promise<void> {
   if (c.actor('vtgm')) return;
-  c.addActor({ id: 'vtgm', kind: 'vtgm', x: 14, y: 138, facing: 'ne', radius: 6 });
+  c.addActor({ id: 'vtgm', kind: 'vtgm', x: 14, y: 138, facing: 'ne', radius: 6, guest: true });
   await c.move('vtgm', VTGM.x, VTGM.y, VTGM.facing);
 }
 
@@ -179,7 +179,7 @@ async function kette(c: ScriptCtx): Promise<void> {
       N('Die Kette fällt herunter. Der Bildschirm geht an, und zwar so, wie woanders etwas ausgeht. In der ganzen Spielhalle wird es dunkler.'),
       RM('„Ich hab’s GEHÖRT! Ich hab die KETTE gehört!“', 'nervous'),
     );
-    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 14, y: 138, facing: 'ne', radius: 6 });
+    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 14, y: 138, facing: 'ne', radius: 6, guest: true });
     await c.move('r3mi', 44, 88, 'ne');
     await c.say(
       RM('„Ihr habt es AUFGEMACHT! Warum macht ihr denn so was AUF?“', 'nervous'),
@@ -213,6 +213,8 @@ function kommentar(): (what: 'start' | 'auge' | 'blatt' | 'besuch' | 'alle') => 
 
 async function dunkelSpielen(c: ScriptCtx): Promise<void> {
   await vtgmDazu(c);
+  // Once the game is won, V-TGM belongs in the hall, but not before the talk after it.
+  c.scene.keepActor('vtgm');
   c.app.audio.music('none');
   c.app.ambience('rain');
   const done = await openDunkel(c, kommentar());
@@ -226,7 +228,7 @@ async function dunkelEnde(c: ScriptCtx): Promise<void> {
   await staged(c, async () => {
     void c.panTo({ x: 40, y: 48, z: 24 }, rm ? 200 : 700);
     await Promise.all([c.walkTo(30, 52), fly(c, 'h1', 50, 26, { face: 'sw' }), fly(c, 'hatzz', 62, 66, { face: 'nw' }), vtgmDazu(c)]);
-    if (!c.actor('r3mi')) c.addActor({ id: 'r3mi', kind: 'r3mi', x: 44, y: 88, facing: 'ne', radius: 6 });
+    if (!c.actor('r3mi')) c.addActor({ id: 'r3mi', kind: 'r3mi', x: 44, y: 88, facing: 'ne', radius: 6, guest: true });
     await c.say(
       N('Der Bildschirm wird langsam hell. Es ist kein schönes Licht, aber es ist eins.'),
       RM('„Es … es hat sich bedankt.“', 'soft'),
@@ -245,8 +247,10 @@ async function dunkelEnde(c: ScriptCtx): Promise<void> {
     c.setFlag('k3.dunkel.ende');
     await c.followPlayer(rm ? 200 : 600);
   });
-  await c.move('r3mi', 12, 138);
+  const beide = vtgmInHalle(c.state);
+  await Promise.all([c.move('r3mi', 12, 138), beide ? c.wait(500).then(() => c.move('vtgm', 12, 138)) : null]);
   c.removeActor('r3mi');
+  if (beide) c.removeActor('vtgm');
 }
 
 // ---------------------------------------------------------------- props

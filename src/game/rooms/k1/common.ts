@@ -122,7 +122,10 @@ export function placeCast(ctx: ScriptCtx, cast: CastSpot[]): void {
     const here = c.when(ctx.state);
     const existing = ctx.actor(c.id);
     if (here && !existing) ctx.addActor({ ...c, ...(c.at?.(ctx.state) ?? {}) });
-    else if (!here && existing) ctx.removeActor(c.id);
+    // Somebody a scene brought in stays where they are, and from now on can be talked to …
+    else if (here) ctx.scene.settleActor(c.id, c.interact);
+    // … and nobody vanishes in the middle of a scene because the story has moved on.
+    else if (existing && !ctx.scene.isGuest(c.id)) ctx.removeActor(c.id);
   }
 }
 

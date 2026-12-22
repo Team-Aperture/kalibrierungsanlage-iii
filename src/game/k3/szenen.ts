@@ -14,6 +14,7 @@ import { fly, staged } from '../k2/crew';
 import { openPasswort, openZuzweit } from './panels';
 import { abschluss } from './rekord';
 import { duoDone, gesendet, passwortDone, vtgmInHalle } from './story';
+import { karteAmAbend } from './zwischen';
 import type { ScriptCtx } from '../script';
 
 const BOARD = { x: 26, y: 124 };
@@ -152,16 +153,16 @@ export async function treffen(c: ScriptCtx): Promise<void> {
   });
   void c.move('crow', CROW_HUB.x, CROW_HUB.y, CROW_HUB.facing);
 }
-export const CROW_HUB = { x: 246, y: 102, facing: 'sw' as const };
+export const CROW_HUB = { x: 244, y: 126, facing: 'sw' as const };
 
 // ---------------------------------------------------------------- first break: visitors
 
 export async function zweiSzene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
-    c.actor('crow')?.teleport(150, 92, 'sw');
-    await Promise.all([c.walkTo(138, 122), fly(c, 'h1', 118, 104, { face: 'se' }), fly(c, 'hatzz', 116, 142, { face: 'ne' })]);
-    void c.panTo({ x: 146, y: 112, z: 18 }, rm ? 200 : 800);
+    c.actor('crow')?.teleport(152, 128, 'sw');
+    await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' }), fly(c, 'hatzz', 104, 156, { face: 'ne' })]);
+    void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
     c.look('crow');
     await c.say(
@@ -169,8 +170,8 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       HZ('„Ich hab nur ZWEIMAL reingeredet!“', 'froh'),
       H1('„Pro Minute.“'),
     );
-    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 336, y: 158, facing: 'nw', radius: 6 });
-    c.addActor({ id: 'vtgm', kind: 'vtgm', x: 338, y: 172, facing: 'nw', radius: 6 });
+    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 336, y: 158, facing: 'nw', radius: 6, guest: true });
+    c.addActor({ id: 'vtgm', kind: 'vtgm', x: 338, y: 172, facing: 'nw', radius: 6, guest: true });
     c.actor('r3mi')?.setVisible(false);
     c.actor('vtgm')?.setVisible(false);
     await c.say(
@@ -182,9 +183,9 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
     c.actor('vtgm')?.setVisible(true);
     void c.panTo({ x: 200, y: 134, z: 18 }, rm ? 200 : 1300);
     c.faceActor('r3mi');
-    await Promise.all([c.move('r3mi', 178, 128, 'nw'), c.move('vtgm', 190, 152, 'nw')]);
-    void c.panTo({ x: 158, y: 120, z: 18 }, rm ? 200 : 900);
-    for (const id of ['h1', 'hatzz', 'crow']) c.look(id, { x: 178, y: 128 });
+    await Promise.all([c.move('r3mi', 166, 174, 'nw'), c.move('vtgm', 188, 168, 'nw')]);
+    void c.panTo({ x: 156, y: 140, z: 18 }, rm ? 200 : 900);
+    for (const id of ['h1', 'hatzz', 'crow']) c.look(id, { x: 166, y: 174 });
     await c.say(
       RM('„Da seid ihr ja! Ihr wart auf einmal weg vom Frühstück! Ich hab mir Sorgen gemacht!“', 'nervous'),
       VT('“I brought rusks.”', 'Ich habe Zwieback mitgebracht.', 'deadpan'),
@@ -259,12 +260,12 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
   await staged(c, async () => {
     // HATZZ is not behind you. HATZZ is under the cloth.
     c.actor('hatzz')?.setVisible(false);
-    c.actor('crow')?.teleport(150, 100, 'sw');
-    if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', ...VT_HUB, radius: 6 });
-    c.actor('r3mi')?.teleport(178, 168, 'nw');
-    c.actor('vtgm')?.teleport(118, 158, 'ne');
-    await Promise.all([c.walkTo(140, 132), fly(c, 'h1', 120, 114, { face: 'se' })]);
-    void c.panTo({ x: 150, y: 124, z: 18 }, rm ? 200 : 800);
+    c.actor('crow')?.teleport(152, 128, 'sw');
+    if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', ...VT_HUB, radius: 6, guest: true });
+    c.actor('r3mi')?.teleport(166, 174, 'nw');
+    c.actor('vtgm')?.teleport(112, 158, 'ne');
+    await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' })]);
+    void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
     c.look('crow');
     await c.say(
@@ -289,8 +290,8 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
       a.setVisible(true);
     }
     c.sfx('paper', { volume: 0.7 });
-    await fly(c, 'hatzz', 172, 146, { face: 'nw', speed: 120 });
-    void c.panTo({ x: 158, y: 126, z: 18 }, rm ? 200 : 900);
+    await fly(c, 'hatzz', 190, 168, { face: 'nw', speed: 120 });
+    void c.panTo({ x: 156, y: 140, z: 18 }, rm ? 200 : 900);
     await c.say(
       HZ('„Ich hab nur GANZ kurz geguckt! Da sind zwei Knüppel dran! ZWEI! Und zweimal Knöpfe! Das ist ein Spiel für ZWEI!“', 'froh'),
       N('N3-CR0W stellt die Tasse ab. Sehr vorsichtig, als könnte sie sonst etwas sagen.'),
@@ -334,7 +335,7 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
 export async function tuchSzene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
-    if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', x: 193, y: 16, facing: 'sw', radius: 6 });
+    if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', x: 193, y: 16, facing: 'sw', radius: 6, guest: true });
     void c.panTo({ x: 200, y: 142, z: 24 }, rm ? 200 : 900);
     await Promise.all([
       c.walkTo(192, 162),
@@ -584,11 +585,12 @@ export async function danach(c: ScriptCtx): Promise<void> {
       HZ('„UNTERSTRICHEN?“'),
       CR('„Dreimal.“', 'freude'),
       HZ('„JA!“', 'froh'),
+      ...karteAmAbend(c),
     );
     c.look('crow');
     // The others.
-    if (!c.actor('gun')) c.addActor({ id: 'gun', kind: 'gun', x: 22, y: 186, facing: 'se', radius: 6 });
-    if (!c.actor('zottl')) c.addActor({ id: 'zottl', kind: 'zottl', x: 336, y: 164, facing: 'nw', radius: 6 });
+    if (!c.actor('gun')) c.addActor({ id: 'gun', kind: 'gun', x: 22, y: 186, facing: 'se', radius: 6, guest: true });
+    if (!c.actor('zottl')) c.addActor({ id: 'zottl', kind: 'zottl', x: 336, y: 164, facing: 'nw', radius: 6, guest: true });
     void c.move('gun', GUN_HUB.x, GUN_HUB.y, GUN_HUB.facing);
     void c.move('zottl', ZO_HUB.x, ZO_HUB.y, ZO_HUB.facing);
     void c.panTo({ x: 150, y: 150, z: 20 }, rm ? 200 : 1600);
