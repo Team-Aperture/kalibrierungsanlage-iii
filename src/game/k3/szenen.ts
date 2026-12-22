@@ -10,7 +10,7 @@ import { PAUSE_TOPICS } from '../../content/k3/talks';
 import { ABSPANN, LICHTER } from '../../film/runde';
 import type { Line } from '../../ui/dialogue';
 import { ask } from '../k1/talk';
-import { fly, staged } from '../k2/crew';
+import { fly, staged, turn } from '../k2/crew';
 import { openPasswort, openZuzweit } from './panels';
 import { abschluss } from './rekord';
 import { duoDone, gesendet, passwortDone, vtgmInHalle } from './story';
@@ -51,7 +51,7 @@ export async function treffen(c: ScriptCtx): Promise<void> {
     await Promise.all([c.walkTo(122, 142), fly(c, 'h1', 134, 114, { face: 'sw' }), fly(c, 'hatzz', 116, 170, { face: 'nw' })]);
     void c.panTo({ x: 98, y: 136, z: 18 }, rm ? 200 : 900);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       CR('„Guten Morgen. Ihr habt geklopft.“'),
       ME('„Da hing ein Schild.“'),
@@ -91,7 +91,7 @@ export async function treffen(c: ScriptCtx): Promise<void> {
       CR('„Kanal 0.“', 'ernst'),
       CR('„Dieses Gerät fängt bei Kanal 1 an. Ich habe nachgezählt.“', 'staunen'),
     );
-    c.look('crow');
+    turn(c, 'crow');
     c.look('h1');
     c.look('hatzz');
     void c.panTo({ x: 98, y: 136, z: 18 }, rm ? 200 : 1300);
@@ -164,7 +164,7 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
     await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' }), fly(c, 'hatzz', 104, 156, { face: 'ne' })]);
     void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       CR('„Zwei. Das ist genau doppelt so viel, wie ich mir erhofft hatte. Und die Eins war schon optimistisch.“', 'freude'),
       HZ('„Ich hab nur ZWEIMAL reingeredet!“', 'froh'),
@@ -267,7 +267,7 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
     await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' })]);
     void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       CR('„Vier. Ich habe Kaffee gemacht. Es gibt allerdings nur eine Tasse.“', 'freude'),
       RM('„Wir können ja reihum trinken! Ich fang nicht an, ich bekomm davon immer Fehlermeldungen!“', 'happy'),
@@ -338,15 +338,15 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
     if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', x: 193, y: 16, facing: 'sw', radius: 6, guest: true });
     void c.panTo({ x: 200, y: 142, z: 24 }, rm ? 200 : 900);
     await Promise.all([
-      c.walkTo(192, 162),
+      c.walkTo(193, 163),
       c.move('crow', 224, 160, 'nw'),
-      fly(c, 'h1', 168, 146, { face: 'se' }),
-      fly(c, 'hatzz', 206, 184, { face: 'ne' }),
-      c.move('r3mi', 158, 178, 'ne'),
-      c.move('vtgm', 150, 158, 'se'),
+      fly(c, 'h1', 163, 157, { face: 'se' }),
+      fly(c, 'hatzz', 209, 203, { face: 'ne' }),
+      c.move('r3mi', 146, 186, 'ne'),
+      c.move('vtgm', 140, 162, 'se'),
     ]);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       N('Fünf Marken. Zusammen sind sie erstaunlich schwer.'),
       ME('„Das sind alle.“'),
@@ -587,7 +587,7 @@ export async function danach(c: ScriptCtx): Promise<void> {
       HZ('„JA!“', 'froh'),
       ...karteAmAbend(c),
     );
-    c.look('crow');
+    turn(c, 'crow');
     // The others.
     if (!c.actor('gun')) c.addActor({ id: 'gun', kind: 'gun', x: 22, y: 186, facing: 'se', radius: 6, guest: true });
     if (!c.actor('zottl')) c.addActor({ id: 'zottl', kind: 'zottl', x: 336, y: 164, facing: 'nw', radius: 6, guest: true });
@@ -617,9 +617,15 @@ export async function danach(c: ScriptCtx): Promise<void> {
     );
     await c.followPlayer(rm ? 200 : 900);
   });
-  void c.move('crow', 262, 60, 'ne');
+  void c.move('crow', CROW_TV.x, CROW_TV.y, CROW_TV.facing);
+  void c.move('r3mi', RM_TV.x, RM_TV.y, RM_TV.facing);
+  void c.move('vtgm', VT_TV.x, VT_TV.y, VT_TV.facing);
   c.refresh();
 }
+/** In the evening these three wait beside the television. */
+export const CROW_TV = { x: 236, y: 48, facing: 'se' as const };
+export const RM_TV = { x: 222, y: 66, facing: 'se' as const };
+export const VT_TV = { x: 212, y: 82, facing: 'se' as const };
 export const GUN_HUB = { x: 232, y: 178, facing: 'ne' as const };
 export const ZO_HUB = { x: 312, y: 128, facing: 'ne' as const };
 
@@ -630,19 +636,20 @@ export async function antworten(c: ScriptCtx): Promise<void> {
   const s = c.state;
   if (!gesendet(s))
     await staged(c, async () => {
-      void c.panTo({ x: 276, y: 40, z: 26 }, rm ? 200 : 1000);
+      // Three behind the armchair, facing us, the others in front with their backs to us:
+      // nobody stands behind the lamp, and nobody in front of the screen.
+      void c.panTo({ x: 274, y: 50, z: 8 }, rm ? 200 : 1000);
       await Promise.all([
-        c.walkTo(282, 46),
-        c.move('crow', 256, 44, 'ne'),
-        fly(c, 'h1', 306, 62, { face: 'nw' }),
-        fly(c, 'hatzz', 264, 72, { face: 'ne' }),
-        c.move('r3mi', 236, 62, 'ne'),
-        c.move('vtgm', 232, 40, 'se'),
-        c.move('gun', 252, 88, 'ne'),
-        c.move('zottl', 316, 76, 'nw'),
+        c.walkTo(312, 68),
+        c.move('crow', CROW_TV.x, CROW_TV.y, CROW_TV.facing),
+        fly(c, 'h1', 328, 100, { face: 'nw' }),
+        fly(c, 'hatzz', 250, 140, { face: 'ne' }),
+        c.move('r3mi', RM_TV.x, RM_TV.y, RM_TV.facing),
+        c.move('vtgm', VT_TV.x, VT_TV.y, VT_TV.facing),
+        c.move('gun', 289, 139, 'ne'),
+        c.move('zottl', 336, 68, 'nw'),
       ]);
-      c.face('N');
-      for (const id of ['h1', 'hatzz', 'crow', 'gun', 'zottl', 'r3mi', 'vtgm']) c.look(id, { x: 284, y: 14 });
+      c.scene.player.faceTowards(284, 14);
       await c.say(
         N('Der alte Fernseher rauscht. Mitten im Rauschen stehen sechs helle Punkte: zwei, dann drei, dann einer.'),
         RM('„Das ist es! Das ist das Muster von unserem Terminal! Ich krieg schon wieder Gänsehaut, und ich hab nicht mal Haut!“', 'nervous'),

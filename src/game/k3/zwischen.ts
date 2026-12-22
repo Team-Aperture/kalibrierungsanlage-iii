@@ -5,7 +5,7 @@
 
 import { CR, H1, HZ, ME, N, RM } from '../../content/k1/lines';
 import type { Line } from '../../ui/dialogue';
-import { fly, staged } from '../k2/crew';
+import { fly, staged, turn } from '../k2/crew';
 import type { ScriptCtx } from '../script';
 import { kontrastDone } from './story';
 
@@ -19,7 +19,7 @@ export async function einsSzene(c: ScriptCtx): Promise<void> {
     await Promise.all([c.walkTo(130, 136), fly(c, 'h1', 126, 106, { face: 'sw' }), fly(c, 'hatzz', 104, 160, { face: 'nw' })]);
     void c.panTo({ x: 104, y: 132, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       CR('„Eins. Einen Moment, das muss ich eintragen.“', 'freude'),
       N('Er zieht eine Karteikarte aus der Kutte. Sie ist an den Rändern so weich wie ein altes Taschentuch.'),

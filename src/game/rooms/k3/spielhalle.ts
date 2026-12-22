@@ -14,7 +14,7 @@ import { openDunkel, openSpring } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, type Spot } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, turn, type Spot } from './common';
 
 const CROW = { x: 192, y: 62, facing: 'sw' as const };
 const VTGM = { x: 56, y: 44, facing: 'sw' as const };
@@ -28,7 +28,7 @@ async function intro(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 130, y: 70, z: 40 }, rm ? 200 : 1600);
     await Promise.all([c.walkTo(116, 80), fly(c, 'h1', 92, 88, { face: 'ne' }), fly(c, 'hatzz', 92, 48, { face: 'ne', speed: 110 })]);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       N('Es klingelt, es piept, es rattert, und auf dem Teppich fliegen Kometen. An der Wand steht in Leuchtschrift: NOCH EINE RUNDE.'),
       HZ('„Das ist der schönste Ort der WELT!“', 'froh'),
@@ -58,7 +58,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       CR('„Das war, bevor ich Archivar war.“', 'trocken'),
       N('Er wischt mit dem Ärmel über den nächsten Automaten. Da ist kein Staub. Da ist vermutlich seit Jahren kein Staub mehr gewesen.'),
     );
-    c.look('crow');
+    turn(c, 'crow');
     void c.panTo({ x: 172, y: 24, z: 34 }, rm ? 200 : 900);
     await c.say(
       CR('„Der hier ist es. SPRINGINSFELD. Er läuft immer nur geradeaus, und er kann nicht stehen bleiben.“'),
@@ -69,7 +69,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       CR('„Ich habe lange darüber nachgedacht, ob es das ist. Ich bin zu keinem Ergebnis gekommen. Er lächelt nämlich die ganze Zeit.“', 'trocken'),
     );
     void c.panTo({ x: 40, y: 36, z: 28 }, rm ? 200 : 1200);
-    c.look('vtgm');
+    turn(c, 'vtgm');
     await c.say(
       VT('“It is still here.”', 'Er ist noch da.', 'soft'),
       N('Ganz hinten in der Ecke steht V-TGM vor einem Automaten ohne Farbe und ohne Lampe. Er hängt an einer Kette. Daran klebt ein Zettel: DEFEKT.'),
@@ -383,7 +383,7 @@ const VT_SPOT: Spot = {
         label: 'Reden',
         primary: true,
         run: async (c) => {
-          c.look('vtgm');
+          turn(c, 'vtgm');
           c.faceActor('vtgm');
           await talk(c, vtgmStage3(c.state), []);
         },

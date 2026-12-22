@@ -11,7 +11,7 @@ import { openGruft } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, gruftDone, k3Room, look, rect, right, spielmarken, staged } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, gruftDone, k3Room, look, rect, right, spielmarken, staged, turn } from './common';
 
 const CROW = { x: 160, y: 88, facing: 'sw' as const };
 
@@ -31,7 +31,7 @@ async function intro(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 110, y: 80, z: 24 }, rm ? 200 : 1400);
     await Promise.all([c.walkTo(82, 104), fly(c, 'h1', 66, 82, { face: 'se' }), fly(c, 'hatzz', 72, 128, { face: 'ne' })]);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(N('Hinter dem zweiten Bogen ist es kalt, finster und auffallend gut ausgeleuchtet.'), CR('„Willkommen in der …“'), N('Er macht eine Pause. Man merkt, dass er sie geübt hat.'), CR('„… Gruft.“', 'ernst'));
     void c.act('h1', 'schreck');
     void c.act('hatzz', 'schreck');
@@ -86,7 +86,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 128, y: 92, z: 20 }, rm ? 200 : 700);
     await Promise.all([c.walkTo(124, 120), fly(c, 'h1', 92, 118, { face: 'ne' }), fly(c, 'hatzz', 150, 126, { face: 'nw' })]);
     c.face('N');
-    c.look('crow');
+    turn(c, 'crow');
     c.sfx('organ', { rate: 1.2 });
     await c.say(
       N('Zuletzt stehen sie alle nebeneinander: Schleime, Spinnen, Ritter, Fledermäuse und Gespenster. Keiner liegt mehr. Dann kommt eine Schrift, die selbst ganz gerührt aussieht.'),

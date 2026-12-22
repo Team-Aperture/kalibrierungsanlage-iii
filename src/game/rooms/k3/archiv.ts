@@ -12,15 +12,15 @@ import { GABEN, type Gabe } from '../../../state/k3';
 import type { ActorKind } from '../../../art/actors';
 import { talk, type Stage } from '../../k1/talk';
 import { abschluss, GABE_NAME } from '../../k3/rekord';
-import { antworten, CROW_HUB, danach, GUN_HUB, passwortAuf, RM_HUB, schluss, SEAT2, spielen, treffen, tuchSzene, vierSzene, VT_HUB, ZO_HUB, zweiSzene } from '../../k3/szenen';
+import { antworten, CROW_HUB, CROW_TV, danach, GUN_HUB, passwortAuf, RM_HUB, RM_TV, schluss, SEAT2, spielen, treffen, tuchSzene, vierSzene, VT_HUB, VT_TV, ZO_HUB, zweiSzene } from '../../k3/szenen';
 import { dreiSzene, einsSzene, fuenfSzene } from '../../k3/zwischen';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
-import { abend, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, vorbei, vtgmInHalle, zwei, type CrowPlace, type Spot } from './common';
+import { abend, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, vorbei, vtgmInHalle, zwei, turn, type CrowPlace, type Spot } from './common';
 
 const crowAt = (s: GameState): CrowPlace => {
   if (vorbei(s)) return { ...SEAT2, facing: 'ne' };
-  if (abend(s)) return { x: 256, y: 60, facing: 'ne' };
+  if (abend(s)) return CROW_TV;
   if (passwortDone(s)) return { ...SEAT2, facing: 'ne' };
   if (enthuellt(s)) return { x: 236, y: 152, facing: 'nw' };
   return CROW_HUB;
@@ -45,7 +45,7 @@ function visitor(id: 'r3mi' | 'vtgm' | 'gun' | 'zottl', name: string, stage: (s:
           label: 'Reden',
           primary: true,
           run: async (c) => {
-            c.look(id);
+            turn(c, id);
             c.faceActor(id);
             await talk(c, stage(c.state), []);
           },
@@ -371,8 +371,8 @@ export const archiv = k3Room({
   status: (s) => (vorbei(s) ? 'ARCHIV · NOCH EINE RUNDE' : abend(s) ? 'ARCHIV · KANAL 0' : duoDone(s) || passwortDone(s) ? 'ARCHIV · ZU ZWEIT' : metCrow(s) ? `ARCHIV · ${spielmarken(s)}` : 'ARCHIV'),
   cast: [
     crowSpot(crowAt),
-    visitor('r3mi', 'R-3MI', remiStage3, vierOffen, (s) => (abend(s) ? { x: 230, y: 62, facing: 'ne' } : RM_HUB)),
-    visitor('vtgm', 'V-TGM', vtgmStage3, vtgmInHalle, (s) => (abend(s) ? { x: 226, y: 36, facing: 'se' } : VT_HUB)),
+    visitor('r3mi', 'R-3MI', remiStage3, vierOffen, (s) => (abend(s) ? RM_TV : RM_HUB)),
+    visitor('vtgm', 'V-TGM', vtgmStage3, vtgmInHalle, (s) => (abend(s) ? VT_TV : VT_HUB)),
     visitor('gun', 'GUN1-BANDE', gunStage3, (s) => s.flag('k3.danach'), (s) => (vorbei(s) ? { x: 180, y: 166, facing: 'ne' } : GUN_HUB)),
     visitor('zottl', 'Z0TTL-77', zottlStage3, (s) => s.flag('k3.danach'), () => ZO_HUB),
   ],

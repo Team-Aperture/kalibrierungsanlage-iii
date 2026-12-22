@@ -6,7 +6,7 @@ import { EIER, type EiId } from '../../../state/k3';
 import type { GameState } from '../../../state/gameState';
 import { talk } from '../../k1/talk';
 import { Companions, type KeyId } from '../../k2/companions';
-import { setTroupe, troupe } from '../../k2/crew';
+import { setTroupe, troupe, turn } from '../../k2/crew';
 import { anzahl } from '../../k3/story';
 import type { ScriptCtx } from '../../script';
 import type { ActorFacing } from '../../entities/Actor';
@@ -16,7 +16,7 @@ import type { Vec2, Vec3 } from '../../../core/projection';
 import { box, k1Room, type CastSpot, type K1RoomSpec } from '../k1/common';
 
 export { around, box, front, k1Art, look, rect, right, say, top } from '../k1/common';
-export { fly, staged, troupe } from '../../k2/crew';
+export { fly, staged, troupe, turn } from '../../k2/crew';
 export * from '../../k3/story';
 export type { K1RoomSpec };
 export type Spot = CastSpot;
@@ -81,7 +81,7 @@ export function crowSpot(at: CrowPlace | ((s: GameState) => CrowPlace), when: (s
 
 export async function talkToCrow(c: ScriptCtx): Promise<void> {
   const a = c.actor('crow');
-  if (a && !a.z) c.look('crow');
+  if (a && !a.z) turn(c, 'crow');
   c.faceActor('crow');
   await talk(c, crowStage(c.state), crowTopics(c.state));
 }

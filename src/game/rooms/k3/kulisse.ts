@@ -11,7 +11,7 @@ import { openVerben } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, rect, right, say, spielmarken, staged, verbenDone } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, rect, right, say, spielmarken, staged, verbenDone, turn } from './common';
 
 const CROW = { x: 180, y: 136, facing: 'sw' as const };
 const AT_DESK = { x: 144, y: 170 };
@@ -41,7 +41,7 @@ async function intro(c: ScriptCtx): Promise<void> {
     );
     void c.panTo({ x: 146, y: 136, z: 18 }, rm ? 200 : 1100);
     c.faceActor('crow');
-    c.look('crow');
+    turn(c, 'crow');
     await Promise.all([fly(c, 'hatzz', 104, 150, { face: 'ne' })]);
     await c.say(
       CR('„Das Stück heißt ‚Knut in der Flaute‘. Knut will zur See fahren. Aber seit hundert Jahren weht kein Wind mehr. Das ist schon die ganze Handlung. Der Rest sind Gegenstände.“'),

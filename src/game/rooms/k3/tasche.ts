@@ -11,7 +11,7 @@ import { openKontrast } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, kontrastDone, look, rect, spielmarken, staged } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, kontrastDone, look, rect, spielmarken, staged, turn } from './common';
 
 const CROW = { x: 134, y: 92, facing: 'sw' as const };
 const AT = { x: 110, y: 104 };
@@ -30,7 +30,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       HZ('„Ich bin ICH!“', 'froh'),
       H1('„Das hilft leider nur dir.“'),
     );
-    c.look('crow');
+    turn(c, 'crow');
     c.faceActor('crow');
     await c.say(
       CR('„Vier Farben. Dunkel, weniger dunkel, fast hell und hell. Mehr gab es damals nicht.“'),
@@ -77,7 +77,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 112, y: 88, z: 20 }, rm ? 200 : 700);
     await Promise.all([c.walkTo(AT.x, AT.y), fly(c, 'h1', 84, 84, { face: 'se' }), fly(c, 'hatzz', 88, 118, { face: 'ne' })]);
     c.face('N');
-    c.look('crow');
+    turn(c, 'crow');
     await c.say(
       N('Der Wanderer geht in sein kleines Haus und macht die Tür hinter sich zu. Einen Moment später geht im Fenster ein Licht an.'),
       N('Es sind nur vier Töne Grün. Und trotzdem weißt du ganz genau, welche Farbe das Licht hat.'),

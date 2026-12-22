@@ -38,3 +38,11 @@ export async function fly(c: ScriptCtx, id: KeyId, x: number, y: number, o: { fa
   }
   if (o.face) a.face(o.face);
 }
+
+/** Somebody turns to the player, but like an actor on a stage: never with their back to the audience. */
+export function turn(c: ScriptCtx, id: string): void {
+  c.look(id);
+  const a = c.actor(id);
+  if (a?.facing === 'nw') a.face('sw');
+  else if (a?.facing === 'ne') a.face('se');
+}
