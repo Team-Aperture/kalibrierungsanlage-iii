@@ -131,9 +131,25 @@ test('reduced motion is respected by default and shortens the opening', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await boot(page);
   expect(await page.evaluate(() => window.__ka3.settings.reducedMotion)).toBe(true);
-  const t = Date.now();
+  // Adds up the pauses the opening asks for. A stopwatch would measure the test machine instead.
+  await page.evaluate(() => {
+    const a = window.__ka3;
+    a.pauses = 0;
+    const count = (owner: any, name: string, arg: number) => {
+      const real = owner[name];
+      owner[name] = function (this: unknown, ...args: any[]) {
+        a.pauses += args[arg];
+        return real.apply(this, args);
+      };
+    };
+    count(Object.getPrototypeOf(a.scene), 'wait', 0);
+    count(a.ui, 'bigMessage', 1);
+  });
   await newGame(page);
-  expect(Date.now() - t).toBeLessThan(12_000);
+  // 3.7 seconds. With all the effects it would be 8.1.
+  const pauses = await page.evaluate(() => window.__ka3.pauses);
+  expect(pauses).toBeGreaterThan(1_000);
+  expect(pauses).toBeLessThan(5_000);
   expect(await page.evaluate(() => document.body.classList.contains('reduce-motion'))).toBe(true);
 });
 
