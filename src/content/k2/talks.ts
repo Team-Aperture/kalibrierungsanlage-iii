@@ -637,7 +637,7 @@ export const WAKE_TOPICS: Topic[] = [
     lines: [
       BF('„Nein. Einem Schlüssel tut so was nicht weh. Es ist ihm höchstens peinlich.“'),
       ME('„Und den beiden?“'),
-      BF('„H1 ist es peinlich. HATZZ ist gar nichts peinlich. HATZZ ist langweilig, und glaub mir: Das ist für alle Beteiligten schlimmer.“', 'schmunzeln'),
+      BF('„H1 ist es peinlich. HATZZ ist gar nichts peinlich. HATZZ langweilt sich, und glaub mir: Das ist für alle Beteiligten schlimmer.“', 'schmunzeln'),
     ],
   },
   {

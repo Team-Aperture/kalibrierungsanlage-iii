@@ -99,7 +99,7 @@ export const PROLOGUE: Shot[] = [
     music: 'teich',
     make: teich,
     beats: [
-      { text: 'Als du am alten Kühlbecken vorbeikommst, hat es aufgehört zu regnen. Das ist der kürzeste Weg.', ms: 6600 },
+      { text: 'Der kürzeste Weg führt am alten Kühlbecken vorbei. Inzwischen hat es aufgehört zu regnen.', ms: 6600 },
       { text: 'Im Wasser spiegelt sich die rote Lampe vom Schornstein. Und dann spiegelt sich plötzlich gar nichts mehr, weil etwas sehr Großes darunter hindurchschwimmt.', ms: 11000, sfx: [['bubbles', 3600], ['bubbles', 7000, { volume: 0.6 }]] },
       { text: 'Am Steg hängt ein Schild: „RIESENWELS. 2,47 M. GEMÜTSZUSTAND: GELASSEN.“ Darunter hat jemand mit rotem Stift geschrieben: „Bitte nicht noch mal messen. Er weiß es jetzt.“' },
       { text: 'Dann taucht er auf und sieht dich an. Ganz ruhig, wie jemand, der schon immer hier wohnt und gegen Besuch nichts einzuwenden hat.', sfx: [['splash', 1300]] },

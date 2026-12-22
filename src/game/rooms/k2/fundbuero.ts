@@ -90,7 +90,7 @@ async function arrival(c: ScriptCtx): Promise<void> {
     await back();
     c.face('W');
     await c.say(
-      ZO('„Eure Linsen sind aber noch da, alle vier! Ich hab sie in die Schließfächer gelegt. Da sind sie so sicher, da komme nicht mal ich noch dran.“'),
+      ZO('„Eure Linsen sind aber noch da, alle vier! Ich hab sie in die Schließfächer gelegt. Da sind sie so sicher, da komm ich nicht mal mehr selbst ran.“'),
       ME('„Wie meinst du das?“'),
       ZO('„Also: Zu jedem Fach gehört ein Schlüssel. Und als ich mit dem Aufräumen fertig war, lagen da noch zwölf Schlüssel herum. Die hab ich dann auch noch aufgeräumt.“'),
       H1('„Wohin?“', 'skeptisch'),
