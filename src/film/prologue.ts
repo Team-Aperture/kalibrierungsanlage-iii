@@ -114,7 +114,7 @@ export const PROLOGUE: Shot[] = [
     make: eingang,
     beats: [
       { text: 'Vor der großen Tür stehen Absperrungen. „Umbau. Bitte hinten herum“, steht auf dem Schild. Und darunter, in sehr ordentlicher Schrift: “The door is not locked. It is only full.”' },
-      { text: 'Durch die Scheiben sieht man, was sie meint: Leitern, Eimer, ein halbes Gerüst. Ein Würfel guckt heraus. Die Tür ist wirklich nicht abgeschlossen. Sie ist nur voll.' },
+      { text: 'Durch die Scheiben sieht man, was gemeint ist: Leitern, Eimer, ein halbes Gerüst. Ein Würfel guckt heraus. Die Tür ist wirklich nicht abgeschlossen. Sie ist nur voll.' },
       { text: 'Daneben klebt ein Zettel, mit dickem Stift geschrieben: „Falls Sie Testperson sind: Sie müssen hier gar nichts mehr! Falls du es bist: Pass auf, die Leiter ist kalt. R-3MI“' },
       { text: 'Testpersonen sind immer durch diese Tür gegangen: vorne hinein, durch die Kammern, vorne wieder hinaus. Heute gehst du zum ersten Mal hinten herum. Dort, wo früher die Leute hineingingen, die das alles gebaut haben.', ms: 12500 },
     ],
