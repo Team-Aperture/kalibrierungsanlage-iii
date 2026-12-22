@@ -7,6 +7,10 @@ import { MANGEL_NAME, MANGEL_PLACE, MANGEL_TEXT } from '../../src/content/k2/mae
 import { ENTRIES, pageFor, TRADE_LABEL, TRADE_NAME } from '../../src/content/k2/logbuch';
 import { LOG_ENTRIES, MAENGEL, TRADES } from '../../src/state/k2';
 import { atK2, K2_STEPS } from './k2steps';
+import * as T3 from '../../src/content/k3/talks';
+import { EI_TEXT, eierLines } from '../../src/content/k3/eier';
+import { EIER } from '../../src/state/k3';
+import { atK3, K3_STEPS } from './k3steps';
 import { defaultSave } from '../../src/state/save';
 import { GameState } from '../../src/state/gameState';
 import type { RoomId } from '../../src/state/types';
@@ -183,5 +187,61 @@ describe('conversations in Kapitel 2', () => {
       expect(TRADE_NAME[t], t).toBeTruthy();
       ENTRIES.forEach((e, entry) => expect(pageFor({ entry, trade: t }).join(' ')).toContain(e.replace(/[„“]/g, '').slice(0, 20)));
     }
+  });
+});
+
+describe('conversations in Kapitel 3', () => {
+  const ROOMS3: RoomId[] = ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'];
+  /** Every state of the story, with every room and one egg found. */
+  function* everywhere(): Generator<GameState> {
+    for (let i = 0; i < K3_STEPS.length; i++)
+      for (const room of ROOMS3)
+        for (const dark of [false, true]) {
+          const s = atK3(i, (d) => ((d.k3.eier = ['flur']), void (d.k3.dunkel.solved = dark)));
+          s.data.room = room;
+          yield s;
+        }
+  }
+
+  it('everybody has something to say in every room and at every point, and never just one line', () => {
+    const all = new Map<string, Stage>();
+    for (const s of everywhere()) for (const st of [T3.crowStage(s), T3.keyTalk3(s, 'h1').stage, T3.keyTalk3(s, 'hatzz').stage, T3.remiStage3(s), T3.vtgmStage3(s), T3.gunStage3(s), T3.zottlStage3(s)]) all.set(st.id, st);
+    expect(all.size).toBeGreaterThan(40);
+    const short: string[] = [];
+    for (const st of all.values()) {
+      expect(st.scenes.length, st.id).toBeGreaterThan(0);
+      expect(st.repeats.length, st.id).toBeGreaterThan(0);
+      for (const scene of st.scenes) {
+        check(scene, st.id);
+        if (scene.length < 3) short.push(`${st.id}: ${scene[0].text}`);
+      }
+      for (const r of st.repeats) check(r, st.id);
+    }
+    expect(short).toEqual([]);
+  });
+
+  it('questions have unique ids and full answers', () => {
+    const seen = new Set<string>();
+    for (const s of everywhere()) {
+      const topics = [...T3.crowTopics(s), ...T3.keyTalk3(s, 'h1').topics, ...T3.keyTalk3(s, 'hatzz').topics, ...T3.PAUSE_TOPICS];
+      expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
+      for (const t of topics) {
+        expect(t.label, t.id).toMatch(/^„.*“$/);
+        if (t.when && !t.when(s)) continue;
+        seen.add(t.id);
+        const lines = typeof t.lines === 'function' ? t.lines(s) : t.lines;
+        check(lines, t.id);
+        expect(lines.length, t.id).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(12);
+  });
+
+  it('every egg can be looked at and talked about', () => {
+    for (const id of EIER) {
+      expect(EI_TEXT[id].look.length, id).toBeGreaterThan(40);
+      check(EI_TEXT[id].talk, id);
+    }
+    for (let n = 1; n <= EIER.length; n++) check(eierLines(n), `eggs ${n}`);
   });
 });

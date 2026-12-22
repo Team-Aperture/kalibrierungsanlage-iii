@@ -4,9 +4,9 @@
  * open door. The films quote it, and Kapitel 2 lets it play out on the roof.
  */
 
-export type Track = 'none' | 'erinnerung' | 'fahrt' | 'teich' | 'ankunft' | 'umlauf' | 'dach';
+export type Track = 'none' | 'erinnerung' | 'fahrt' | 'teich' | 'ankunft' | 'umlauf' | 'dach' | 'archiv' | 'tasche' | 'gruft' | 'spiel' | 'kulisse' | 'mikro' | 'zuzweit' | 'abspann';
 
-type Voice = 'box' | 'pad' | 'bass' | 'pluck' | 'flute';
+type Voice = 'box' | 'pad' | 'bass' | 'pluck' | 'flute' | 'chip' | 'thin' | 'organ';
 
 /** [start in beats, MIDI note, length in beats, loudness 0…1] */
 type Note = [number, number, number, number?];
@@ -59,6 +59,46 @@ const bass = (vol = 1): Note[] => HARMONY.map(([root], bar): Note => [bar * 3, r
 const waltz = (vol = 1): Note[] => HARMONY.flatMap(([, tri], bar) => [1, 2].flatMap((b) => tri.slice(1).map((m): Note => [bar * 3 + b, m, 0.35, vol])));
 const arpeggio = (vol = 1): Note[] => HARMONY.flatMap(([, tri], bar) => [0, 1, 2, 1, 2, 1].map((k, i): Note => [bar * 3 + i * 0.5, tri[k] + 12, 0.5, vol * (i % 2 ? 0.7 : 1)]));
 
+// ---- Kapitel 3: one tune per generation of games. All of them are ours.
+
+/** The handheld: two voices, eight bars of 4/4, as cheerful as four shades of green allow. */
+const POCKET: Note[] = [
+  [0, 72, 0.5], [0.5, 76, 0.5], [1, 79, 1], [2, 81, 0.5], [2.5, 79, 0.5], [3, 76, 1],
+  [4, 77, 0.5], [4.5, 81, 0.5], [5, 84, 1], [6, 83, 0.5], [6.5, 81, 0.5], [7, 79, 1],
+  [8, 76, 0.5], [8.5, 79, 0.5], [9, 76, 0.5], [9.5, 72, 0.5], [10, 74, 1], [11, 76, 1],
+  [12, 74, 1.5], [13.5, 71, 0.5], [14, 67, 1.5],
+  [16, 72, 0.5], [16.5, 76, 0.5], [17, 79, 1], [18, 81, 0.5], [18.5, 79, 0.5], [19, 76, 1],
+  [20, 77, 0.5], [20.5, 81, 0.5], [21, 84, 1], [22, 86, 0.5], [22.5, 84, 0.5], [23, 81, 1],
+  [24, 79, 0.5], [24.5, 76, 0.5], [25, 77, 0.5], [25.5, 74, 0.5], [26, 76, 0.5], [26.5, 72, 0.5], [27, 71, 1],
+  [28, 72, 2], [30.5, 67, 0.5], [31, 69, 0.5], [31.5, 71, 0.5],
+];
+const POCKET_ROOTS = [48, 53, 48, 43, 48, 53, 43, 48];
+const bounce = (roots: number[], beats = 4, vol = 1): Note[] => roots.flatMap((r, bar) => Array.from({ length: beats }, (_, i): Note => [bar * beats + i, r + (i % 2 ? 12 : 0), 0.4, vol]));
+
+/** The crypt: D minor, very slow, and it knows exactly how it looks in this light. */
+const DOOM: Note[] = [
+  [0, 74, 3], [3, 73, 0.5], [3.5, 74, 0.5], [4, 77, 2], [6, 76, 2], [8, 74, 1.5], [9.5, 72, 0.5], [10, 70, 2], [12, 69, 4],
+  [16, 70, 1.5], [17.5, 74, 0.5], [18, 79, 2], [20, 77, 1.5], [21.5, 76, 0.5], [22, 74, 2], [24, 76, 1], [25, 73, 1], [26, 69, 2], [28, 74, 4],
+];
+const DOOM_CHORDS: Array<[number, number[]]> = [[0, [50, 57, 62, 65]], [4, [46, 58, 62, 65]], [8, [43, 58, 62, 67]], [12, [45, 57, 61, 64]], [16, [43, 58, 62, 67]], [20, [50, 57, 62, 65]], [24, [45, 57, 61, 64]], [28, [50, 57, 62, 65]]];
+
+/** The arcade: 150 beats per minute, sixteen bars of being chased by oneself. */
+const RUN: Note[] = [0, 1, 2, 3].flatMap((k) => {
+  const r = [69, 65, 67, 64][k];
+  return [[0, r], [0.5, r + 3], [1, r + 7], [1.5, r + 12], [2, r + 10], [2.5, r + 7], [3, r + 12], [3.5, r + 7], [4, r + 15], [5, r + 12], [6, r + 10], [6.5, r + 12], [7, r + 7]].map(([t, m]): Note => [k * 8 + t, m, t >= 4 && t < 6 ? 0.8 : 0.42]);
+});
+const RUN_ROOTS = [45, 45, 41, 41, 43, 43, 40, 40];
+
+/** The harbour: a shanty that has had a long day. */
+const SHANTY: Note[] = [
+  [0, 69, 1], [1, 74, 1.5], [2.5, 76, 0.5], [3, 77, 1], [4, 76, 1], [5, 74, 1], [6, 72, 1.5], [7.5, 74, 0.5], [8, 69, 1], [9, 67, 2], [11, 69, 1],
+  [12, 70, 1.5], [13.5, 72, 0.5], [14, 74, 1], [15, 72, 1], [16, 69, 1], [17, 65, 1], [18, 67, 1.5], [19.5, 65, 0.5], [20, 64, 1], [21, 62, 3],
+];
+const SHANTY_CHORDS: Array<[number, number[]]> = [[38, [57, 62, 65]], [38, [57, 62, 65]], [36, [55, 60, 64]], [36, [55, 60, 64]], [34, [58, 62, 65]], [41, [57, 60, 65]], [36, [55, 60, 64]], [38, [57, 62, 65]]];
+
+/** The microgames: nothing lasts longer than a bar. */
+const HURRY: Note[] = [[0, 76], [0.5, 76], [1.5, 79], [2, 83], [3, 81], [4, 74], [4.5, 74], [5.5, 78], [6, 81], [7, 79], [8, 72], [8.5, 72], [9.5, 76], [10, 79], [11, 84], [12, 83], [12.5, 81], [13, 79], [13.5, 78], [14, 79]].map(([t, m]): Note => [t, m, 0.3]);
+
 const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
   // A music box in an empty house.
   erinnerung: { bpm: 76, beats: 48, parts: [{ voice: 'box', gain: 0.16, notes: THEME }, { voice: 'pad', gain: 0.045, notes: chords() }] },
@@ -87,6 +127,35 @@ const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
       { voice: 'flute', gain: 0.075, notes: THEME },
       { voice: 'box', gain: 0.07, notes: shift(THEME, 12, 0.8) },
       { voice: 'pluck', gain: 0.03, notes: arpeggio() },
+    ],
+  },
+  // Kapitel 3: the hall. The theme again, from a cabinet that has been left on in the next room.
+  archiv: { bpm: 84, beats: 48, parts: [{ voice: 'pad', gain: 0.045, notes: chords() }, { voice: 'thin', gain: 0.022, notes: THEME }, { voice: 'pluck', gain: 0.022, notes: arpeggio(0.8) }] },
+  tasche: { bpm: 126, beats: 32, parts: [{ voice: 'chip', gain: 0.03, notes: POCKET }, { voice: 'bass', gain: 0.07, notes: bounce(POCKET_ROOTS) }] },
+  gruft: { bpm: 72, beats: 32, parts: [{ voice: 'organ', gain: 0.02, notes: DOOM }, { voice: 'organ', gain: 0.009, notes: DOOM_CHORDS.flatMap(([t, c]) => c.map((m): Note => [t, m, 4])) }] },
+  spiel: { bpm: 152, beats: 32, parts: [{ voice: 'chip', gain: 0.024, notes: RUN }, { voice: 'bass', gain: 0.08, notes: bounce(RUN_ROOTS) }] },
+  kulisse: {
+    bpm: 92,
+    beats: 24,
+    parts: [
+      { voice: 'flute', gain: 0.05, notes: SHANTY },
+      { voice: 'bass', gain: 0.09, notes: SHANTY_CHORDS.map(([r], bar): Note => [bar * 3, r, 2.4]) },
+      { voice: 'pluck', gain: 0.03, notes: SHANTY_CHORDS.flatMap(([, tri], bar) => [1, 2].flatMap((b) => tri.map((m): Note => [bar * 3 + b, m, 0.35]))) },
+    ],
+  },
+  mikro: { bpm: 168, beats: 16, parts: [{ voice: 'chip', gain: 0.022, notes: HURRY }, { voice: 'bass', gain: 0.08, notes: bounce([40, 38, 36, 43]) }] },
+  // Two voices, the same tune, and the second one follows a bar behind.
+  zuzweit: { bpm: 96, beats: 48, parts: [{ voice: 'chip', gain: 0.024, notes: THEME }, { voice: 'thin', gain: 0.02, notes: THEME.map(([t, m, d]): Note => [(t + 3) % 48, m - 12, d]) }, { voice: 'bass', gain: 0.08, notes: bass() }] },
+  abspann: {
+    bpm: 88,
+    beats: 48,
+    parts: [
+      { voice: 'pad', gain: 0.06, notes: chords() },
+      { voice: 'bass', gain: 0.11, notes: bass() },
+      { voice: 'chip', gain: 0.018, notes: THEME },
+      { voice: 'flute', gain: 0.055, notes: THEME },
+      { voice: 'pluck', gain: 0.028, notes: arpeggio() },
+      { voice: 'box', gain: 0.045, notes: shift(THEME, 12, 0.8) },
     ],
   },
 };
@@ -204,6 +273,21 @@ export class Music {
       e.exponentialRampToValueAtTime(0.0001, t + len * 1.05);
       osc('sine', f, 1, 0, len * 1.05);
       osc('triangle', f, 0.35, 4, len * 1.05);
+    } else if (v === 'chip' || v === 'thin') {
+      // A square wave, or a narrower-sounding one: exactly as many voices as there were.
+      e.exponentialRampToValueAtTime(vol, t + 0.004);
+      e.setValueAtTime(vol, t + Math.max(0.02, len * 0.6));
+      e.exponentialRampToValueAtTime(0.0001, t + len * 0.95);
+      osc('square', f, v === 'chip' ? 1 : 0.6);
+      if (v === 'thin') osc('square', f * 2, 0.25);
+    } else if (v === 'organ') {
+      e.exponentialRampToValueAtTime(vol, t + 0.05);
+      e.setValueAtTime(vol, t + len * 0.92);
+      e.exponentialRampToValueAtTime(0.0001, t + len * 1.1);
+      osc('sawtooth', f, 0.6, -5, len * 1.1);
+      osc('sawtooth', f, 0.6, 5, len * 1.1);
+      osc('square', f * 2, 0.2, 0, len * 1.1);
+      osc('sine', f / 2, 0.8, 0, len * 1.1);
     } else {
       e.exponentialRampToValueAtTime(vol, t + Math.min(1.1, len * 0.4));
       e.setValueAtTime(vol, t + len * 0.75);

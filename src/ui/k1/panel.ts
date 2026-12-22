@@ -173,6 +173,8 @@ export interface PanelSpec {
   dock?: boolean;
   /** True during the short beat after the solving move: closing then would skip the scene. */
   finishing?: () => boolean;
+  /** How the buttons under the board are laid out when there are many: 3 × n words or a row of letters. */
+  keys?: 'words' | 'letters';
   /** Called when focus moves to a hit (previews). */
   onFocus?: (id: string | null) => void;
   /** Arrow keys steer something on the board instead of moving between spots. */
@@ -459,7 +461,8 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       (a.group === 'board' ? boardActions : actionRow).append(b);
       built.push(b);
     }
-    boardActions.classList.toggle('many', boardActions.children.length > 3);
+    boardActions.classList.toggle('many', !spec.keys && boardActions.children.length > 3);
+    if (spec.keys) boardActions.classList.add(spec.keys);
     closeBtn.disabled = !!spec.finishing?.();
     if (helpBtn) actionRow.append(helpBtn);
     actionRow.append(closeBtn);

@@ -49,7 +49,18 @@ export type SfxName =
   | 'splash'
   | 'bubbles'
   | 'hatch'
-  | 'rung';
+  | 'rung'
+  | 'dial'
+  | 'blip'
+  | 'coin'
+  | 'jump'
+  | 'bump'
+  | 'raise'
+  | 'organ'
+  | 'thunder'
+  | 'fuse'
+  | 'knock'
+  | 'win8';
 
 export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet' | 'rain' | 'drive' | 'water' | 'wind';
 
@@ -389,6 +400,47 @@ export class AudioEngine {
       case 'rung':
         this.tone('triangle', 520 * (opts.rate ?? 1), 500 * (opts.rate ?? 1), t, 0.16, 0.05 * v, out);
         this.burst(t, 0.03, 0.08 * v, 'bandpass', 1700, 3, out);
+        break;
+      case 'dial':
+        // The ribs of the contrast wheel.
+        for (let k = 0; k < 4; k++) this.burst(t + k * 0.022, 0.014, 0.13 * v, 'bandpass', 2300 * (opts.rate ?? 1), 5, out);
+        this.tone('square', 260 * (opts.rate ?? 1), 300 * (opts.rate ?? 1), t + 0.03, 0.07, 0.03 * v, out);
+        break;
+      case 'blip':
+        this.tone('square', 660 * (opts.rate ?? 1), 660 * (opts.rate ?? 1), t, 0.035, 0.05 * v, out, 0.002);
+        break;
+      case 'coin':
+        this.tone('square', 988, 988, t, 0.06, 0.05 * v, out, 0.002);
+        this.tone('square', 1319, 1319, t + 0.07, 0.24, 0.05 * v, out, 0.002);
+        break;
+      case 'jump':
+        this.tone('square', 220, 780, t, 0.16, 0.05 * v, out, 0.002);
+        break;
+      case 'bump':
+        this.tone('square', 150, 80, t, 0.09, 0.07 * v, out, 0.002);
+        break;
+      case 'raise':
+        // Out of the ground: a minor chord that changes its mind.
+        [50, 53, 57, 62, 66, 69, 74].forEach((m, k) => this.tone('square', 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), t + k * 0.055, 0.2, 0.035 * v, out, 0.002));
+        break;
+      case 'organ':
+        // One chord, far too large for the occasion.
+        for (const m of [38, 50, 57, 62, 65, 69]) for (const det of [0.997, 1.003]) this.tone('sawtooth', 440 * 2 ** ((m - 69) / 12) * det, 440 * 2 ** ((m - 69) / 12) * det, t, 1.5, 0.014 * v, out, 0.03);
+        break;
+      case 'thunder':
+        this.burst(t, 1.6, 0.3 * v, 'lowpass', 240, 0.7, out, 50);
+        this.burst(t + 0.12, 0.5, 0.12 * v, 'lowpass', 500, 0.7, out, 120);
+        break;
+      case 'fuse':
+        this.burst(t, 0.09, 0.05 * v, 'highpass', 4200, 0.8, out);
+        this.tone('square', 1200 * (opts.rate ?? 1), 1200 * (opts.rate ?? 1), t, 0.02, 0.025 * v, out, 0.002);
+        break;
+      case 'knock':
+        this.burst(t, 0.05, 0.4 * v, 'bandpass', 420 * (opts.rate ?? 1), 2.2, out);
+        this.tone('sine', 170 * (opts.rate ?? 1), 90, t, 0.09, 0.22 * v, out);
+        break;
+      case 'win8':
+        [67, 72, 76, 79, 76, 79, 84].forEach((m, k) => this.tone('square', 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 69) / 12), t + [0, 0.09, 0.18, 0.27, 0.42, 0.51, 0.6][k], k === 6 ? 0.45 : 0.08, 0.04 * v, out, 0.002));
         break;
     }
   }

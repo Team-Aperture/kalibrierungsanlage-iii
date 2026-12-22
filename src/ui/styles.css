@@ -605,6 +605,8 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
 .dialogue.who-hatzz .speaker { color: #7df0d2; }
 .dialogue.who-h1hatzz { border-left-color: #ffd9a0; border-left-style: double; border-left-width: 4px; }
 .dialogue.who-h1hatzz .speaker { color: #ffd9a0; }
+.dialogue.who-crow { border-left-color: #9fb4c9; }
+.dialogue.who-crow .speaker { color: #c3d4e6; }
 .dialogue.who-player { border-left-color: var(--cyan); }
 .dialogue.who-player .speaker { color: var(--cyan); }
 
@@ -1496,6 +1498,32 @@ body.reduce-motion .ka-btn {
 
 .puzzle .board-actions.many .btn .key {
   display: none;
+}
+
+/* Verbs of the adventure, letters of the password. */
+.puzzle .board-actions.words {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.puzzle .board-actions.letters {
+  grid-template-columns: repeat(8, 1fr);
+  gap: 6px;
+}
+
+.puzzle .board-actions.words .btn,
+.puzzle .board-actions.letters .btn {
+  padding: 0 4px;
+}
+
+.puzzle .board-actions.letters .btn {
+  font-size: 16px;
+}
+
+@media (max-width: 700px) {
+  .puzzle .board-actions.letters {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 .puzzle canvas {

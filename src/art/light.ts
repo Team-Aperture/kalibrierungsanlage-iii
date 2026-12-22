@@ -9,7 +9,7 @@
 import type { SortBox } from '../core/depthSort';
 import { bayer, quantize, quantizeFlat } from './dither';
 import { MATERIALS } from './materials';
-import { RAMP } from './palette';
+import { PALETTE_RGB, RAMP } from './palette';
 import type { Surface } from './surface';
 
 export type Hue = 'neutral' | 'green' | 'amber' | 'red' | 'cold';
@@ -43,6 +43,8 @@ export interface LightingState {
   tintGain?: number;
   /** Depth fog: light fades below z0 down to z1 by `amount` (deep pits). */
   fog?: { z0: number; z1: number; amount: number };
+  /** Everything in these few colours (dark → light), whatever it is made of: a monochrome screen. */
+  mono?: readonly number[];
 }
 
 const HUE_INDEX: Record<Hue, number> = { neutral: 0, green: 1, amber: 2, red: 3, cold: 4 };
@@ -133,6 +135,12 @@ function occluded(occ: Occluder[], px: number, py: number, pz: number, lx: numbe
 }
 
 /** Converts a G-buffer into palette indices (255 = transparent) for one lighting state. */
+/** 0…1, how bright a palette colour looks. */
+const brightness = (c: number): number => {
+  const [r, g, b] = PALETTE_RGB[c];
+  return (r * 0.3 + g * 0.59 + b * 0.11) / 256;
+};
+
 export function shade(surf: Surface, state: LightingState): Uint8Array {
   const out = new Uint8Array(surf.w * surf.h).fill(255);
   const lights = state.lights;
@@ -146,7 +154,7 @@ export function shade(surf: Surface, state: LightingState): Uint8Array {
       const sy = surf.oy + py;
       const e = surf.emi[i];
       if (e >= 0) {
-        out[i] = e;
+        out[i] = state.mono ? state.mono[Math.min(state.mono.length - 1, Math.floor(brightness(e) * state.mono.length))] : e;
         continue;
       }
       const mat = MATERIALS[m];
@@ -188,6 +196,10 @@ export function shade(surf: Surface, state: LightingState): Uint8Array {
         total *= 1 - state.fog.amount * t * t * (3 - 2 * t);
       }
       const v = surf.alb[i] * total;
+      if (state.mono) {
+        out[i] = quantize(v, state.mono, sx, sy);
+        continue;
+      }
       let ramp = mat.ramp;
       if (mat.tint > 0 && total > 0) {
         let best = 0;

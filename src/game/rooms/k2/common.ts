@@ -2,6 +2,7 @@
 
 import { FLOORS, awake, levelOf, underway } from '../../k2/story';
 import { Companions, KEYS, type KeyId } from '../../k2/companions';
+import { setTroupe, troupe, type Troupe } from '../../k2/crew';
 import { Lift } from '../../k2/lift';
 import { LIFT } from '../../../content/rooms/k2.layout';
 import { MANGEL_TEXT } from '../../../content/k2/maengel';
@@ -9,47 +10,14 @@ import { keyTalk } from '../../../content/k2/talks';
 import { MAENGEL, type MangelId } from '../../../state/k2';
 import type { RoomId } from '../../../state/types';
 import { talk } from '../../k1/talk';
-import type { ActorFacing } from '../../entities/Actor';
 import type { ScriptCtx } from '../../script';
 import type { PropDef, RoomDef, RoomHooks } from '../types';
 import { k1Room, type K1RoomSpec } from '../k1/common';
 
 export { around, box, front, k1Art, look, rect, right, say, top } from '../k1/common';
+export { fly, staged, troupe, type Troupe } from '../../k2/crew';
 export * from '../../k2/story';
 export type { K1RoomSpec };
-
-export interface Troupe {
-  lift: Lift | null;
-  crew: Companions | null;
-}
-
-const troupes = new WeakMap<ScriptCtx, Troupe>();
-/** The lift and the companions of the room this script runs in. */
-export const troupe = (c: ScriptCtx): Troupe => troupes.get(c) ?? { lift: null, crew: null };
-
-/** Runs a scene in which H1 and HATZZ are moved like any other actor. */
-export async function staged(c: ScriptCtx, fn: () => Promise<void>): Promise<void> {
-  troupe(c).crew?.hold(true);
-  try {
-    await c.cutscene(fn);
-  } finally {
-    troupe(c).crew?.hold(false);
-  }
-}
-
-/** H1 and HATZZ need no path: they float straight across whatever is in the way. */
-export async function fly(c: ScriptCtx, id: KeyId, x: number, y: number, o: { face?: ActorFacing; speed?: number } = {}): Promise<void> {
-  const a = c.actor(id);
-  if (!a) return;
-  if (c.settings.reducedMotion) a.teleport(x, y);
-  else {
-    const speed = a.speed;
-    a.speed = o.speed ?? 84;
-    await c.hold(a.follow([{ x, y }]));
-    a.speed = speed;
-  }
-  if (o.face) a.face(o.face);
-}
 
 function liftProp(id: RoomId): PropDef {
   return {
@@ -99,7 +67,7 @@ export function k2Room(spec: K1RoomSpec & { lift?: boolean }): RoomDef {
     props: hasLift ? [...spec.props, liftProp(spec.id)] : spec.props,
     setup: (ctx) => {
       const t: Troupe = { lift: hasLift ? new Lift(ctx) : null, crew: null };
-      troupes.set(ctx, t);
+      setTroupe(ctx, t);
       /** Where the two were before they started to follow, so that nobody jumps. */
       const last: ConstructorParameters<typeof Companions>[2] = {};
       const remember = (): void => {

@@ -8,7 +8,7 @@
  * the tap that finished the typing from answering the choice.
  */
 
-export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'player' | 'system' | 't07';
+export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'crow' | 'player' | 'system' | 't07';
 export type Side = 'links' | 'rechts' | 'beide';
 
 export interface Line {
@@ -48,6 +48,8 @@ export function speakerLabel(line: Line): string {
       return 'HATZZ';
     case 'h1hatzz':
       return 'H1-HATZZ · BEIDE';
+    case 'crow':
+      return 'N3-CR0W';
     case 'player':
       return 'TESTPERSON';
     case 't07':

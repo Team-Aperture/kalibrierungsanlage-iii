@@ -15,7 +15,7 @@ import { NavGrid } from '../../core/navgrid';
 import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../core/projection';
 import { bakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
-import { portraitCanvas, type ActorKind } from '../../art/actors';
+import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
 import type { Line } from '../../ui/dialogue';
 import { Actor, type ActorOpts } from '../entities/Actor';
 import type { RoomId } from '../../state/types';
@@ -60,7 +60,7 @@ export interface AddActorOpts extends ActorOpts {
 }
 
 /** Who acts when somebody speaks; H1-HATZZ often speak at the same time. */
-const WHO_KIND: Partial<Record<string, ActorKind[]>> = { r3mi: ['r3mi'], vtgm: ['vtgm'], gun: ['gun'], zottl: ['zottl'], brad: ['brad'], h1: ['h1'], hatzz: ['hatzz'], h1hatzz: ['h1', 'hatzz'] };
+const WHO_KIND: Partial<Record<string, ActorKind[]>> = { r3mi: ['r3mi'], vtgm: ['vtgm'], gun: ['gun'], zottl: ['zottl'], brad: ['brad'], h1: ['h1'], hatzz: ['hatzz'], h1hatzz: ['h1', 'hatzz'], crow: ['crow'] };
 /** Until Kapitel 2 these are only voices on the phone. */
 const BY_PHONE: ActorKind[] = ['brad', 'h1', 'hatzz'];
 
@@ -201,7 +201,7 @@ export class WorldScene extends Phaser.Scene {
     this.ctx = new ScriptCtx(this.app, this);
 
     // Background (floor + walls).
-    const bgInfo = bakedInfo(lit(this.room.bg, this.firstLight()));
+    const bgInfo = bakedInfo(lit(this.room.bgs?.[this.firstLight()] ?? this.room.bg, this.firstLight()));
     this.bg = this.add.image(bgInfo.ox, bgInfo.oy, bgInfo.key).setOrigin(0, 0).setDepth(0);
 
     // Props.
@@ -421,7 +421,7 @@ export class WorldScene extends Phaser.Scene {
   private applyLighting(id: string, force = false): void {
     if (id === this.lightId && !force) return;
     this.lightId = id;
-    this.bg.setTexture(lit(this.room.bg, id));
+    this.bg.setTexture(lit(this.room.bgs?.[id] ?? this.room.bg, id));
     for (const e of this.entries) {
       if (e.obj && e.base && !e.isPlayer) e.obj.setTexture(lit(e.base, id));
     }
@@ -434,6 +434,16 @@ export class WorldScene extends Phaser.Scene {
   private updatePlayerLight(): void {
     const st = this.room.lighting[this.lightId];
     if (!st) return;
+    if (st.mono) {
+      // Whoever stands in a screen of four greens is made of four greens.
+      ensureMonoSheet(this, 'player', st.mono);
+      this.player.setLightLevel(MONO_LEVEL);
+      for (const { actor } of this.actors.values()) {
+        ensureMonoSheet(this, `actor.${actor.kind}`, st.mono);
+        actor.setLightLevel(MONO_LEVEL);
+      }
+      return;
+    }
     const level = (x: number, y: number, z = 0) => Math.max(0, Math.min(5, Math.round((lightLevelAt(st, x, y, z + 18).level - 0.2) / 0.2)));
     this.player.setLightLevel(level(this.player.x, this.player.y));
     for (const { actor } of this.actors.values()) actor.setLightLevel(level(actor.x, actor.y, actor.z));

@@ -35,5 +35,9 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
     name: 'Rohling',
     description:
       'Ein Schlüssel, in den noch niemand Zähne gefeilt hat. Er passt nirgends. B-RADF1SH sagt: Das ist kein Fehler. Der hat noch alles vor sich.',
+  },  marken: {
+    name: 'Spielmarken',
+    description:
+      'Schwere Messingmarken mit einer Krähe auf der einen und den Worten NOCH EINE RUNDE auf der anderen Seite. N3-CR0W gibt dir für jedes gerettete Spiel eine. „Man kann sie nicht kaufen“, sagt er. „Man kann damit auch nichts kaufen. Es ist ein sehr stabiles System.“',
   },
 };

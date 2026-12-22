@@ -76,6 +76,8 @@ export interface DoorSpec {
   /** When the exit is inactive: text for "Öffnen". */
   closed?: (s: GameState) => string;
   label?: string;
+  /** Not there yet (something else stands in front of it). */
+  enabled?: (s: GameState) => boolean;
 }
 
 /** An embedded prop that walks the player through the exit (keyboard / touch friendly). */
@@ -91,6 +93,7 @@ export function doorProp(d: DoorSpec, exits: ExitDef[]): PropDef {
       points: [ex.approach],
       hotspot: d.hotspot,
       reach: 20,
+      enabled: d.enabled,
       verbs: (ctx) => {
         const open = !ex.active || ex.active(ctx.state);
         const text = typeof d.look === 'function' ? d.look(ctx.state) : d.look;
@@ -133,6 +136,7 @@ export interface K1RoomSpec {
   L: number;
   W: number;
   bg: string;
+  bgs?: Record<string, string>;
   lighting: Record<string, LightingState>;
   jobs: () => BakeJob[];
   props: PropDef[];
@@ -159,6 +163,7 @@ export function k1Room(spec: K1RoomSpec): RoomDef {
     title: spec.title,
     bounds: spec.bounds ?? { x0: 0, y0: 0, x1: spec.L, y1: spec.W },
     bg: spec.bg,
+    bgs: spec.bgs,
     lighting: spec.lighting,
     props: [...spec.props, ...(spec.doors ?? []).map((d) => doorProp(d, spec.exits))],
     solids: spec.solids,

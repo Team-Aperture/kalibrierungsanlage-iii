@@ -19,6 +19,7 @@ export const CHAPTERS: ChapterDef[] = [
   { id: 0, label: 'KAPITEL 0', name: 'NULLSIGNAL', start: { room: 'wartungszelle', arrival: 'start' } },
   { id: 1, label: 'KAPITEL 1', name: 'NACH DIR', start: { room: 'schleuse', arrival: 'k1start' } },
   { id: 2, label: 'KAPITEL 2', name: 'VIER AUGEN', start: { room: 'werkstatt', arrival: 'fromLift' } },
+  { id: 3, label: 'KAPITEL 3', name: 'NOCH EINE RUNDE', start: { room: 'fluegelc', arrival: 'start' } },
 ];
 
 export function chapterDef(id: ChapterId): ChapterDef {
