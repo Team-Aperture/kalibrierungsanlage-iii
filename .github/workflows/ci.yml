@@ -19,10 +19,37 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:vite
+
+  # The browser tests play whole chapters, so they run side by side. Every spec file belongs
+  # to exactly one part: a new *.desktop.spec.ts runs with Kapitel 2 unless it is moved.
+  browser:
+    name: browser (${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: Kapitel 0 and 1
+            files: '(chapter|k1)\.desktop\.spec'
+          - part: Kapitel 2
+            files: '^(?!.*(chapter|k1)\.desktop\.spec).*\.desktop\.spec'
+          - part: phones
+            files: '\.mobile\.spec'
+          - part: every size
+            files: '\.all\.spec'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test
+      - run: npx playwright test "$FILES"
+        env:
+          FILES: ${{ matrix.files }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-${{ strategy.job-index }}
           path: test-results/
