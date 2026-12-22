@@ -63,7 +63,8 @@ async function lichthof(page: Page, said: Said): Promise<void> {
   await solvePins(page);
   said.push(...(await afterPanel(page)));
   expect(await flag(page, 'k2.tuer')).toBe(true);
-  expect((await info(page)).inventory).toEqual([]);
+  // Seal and lenses are in the door now; the blank from the plaster prints stays with you.
+  expect((await info(page)).inventory.filter((i: string) => i !== 'rohling')).toEqual([]);
   if (!(await flag(page, 'k2.remi'))) {
     await clickWorld(page, 70, 46);
     await page.waitForTimeout(300);
@@ -208,7 +209,7 @@ test('Kapitel 2: lenses first, lever left alone, reloads, everything there is to
     await page.click('#btn-stay');
     await waitReady(page);
     expect((await info(page)).room).toBe('dach');
-    for (const id of ['h1', 'hatzz', 'platte', 'bench', 'sign']) said.push(...(await use(page, id)));
+    for (const id of ['actor:h1', 'actor:hatzz', 'actor:brad', 'platte', 'bench', 'sign']) said.push(...(await use(page, id)));
     await use(page, 'stairs', undefined, { until: async () => (await page.locator('#ending').count()) > 0 });
     await expect(page.locator('#ending')).toContainText('KAPITEL 2 ABGESCHLOSSEN');
   });
@@ -248,6 +249,20 @@ test('Kapitel 2: a reload in the middle of the rescue, the platform and the sunr
 
   await test.step('everybody is upstairs, only you are not', async () => {
     await use(page, 'stage', undefined, { panel: true });
+    // A ride ends by itself, even when the browser draws no picture right at its end.
+    await page.evaluate(() => {
+      const raf = window.requestAnimationFrame;
+      const held: FrameRequestCallback[] = [];
+      window.requestAnimationFrame = (f) => held.push(f);
+      window.setTimeout(() => {
+        window.requestAnimationFrame = raf;
+        held.forEach((f) => raf(f));
+      }, 2500);
+    });
+    await hit(page, 'p.du');
+    await hit(page, 'p.gun');
+    await act(page, 'ride');
+    await expect(page.locator('.puzzle.k1 .tile-btn[data-hit="p.du"]')).toBeEnabled({ timeout: 2000 });
     await solvePlatform(page);
     await expect(page.locator('.puzzle.k1')).toHaveCount(0, { timeout: 20_000 });
     await play(page, { until: lineIs(page, 'ist unten niemand mehr') });

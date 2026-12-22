@@ -75,7 +75,6 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
 
   function draw(b: Buf, _t: number, focus: string | null): void {
     const now = performance.now();
-    if (anim && now - anim.t0 > RIDE_MS) anim = null;
     const d = state();
     // Night above, the hall below, the shaft between them.
     dither(b, 0, 0, W, FLOOR_UP, C.S1, C.S2, 0.35);
@@ -107,7 +106,7 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
       person(b, w, colX(w), y, { ring: bad ? C.RED : focus === `p.${w}` ? C.WHITE : can ? C.S8 : C.S5, mood: bad ? grin(w) : undefined });
     }
     // The platform.
-    const k = anim ? ease((now - anim.t0) / RIDE_MS) : 1;
+    const k = anim ? ease(Math.min(1, (now - anim.t0) / RIDE_MS)) : 1;
     const from = anim ? (anim.up ? DECK_LOW : DECK_UP) : 0;
     const to = anim ? (anim.up ? DECK_UP : DECK_LOW) : d.top ? DECK_UP : DECK_LOW;
     const y = Math.round(anim ? from + (to - from) * k : to);
@@ -192,7 +191,12 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
     o.sfx('ratchet', { volume: 0.5 });
     if (!o.reducedMotion) {
       window.setTimeout(() => o.sfx('ratchet', { volume: 0.4 }), 260);
-      window.setTimeout(() => (o.sfx('clank', { volume: 0.4 }), panel.update()), RIDE_MS + 20);
+      // The buttons wait for this timer, not for a frame that may come too late.
+      window.setTimeout(() => {
+        anim = null;
+        o.sfx('clank', { volume: 0.4 });
+        panel.update();
+      }, RIDE_MS);
     }
     o.onChange(round, trips);
     if (isDone(r(), apply(r(), d, t))) finish();

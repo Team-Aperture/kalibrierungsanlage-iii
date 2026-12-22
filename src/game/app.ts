@@ -157,6 +157,8 @@ export class GameApp {
 
   sceneReady(scene: WorldScene): void {
     this.scene = scene;
+    // Whatever was in reach in the last room is not in reach here.
+    this.ui.setFocus(null);
     // Pre-warm the rooms next door while this one is being played.
     if (!scene.attract) scene.time.delayedCall(1500, () => prewarm(scene, scene.room.id));
     this.ui.setStatus(scene.room.status(this.state));

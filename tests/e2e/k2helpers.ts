@@ -54,12 +54,13 @@ type BoardId = 'schrauben' | 'gleichschritt' | 'faecher' | 'leuchter' | 'stifte'
  * Plays one board until it closes by itself. `step` makes the next move from the saved
  * position and returns false when there is nothing to do right now (a round is changing).
  */
-async function playBoard(page: Page, id: BoardId, step: (d: K2Data) => Promise<boolean>, limit = 400): Promise<void> {
+async function playBoard(page: Page, id: BoardId, step: (d: K2Data) => Promise<boolean>, limit = 180_000): Promise<void> {
   const el = page.locator(`#k1-${id}`);
   await expect(el).toBeVisible();
-  for (let n = 0; n < limit; n++) {
+  const end = Date.now() + limit;
+  while (Date.now() < end) {
     if (!(await el.count())) return;
-    if (!(await step(await k2(page)))) await page.waitForTimeout(200);
+    if (!(await step(await k2(page)))) await page.waitForTimeout(100);
   }
   throw new Error(`the board ${id} is still open`);
 }

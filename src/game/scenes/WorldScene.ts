@@ -303,12 +303,12 @@ export class WorldScene extends Phaser.Scene {
     try {
       await run(ctx);
     } finally {
-      if (this.ctx === ctx) {
+      if (ctx.alive) {
         this.busy = false;
         this.updateFocus(true);
       }
     }
-    return this.ctx === ctx;
+    return ctx.alive;
   }
 
   private async runEnter(): Promise<void> {
