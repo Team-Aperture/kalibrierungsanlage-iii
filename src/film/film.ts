@@ -273,8 +273,6 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     window.addEventListener('resize', layout);
 
     o.open({ el, closable: true, onClose: () => finish(false) });
-    // The film itself has the focus from the start, so Enter moves on instead of pressing "skip".
-    el.focus({ preventScroll: true });
     layout();
     startShot();
     raf = requestAnimationFrame((ts) => {

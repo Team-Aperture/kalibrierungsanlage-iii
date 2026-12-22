@@ -27,10 +27,11 @@ export function reader(o: ReaderOpts): Modal & { done: Promise<void> } {
     h('div', { class: 'bar' }, o.paper ? null : emblemMark('badge', { scale: 2, boot: 0, crt: true, cls: 'term-badge' }), h('span', { class: 'bar-title', text: o.title }), close),
     screen,
   );
+  const el = h('div', { class: 'overlay' }, view);
   let skip = false;
   const reveal = () => (skip = true);
   view.addEventListener('pointerup', reveal);
-  view.addEventListener('keydown', (e) => {
+  el.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') reveal();
   });
   const render = (line: string): HTMLElement => {
@@ -62,5 +63,5 @@ export function reader(o: ReaderOpts): Modal & { done: Promise<void> } {
     screen.append(cursor);
     screen.scrollTop = screen.scrollHeight;
   })();
-  return { el: h('div', { class: 'overlay' }, view), closable: true, done };
+  return { el, closable: true, done };
 }

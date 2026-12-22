@@ -10,7 +10,7 @@ import { iconCanvas } from '../art/icons';
 import type { ItemId, Settings } from '../state/types';
 import { Dialogue } from './dialogue';
 import { emblemMark } from './brand';
-import { button, h, trapFocus } from './dom';
+import { button, h, keyHome, trapFocus } from './dom';
 import { Joystick } from './joystick';
 
 export interface FocusInfo {
@@ -80,6 +80,8 @@ export class UI {
     this.gameWrap = document.getElementById('game-wrap')!;
     this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     document.body.classList.toggle('touch', this.touch);
+
+    window.addEventListener('keydown', (e) => this.bringKeysBack(e), true);
 
     // HUD (top bar).
     this.menuBtn = button('Menü', () => this.handlers.pause(), { key: 'Esc', aria: 'Pausenmenü öffnen' });
@@ -390,10 +392,32 @@ export class UI {
     const release = trapFocus(m.el);
     this.modals.push({ ...m, release });
     this.hover(null);
+    // The keyboard belongs to the new window at once: on a slow machine the next frame can be far away.
+    const home = keyHome(m.el);
+    home.focus({ preventScroll: true });
+    if (home.matches('[data-autofocus]')) return;
     requestAnimationFrame(() => {
-      const first = m.el.matches('[data-autofocus]') ? m.el : m.el.querySelector<HTMLElement>('[data-autofocus], button, [tabindex="0"]');
-      first?.focus({ preventScroll: true });
+      const at = document.activeElement;
+      // Something newer is on top, or the player has already moved on.
+      if (this.modals[this.modals.length - 1]?.el !== m.el || (at !== home && m.el.contains(at))) return;
+      m.el.querySelector<HTMLElement>('[data-autofocus], button, [tabindex="0"]')?.focus({ preventScroll: true });
     });
+  }
+
+  /**
+   * A click beside the window, or a button that is gone, leaves the keyboard nowhere.
+   * The next key finds its way back to the top window, and it still counts.
+   */
+  private bringKeysBack(e: KeyboardEvent): void {
+    const top = this.modals[this.modals.length - 1];
+    const at = document.activeElement;
+    if (!top || !e.isTrusted || (at && at !== document.body && !at.matches(':disabled'))) return;
+    const home = keyHome(top.el);
+    home.focus({ preventScroll: true });
+    // Tab and the shortcuts of the browser only need the right place to start from.
+    if (e.key === 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.stopImmediatePropagation();
+    if (!home.dispatchEvent(new KeyboardEvent('keydown', e))) e.preventDefault();
   }
 
   closeModal(el: HTMLElement): void {

@@ -445,9 +445,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       if (typeof r === 'string') readout.append(h('div', { text: r }));
       else readout.append(h('div', { class: r[1], text: r[0] }));
     }
-    // Buttons are rebuilt on every change: keep keyboard focus on the same action.
+    // Buttons are rebuilt on every change: keep keyboard focus on the same one.
     const active = document.activeElement as HTMLElement | null;
-    const keep = active && root.contains(active) && active.id.startsWith('k1-act-') ? active.id : null;
+    const keep = active && (actionRow.contains(active) || boardActions.contains(active)) ? active : null;
     actionRow.innerHTML = '';
     boardActions.innerHTML = '';
     const built: HTMLButtonElement[] = [];
@@ -464,9 +464,10 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     if (helpBtn) actionRow.append(helpBtn);
     actionRow.append(closeBtn);
     if (keep) {
-      const i = built.findIndex((b) => b.id === keep);
-      const target = i < 0 ? null : (built.slice(i).find((b) => !b.disabled) ?? built.slice(0, i).reverse().find((b) => !b.disabled) ?? null);
-      (target ?? closeBtn).focus({ preventScroll: true });
+      const i = built.findIndex((b) => b.id === keep.id);
+      const target = i < 0 ? keep : (built.slice(i).find((b) => !b.disabled) ?? built.slice(0, i).reverse().find((b) => !b.disabled));
+      (target?.isConnected ? target : closeBtn).focus({ preventScroll: true });
+      if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
     }
     renderHelp();
   }
@@ -481,7 +482,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     helpBox.style.display = n === 0 ? 'none' : '';
     for (let k = 1; k <= n; k++) helpBox.append(h('div', {}, h('span', { class: 'stage', text: `HILFE ${k}` }), spec.help.text(k)));
     helpBtn.querySelector('span')!.textContent = n >= 3 ? 'Hilfe 3/3' : `Hilfe holen ${n + 1}/3`;
+    const had = document.activeElement === helpBtn;
     helpBtn.disabled = n >= 3;
+    if (had && helpBtn.disabled) root.focus({ preventScroll: true });
   }
 
   function revealHelp(): void {

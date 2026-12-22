@@ -211,6 +211,9 @@ Dabei gefunden und behoben:
 * Brauchte das erste Bild eines Films lange, blieb *Überspringen* ausgewählt, und das nächste Enter hat den ganzen Film
   übersprungen. Das betraf auch den Vorspann von Kapitel 0.
 * Die Knöpfe unter einem Abschluss ließen sich schon drücken, bevor man sie sehen konnte. Das betraf alle Kapitel.
+* War der Browser beim Öffnen einer Tafel gerade beschäftigt, ging die erste Taste verloren. Und nach einem Klick auf
+  *Hilfe holen* oder neben die Tafel kam höchstens noch eine Taste an. Jetzt gehört die Tastatur sofort dem Fenster, das
+  oben liegt, und findet auch nach so einem Klick dorthin zurück. Das gilt für alle Fenster in allen Kapiteln.
 
 Nicht getestet: echte Geräte, der Ton (er wurde nie gehört, nur ausgelöst), Vorlesehilfen, Handys schmaler als 360 Pixel. Und ob die
 Rätsel beim ersten Mal genau richtig schwer sind, kann kein Test sagen.

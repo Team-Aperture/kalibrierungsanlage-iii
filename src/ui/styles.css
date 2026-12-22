@@ -719,6 +719,11 @@ body.reduce-motion .btn.attention {
   background: var(--void);
 }
 
+/* A window can hold the keyboard itself; only its controls show where the focus is. */
+.overlay:focus {
+  outline: none;
+}
+
 .panel {
   background: var(--bg-scroll);
   border: 1px solid var(--line);

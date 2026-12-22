@@ -150,8 +150,10 @@ test('Kapitel 0 is completable with mouse + keyboard and survives reloads', asyn
     await expect(page.locator('.hint-box')).toContainText('HINWEIS 1');
     await expect(page.locator('.hint-box')).not.toContainText('HINWEIS 2');
     expect((await info(page)).puzzle.hints).toBe(1);
-    // Keyboard control on the board.
-    await page.locator('.tile-btn').nth(3).focus();
+    // Keyboard control on the board, also straight after a click beside it.
+    await page.mouse.click(6, 360);
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.tile-btn').nth(3)).toBeFocused();
     await page.keyboard.press('Enter');
     expect((await info(page)).puzzle.rot[3]).toBe(1);
     await page.keyboard.press('Shift+Enter');
