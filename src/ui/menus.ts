@@ -157,6 +157,7 @@ export interface PauseOpts {
   onSettings: () => void;
   onMenu: () => void;
   room: string;
+  goal: string | null;
 }
 
 export function pauseMenu(o: PauseOpts): Modal {
@@ -166,6 +167,7 @@ export function pauseMenu(o: PauseOpts): Modal {
     'div',
     { class: 'panel', role: 'dialog', 'aria-label': 'Pause' },
     h('div', { class: 'label-row' }, emblemMark('badge', { scale: 2, cls: 'label-badge', animate: false }), h('span', { class: 'accent', text: 'PAUSE' }), h('span', { text: o.room })),
+    o.goal ? h('div', { class: 'goal' }, h('b', { text: 'ALS NÄCHSTES' }), h('span', { text: o.goal })) : null,
     h('div', { class: 'button-col' }, resume, button('Inventar', o.onInventory, { key: 'I' }), button('Einstellungen', o.onSettings), button('Speichern & Hauptmenü', o.onMenu)),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'STEUERUNG' }), h('p', { text: 'Gehen: WASD / Pfeiltasten, Klicken oder Tippen · Benutzen: E, Klick, Tippen · Untersuchen: Q, Rechtsklick, lange drücken · Inventar: I · Objekte hervorheben: Tab' })),
   );
@@ -194,7 +196,7 @@ export function settingsPanel(o: SettingsOpts): Modal {
     });
     rows.push(h('label', { class: 'setting' }, h('span', { text: label }), input, val));
   };
-  const toggle = (label: string, key: 'flicker' | 'reducedMotion' | 'muted' | 'joystick' | 'lite', on = 'AN', off = 'AUS') => {
+  const toggle = (label: string, key: 'flicker' | 'reducedMotion' | 'muted' | 'joystick' | 'lite' | 'goals', on = 'AN', off = 'AUS') => {
     const b = h('button', { class: 'btn toggle', type: 'button', 'aria-pressed': String(s[key]), 'aria-label': label, text: s[key] ? on : off });
     b.addEventListener('click', () => {
       s[key] = !s[key];
@@ -209,6 +211,7 @@ export function settingsPanel(o: SettingsOpts): Modal {
   toggle('Bewegung reduzieren', 'reducedMotion');
   slider('Lautstärke', 'volume', (v) => `${Math.round(v * 100)} %`);
   toggle('Ton stumm', 'muted');
+  toggle('Aktuelles Ziel anzeigen', 'goals');
   toggle('Virtueller Joystick', 'joystick');
   toggle('Leistungsmodus', 'lite');
   {

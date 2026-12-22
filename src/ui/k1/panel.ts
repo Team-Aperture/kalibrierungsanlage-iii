@@ -2,9 +2,11 @@
  * Shared shell for the chapter-1 close-ups. A small pixel canvas (integer scaled,
  * crisp) is drawn by the puzzle; real <button> elements sit over every interactive
  * spot so each panel works with mouse, touch (≥ 44 CSS px targets), keyboard (arrow
- * keys move between spots, Enter / Space press) and screen readers. The side column
- * holds the goal, a live readout, the actions and the three-stage contextual help
- * ("Hilfe holen" – never confused with the hint the player sends in the story).
+ * keys move between spots, Enter / Space press) and screen readers. Every panel reads
+ * in the same order: the goal in one sentence, what is going on right now (readout),
+ * how it works in numbered steps, a pictured legend, then the actions and the
+ * three-stage contextual help ("Hilfe holen" – never confused with the hint the
+ * player sends in the story).
  *
  * `dock: true` turns the panel into a strip along the bottom edge with the world
  * still visible above it (Sperrgut's handling mode).
@@ -77,6 +79,44 @@ export function stamp(b: Buf, pix: { w: number; h: number; d: Uint8Array } | Uin
   for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) px(b, x + i, y + j, data[j * sw + i]);
 }
 
+// ---------------------------------------------------------------- shared small icons
+
+const CHECK = ['......#', '.....##', '#...##.', '##.##..', '.###...', '..#....'];
+const CROSS = ['##...##', '.##.##.', '..###..', '..###..', '.##.##.', '##...##'];
+const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+
+export function glyph(b: Buf, rows: string[], x: number, y: number, c: number): void {
+  rows.forEach((row, j) => [...row].forEach((ch, i) => ch === '#' && px(b, x + i, y + j, c)));
+}
+
+/** 7 × 6 tick and cross: results are always told by shape as well as colour. */
+export const check = (b: Buf, x: number, y: number, c: number = C.MINT): void => glyph(b, CHECK, x, y, c);
+export const cross = (b: Buf, x: number, y: number, c: number = C.RED): void => glyph(b, CROSS, x, y, c);
+
+/** 7 × 6 heart, filled or as an outline (Z0TTL-77's two ends of the desk). */
+export function heart(b: Buf, x: number, y: number, c: number, filled: boolean): void {
+  HEART.forEach((row, j) =>
+    [...row].forEach((ch, i) => {
+      if (ch !== '#') return;
+      const edge = j === 0 || i === 0 || i === 6 || HEART[j - 1]?.[i] !== '#' || row[i - 1] !== '#' || row[i + 1] !== '#' || HEART[j + 1]?.[i] !== '#';
+      if (filled || edge) px(b, x + i, y + j, c);
+    }),
+  );
+}
+
+/** Small solid arrow head pointing up / down / left / right, tip at (x, y). */
+export function arrowHead(b: Buf, x: number, y: number, dx: number, dy: number, c: number, size = 3): void {
+  for (let k = 0; k < size; k++) for (let w = -k; w <= k; w++) px(b, x - dx * k + (dx ? 0 : w), y - dy * k + (dy ? 0 : w), c);
+}
+
+export interface Legend {
+  /** Drawn into a small transparent canvas of `w` × `h` pixels (default 16 × 12). */
+  icon: (b: Buf) => void;
+  w?: number;
+  h?: number;
+  text: string;
+}
+
 export interface Hit {
   id: string;
   x: number;
@@ -115,7 +155,11 @@ export interface PanelSpec {
   aria: string;
   w: number;
   h: number;
-  rules: string[];
+  /** The aim in one sentence. */
+  goal: () => string;
+  /** How it works: at most a handful of short sentences, shown as numbered steps. */
+  steps: () => string[];
+  legend?: () => Legend[];
   draw: (b: Buf, t: number, focus: string | null) => void;
   hits: () => Hit[];
   readout: () => Array<string | [string, 'ok' | 'err']>;
@@ -126,6 +170,8 @@ export interface PanelSpec {
   /** Redraw every frame (animations); otherwise only on changes and focus. */
   animated?: () => boolean;
   dock?: boolean;
+  /** True during the short beat after the solving move: closing then would skip the scene. */
+  finishing?: () => boolean;
   /** Called when focus moves to a hit (previews). */
   onFocus?: (id: string | null) => void;
 }
@@ -135,6 +181,8 @@ export interface PixelPanel extends Modal {
   /** Re-reads hits, readout, actions and help after a state change. */
   update: () => void;
   focusHit: (id: string) => void;
+  /** Repaints the board only (hover previews, animation steps). */
+  redraw: () => void;
 }
 
 export function pixelPanel(spec: PanelSpec): PixelPanel {
@@ -145,20 +193,45 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const buf: Buf = { w: spec.w, h: spec.h, d: new Uint8Array(spec.w * spec.h) };
   const boardWrap = h('div', { class: 'board-wrap' }, canvas);
   const readout = h('div', { class: 'readout', role: 'status', 'aria-live': 'polite' });
+  const goalEl = h('div', { class: 'goal' });
+  const stepsEl = h('ol', { class: 'steps' });
+  const legendEl = h('div', { class: 'legend' });
   const helpBox = h('div', { class: 'hint-box', 'aria-live': 'polite' });
   const actionRow = h('div', { class: 'button-row' });
   const boardActions = h('div', { class: 'board-actions' });
   const helpBtn = spec.help ? button('', () => revealHelp(), { key: 'H' }) : null;
-  const closeBtn = button('Schließen', () => spec.onClose(), { key: 'Esc' });
+  const closeBtn = button('Schließen', () => !spec.finishing?.() && spec.onClose(), { key: 'Esc' });
   const hitEls = new Map<string, HTMLButtonElement>();
   let hits: Hit[] = [];
   let focus: string | null = null;
+  let hover: string | null = null;
+  /** True once keys (or the cursor pad) move the selection: only then is a cursor drawn. */
+  let kbd = false;
+  /** The spot the player points at: under the mouse, or selected with the keys. */
+  const pointed = () => hover ?? (kbd ? focus : null);
+  let told: string | null = null;
+  function tell(): void {
+    const p = pointed();
+    if (p !== told) {
+      told = p;
+      spec.onFocus?.(p);
+    }
+    draw();
+  }
+  function setKbd(on: boolean): void {
+    if (kbd === on) return;
+    kbd = on;
+    root.classList.toggle('kbd', on);
+    if (on) hover = null;
+    tell();
+  }
   let css = 1;
 
   // Focus-and-confirm pad: shown when the board is too small for 44 px touch targets
   // (they would overlap). Arrows move the highlighted spot, „Wählen“ presses it.
   const pad = h('div', { class: 'cursor-pad', role: 'group', 'aria-label': 'Auswahl auf dem Brett bewegen' });
   const padMove = (key: string) => {
+    setKbd(true);
     const cur = focus && hits.find((x) => x.id === focus) ? focus : hits[0]?.id;
     if (!cur) return;
     if (!focus) {
@@ -189,17 +262,14 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   pad.append(pick);
   pad.style.display = 'none';
 
-  const side = h(
+  const head = h(
     'div',
-    { class: 'side' },
+    { class: 'head' },
     h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), h('span', { text: spec.title })),
-    pad,
-    readout,
-    h('div', { class: 'rules' }, h('b', { text: 'ZIEL' }), ...spec.rules.map((r) => h('div', { text: r }))),
-    helpBox,
-    actionRow,
+    goalEl,
   );
-  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}`, role: 'dialog', 'aria-label': spec.aria }, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
+  const side = h('div', { class: 'side' }, pad, readout, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
+  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
 
   function layout(): void {
@@ -209,12 +279,12 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     let maxW: number;
     let maxH: number;
     if (spec.dock) {
-      maxW = narrow ? window.innerWidth - 24 : Math.min(window.innerWidth * 0.5, 520);
-      maxH = window.innerHeight * (narrow ? 0.3 : 0.42);
+      maxW = narrow ? window.innerWidth - 48 : Math.min(window.innerWidth * 0.5, 620);
+      maxH = window.innerHeight * (narrow ? 0.34 : window.innerHeight < 520 ? 0.66 : 0.46);
     } else {
-      // Beside the board the side column keeps room for its text (the panel is at most 900 px).
-      maxW = narrow ? Math.min(window.innerWidth - 32, 640) : Math.min(window.innerWidth * 0.6, 560);
-      maxH = narrow ? window.innerHeight * 0.5 : window.innerHeight - 60;
+      // Beside the board the side column keeps room for its text (the panel is at most 1040 px).
+      maxW = narrow ? Math.min(window.innerWidth - 32, 640) : Math.min(window.innerWidth * 0.56, 620);
+      maxH = narrow ? window.innerHeight * 0.58 : window.innerHeight - 60;
     }
     const k = Math.max(1, Math.floor(Math.min((maxW * dpr) / spec.w, (maxH * dpr) / spec.h)));
     css = k / dpr;
@@ -263,7 +333,12 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     const ids = new Set(hits.map((x) => x.id));
     for (const [id, el] of hitEls) {
       if (!ids.has(id)) {
-        if (document.activeElement === el) focus = null;
+        if (document.activeElement === el) {
+          focus = null;
+          // The spot is gone (next stage): keep the keyboard inside the panel.
+          root.focus({ preventScroll: true });
+        }
+        if (hover === id) hover = null;
         el.remove();
         hitEls.delete(id);
       }
@@ -280,19 +355,19 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
         });
         el.addEventListener('focus', () => {
           focus = id;
-          spec.onFocus?.(id);
-          draw();
+          tell();
         });
-        el.addEventListener('mouseenter', () => spec.onFocus?.(id));
+        el.addEventListener('mouseenter', () => {
+          hover = id;
+          tell();
+        });
         el.addEventListener('mouseleave', () => {
-          if (focus !== id) spec.onFocus?.(focus);
+          if (hover === id) hover = null;
+          tell();
         });
         el.addEventListener('blur', () => {
-          if (focus === id) {
-            focus = null;
-            spec.onFocus?.(null);
-          }
-          draw();
+          if (focus === id) focus = null;
+          tell();
         });
         el.addEventListener('keydown', (e) => moveFocus(e, id));
         hitEls.set(hit.id, el);
@@ -332,7 +407,37 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     if (best) hitEls.get(best.id)?.focus();
   }
 
+  /** Goal, steps and legend; rebuilt only when their text changes (they follow the puzzle's stage). */
+  let guide = '';
+  function renderGuide(): void {
+    const goal = spec.goal();
+    const steps = spec.steps();
+    const legend = spec.legend?.() ?? [];
+    const key = [goal, ...steps, ...legend.map((l) => l.text)].join('|');
+    if (key === guide) return;
+    guide = key;
+    goalEl.replaceChildren(h('b', { text: 'ZIEL' }), h('span', { text: goal }));
+    stepsEl.replaceChildren(...steps.map((t) => h('li', { text: t })));
+    legendEl.replaceChildren(
+      ...legend.map((l) => {
+        const lb: Buf = { w: l.w ?? 16, h: l.h ?? 12, d: new Uint8Array((l.w ?? 16) * (l.h ?? 12)).fill(255) };
+        l.icon(lb);
+        const cv = h('canvas', { width: lb.w, height: lb.h, 'aria-hidden': 'true' }) as HTMLCanvasElement;
+        cv.style.width = `${lb.w * 2}px`;
+        cv.style.height = `${lb.h * 2}px`;
+        const lg = cv.getContext('2d')!;
+        const li = lg.createImageData(lb.w, lb.h);
+        const l32 = new Uint32Array(li.data.buffer);
+        for (let i = 0; i < lb.d.length; i++) l32[i] = lb.d[i] === 255 ? 0 : PALETTE_U32[lb.d[i]];
+        lg.putImageData(li, 0, 0);
+        return h('div', { class: 'legend-item' }, cv, h('span', { text: l.text }));
+      }),
+    );
+    legendEl.style.display = legend.length ? '' : 'none';
+  }
+
   function renderSide(): void {
+    renderGuide();
     readout.innerHTML = '';
     for (const r of spec.readout()) {
       if (typeof r === 'string') readout.append(h('div', { text: r }));
@@ -352,6 +457,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       (a.group === 'board' ? boardActions : actionRow).append(b);
       built.push(b);
     }
+    closeBtn.disabled = !!spec.finishing?.();
     if (helpBtn) actionRow.append(helpBtn);
     actionRow.append(closeBtn);
     if (keep) {
@@ -379,18 +485,36 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     if (!spec.help || spec.help.stage() >= 3) return;
     spec.help.reveal();
     renderHelp();
+    // On small screens the help box can sit below the fold.
+    helpBox.lastElementChild?.scrollIntoView({ block: 'nearest' });
   }
 
   let t = 0;
   function draw(): void {
     buf.d.fill(C.VOID);
-    spec.draw(buf, t, focus);
+    spec.draw(buf, t, pointed());
     for (let i = 0; i < buf.d.length; i++) u32[i] = PALETTE_U32[buf.d[i]];
     g.putImageData(img, 0, 0);
   }
 
+  overlay.addEventListener('pointerdown', (e) => {
+    if (!(e.target as HTMLElement).closest('.cursor-pad')) setKbd(false);
+  });
   overlay.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyH' && !(e.target instanceof HTMLInputElement)) revealHelp();
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Tab' || e.key.startsWith('Arrow')) {
+      const was = document.activeElement;
+      setKbd(true);
+      // Arrow keys work right away, without tabbing to the board first.
+      if (e.key !== 'Tab' && (was === root || was === document.body) && hits[0]) {
+        e.preventDefault();
+        hitEls.get(hits[0].id)?.focus({ preventScroll: true });
+      }
+    }
+    if (e.code === 'KeyH') revealHelp();
+    // Letter keys printed on the actions (Enter and Space belong to the focused button).
+    const a = spec.actions().find((x) => x.key?.length === 1 && e.code === `Key${x.key}`);
+    if (a && !a.disabled && !e.repeat) a.onClick();
   });
 
   let raf = 0;
@@ -409,12 +533,13 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   draw();
   raf = requestAnimationFrame(loop);
   window.addEventListener('resize', layout);
-  const firstHit = hitEls.values().next().value as HTMLButtonElement | undefined;
-  if (firstHit) firstHit.dataset.autofocus = '';
+  // The panel itself takes the focus: Enter must not press a spot nobody has chosen yet.
+  root.tabIndex = -1;
+  root.dataset.autofocus = '';
 
   return {
     el: overlay,
-    closable: true,
+    closable: () => !spec.finishing?.(),
     destroy: () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', layout);
@@ -424,6 +549,10 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       renderSide();
       draw();
     },
-    focusHit: (id: string) => hitEls.get(id)?.focus(),
+    focusHit: (id: string) => {
+      setKbd(true);
+      hitEls.get(id)?.focus({ preventScroll: true });
+    },
+    redraw: () => draw(),
   };
 }

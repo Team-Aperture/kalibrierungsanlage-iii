@@ -4,7 +4,9 @@
  */
 
 import { VR } from '../../../content/rooms/k1.layout';
-import { L, N, R, ZO } from '../../../content/k1/lines';
+import { N } from '../../../content/k1/lines';
+import { GUN_TOPICS, GUN_VORRAUM, ZOTTL_VORRAUM, ZOTTL_VORRAUM_TOPICS } from '../../../content/k1/talks';
+import { talk } from '../../k1/talk';
 import { GATE, jobs, LIGHTING, VRK } from '../../../art/rooms/k1/vorraum';
 import type { GameState } from '../../../state/gameState';
 import type { ScriptCtx } from '../../script';
@@ -26,30 +28,21 @@ const exits: ExitDef[] = [
 ];
 
 async function talkZottl(c: ScriptCtx): Promise<void> {
-  const s = c.state;
-  if (!s.flag('k1.zottl.cap')) {
-    s.setFlag('k1.zottl.cap');
+  if (!c.state.flag('k1.zottl.cap')) {
+    c.state.setFlag('k1.zottl.cap');
     await c.act('zottl', 'cap');
     c.sfx('tink', { volume: 0.5 });
-    await c.say(
-      N('Der Deckel sitzt. Eine halbe Sekunde später: klick.'),
-      ZO('„So.“'),
-      ZO('„Das Lächeln ist noch nass. Bitte nicht anfassen.“'),
-      ZO('„Oder doch. Dann ist es ein Fingerabdruck-Lächeln.“', 'grin'),
-    );
-    return;
+    await c.say(N('Der Deckel sitzt. Eine halbe Sekunde später: klick.'));
   }
-  await c.say(ZO('„Die anderen sind in der Halle. Ich komm gleich. Ich muss noch trocknen lassen.“'), N('Z0TTL-77 pustet vorsichtig gegen den Würfel.'));
+  await talk(c, ZOTTL_VORRAUM, ZOTTL_VORRAUM_TOPICS);
 }
 
 async function talkGun(c: ScriptCtx): Promise<void> {
   if (!c.state.flag('k1.gun.hello')) {
     c.state.setFlag('k1.gun.hello');
     await c.act('gun', 'glance');
-    await c.say(L('„Hallo! Wir sind GUN1-BANDE.“'), R('„Zwei Köpfe, ein Gehäuse, keine Einigkeit.“'), L('„Eine Einigkeit.“'), R('„Siehst du.“'), L('„Die zwei anderen warten in der Halle. Geradeaus durchs Licht.“'));
-    return;
   }
-  await c.say(R('„Geradeaus. Das große Tor.“'), L('„Wir halten hier noch kurz die Stellung.“'), R('„Die Tür hält sich jetzt auch allein.“'));
+  await talk(c, GUN_VORRAUM, GUN_TOPICS);
 }
 
 const props: PropDef[] = [

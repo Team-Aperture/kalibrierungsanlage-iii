@@ -55,14 +55,16 @@ const base = (warm: boolean) => [
   spot(66, -4, 132, [0.2, 0.55, -0.81], 260, 1.25, 'cold', 0.94, 0.78),
   ...pendants.map((p) => lamp(p.x, p.y, 96, 120, warm ? 0.95 : 1.15, 'neutral')),
   lamp(10, 178, 40, 70, 0.9, 'amber'),
+  // The meeting place by the radiator and the entrance.
+  lamp(58, 200, 78, 150, 1.5, 'amber', { wrap: 0.4 }),
   lamp(262, 30, 70, 80, 0.6, 'neutral'),
   lamp(L - 20, 144, 60, 110, 0.55, 'cold'),
   lamp(200, 420, 120, 480, 0.42, 'cold', { wrap: 0.85 }),
 ];
 
 export const LIGHTING: Record<string, LightingState> = {
-  closed: lighting('closed', 0.27, base(false)),
-  open: lighting('open', 0.3, [
+  closed: lighting('closed', 0.34, base(false)),
+  open: lighting('open', 0.34, [
     ...base(true),
     // Warm daylight from the booth, through the opened window, a long band across the floor.
     spot(176, -54, 104, [0, 0.78, -0.62], 300, 2.2, 'amber', 0.96, 0.86),

@@ -41,7 +41,7 @@ export function trapFocus(root: HTMLElement): () => void {
     if (!items.length) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
+    if (e.shiftKey && (document.activeElement === first || !items.includes(document.activeElement as HTMLElement))) {
       e.preventDefault();
       last.focus();
     } else if (!e.shiftKey && document.activeElement === last) {

@@ -15,6 +15,7 @@ import { endingPanel } from '../ui/ending';
 import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
 import { setBrandMotion } from '../ui/brand';
+import { goalFor } from './goal';
 import { aboutPanel, chapterPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
 import { puzzlePanel } from '../ui/puzzlePanel';
 import { reader } from '../ui/terminal';
@@ -156,6 +157,7 @@ export class GameApp {
     // Pre-warm the rooms next door while this one is being played.
     if (!scene.attract) scene.time.delayedCall(1500, () => prewarm(scene, scene.room.id));
     this.ui.setStatus(scene.room.status(this.state));
+    this.ui.setGoal(scene.attract ? null : goalFor(this.state));
     this.ui.setInventoryCount(this.state.data.inventory.length);
     this.ui.setItems(this.state.data.inventory);
   }
@@ -336,6 +338,7 @@ export class GameApp {
     this.audio.duck(true);
     const m = pauseMenu({
       room: ROOMS[this.state.room].title.toUpperCase(),
+      goal: goalFor(this.state),
       onResume: () => this.resume(),
       onInventory: () => this.openInventory(),
       onSettings: () => this.openSettings(),
@@ -431,6 +434,7 @@ export class GameApp {
   applySettings(s: Settings, save: boolean): void {
     this.settings = s;
     this.ui.applySettings(s);
+    if (this.scene && !this.scene.attract) this.ui.setGoal(goalFor(this.state));
     setBrandMotion(s.reducedMotion);
     this.audio.setVolume(s.volume, s.muted);
     if (save) saveSettings(s);
@@ -627,6 +631,7 @@ export class GameApp {
   /** Debounced save of the current world state (positions are captured first). */
   persist(quiet = false): void {
     if (this.mode === 'menu' || this.mode === 'boot') return;
+    this.ui.setGoal(goalFor(this.state));
     window.clearTimeout(this.persistTimer);
     this.persistTimer = window.setTimeout(() => this.persistNow(), quiet ? 50 : 250);
   }

@@ -7,6 +7,8 @@
 
 import { MH } from '../../../content/rooms/k1.layout';
 import { L, ME, N, R, RM, VT, ZO } from '../../../content/k1/lines';
+import { GUN_HALL, hostStage, REMI_TOPICS, VTGM_TOPICS } from '../../../content/k1/talks';
+import { talk } from '../../k1/talk';
 import {
   BENCH_BOX,
   BOOTH_BOX,
@@ -27,7 +29,7 @@ import type { GameState } from '../../../state/gameState';
 import type { Reply } from '../../../state/types';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
-import { benchDone, bothWings, box, eastDone, gunAt, hintSent, k1, k1Room, liveDone, look, met, offered, rect, reiheDone, say, top, westDone } from './common';
+import { benchDone, bothWings, box, eastDone, gunAt, k1, k1Room, liveDone, look, met, offered, rect, reiheDone, say, top, westDone } from './common';
 
 const anim = { shutter: null as number | null, button: false, flag: false, light: null as string | null };
 
@@ -95,19 +97,38 @@ function buttonLook(s: GameState): string {
 // The reunion
 // ---------------------------------------------------------------------------
 
+/** By the warm radiator next to the entrance, where the two cups stand. */
+const REMI_WAIT = { x: 24, y: 192 };
+const VTGM_WAIT = { x: 26, y: 166 };
+const PLAYER_MEET = { x: 74, y: 196 };
+
 async function reunion(c: ScriptCtx): Promise<void> {
   const s = c.state;
   const rm = c.settings.reducedMotion;
   await c.cutscene(async () => {
-    await c.wait(400);
-    await c.say(N('Eine Halle, so hoch, dass oben das Tageslicht dünn wird. Hinter dicker Scheibe eine leere Kabine mit einem einzigen runden Fenster.'));
-    c.move('vtgm', 52, 232, 'nw');
-    await c.move('r3mi', 46, 214, 'nw');
+    // They are already here, warming up by the radiator, and have not noticed the visitor yet.
+    c.look('r3mi', VTGM_WAIT);
+    c.look('vtgm', { x: REMI_WAIT.x + 20, y: REMI_WAIT.y + 20 });
+    await c.panTo({ x: 44, y: 188, z: 14 }, rm ? 200 : 900);
+    await c.say(N('Eine Halle, so hoch, dass oben das Licht dünn wird. Gleich neben dem Eingang läuft ein Heizkörper. Davor stehen zwei, die du kennst. Sie haben dich noch nicht bemerkt.'));
+    await c.act('r3mi', 'note', true);
+    await c.say(
+      RM('„Also, noch mal von vorn. ‚Willkommen zurück, bitte nicht rennen.‘ … Nein. Das klingt wie ein Türschild.“', 'nervous'),
+      VT('“It is a door sign. You copied it from the door.”', 'Es ist ein Türschild. Du hast es von der Tür abgeschrieben.', 'deadpan'),
+      RM('„Dann eben nur ‚Hiii‘. Das hat beim ersten Mal doch auch funktioniert. Oder ist das zu wenig? Nach allem, was war?“', 'nervous'),
+      VT('“R-3MI. Turn around.”', 'R-3MI. Dreh dich um.', 'soft'),
+    );
+    await c.walkTo(PLAYER_MEET.x, PLAYER_MEET.y);
     c.look('r3mi');
     c.look('vtgm');
-    await c.act('r3mi', 'note', true);
-    await c.say(N('R-3MI hält einen Zettel. Darauf steht nur: HIII. Er faltet ihn einmal. Dann noch einmal.'));
-    await c.say(RM('„Hiii.“', 'nervous'), VT('“He had a whole speech.”', 'Er hatte eine ganze Rede vorbereitet.', 'deadpan'), RM('„Ich bin noch bei der Überschrift.“', 'nervous'));
+    c.faceActor('r3mi');
+    await c.wait(rm ? 200 : 600);
+    await c.say(
+      RM('„… Hiii.“', 'nervous'),
+      N('R-3MI hält einen Zettel in der Hand. Darauf steht nur ein Wort: HIII. Er faltet ihn einmal zusammen, dann noch einmal.'),
+      VT('“He had a whole speech.”', 'Er hatte eine ganze Rede vorbereitet.', 'amused'),
+      RM('„Ich bin noch bei der Überschrift.“', 'nervous'),
+    );
     const reply = (await c.choose([
       { id: 'hiii', label: '„… Hiii.“' },
       { id: 'tuer', label: '„Bleibt die Tür offen?“' },
@@ -117,54 +138,105 @@ async function reunion(c: ScriptCtx): Promise<void> {
     c.persist();
     if (reply === 'hiii') {
       await c.act('r3mi', 'wave');
-      await c.say(RM('„Hiii!“', 'happy'), VT('“So that was the whole speech.”', 'Das war dann wohl die ganze Rede.', 'amused'), RM('„Die Überschrift war das Beste daran.“', 'happy'));
+      await c.say(
+        RM('„Hiii! Okay. Das war gut. Das war viel besser als die Rede.“', 'happy'),
+        VT('“That was the speech.”', 'Das war die Rede.', 'deadpan'),
+        RM('„Ich freu mich wirklich, dass du da bist.“', 'soft'),
+      );
     } else if (reply === 'tuer') {
-      await c.say(RM('„Oh. Ja. Natürlich. Moment.“'));
+      await c.say(RM('„Oh. Ja! Natürlich. Moment, ich mach das gleich richtig.“'));
       await c.move('r3mi', 12, 219);
       c.actor('r3mi')?.setVisible(false);
       await c.wait(rm ? 200 : 900);
       c.sfx('thud', { volume: 0.5 });
       await c.wait(rm ? 100 : 500);
       c.actor('r3mi')?.setVisible(true);
-      await c.move('r3mi', 40, 204, 'se');
+      await c.move('r3mi', REMI_WAIT.x, REMI_WAIT.y);
       c.look('r3mi');
-      await c.say(N('R-3MI kommt zurück und tritt zur Seite, damit der Weg zur Tür frei bleibt.'), RM('„Ein Keil. Die bleibt offen.“'), VT('“In every version of this conversation.”', 'In jeder Version dieses Gesprächs.', 'soft'));
+      await c.say(
+        RM('„Ein Keil. Die bleibt offen. Du kannst jederzeit gehen, ohne uns zu fragen.“', 'soft'),
+        VT('“Same as last time. We never locked it after you.”', 'Wie beim letzten Mal. Wir haben hinter dir nie abgeschlossen.', 'soft'),
+        RM('„Und wir haben gehofft, dass jemand von der anderen Seite reinkommt.“', 'soft'),
+      );
     } else {
-      await c.say(RM('„Direkt zur Sache.“', 'nervous'), VT('“Fair question.”', 'Berechtigte Frage.'));
+      await c.say(
+        RM('„Direkt zur Sache. Gut. Das ist mir lieber, als wenn es die ganze Zeit zwischen uns steht.“', 'nervous'),
+        VT('“Fair question. You will get a straight answer.”', 'Berechtigte Frage. Du bekommst eine klare Antwort.'),
+      );
     }
+    // What happened in KA-II, in plain words.
     await c.say(
-      RM('„Wir haben dir damals ziemlich genau erklärt, was du für uns reparierst.“'),
-      RM('„Wer danach hier das Sagen hat, haben wir weggelassen.“', 'nervous'),
+      ...(reply === 'verschwiegen' ? [] : [RM('„Bevor wir irgendwas anderes sagen, müssen wir dir noch etwas erklären. Das sind wir dir schuldig.“', 'nervous')]),
+      RM('„Als hier alles abgeschaltet war, konnten V-TGM und ich nichts mehr machen. Unsere Freigabe war weg. Deine nicht. Deshalb haben wir dich gerufen.“'),
+      RM('„Wir haben dir ziemlich genau erklärt, was du für uns reparierst. Aber nicht, was danach passiert: dass die Anlage dann uns beiden gehört.“', 'nervous'),
       VT('“We got the keys. You should have known that before you helped us.”', 'Wir haben die Schlüssel bekommen. Das hättest du wissen müssen, bevor du uns geholfen hast.'),
+      RM('„Wir haben dich gehen lassen, weil du fertig warst. Aber gesagt haben wir es dir erst ganz am Schluss. Das war nicht in Ordnung, und es tut mir leid.“', 'soft'),
     );
     await c.wait(rm ? 400 : 1500);
-    await c.say(N('Eine Weile sagt niemand etwas. Irgendwo hinten zählt der große Lüfter die Sekunden.'));
-    await c.say(RM('„Wir hätten da eine Bitte. Wegen der nächsten Testkammer.“'), ME('„Ich soll da durch?“'), VT('“We are.”', 'Wir gehen da durch.'), RM('„Wenn du uns eine baust.“', 'soft'));
+    await c.say(N('Eine Weile sagt niemand etwas. Der Heizkörper knackt.'));
+    const react = await c.choose([
+      { id: 'thanks', label: '„Danke, dass ihr es mir sagt.“' },
+      { id: 'trust', label: '„Ich weiß noch nicht, ob ich euch vertraue.“' },
+      { id: 'why', label: '„Warum erzählt ihr mir das jetzt?“' },
+    ]);
+    c.setFlag(`k1.react.${react}`);
+    if (react === 'thanks')
+      await c.say(RM('„Danke, dass du zuhörst. Ich hab das zwölfmal geübt, und keinmal ist jemand stehen geblieben.“', 'soft'), VT('“He practiced on a coat rack.”', 'Er hat an einem Garderobenständer geübt.', 'amused'));
+    else if (react === 'trust')
+      await c.say(RM('„Das versteh ich. Das musst du heute auch nicht wissen.“', 'soft'), VT('“Watch what we do. Then decide.”', 'Schau dir an, was wir tun. Dann entscheide.', 'soft'));
+    else await c.say(VT('“Because we want to ask you for something. And this time you should know everything first.”', 'Weil wir dich um etwas bitten wollen. Und diesmal sollst du vorher alles wissen.'), RM('„Genau. Erst die Wahrheit, dann die Bitte. Das war V-TGMs Idee. Eine gute.“'));
+    // The offer.
+    await c.say(
+      ...(react === 'why' ? [] : [RM('„Und jetzt … wir hätten da eine Bitte. Diesmal sagen wir vorher, worum es geht.“')]),
+      RM('„Wir möchten die Prüfkammern wieder aufmachen. Für alle, die selbst Lust darauf haben. Es geht um die erste Testkammer.“'),
+      ME('„Ich soll da durch?“'),
+      VT('“No. We are.”', 'Nein. Wir gehen da durch.', 'amused'),
+      RM('„Wenn du uns eine baust.“', 'soft'),
+      RM('„Du sitzt oben in der Kabine und denkst dir den Test aus. Wir stehen hier unten und müssen ihn lösen. Und wenn wir nicht weiterwissen, gibst du uns einen Hinweis.“'),
+    );
+    const ask = await c.choose([
+      { id: 'ok', label: '„Einverstanden. Was brauche ich dafür?“' },
+      { id: 'me', label: '„Warum gerade ich?“' },
+      { id: 'sure', label: '„Ihr wollt euch freiwillig testen lassen?“' },
+    ]);
+    if (ask === 'me')
+      await c.say(
+        VT('“Because you know what a bad test feels like.”', 'Weil du weißt, wie sich ein schlechter Test anfühlt.'),
+        RM('„Und weil wir selbst nur Tests bauen würden, die wir bestehen.“'),
+      );
+    else if (ask === 'sure')
+      await c.say(
+        RM('„Ja. Wir haben immer nur zugesehen. Ich möchte wissen, wie das ist, wenn man da unten steht und nicht weiterweiß.“'),
+        VT('“He packed sandwiches.”', 'Er hat Brote eingepackt.', 'deadpan'),
+        RM('„Drei. Eins ist für dich.“', 'happy'),
+      );
+    else await c.say(RM('„Wirklich? Oh, das ist … V-TGM, es hat geklappt!“', 'happy'), VT('“I heard.”', 'Ich habe es gehört.', 'soft'));
     c.setFlag('k1.reunion');
-    // The workshop crew comes in from the entrance.
+    // The workshop crew comes in from the entrance and explains the two jobs.
     c.addActor({ id: 'gun', kind: 'gun', x: 12, y: 222, facing: 'se' });
     c.addActor({ id: 'zottl', kind: 'zottl', x: 12, y: 212, facing: 'se', solid: false });
-    c.move('zottl', 30, 196, 'se');
-    await c.move('gun', 34, 236, 'ne');
+    c.move('zottl', 58, 228, 'ne');
+    await c.move('gun', 36, 224, 'se');
     await c.say(
-      L('„Werkstatt ist offen!“'),
-      R('„Halb offen.“'),
-      ZO('„Das Kabinenfenster ist zu. Und das Pult steht unten im Osten.“'),
-      L('„Im Westen, gleich da drüben: das Schrägmagazin. Da lagert der Rollladen fürs Fenster.“'),
-      R('„Im Osten, durchs große Tor: der Rangierboden. Da steht das Pult. Es ist sehr lang.“'),
-      ZO('„Und sehr empfindlich.“'),
-      RM('„Wir warten auf der Besucherseite. Wir fassen nichts an.“'),
+      L('„Hat jemand Kabine gesagt? Die Werkstatt ist da!“'),
+      R('„Der Kabine fehlen noch zwei Dinge. Ein offenes Fenster und ein Pult.“'),
+      L('„Das Fenster ist im Westen! Also, der Rollladen dafür. Er hängt im Schrägmagazin fest, gleich die Tür da drüben. Wir helfen dir!“'),
+      ZO('„Und das Pult steht im Osten, durch das große Tor, auf dem Rangierboden. Es muss nur auf den Lift.“'),
+      ZO('„Es ist sehr lang. Und ein bisschen empfindlich.“', 'sorry'),
+      R('„Womit du anfängst, ist egal. Wir brauchen beides.“'),
+      RM('„V-TGM und ich warten drüben am Besucherknopf. Wir fassen nichts an.“'),
       VT('“He will touch the button.”', 'Er wird den Knopf anfassen.', 'deadpan'),
       RM('„Nur einmal.“'),
     );
     c.setFlag('k1.offer');
     c.persist();
-    c.move('r3mi', R3MI_SPOT.x, R3MI_SPOT.y, 'sw');
-    c.move('vtgm', VTGM_SPOT.x, VTGM_SPOT.y, 'sw');
+    void c.move('r3mi', R3MI_SPOT.x, R3MI_SPOT.y, 'sw');
+    void c.move('vtgm', VTGM_SPOT.x, VTGM_SPOT.y, 'sw');
     c.move('gun', 6, 123).then(() => c.removeActor('gun'));
     await c.move('zottl', 6, 128);
     c.removeActor('zottl');
     c.app.ui.setStatus(musterhalle.status(s));
+    await c.followPlayer(rm ? 200 : 600);
   });
 }
 
@@ -173,61 +245,8 @@ async function reunion(c: ScriptCtx): Promise<void> {
 // ---------------------------------------------------------------------------
 
 async function talkHosts(c: ScriptCtx, who: 'r3mi' | 'vtgm'): Promise<void> {
-  const s = c.state;
-  const kk = k1(s);
   c.look(who);
-  if (s.flag('k1.shift')) {
-    await c.say(
-      RM('„Morgen ist die nächste Kammer dran. Heute sitzen wir nur.“', 'soft'),
-      VT('“Sitting is underrated.”', 'Sitzen wird unterschätzt.', 'amused'),
-      RM('„Rück mal.“', 'happy'),
-    );
-    return;
-  }
-  if (liveDone(s)) {
-    await c.say(RM('„Ich hab ihn mir geliehen. Den Pinguin. Nur bis morgen.“', 'soft'), VT('“He has a name for it already.”', 'Er hat schon einen Namen für ihn.', 'amused'), RM('„Noch nicht laut.“'));
-    return;
-  }
-  if (hintSent(s)) {
-    await c.say(RM('„Wir sind bereit. Glaube ich.“'), VT('“Send the test. We’ll do the rest.”', 'Schick den Test los. Den Rest machen wir.'));
-    return;
-  }
-  if (reiheDone(s)) {
-    await c.say(
-      RM('„Wir drehen uns um. Ehrenwort.“'),
-      VT('“I folded the monitor. Don’t make me unfold it.”', 'Ich habe den Monitor zugeklappt. Lass mich ihn nicht wieder aufklappen.', 'deadpan'),
-    );
-    return;
-  }
-  if (bothWings(s)) {
-    await c.say(VT('“They’re calling you. Hauspost, back wall, the door on the right.”', 'Sie rufen nach dir. Hauspost, hintere Wand, die rechte Tür.'), RM('„Da kommen die Kleinen her. Die mit den Schlüsseln zum Aufziehen.“', 'happy'));
-    return;
-  }
-  if (westDone(s) && !eastDone(s)) {
-    await c.say(RM('„Das Licht! Es ist warm. Wusstest du, dass Licht warm sein kann?“', 'happy'), VT('“It’s afternoon somewhere.”', 'Irgendwo ist Nachmittag.'), RM('„Jetzt fehlt da oben nur noch was zum Hinsetzen.“'));
-    return;
-  }
-  if (eastDone(s) && !westDone(s)) {
-    await c.say(RM('„Da oben steht jetzt ein Pult! Man sieht es nur ganz schlecht. Hinter den Lamellen.“'), VT('“You can hear it, though. Press the button. Once.”', 'Hören kann man es aber. Drück den Knopf. Einmal.', 'amused'));
-    return;
-  }
-  const choice = await c.choose([
-    { id: 'more', label: '„Erzählt mir mehr.“' },
-    { id: 'where', label: '„Wo soll ich anfangen?“' },
-    { id: 'bye', label: '„Später.“' },
-  ]);
-  if (choice === 'more') {
-    await c.say(
-      RM('„Nach dem Signal haben wir die Schlüssel bekommen. Für alles hier.“'),
-      VT('“Nobody tells you how heavy keys are.”', 'Niemand sagt einem, wie schwer Schlüssel sind.'),
-      RM('„Ich trag sie in der Tasche. Sie klimpern, wenn ich gehe. Das beruhigt mich.“', 'soft'),
-      VT('“We could build the tests ourselves. We’d only build tests we can pass.”', 'Wir könnten die Tests selbst bauen. Wir würden nur Tests bauen, die wir bestehen.'),
-      RM('„Deshalb du.“'),
-    );
-    if (kk.reply === 'verschwiegen') await c.say(RM('„Und danke, dass du gefragt hast. Damals hätte ich nicht gewusst, was ich sagen soll.“', 'soft'));
-  } else if (choice === 'where') {
-    await c.say(VT('“West: the shutter. East: the desk. Either order.”', 'Westen: der Rollladen. Osten: das Pult. Egal in welcher Reihenfolge.'), RM('„Beides braucht die Kabine. Fenster und Pult.“'));
-  }
+  await talk(c, hostStage(c.state), who === 'r3mi' ? REMI_TOPICS : VTGM_TOPICS);
 }
 
 // ---------------------------------------------------------------------------
@@ -509,6 +528,12 @@ async function quietSuccess(c: ScriptCtx): Promise<void> {
     c.look('r3mi');
     await c.act('r3mi', 'hold', true);
     await c.say(RM('„Weißt du, was ich gut fand?“', 'soft'), N('Er dreht den kleinen Pinguin in den Händen.'), RM('„Dass du mir nicht einfach den richtigen gezeigt hast.“', 'soft'));
+    c.look('vtgm');
+    await c.say(
+      RM('„Ich stand hier unten und wusste nicht weiter. Und dann hat jemand geantwortet.“', 'soft'),
+      VT('“That is what the button is for.”', 'Dafür ist der Knopf da.', 'soft'),
+      RM('„Ja. Aber jetzt weiß ich es auch von dieser Seite.“', 'soft'),
+    );
     c.setFlag('k1.quiet');
   });
   // Then both step away from the glass and sit down by the bench; the spot by the button is free.
@@ -567,8 +592,8 @@ export const musterhalle = k1Room({
       y: R3MI_SPOT.y,
       facing: 'sw',
       when: () => true,
-      // Once the first test is done and said, they step away from the glass and sit by the bench.
-      at: (s) => (s.flag('k1.shift') || s.flag('k1.quiet') ? { x: 104, y: 236, facing: 'se' } : null),
+      // Before the reunion they wait by the radiator; after the first test they sit by the bench.
+      at: (s) => (!met(s) ? { ...REMI_WAIT, facing: 'se' } : s.flag('k1.shift') || s.flag('k1.quiet') ? { x: 104, y: 236, facing: 'se' } : null),
       interact: { name: 'R-3MI', verbs: () => [{ id: 'talk', label: 'Ansprechen', primary: true, run: (c) => talkHosts(c, 'r3mi') }] },
     },
     {
@@ -578,7 +603,7 @@ export const musterhalle = k1Room({
       y: VTGM_SPOT.y,
       facing: 'sw',
       when: () => true,
-      at: (s) => (s.flag('k1.shift') || s.flag('k1.quiet') ? { x: 138, y: 236, facing: 'sw' } : null),
+      at: (s) => (!met(s) ? { ...VTGM_WAIT, facing: 'se' } : s.flag('k1.shift') || s.flag('k1.quiet') ? { x: 138, y: 236, facing: 'sw' } : null),
       interact: { name: 'V-TGM', verbs: () => [{ id: 'talk', label: 'Ansprechen', primary: true, run: (c) => talkHosts(c, 'vtgm') }] },
     },
     {
@@ -597,7 +622,7 @@ export const musterhalle = k1Room({
             primary: true,
             run: async (c) => {
               await c.act('gun', 'cuddle');
-              await c.say(L('„Wir sonnen uns.“'), R('„Wir kalibrieren unsere Temperaturfühler.“'), L('„Wir sonnen uns.“'), R('„… ja.“'), BEIDE_HINT());
+              await talk(c, GUN_HALL);
             },
           },
         ],
@@ -631,6 +656,3 @@ export const musterhalle = k1Room({
   },
 });
 
-function BEIDE_HINT() {
-  return R('„Der Osten wartet übrigens noch. Das Pult ist sehr allein da unten.“');
-}

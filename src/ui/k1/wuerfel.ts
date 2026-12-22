@@ -1,16 +1,16 @@
 /**
  * OPTIONAL PUZZLE "Sachbeschädigung mit Herz": the photo stand in Lacknische 77.
  * The decorated cube is drawn in 3D (front, top, right) with every decal turned the
- * way it really sits, plus large previews of what the camera sees in front and on
- * top. Tip toward / away, turn the plinth left / right; undo and reset.
+ * way it really sits. Four arrows around it move it the way they point; beside it hangs
+ * the picture it is supposed to become, with a check list for front and top.
  */
 
 import { C } from '../../art/palette';
-import { apply, faceAt, isGoal, pictureTurns, replay, smileRotation, solve, type FaceName, type MoveId, type Orientation } from '../../game/puzzles/wuerfel';
-import { bevel, dither, frame, line, px, rect, text, textC, type Buf, pixelPanel, type PixelPanel } from './panel';
+import { apply, faceAt, isGoal, pictureTurns, replay, smileRotation, solve, START, type FaceName, type MoveId, type Orientation } from '../../game/puzzles/wuerfel';
+import { arrowHead, bevel, check, cross, dither, frame, line, px, rect, text, textC, type Buf, type Hit, pixelPanel, type PixelPanel } from './panel';
 
-const W = 208;
-const H = 96;
+const W = 206;
+const H = 128;
 
 /** 9 × 9 decals. */
 const DECAL: Record<FaceName, string[]> = {
@@ -81,13 +81,15 @@ export function drawCube(b: Buf, o: Orientation, x: number, y: number, s = 30): 
   face(b, x + s, y, d, -d, 0, s, C.S5, C.S2, right, turnsFor(o, right));
 }
 
-function preview(b: Buf, o: Orientation, pos: 'front' | 'top', x: number, y: number, label: string, good: boolean): void {
-  const f = faceAt(o, pos);
-  bevel(b, x - 2, y - 2, 31, 31, C.S6, C.S8, C.S4, good ? C.MINT : C.S1);
-  const t = turnsFor(o, f);
-  for (let j = 0; j < 9; j++) for (let i = 0; i < 9; i++) rect(b, x + i * 3, y + j * 3, 3, 3, decalAt(f, t, i, j) ? DECAL_C[f] : pos === 'top' ? C.S8 : C.S7);
-  textC(b, label, x + 13, y + 31, good ? C.MINT : C.S8);
-}
+/** The arrow pads around the cube; each points the way the visible faces travel. */
+const PADS: Array<{ m: MoveId; x: number; y: number; w: number; h: number; dx: number; dy: number }> = [
+  { m: 'tipAway', x: 50, y: 3, w: 32, h: 20, dx: 0, dy: -1 },
+  { m: 'tipToward', x: 50, y: 105, w: 32, h: 20, dx: 0, dy: 1 },
+  { m: 'yawRight', x: 5, y: 50, w: 22, h: 32, dx: -1, dy: 0 },
+  { m: 'yawLeft', x: 105, y: 50, w: 22, h: 32, dx: 1, dy: 0 },
+];
+const MOVE_TEXT: Record<MoveId, string> = { tipToward: 'nach vorn kippen (Pfeil nach unten)', tipAway: 'nach hinten kippen (Pfeil nach oben)', yawLeft: 'nach rechts drehen (Pfeil nach rechts)', yawRight: 'nach links drehen (Pfeil nach links)' };
+const GOAL = replay(solve(START));
 
 export function wuerfelPanel(o: CubeOpts): PixelPanel {
   let history = o.history.slice();
@@ -95,27 +97,51 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
   let snapped = false;
   const cur = () => replay(history);
 
-  function draw(b: Buf): void {
+  let pointed: MoveId | null = null;
+
+  function draw(b: Buf, _t: number, focus: string | null): void {
     dither(b, 0, 0, W, H, C.S1, C.S2, 0.15);
     // Backdrop and turntable.
-    rect(b, 6, 6, 92, 84, C.S3);
-    dither(b, 6, 6, 92, 84, C.S3, C.S4, 0.3);
-    rect(b, 18, 72, 68, 6, C.BR1);
-    rect(b, 22, 78, 60, 3, C.BR0);
-    const ori = cur();
-    drawCube(b, ori, 34, 34, 30);
-    // Orientation cue: the camera sits in front.
-    text(b, 'KAMERA', 38, 84, C.S7);
-    line(b, 49, 82, 49, 80, C.S7);
-    preview(b, ori, 'front', 112, 14, 'VORN', faceAt(ori, 'front') === 'smile');
-    preview(b, ori, 'top', 160, 14, 'OBEN', faceAt(ori, 'top') === 'heart');
-    if (isGoal(ori)) {
-      frame(b, 106, 8, 96, 46, C.MINT);
-      textC(b, 'BILD STEHT', 154, 62, C.MINT);
-    } else textC(b, `ZUEGE ${history.length}`, 154, 62, C.S7);
-    if (snapped) {
-      rect(b, 0, 0, W, H, C.WHITE);
+    rect(b, 2, 0, 128, H, C.S2);
+    dither(b, 2, 0, 128, H, C.S2, C.S3, 0.35);
+    for (let j = -7; j <= 7; j++) {
+      const w = Math.round(40 * Math.sqrt(1 - (j / 7.5) ** 2));
+      rect(b, 66 - w, 90 + j, w * 2, 1, j > 4 ? C.BR0 : C.BR2);
     }
+    const ori = cur();
+    drawCube(b, ori, 38, 48, 40);
+    for (const p of PADS) {
+      const f = focus === `m.${p.m}`;
+      bevel(b, p.x, p.y, p.w, p.h, C.S5, C.S7, C.S3, f ? C.AMBER : C.VOID);
+      const mx = p.x + Math.floor(p.w / 2);
+      const my = p.y + Math.floor(p.h / 2);
+      arrowHead(b, mx + p.dx * 5, my + p.dy * 5, p.dx, p.dy, f ? C.AMBER : C.WHITE, 7);
+      rect(b, mx - (p.dx > 0 ? 6 : p.dx < 0 ? -2 : 1), my - (p.dy > 0 ? 6 : p.dy < 0 ? -2 : 1), p.dx ? 5 : 3, p.dy ? 5 : 3, f ? C.AMBER : C.WHITE);
+    }
+    // The picture the camera wants, pinned up beside it.
+    rect(b, 137, 5, 66, 68, C.VOID);
+    rect(b, 135, 3, 66, 68, C.WHITE);
+    dither(b, 139, 7, 58, 50, C.S9, C.S10, 0.4);
+    rect(b, 139, 46, 58, 11, C.S8);
+    drawCube(b, GOAL, 153, 25, 24);
+    textC(b, 'SO SOLL ES SEIN', 168, 61, C.S2);
+    const rows: Array<[string, boolean]> = [
+      ['VORN: LÄCHELN', faceAt(ori, 'front') === 'smile'],
+      ['OBEN: HERZ', faceAt(ori, 'top') === 'heart'],
+    ];
+    rows.forEach(([label, ok], i) => {
+      const y = 80 + i * 17;
+      rect(b, 135, y, 68, 14, C.S1);
+      frame(b, 135, y, 68, 14, ok ? C.MINT : C.S5);
+      text(b, label, 139, y + 5, ok ? C.MINT : C.WHITE);
+      (ok ? check : cross)(b, 193, y + 4, ok ? C.MINT : C.S7);
+    });
+    if (isGoal(ori)) frame(b, 2, 0, 128, H, C.MINT);
+    if (snapped) rect(b, 0, 0, W, H, C.WHITE);
+  }
+
+  function hits(): Hit[] {
+    return PADS.map((p) => ({ id: `m.${p.m}`, x: p.x, y: p.y, w: p.w, h: p.h, label: `Würfel ${MOVE_TEXT[p.m]}`, onClick: () => doMove(p.m) }));
   }
 
   const doMove = (m: MoveId) => {
@@ -128,10 +154,6 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
   function actions() {
     const goal = isGoal(cur());
     return [
-      { id: 'tipToward', label: 'Kippen: zur Kamera', aria: 'Zur Kamera kippen', group: 'board' as const, onClick: () => doMove('tipToward') },
-      { id: 'tipAway', label: 'Kippen: weg', aria: 'Von der Kamera weg kippen', group: 'board' as const, onClick: () => doMove('tipAway') },
-      { id: 'yawLeft', label: 'Teller: links', aria: 'Teller nach links drehen', group: 'board' as const, onClick: () => doMove('yawLeft') },
-      { id: 'yawRight', label: 'Teller: rechts', aria: 'Teller nach rechts drehen', group: 'board' as const, onClick: () => doMove('yawRight') },
       {
         id: 'undo',
         label: '↶ Rückgängig',
@@ -172,16 +194,18 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
 
   function readout(): Array<string | [string, 'ok' | 'err']> {
     const ori = cur();
-    const out: Array<string | [string, 'ok' | 'err']> = [`VORN: ${NAME[faceAt(ori, 'front')]} · OBEN: ${NAME[faceAt(ori, 'top')]}`];
-    out.push(isGoal(ori) ? ['Lächeln vorn, Herz oben. Die Kamera ist zufrieden.', 'ok'] : `RECHTS: ${NAME[faceAt(ori, 'right')]}`);
+    if (isGoal(ori)) return [['Lächeln vorn, Herz oben. Das ist das Bild! Jetzt auslösen.', 'ok']];
+    const out = [`Jetzt vorn: ${NAME[faceAt(ori, 'front')]}. Oben: ${NAME[faceAt(ori, 'top')]}. Rechts: ${NAME[faceAt(ori, 'right')]}.`];
+    if (pointed) {
+      const next = apply(ori, pointed);
+      out.push(`Danach vorn: ${NAME[faceAt(next, 'front')]}. Oben: ${NAME[faceAt(next, 'top')]}.`);
+    } else out.push('Der Würfel bewegt sich in die Richtung, in die der Pfeil zeigt.');
     return out;
   }
 
-  const MOVE_TEXT: Record<MoveId, string> = { tipToward: 'zur Kamera kippen', tipAway: 'von der Kamera weg kippen', yawLeft: 'den Teller nach links drehen', yawRight: 'den Teller nach rechts drehen' };
-
   function helpText(stage: number): string {
-    if (stage === 1) return 'Kippen bewegt Oben, Vorn, Unten und Hinten; der Teller bewegt Vorn, Rechts, Hinten und Links. Oben bleibt beim Drehen oben.';
-    if (stage === 2) return 'Bring zuerst das Herz nach oben, ohne dass es dabei weg wandert. Dann darf sich nur noch der Teller drehen. Wenn das Lächeln dann quer liegt, ist der Weg ein anderer.';
+    if (stage === 1) return 'Beim Drehen (links, rechts) bleibt oben immer oben. Beim Kippen (hoch, runter) bleiben die linke und die rechte Seite, wo sie sind.';
+    if (stage === 2) return 'Kümmere dich zuerst um das Herz: Dreh es nach vorn, dann kipp es nach oben. Danach darfst du nur noch drehen, bis das Lächeln vorn ist.';
     const path = solve(cur());
     return path.length ? `Kürzester Weg von hier: ${path.map((m) => MOVE_TEXT[m]).join(', dann ')}.` : 'Das Bild steht. Auslösen!';
   }
@@ -193,9 +217,10 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
     aria: 'Fotostand: Lächeln nach vorn, Herz nach oben',
     w: W,
     h: H,
-    rules: ['Die Kamera will das Lächeln vorn und ein Herz oben, im selben Bild.', 'Kippen und den Teller drehen, in Vierteldrehungen.'],
+    goal: () => 'Dreh den Würfel so, wie er auf dem Zettel zu sehen ist: Lächeln vorn, Herz oben.',
+    steps: () => ['Die Pfeile kippen und drehen den Würfel jeweils eine Seite weiter.', 'Rechts siehst du, was schon stimmt. Beides muss gleichzeitig stimmen.', 'Dann drück auf „Auslösen“.'],
     draw,
-    hits: () => [],
+    hits,
     readout,
     actions,
     help: {
@@ -209,6 +234,10 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
     },
     onClose: o.onClose,
     reducedMotion: o.reducedMotion,
+    onFocus: (id) => {
+      pointed = id?.startsWith('m.') ? (id.slice(2) as MoveId) : null;
+      panel.update();
+    },
   });
   return panel;
 }

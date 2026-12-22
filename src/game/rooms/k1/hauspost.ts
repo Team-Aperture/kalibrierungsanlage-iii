@@ -7,6 +7,8 @@
 
 import { HP } from '../../../content/rooms/k1.layout';
 import { BEIDE, L, N, R, ZO } from '../../../content/k1/lines';
+import { GUN_TOPICS, gunPost, ZOTTL_POST, ZOTTL_TOPICS } from '../../../content/k1/talks';
+import { talk } from '../../k1/talk';
 import { CARRIAGE_BOX, CARTON_BOX, HP_LIGHTING, HPK, PIGEON_BOX, postJobs, SACKS_BOX, TABLE_BOX } from '../../../art/rooms/k1/hauspost';
 import { ROW } from '../../puzzles/letzteReihe';
 import type { GameState } from '../../../state/gameState';
@@ -89,15 +91,16 @@ async function arrival(c: ScriptCtx): Promise<void> {
     }
     await c.say(
       N('Sechs Aufziehpinguine hüpfen heraus und stellen sich in eine Reihe: zwei mit Glocke, zwei mit Tasse, zwei mit Feder.'),
-      R('„Die Hauspost. Sechs Stück für die Regie.“'),
-      L('„Wir teilen sie auf! Du und wir. Abwechselnd, immer von einem Ende. Du fängst an.“'),
-      R('„Am Ende soll jede Seite eine Glocke, eine Tasse und eine Feder haben.“'),
-      L('„Egal, was die andere Seite nimmt.“'),
-      L('„Ich würde den hier nehmen.“'),
-      R('„Ich auch.“'),
-      N('Sie zeigen auf entgegengesetzte Enden.'),
-      ZO('„Gut. Dann probieren wir beides.“'),
-      N('Z0TTL-77 schiebt zwei durchsichtige Probierschalen über die Schiene, eine für jeden Kopf.'),
+      R('„Die Hauspost. Sechs Vögel für deinen Test.“'),
+      L('„Und wir haben zwei Körbe! Einer ist deiner, einer ist unserer.“'),
+      R('„In jeden Korb gehören eine Glocke, eine Tasse und eine Feder. Dann ist es gerecht.“'),
+      L('„Wir nehmen abwechselnd. Immer den Vogel ganz links oder den ganz rechts. Du fängst an!“'),
+      L('„Und als Erstes nimmst du … den da!“'),
+      R('„Als Erstes nimmst du den da.“'),
+      N('Sie zeigen auf entgegengesetzte Enden der Reihe.'),
+      ZO('„Dann spielt es doch zweimal. In der einen Runde antwortet links, in der anderen rechts.“'),
+      R('„Und wenn es beide Male gerecht ausgeht, war dein erster Vogel der richtige.“'),
+      L('„Und wenn nicht, war es trotzdem lustig!“'),
     );
     await c.followPlayer(rm ? 200 : 700);
   });
@@ -106,9 +109,13 @@ async function arrival(c: ScriptCtx): Promise<void> {
 async function solvedScene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await c.cutscene(async () => {
-    await c.say(L('„Hält.“'), R('„Hält auch. Ich hab kein Gegenbeispiel.“'), BEIDE('„Dann schieben wir zusammen.“', 'beide_froh'));
+    await c.say(
+      L('„Ist aufgegangen!“'),
+      R('„Bei mir auch. Egal, wer von uns antwortet. Ich hab kein Gegenbeispiel.“'),
+      BEIDE('„Dann wird eingepackt!“', 'beide_froh'),
+    );
     c.sfx('slat', { volume: 0.5 });
-    await c.say(N('Die zwei Köpfe schieben ihre Schalen zusammen, bis sie eine einzige Kiste sind. Dann steigen die echten Vögel in den Postwagen, in der Reihenfolge, in der sie gekommen sind.'));
+    await c.say(N('Die Körbe werden ineinandergestellt. Die sechs Vögel steigen in den Postwagen, in der Reihenfolge, in der sie gekommen sind.'));
     for (const b of birds) {
       await waddle(c.scene, b, TABLE_X + 4, 66, TABLE_BOX[5] + 4, rm ? 0 : 260, rm);
       b.img.setVisible(false);
@@ -134,7 +141,7 @@ async function solvedScene(c: ScriptCtx): Promise<void> {
 
 async function useTable(c: ScriptCtx): Promise<void> {
   if (reiheDone(c.state)) {
-    await c.say('Der Sortiertisch ist leer. Zwei durchsichtige Schalen liegen ineinander gestapelt am Rand.');
+    await c.say('Der Sortiertisch ist leer. Zwei geflochtene Körbe stehen ineinandergestapelt am Rand.');
     return;
   }
   if (!birdsHere(c.state)) {
@@ -146,25 +153,26 @@ async function useTable(c: ScriptCtx): Promise<void> {
 
 async function talkGun(c: ScriptCtx): Promise<void> {
   c.faceActor('gun');
-  const r = k1(c.state).reihe;
-  if (!r.opening) {
-    await c.say(L('„Ich würde links anfangen. Glaub ich. Probieren!“'), R('„Probier ruhig. Ich such dann das Gegenbeispiel.“'));
-    return;
-  }
-  await c.say(L('„Ein Spiel, das gut ausgeht, ist noch kein Beweis.“'), R('„Das hast du von mir.“'), L('„Ich hab es mir ausgeliehen.“'));
-  if (c.state.flag('k1.frigo') && !c.state.flag('k1.frigo.told')) await frigo(c);
+  if (c.state.flag('k1.frigo') && !c.state.flag('k1.frigo.told')) return frigo(c);
+  await talk(c, gunPost(c.state), GUN_TOPICS);
 }
 
 /** The optional FRIGO callback, once the slip has been read. */
 export async function frigo(c: ScriptCtx): Promise<void> {
   c.setFlag('k1.frigo.told');
-  await c.say(L('„Oh nein. Der Kühlschrank.“'), R('„Welcher Kühlschrank?“'), L('„Der mit den Höckern.“'), N('Der Lieferschein entfaltet sich. F — R — I — G — O.'), R('„Ich dachte, den hätten wir nach Italien zurückgeschickt.“'));
-  if (c.actor('zottl')) await c.say(ZO('„Kam zurück. Kühlkette unterbrochen.“'));
+  await c.say(
+    N('Du zeigst den Lieferschein vom Lift. F — R — I — G — O.'),
+    L('„Oh nein. Der Kühlschrank.“'),
+    R('„Welcher Kühlschrank?“'),
+    L('„Der mit den Höckern.“'),
+    R('„Ich dachte, den hätten wir nach Italien zurückgeschickt.“'),
+  );
+  if (c.actor('zottl')) await c.say(ZO('„Kam zurück. Kühlkette unterbrochen.“'), L('„Der gibt nicht auf.“'), R('„Er ist ein Kühlschrank. Er kann gar nicht aufgeben.“'));
 }
 
 async function talkZottl(c: ScriptCtx): Promise<void> {
   c.faceActor('zottl');
-  await c.say(ZO('„Die Schalen sind durchsichtig, damit man sieht, was darunter wirklich ist.“'), ZO('„Und weil ich keine undurchsichtigen gefunden hab.“', 'sorry'));
+  await talk(c, ZOTTL_POST, ZOTTL_TOPICS);
 }
 
 const props: PropDef[] = [

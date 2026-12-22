@@ -128,7 +128,7 @@ test('Kapitel 0 is completable with mouse + keyboard and survives reloads', asyn
   });
 
   await test.step('puzzle: wrong path, short circuit, undo, reset, hints', async () => {
-    await expect(page.locator('#puzzle .readout')).toContainText('1/9');
+    await expect(page.locator('#puzzle .readout')).toContainText('1 VON 9');
     // Turn the bottom-left corner so power runs into the burnt segment.
     await rotate(page, 6, 3);
     await expect(page.locator('#puzzle .readout')).toContainText('KURZSCHLUSS');
@@ -179,7 +179,7 @@ test('Kapitel 0 is completable with mouse + keyboard and survives reloads', asyn
     await clickObject(page, 'panel');
     await expect(page.locator('#puzzle')).toBeVisible({ timeout: 15_000 });
     await solvePuzzle(page);
-    await expect(page.locator('#puzzle .readout')).toContainText('ZIEL UNTER SPANNUNG');
+    await expect(page.locator('#puzzle .readout')).toContainText('Das Schott hat Strom!');
     await expect(page.locator('#puzzle')).toBeHidden({ timeout: 10_000 });
     // Power-up sequence: lighting changes, door unlocks and opens.
     await page.waitForFunction(() => window.__ka3.debugInfo().light === 'lit', null, { timeout: 10_000 });

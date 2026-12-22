@@ -339,19 +339,47 @@ export function puzzlePanel(o: PuzzleOpts): Modal & { destroy: () => void } {
     boardWrap.append(b);
   }
 
+  /** Legend pictures are cut out of the board itself, so they look exactly like it. */
+  function legend(): HTMLElement[] {
+    const b: Buf = { w: CW, h: CH, d: new Uint8Array(CW * CH) };
+    drawBoard(b, def, { ...st, rot, powered: def.tiles.map(() => false) }, true);
+    const midY = BY + T + G + T / 2;
+    const tile = (i: number) => [BX + (i % 3) * (T + G), BY + Math.floor(i / 3) * (T + G), T, T] as const;
+    const items: Array<[readonly [number, number, number, number], string]> = [
+      [[3, midY - 9, 12, 18], 'Quelle: Hier kommt der Strom her'],
+      [[CW - 15, midY - 9, 12, 18], 'Ziel: das Schott'],
+      [tile(def.tiles.findIndex((t) => t.fixed && !t.damaged)), 'Verschweißt: lässt sich nicht drehen'],
+      [tile(def.tiles.findIndex((t) => t.damaged)), 'Verbrannt: darf keinen Strom bekommen'],
+    ];
+    return items.map(([[x, y, w, hh], label]) => {
+      const cv = h('canvas', { width: T, height: T, 'aria-hidden': 'true' }) as HTMLCanvasElement;
+      cv.style.width = cv.style.height = `${T * 1.5}px`;
+      const g = cv.getContext('2d')!;
+      const im = g.createImageData(w, hh);
+      const px32 = new Uint32Array(im.data.buffer);
+      for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) px32[j * w + i] = PALETTE_U32[b.d[(y + j) * CW + x + i]];
+      g.putImageData(im, (T - w) / 2, (T - hh) / 2);
+      return h('div', { class: 'legend-item' }, cv, h('span', { text: label }));
+    });
+  }
+
   const side = h(
     'div',
     { class: 'side' },
     h('div', { class: 'label-row' }, h('span', { class: 'accent', text: '◤ PUZZLE 01' }), h('span', { text: 'DER ENERGIEPFAD' })),
+    h('div', { class: 'goal' }, h('b', { text: 'ZIEL' }), h('span', { text: 'Leite den Strom von der Quelle links bis zum Schott rechts.' })),
     readout,
     h(
       'div',
       { class: 'rules' },
-      h('b', { text: 'REGELN' }),
-      h('div', { text: '· Antippen dreht ein Segment im Uhrzeigersinn, lange drücken / Rechtsklick / Umschalt dreht zurück.' }),
-      h('div', { text: '· Strom fließt nur, wo Öffnungen direkt aneinanderstoßen.' }),
-      h('div', { text: '· Das verschweißte Mittelstück ist fest.' }),
-      h('div', { text: '· Das verbrannte Segment darf keinen Strom bekommen.' }),
+      h('b', { text: 'SO GEHT’S' }),
+      h(
+        'ol',
+        { class: 'steps' },
+        h('li', { text: 'Antippen dreht ein Teil nach rechts. Lange drücken oder Rechtsklick dreht es zurück.' }),
+        h('li', { text: 'Strom fließt weiter, wo sich zwei Leitungen berühren. Grün heißt: Hier ist Strom.' }),
+      ),
+      h('div', { class: 'legend' }, ...legend()),
     ),
     hintBox,
     h('div', { class: 'button-row' }, hintBtn, undoBtn, resetBtn, closeBtn),
@@ -389,11 +417,11 @@ export function puzzlePanel(o: PuzzleOpts): Modal & { destroy: () => void } {
     const count = res.powered.filter(Boolean).length;
     readout.innerHTML = '';
     if (res.solved) {
-      readout.append(h('div', { class: 'ok', text: 'PFAD GESCHLOSSEN.' }), h('div', { class: 'ok', text: 'ZIEL UNTER SPANNUNG.' }));
+      readout.append(h('div', { class: 'ok', text: 'PFAD GESCHLOSSEN.' }), h('div', { class: 'ok', text: 'Das Schott hat Strom!' }));
     } else if (res.shortAt >= 0) {
-      readout.append(h('div', { class: 'err', text: 'KURZSCHLUSS!' }), h('div', { text: `STROM IM VERBRANNTEN SEGMENT · ${count}/9` }));
+      readout.append(h('div', { class: 'err', text: 'KURZSCHLUSS!' }), h('div', { text: 'Der Strom läuft in das verbrannte Teil. Dreh das Teil davor weg.' }));
     } else {
-      readout.append(h('div', { text: `STROMFLUSS: ${count}/9 SEGMENTE` }), h('div', { text: 'ZIEL: KEIN STROM' }));
+      readout.append(h('div', { text: `STROM: ${count} VON 9 TEILEN` }), h('div', { text: count ? 'Dreh dort weiter, wo das Grün aufhört.' : 'Fang bei der Quelle an.' }));
     }
     readout.append(h('div', { text: `ZÜGE: ${moves}` }));
     for (let i = 0; i < 9; i++) {

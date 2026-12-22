@@ -6,8 +6,9 @@
 
 import { MG } from '../../../content/rooms/k1.layout';
 import { L, N, R, ZO } from '../../../content/k1/lines';
+import { GUN_MAGAZIN_TOPICS, GUN_TOPICS, gunMagazin, ZOTTL_TOPICS, zottlMagazin } from '../../../content/k1/talks';
+import { talk } from '../../k1/talk';
 import { EYEPIECE_BOX, LEVER_BOX, MG_GATE, MG_LIGHTING, MG_SHELF_BOX, MGK, magazinJobs } from '../../../art/rooms/k1/magazin';
-import type { GameState } from '../../../state/gameState';
 import { openDoppelblick } from '../../k1/panels';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
@@ -20,7 +21,6 @@ const exits: ExitDef[] = [
 
 const GUN_SPOT = { x: 142, y: 70 };
 const ZOTTL_SPOT = { x: 88, y: 72 };
-const rearFound = (s: GameState) => s.flag('k1.chalk');
 
 async function intro(c: ScriptCtx): Promise<void> {
   c.setFlag('k1.mag.seen');
@@ -28,40 +28,26 @@ async function intro(c: ScriptCtx): Promise<void> {
     await c.wait(300);
     c.look('gun');
     await c.say(
-      N('Ein hohes Regal, schräg in die Rückwand eingelassen: sechs Fächer breit, vier tief, nach hinten ansteigend. Oben hängt der Rollladen der Halle an seinen Haken.'),
-      L('„Da bist du! Das ist das Schrägmagazin.“'),
-      R('„Hier hängt der Rollladen für das große Fenster. An vier Haken.“'),
-      L('„Wir sehen die Haken. Jeder durch seine Haube.“'),
-      R('„Schräg. Ich von rechts, links von links. Keiner von uns sieht, wie tief sie sitzen.“'),
-      L('„Wir sagen dir, was wir sehen. Du setzt die vier Griffe. Dann ziehen wir alle auf einmal.“'),
-      R('„Sonst verkantet die Bank. Das Okular ist da vorn.“'),
+      N('Ein hohes Regal, schräg in die Rückwand gebaut: sechs Fächer breit, vier Reihen tief. Irgendwo darin hängt der Rollladen der Halle an seinen Haken.'),
+      L('„Da bist du! Das ist das Schrägmagazin. Und das da oben ist unser Problem.“'),
+      R('„Der Rollladen für das große Fenster. Er hängt an vier Haken, und die müssen alle gleichzeitig los.“'),
+      L('„Ich gucke schräg von links ins Regal. Rechts guckt schräg von rechts. Wir sehen beide, dass da Haken sind!“'),
+      R('„Aber keiner von uns sieht, wie weit hinten sie sitzen. Dafür braucht man beide Blicke zusammen.“'),
+      L('„Und jemanden, der sie zusammenrechnet. Dich!“'),
+      R('„Schau durch das Okular da vorn. Zum Üben fangen wir mit einem einzigen Haken an.“'),
     );
   });
 }
 
 async function talkGun(c: ScriptCtx): Promise<void> {
-  const d = k1(c.state).doppel;
   c.faceActor('gun');
-  if (!d.rehearsed) {
-    await c.act('gun', 'point');
-    await c.say(L('„Fang mit der Sonde an. Schieb sie nach hinten und guck, was passiert.“'), R('„Bei mir wandert sie nach links.“'), L('„Bei mir nach rechts!“'), R('„Das ist der ganze Trick. Mehr ist es nicht.“'));
-    return;
-  }
-  if (!rearFound(c.state)) {
-    await c.say(
-      L('„Ich würde einfach ziehen. Probieren geht über Studieren.“'),
-      R('„Und ich sag dir hinterher, warum es nicht ging.“'),
-      R('„Mehr als eine Verteilung passt zu dem, was wir sehen. Vorn fehlt in Fach 2 ein Montageschuh, das hilft schon.“'),
-      L('„Und von hinten sieht man vielleicht noch mehr. Der Rücksteg ist links durch die schmale Tür.“'),
-    );
-    return;
-  }
-  await c.say(R('„Z0TTL hat hinten etwas angemalt.“'), L('„Ein Kreuz! Das zählt als Befund.“'), R('„Mit beiden Befunden bleibt genau eine Verteilung übrig. Ich hab nachgezählt.“'), L('„Er hat sogar zweimal nachgezählt.“'));
+  if (!k1(c.state).doppel.rehearsed) await c.act('gun', 'point');
+  await talk(c, gunMagazin(c.state), [...GUN_MAGAZIN_TOPICS, ...GUN_TOPICS]);
 }
 
 async function talkZottl(c: ScriptCtx): Promise<void> {
   c.faceActor('zottl');
-  await c.say(ZO('„Das Kreuz ist hinten an Fach 5. Dritte Reihe, wenn man von vorn zählt.“'), ZO('„Ich hab es extra schief gemacht. Damit man sieht, dass es von Hand ist.“', 'grin'));
+  await talk(c, zottlMagazin(), ZOTTL_TOPICS);
 }
 
 async function solved(c: ScriptCtx): Promise<void> {
@@ -72,11 +58,12 @@ async function solved(c: ScriptCtx): Promise<void> {
     await c.wait(rm ? 200 : 600);
     c.sfx('shutter', { volume: 0.7 });
     await c.say(
-      N('Die Bank rastet ein. Irgendwo über der Halle rollt etwas Schweres an, gleichmäßig, Lamelle für Lamelle.'),
+      N('Vier Griffe rasten aus. Irgendwo über der Halle rollt etwas Schweres an, gleichmäßig, Lamelle für Lamelle.'),
       L('„Alle vier!“', 'beide_froh'),
       R('„Alle vier. Ich hab kein Gegenbeispiel.“'),
       L('„Er hat kein Gegenbeispiel!“', 'beide_froh'),
-      R('„Geh in die Halle und guck dir das Fenster an. Wir kommen nach.“'),
+      R('„Von links allein hätte es nicht gestimmt. Von rechts allein auch nicht.“'),
+      L('„Geh in die Halle und guck dir das Fenster an! Wir kommen gleich nach.“'),
     );
     if (c.actor('zottl')) {
       await c.say(ZO('„Ich hab beim Ziehen die Augen zugemacht. Hat das geholfen?“'), R('„Nein.“'), L('„Ja!“'), ZO('„Ich roll dann mal rüber in den Rangierboden. Da steht etwas Großes, das sich nicht bewegen will.“'));
@@ -147,8 +134,8 @@ const props: PropDef[] = [
       hotspot: { x: 190, y: 10, z: 32 },
       verbs: (ctx) => [
         westDone(ctx.state)
-          ? say('Der Hebel ist unten. Die Griffbank hat ausgelöst.')
-          : look(async (c) => c.say('Der Auslösehebel der Griffbank. Er ist gesperrt, bis vier Griffe gesetzt sind. Gesetzt wird im Okular.')),
+          ? say('Der Hebel ist unten. Die Griffe haben ausgelöst.')
+          : look(async (c) => c.say('Der Auslösehebel für die Griffe. Er ist gesperrt, bis vier Griffe gesetzt sind. Gesetzt wird im Okular.')),
       ],
     },
   },
@@ -215,7 +202,7 @@ export const magazin = k1Room({
     { exit: 'rs', name: 'Tür zum Rücksteg', box: [-2, MG.door.y0, 0, 0, MG.door.y1, MG.door.h], hotspot: { x: 0, y: 34, z: 40 }, look: 'Eine schmale Tür. Auf dem Schild: RÜCKSTEG. Dahinter: die Rückseite des Regals.' },
     { exit: 'hall', name: 'Tor zur Halle', box: [MG.L - 4, MG.gate.y0, 0, MG.L, MG.gate.y1, MG.gate.h], hotspot: { x: MG.L, y: 102, z: 50 }, look: 'Zurück in die Musterhalle.' },
   ],
-  status: (s) => `SEKTOR 1 · SCHRÄGMAGAZIN · ${westDone(s) ? 'GRIFFBANK: AUSGELÖST' : `GRIFFE: ${k1(s).doppel.handles.length}/4`}`,
+  status: (s) => `SEKTOR 1 · SCHRÄGMAGAZIN · ${westDone(s) ? 'ROLLLADEN: OBEN' : `GRIFFE: ${k1(s).doppel.handles.length}/4`}`,
   cast: [
     {
       id: 'gun',
