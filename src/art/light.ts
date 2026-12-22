@@ -26,6 +26,8 @@ export interface Light {
   shadows?: boolean;
   /** Half-Lambert wrap (0 = hard, 1 = very soft). */
   wrap?: number;
+  /** What a stencil in front of the light lets through at a lit point (0…1): windows, letters. */
+  mask?: (x: number, y: number, z: number) => number;
 }
 
 export interface Occluder extends SortBox {
@@ -65,6 +67,7 @@ export function lightLevelAt(state: LightingState, x: number, y: number, z: numb
       a *= coneFactor(c, L.spot.inner, L.spot.outer);
     }
     if (L.shadows && occluded(state.occluders, x, y, z, L.x, L.y, L.z, -1)) a *= 0.25;
+    if (L.mask) a *= 0.25 + 0.75 * L.mask(x, y, z);
     const c = L.intensity * a * 0.8;
     total += c;
     hueAcc[HUE_INDEX[L.hue]] += c;
@@ -175,6 +178,7 @@ export function shade(surf: Surface, state: LightingState): Uint8Array {
         if (L.shadows && occluded(state.occluders, X + nx * 0.75, Y + ny * 0.75, Z + nz * 0.75, L.x, L.y, L.z, surf.owner[i])) {
           a *= 0.12;
         }
+        if (L.mask) a *= L.mask(X, Y, Z);
         const c = L.intensity * a;
         total += c;
         hueAcc[HUE_INDEX[L.hue]] += c;

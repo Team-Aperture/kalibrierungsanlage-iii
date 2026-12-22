@@ -19,6 +19,7 @@ test('pause menu freezes the world and Escape resumes', async ({ page }) => {
   await page.getByRole('button', { name: 'Pausenmenü öffnen' }).click();
   await page.locator('#pause-menu').getByRole('button', { name: /Inventar/ }).click();
   await expect(page.locator('#inventory')).toContainText('Keine Gegenstände');
+  await expect(page.locator('#inventory').getByRole('button', { name: /Schließen/ })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(page.locator('#inventory')).toBeHidden();
   await page.locator('#pause-menu').getByRole('button', { name: /Fortsetzen/ }).click();
@@ -29,6 +30,30 @@ test('pause menu freezes the world and Escape resumes', async ({ page }) => {
   await expect(page.locator('#main-menu')).toBeVisible();
   await page.click('#btn-continue');
   await page.waitForFunction(() => window.__ka3.mode === 'play');
+  expect(errors).toEqual([]);
+});
+
+test('the ending cannot be left by a key or tap meant for the last line', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await newGame(page);
+  await page.evaluate(() => void window.__ka3.chapterComplete({ stay: true }));
+  await expect(page.locator('#ending')).toBeVisible();
+  // The buttons fade in after the title. Until then they must not react to anything.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Enter');
+    const at = await page.locator('#btn-next').evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(150);
+  }
+  expect((await info(page)).mode).toBe('ending');
+  await expect(page.locator('#ending')).toBeVisible();
+  await expect(page.locator('#btn-next')).toBeFocused();
+  await page.click('#btn-menu');
+  await expect(page.locator('#main-menu')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
@@ -106,9 +131,25 @@ test('reduced motion is respected by default and shortens the opening', async ({
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await boot(page);
   expect(await page.evaluate(() => window.__ka3.settings.reducedMotion)).toBe(true);
-  const t = Date.now();
+  // Adds up the pauses the opening asks for. A stopwatch would measure the test machine instead.
+  await page.evaluate(() => {
+    const a = window.__ka3;
+    a.pauses = 0;
+    const count = (owner: any, name: string, arg: number) => {
+      const real = owner[name];
+      owner[name] = function (this: unknown, ...args: any[]) {
+        a.pauses += args[arg];
+        return real.apply(this, args);
+      };
+    };
+    count(Object.getPrototypeOf(a.scene), 'wait', 0);
+    count(a.ui, 'bigMessage', 1);
+  });
   await newGame(page);
-  expect(Date.now() - t).toBeLessThan(12_000);
+  // 3.7 seconds. With all the effects it would be 8.1.
+  const pauses = await page.evaluate(() => window.__ka3.pauses);
+  expect(pauses).toBeGreaterThan(1_000);
+  expect(pauses).toBeLessThan(5_000);
   expect(await page.evaluate(() => document.body.classList.contains('reduce-motion'))).toBe(true);
 });
 

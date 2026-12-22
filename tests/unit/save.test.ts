@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultFile, defaultSave, LEGACY_SAVE_KEY, loadSave, normalize, SAVE_KEY, validateFile, validateSave, writeSave } from '../../src/state/save';
 import { GameState } from '../../src/state/gameState';
+import { chapterUnlocked } from '../../src/game/chapters';
 import type { SaveFile } from '../../src/state/types';
 
 const fileOf = (d: ReturnType<typeof defaultSave>): SaveFile => ({ v: 2, current: d.chapter, slots: { [d.chapter]: d }, savedAt: 0 });
@@ -242,5 +243,140 @@ describe('save file v2 and migration', () => {
     expect(k1.hint.sent).toBe(false);
     expect(k1.live.done).toBe(false);
     expect(f.slots[0]!.chapterComplete).toBe(true);
+  });
+});
+
+describe('the slot of Kapitel 2', () => {
+  /** As the released game writes it after two chapters: no slot 2, and no `k2` anywhere. */
+  const released = (): string => {
+    const slot = (ch: 0 | 1): Record<string, unknown> => {
+      const d = defaultSave(ch) as unknown as Record<string, unknown>;
+      delete d.k2;
+      return { ...d, chapterComplete: true, playTime: 1234 };
+    };
+    return JSON.stringify({ v: 2, current: 1, slots: { 0: slot(0), 1: slot(1) }, savedAt: 1 });
+  };
+  const roundTrip = (d: ReturnType<typeof defaultSave>) => {
+    const st = new MemStorage();
+    writeSave(fileOf(d), st);
+    const r = loadSave(st);
+    if (!r.ok) throw new Error(r.reason);
+    return r.file.slots[2]!;
+  };
+
+  it('a save from the released game keeps its two chapters and unlocks the third', () => {
+    const st = new MemStorage();
+    st.setItem(SAVE_KEY, released());
+    const r = loadSave(st);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.file.slots[0]!.chapterComplete).toBe(true);
+    expect(r.file.slots[1]!.chapterComplete).toBe(true);
+    expect(r.file.slots[1]!.playTime).toBe(1234);
+    expect(r.file.slots[2]).toBeUndefined();
+    expect(r.file.current).toBe(1);
+    expect(chapterUnlocked(r.file, 2)).toBe(true);
+    const half = JSON.parse(released());
+    half.slots[1].chapterComplete = false;
+    expect(chapterUnlocked(validateFile(half)!, 2)).toBe(false);
+  });
+
+  it('starts at the lift with everything still to do', () => {
+    const d = defaultSave(2);
+    expect(d.room).toBe('werkstatt');
+    expect(d.inventory).toEqual([]);
+    expect(d.k2.platte).toEqual({ round: 0, jumps: [], solved: false, help: 0 });
+    expect(d.k2.maengel).toEqual([]);
+  });
+
+  it('every board comes back exactly as it was left', () => {
+    const d = defaultSave(2);
+    d.room = 'lichthof';
+    d.k2.platte.solved = true;
+    d.k2.gleich = { round: 1, steps: ['right', 'down'], solved: false, help: 2 };
+    d.k2.fach = { round: 1, picks: [8], solved: false, help: 1, tries: 4 };
+    d.k2.leuchter = { round: 1, hang: [3, -1, 6, -1, -1, 2, -1], solved: false, help: 0 };
+    d.k2.schloss = { round: 1, pins: Array(16).fill(0).map((_, i) => (i === 5 ? 3 : 0)), notes: Array(16).fill(0).map((_, i) => (i === 2 ? 0b1010 : 0)), solved: false, help: 0 };
+    d.k2.maengel = ['kalender', 'uhr'];
+    d.k2.log = { entry: 2, trade: 'tannenzapfen' };
+    const back = roundTrip(d);
+    expect(back.room).toBe('lichthof');
+    for (const id of ['gleich', 'fach', 'leuchter', 'schloss', 'maengel', 'log'] as const) expect(back.k2[id], id).toEqual(d.k2[id]);
+  });
+
+  it('what is in the bag follows from the puzzles', () => {
+    const d = defaultSave(2);
+    d.k2.platte.solved = true;
+    d.k2.gleich.solved = true;
+    expect(normalize(d).inventory).toEqual(['siegel']);
+    d.k2.fach.solved = true;
+    expect(normalize(d).inventory).toEqual(['siegel', 'linsen']);
+    d.flags['k2.linsen.drin'] = true;
+    d.k2.abdruck.solved = true;
+    expect(normalize(d).inventory).toEqual(['rohling']);
+    // Nothing from the other chapters finds its way in here.
+    d.inventory.push('kurbel');
+    expect(normalize(d).inventory).toEqual(['rohling']);
+  });
+
+  it('nobody is anywhere they could not have got to', () => {
+    const d = defaultSave(2);
+    d.room = 'fundbuero';
+    expect(normalize(d).room).toBe('werkstatt');
+    const e = defaultSave(2);
+    e.room = 'dach';
+    e.k2.platte.solved = true;
+    expect(normalize(e).room).toBe('lichthof');
+    e.room = 'dach';
+    e.k2.buehne.solved = true;
+    expect(normalize(e).room).toBe('dach');
+  });
+
+  it('a later puzzle is never solved without the earlier ones', () => {
+    const raw = JSON.parse(JSON.stringify(defaultSave(2)));
+    raw.k2.buehne.solved = true;
+    const k = validateSave(raw, 2)!.k2;
+    for (const id of ['platte', 'gleich', 'fach', 'leuchter', 'schloss', 'buehne'] as const) expect(k[id].solved, id).toBe(true);
+    expect(k.abdruck.solved).toBe(false);
+  });
+
+  it('broken boards are replaced instead of trusted', () => {
+    const raw = JSON.parse(JSON.stringify(defaultSave(2)));
+    raw.k2 = {
+      platte: { round: 99, jumps: [[0, 1]], solved: 'yes', help: -4 },
+      gleich: { round: 1, steps: ['fly'], help: 9 },
+      fach: { round: 1, picks: [8, 8, 77, 12, 3], tries: 'many' },
+      leuchter: { round: 1, hang: [0, 0, 0], help: 1 },
+      schloss: { round: 0, pins: [9], notes: 'x' },
+      buehne: { round: 1, trips: [['zottl', 'gun']] },
+      abdruck: { round: 'zwei', wrong: -1 },
+      maengel: ['uhr', 'uhr', 'dampf'],
+      hebel: 'vielleicht',
+      log: { entry: 17, trade: 'gold' },
+    };
+    const k = validateSave(raw, 2)!.k2;
+    expect(k.platte).toEqual({ round: 2, jumps: [], solved: false, help: 0 });
+    expect(k.gleich).toEqual({ round: 1, steps: [], solved: false, help: 3 });
+    expect(k.fach.picks).toEqual([8, 12]);
+    expect(k.fach.tries).toBe(0);
+    expect(k.leuchter.hang).toEqual(Array(7).fill(-1));
+    expect(k.schloss.pins).toEqual(Array(9).fill(0));
+    expect(k.buehne.trips).toEqual([]);
+    expect(k.abdruck.round).toBe(0);
+    expect(k.maengel).toEqual(['uhr']);
+    expect(k.hebel).toBeNull();
+    expect(k.log).toEqual({ entry: null, trade: null });
+  });
+
+  it('replaying an earlier chapter keeps Kapitel 2 where it is', () => {
+    const g = new GameState();
+    const two = defaultSave(2);
+    two.k2.platte.solved = true;
+    two.k2.gleich.solved = true;
+    g.reset(two);
+    g.useChapter(1, true);
+    expect(g.chapter).toBe(1);
+    g.useChapter(2);
+    expect(g.k2.gleich.solved).toBe(true);
   });
 });

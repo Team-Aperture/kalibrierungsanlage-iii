@@ -1,6 +1,6 @@
 // Dev helper: measure boot (texture bake) time over repeated reloads.
-import { chromium } from '@playwright/test';
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+import { launch } from './start.mjs';
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 page.on('pageerror', (e) => console.log('ERR', e.message));
 for (let i = 0; i < 4; i++) {

@@ -1,6 +1,7 @@
 import type { Facing8 } from '../core/projection';
 
-export type ChapterId = 0 | 1;
+export type ChapterId = 0 | 1 | 2;
+export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2];
 
 export type RoomId =
   | 'wartungszelle'
@@ -13,12 +14,18 @@ export type RoomId =
   | 'rangierboden'
   | 'lacknische'
   | 'hauspost'
-  | 'regie';
+  | 'regie'
+  // Kapitel 2
+  | 'werkstatt'
+  | 'vorablauf'
+  | 'fundbuero'
+  | 'lichthof'
+  | 'dach';
 
 /** Persistent door progression: LOCKED → POWERED → UNLOCKED → OPEN. */
 export type DoorState = 'LOCKED' | 'POWERED' | 'UNLOCKED' | 'OPEN';
 
-export type ItemId = 'sicherung' | 'kurbel' | 'kappe';
+export type ItemId = 'sicherung' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling';
 
 export interface PuzzleSave {
   /** Rotation (0…3, quarter turns clockwise) of each of the nine tiles. */
@@ -46,15 +53,17 @@ export interface SaveData {
   /** Help stages used in this chapter (the hint the player GIVES never counts). */
   hintsUsed: number;
   savedAt: number;
-  /** Chapter-1 progress (inert in chapter 0). */
+  /** Chapter-1 progress (inert in the other chapters). */
   k1: K1Data;
+  /** Chapter-2 progress (inert in the other chapters). */
+  k2: K2Data;
 }
 
 /** The whole save: one slot per chapter, and which one "Fortsetzen" resumes. */
 export interface SaveFile {
   v: 2;
   current: ChapterId;
-  slots: { 0?: SaveData; 1?: SaveData };
+  slots: { 0?: SaveData; 1?: SaveData; 2?: SaveData };
   savedAt: number;
 }
 
@@ -100,6 +109,31 @@ export interface K1Data {
   live: { target: number | null; done: boolean };
   cube: { history: string[]; solved: boolean; help: number };
   photo: { taken: boolean; before: boolean };
+}
+
+export type Trade = 'fahrschein' | 'schraube' | 'tannenzapfen';
+
+export interface K2Data {
+  /** Rätsel 1 – screws: which clamp, and the jumps made on it (from, to). */
+  platte: { round: number; jumps: Array<[number, number]>; solved: boolean; help: number };
+  /** Rätsel 2 – the two in step: which course, and the way walked so far. */
+  gleich: { round: number; steps: string[]; solved: boolean; help: number };
+  /** Rätsel 3 – lockers: which wall, and what H1 and HATZZ are to open. */
+  fach: { round: number; picks: number[]; solved: boolean; help: number; tries: number };
+  /** Rätsel 4 – the chandelier: what hangs where (−1 = nothing). */
+  leuchter: { round: number; hang: number[]; solved: boolean; help: number };
+  /** Rätsel 5 – the four-eyes lock: pin heights (0 = not set) and pencil notes (bit per height). */
+  schloss: { round: number; pins: number[]; notes: number[]; solved: boolean; help: number };
+  /** Rätsel 6 – the freight platform: the trips so far. */
+  buehne: { round: number; trips: string[][]; solved: boolean; help: number };
+  /** Optional – the imprint. */
+  abdruck: { round: number; solved: boolean; wrong: number; help: number };
+  /** Oddities found on the way (ids). */
+  maengel: string[];
+  /** What the player said when HATZZ wanted to pull the lever. */
+  hebel: 'ja' | 'nein' | null;
+  /** The logbook on the roof. */
+  log: { entry: number | null; trade: Trade | null };
 }
 
 export interface Settings {

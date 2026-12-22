@@ -33,6 +33,8 @@ export interface InteractDef {
   accepts?: (s: GameState, item: ItemId) => boolean;
   /** Hidden objects are not interactive (e.g. not visible yet). */
   enabled?: (s: GameState) => boolean;
+  /** Steps back for everything else in reach (companions who are always close by). */
+  aside?: boolean;
 }
 
 export interface PropDef {
@@ -98,6 +100,8 @@ export interface RoomDef {
   arrivals: Record<string, Arrival>;
   /** Screen-space camera bounds. */
   camera: () => { x: number; y: number; w: number; h: number };
+  /** How far below the player the camera looks (rooms with something to see further down). */
+  frameDown?: number;
   status: (s: GameState) => string;
   zones?: Zone[];
   exits?: ExitDef[];

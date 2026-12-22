@@ -1157,6 +1157,22 @@ export function buildHangingLamp(lx: number, ly: number, lz: number, on: boolean
   return s;
 }
 
+/** The ladder down from the maintenance hatch; it fades into the dark above the room. */
+export function buildLadder(): Surface {
+  const b = WZ.ladder;
+  const s = surfaceFor(b);
+  const metal = (base: number, seed: number): Shader => (f) => {
+    steel(f, base, seed);
+    f.alb *= Math.max(0.1, 1 - Math.max(0, f.z - 56) / 88);
+    return true;
+  };
+  for (const y of [b[1], b[4] - 2]) s.box(b[0], y, 0, b[0] + 2, y + 2, b[5], metal(0.62, 141));
+  for (let z = 7; z < b[5]; z += 8) s.box(b[0] + 0.5, b[1] + 2, z, b[0] + 1.7, b[4] - 2, z + 1.3, metal(z % 16 < 8 ? 0.8 : 0.72, 142));
+  // Feet bolted to the floor.
+  for (const y of [b[1] - 1, b[4] - 3]) s.box(b[0] - 1, y, 0, b[0] + 3, y + 4, 1.5, metal(0.42, 143));
+  return s;
+}
+
 /** Wall-mounted floodlight; `axis` is the wall it hangs on ('x' = right wall y=0, 'y' = left wall x=0). */
 export function buildWallLamp(b: Box3, axis: 'x' | 'y', on: boolean): Surface {
   const s = surfaceFor(b, [[b[0], b[1], b[2] - 4, b[3], b[4], b[5]]]);

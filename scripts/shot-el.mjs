@@ -1,8 +1,8 @@
 // Dev helper: screenshot the n-th element matching a selector.
 // usage: node scripts/shot-el.mjs <url> <out.png> <selector> [index] [waitMs] [w] [h]
-import { chromium } from '@playwright/test';
+import { launch } from './start.mjs';
 const [url, out, sel, idx = '0', wait = '3000', w = '1600', h = '1000'] = process.argv.slice(2);
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });
 const logs = [];
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors } from './helpers';
-import { act, afterPanel, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
+import { act, afterPanel, checkPanel, expectHostsOnHallFloor, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
 import { decoys, fairArrangements, type Head } from '../../src/game/puzzles/versuch';
 import { START, solve } from '../../src/game/puzzles/wuerfel';
@@ -17,40 +17,6 @@ async function seed(page: Page, room: string, flags: Record<string, boolean> = {
   await page.evaluate(([r, f, kk]) => window.__ka3.debugK1(r, { flags: f, k1: kk }), [room, { ...MET, ...flags }, k] as const);
   await waitReady(page);
   await page.waitForTimeout(600);
-}
-
-/**
- * Touch targets of the open panel: board spots never overlap; each is at least 44 CSS px,
- * or – when the board is too small for that – the focus-and-confirm pad is offered.
- * Every button is at least 44 px and inside the viewport; the page never scrolls sideways.
- */
-async function checkPanel(page: Page): Promise<{ pad: boolean }> {
-  const r = await page.evaluate(() => {
-    const vw = window.innerWidth;
-    const bad: string[] = [];
-    const name = (el: Element) => el.getAttribute('aria-label') ?? el.textContent ?? '';
-    const pad = !!document.querySelector('.puzzle.k1 .cursor-pad') && getComputedStyle(document.querySelector('.puzzle.k1 .cursor-pad')!).display !== 'none';
-    const tiles = [...document.querySelectorAll<HTMLElement>('.puzzle.k1 .tile-btn')].map((el) => ({ el, b: el.getBoundingClientRect() })).filter((t) => t.b.width > 0);
-    for (let i = 0; i < tiles.length; i++) {
-      const a = tiles[i].b;
-      if (!pad && (a.width < 43.5 || a.height < 43.5)) bad.push(`small ${name(tiles[i].el)} ${a.width.toFixed(0)}×${a.height.toFixed(0)}`);
-      if (a.left < -1 || a.right > vw + 1) bad.push(`outside ${name(tiles[i].el)}`);
-      for (let j = i + 1; j < tiles.length; j++) {
-        const b = tiles[j].b;
-        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`overlap ${name(tiles[i].el)} / ${name(tiles[j].el)}`);
-      }
-    }
-    for (const el of document.querySelectorAll<HTMLElement>('.puzzle.k1 .button-row button, .puzzle.k1 .cursor-pad button')) {
-      const b = el.getBoundingClientRect();
-      if (b.width === 0) continue;
-      if (b.width < 43.5 || b.height < 43.5) bad.push(`small button ${name(el)}`);
-      if (b.left < -1 || b.right > vw + 1) bad.push(`outside ${name(el)}`);
-    }
-    return { bad, overflow: document.scrollingElement!.scrollWidth > vw + 1, pad };
-  });
-  expect(r.bad).toEqual([]);
-  expect(r.overflow).toBe(false);
-  return { pad: r.pad };
 }
 
 /** Average R+G+B of what is on screen between two heights (CSS px), away from the edges. */
@@ -152,6 +118,7 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     await tapAct(page, 'rehearse');
     await afterPanel(page, { touch: true, choose: ['Doppelt gesehen'] });
     expect((await k1(page)).bench.plate).toBe('Doppelt gesehen');
+    await expectHostsOnHallFloor(page);
 
     await use(page, 'desk', undefined, { touch: true, panel: true });
     await expect(page.locator('#k1-hintcam')).toBeVisible();

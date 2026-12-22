@@ -2,6 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { goalFor } from '../../src/game/goal';
 import { nextScene, openTopics, type Stage, type Topic } from '../../src/game/k1/talk';
 import * as T from '../../src/content/k1/talks';
+import * as T2 from '../../src/content/k2/talks';
+import { MANGEL_NAME, MANGEL_PLACE, MANGEL_TEXT } from '../../src/content/k2/maengel';
+import { ENTRIES, pageFor, TRADE_LABEL, TRADE_NAME } from '../../src/content/k2/logbuch';
+import { LOG_ENTRIES, MAENGEL, TRADES } from '../../src/state/k2';
+import { atK2, K2_STEPS } from './k2steps';
 import { defaultSave } from '../../src/state/save';
 import { GameState } from '../../src/state/gameState';
 import type { RoomId } from '../../src/state/types';
@@ -119,5 +124,64 @@ describe('the goal line', () => {
     expect(goalFor(s)).toContain('Gitter');
     s.setFlag('signal.started');
     expect(goalFor(s)).toBeNull();
+  });
+});
+
+describe('conversations in Kapitel 2', () => {
+  const people = (s: GameState): Stage[] => [T2.keyTalk(s, 'h1').stage, T2.keyTalk(s, 'hatzz').stage, T2.bradStage(s), T2.zottlStage(s), T2.gunStage(s), T2.vtgmStage(s), T2.remiStage(s)];
+  const topicsOf = (s: GameState): Topic[] => [...T2.keyTalk(s, 'h1').topics, ...T2.keyTalk(s, 'hatzz').topics, ...T2.WAKE_TOPICS, ...T2.BRAD_TOPICS, ...T2.ZOTTL_FUND_TOPICS, ...T2.GUN_FUND_TOPICS, ...T2.VTGM_TOPICS, ...T2.REMI_TOPICS];
+
+  it('everybody has something to say at every point of the story, and never just one line', () => {
+    const all = new Map<string, Stage>();
+    for (let i = 0; i < K2_STEPS.length; i++) for (const st of people(atK2(i))) all.set(st.id, st);
+    // Seven people, and most of them have several stages.
+    expect(all.size).toBeGreaterThan(20);
+    const short: string[] = [];
+    for (const st of all.values()) {
+      expect(st.scenes.length, st.id).toBeGreaterThan(0);
+      expect(st.repeats.length, st.id).toBeGreaterThan(0);
+      for (const scene of st.scenes) {
+        check(scene, st.id);
+        if (scene.length < 3) short.push(`${st.id}: ${scene[0].text}`);
+      }
+      for (const r of st.repeats) check(r, st.id);
+    }
+    expect(short).toEqual([]);
+  });
+
+  it('questions have unique ids and full answers at every point of the story', () => {
+    const seen = new Map<string, string>();
+    for (let i = 0; i < K2_STEPS.length; i++) {
+      const s = atK2(i);
+      const topics = topicsOf(s);
+      expect(new Set(topics.map((t) => t.id)).size).toBe(topics.length);
+      for (const t of topics) {
+        expect(t.label, t.id).toMatch(/^„.*“$/);
+        seen.set(t.id, t.label);
+        if (t.when && !t.when(s)) continue;
+        const lines = typeof t.lines === 'function' ? t.lines(s) : t.lines;
+        check(lines, t.id);
+        expect(lines.length, t.id).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(20);
+  });
+
+  it('every oddity has a name, a place, a look and an opinion', () => {
+    for (const id of MAENGEL) {
+      expect(MANGEL_NAME[id], id).toBeTruthy();
+      expect(MANGEL_PLACE[id], id).toBeTruthy();
+      expect(MANGEL_TEXT[id].look.length, id).toBeGreaterThan(40);
+      check(MANGEL_TEXT[id].keys, id);
+    }
+  });
+
+  it('the logbook knows every sentence and every trade', () => {
+    expect(ENTRIES).toHaveLength(LOG_ENTRIES);
+    for (const t of TRADES) {
+      expect(TRADE_LABEL[t], t).toBeTruthy();
+      expect(TRADE_NAME[t], t).toBeTruthy();
+      ENTRIES.forEach((e, entry) => expect(pageFor({ entry, trade: t }).join(' ')).toContain(e.replace(/[„“]/g, '').slice(0, 20)));
+    }
   });
 });

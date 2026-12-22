@@ -168,6 +168,8 @@ export interface Opening {
   open?: boolean;
   /** Round opening (portholes): a0…a1 is the diameter. */
   round?: boolean;
+  /** Rectangular opening with a semicircular top. */
+  arch?: boolean;
   /** Draws a threshold strip on the floor in front. */
   sill?: boolean;
 }
@@ -194,7 +196,10 @@ function inOpening(o: Opening, a: number, z: number): boolean {
     const cz = (o.z0 + o.z1) / 2;
     return Math.hypot(a - c, z - cz) < r;
   }
-  return a > o.a0 && a < o.a1 && z > o.z0 && z < o.z1;
+  if (!(a > o.a0 && a < o.a1 && z > o.z0 && z < o.z1)) return false;
+  if (!o.arch) return true;
+  const r = (o.a1 - o.a0) / 2;
+  return z <= o.z1 - r || Math.hypot(a - o.a0 - r, z - (o.z1 - r)) < r;
 }
 
 const corridor: Shader = (f) => {
@@ -248,19 +253,29 @@ export function buildShell(spec: ShellSpec): Surface {
       continue;
     }
     const w = o.a1 - o.a0;
-    const h = o.z1 - o.z0;
+    const rise = o.arch ? w / 2 : 0;
+    const h = o.z1 - o.z0 - rise;
+    // The curved part of an arch's reveal, as far as it faces us.
+    for (let k = 0; k < (o.arch ? 6 : 0); k++) {
+      const at = (i: number): [number, number] => [o.a0 + rise * (1 - Math.cos((i * Math.PI) / 24)), o.z1 - rise + rise * Math.sin((i * Math.PI) / 24)];
+      const [p, q] = at(k);
+      const [p2, q2] = at(k + 1);
+      if (o.wall === 'back') s.quad({ x: p, y: 0, z: q }, { x: 0, y: -d, z: 0 }, { x: p2 - p, y: 0, z: q2 - q }, revealShader, FACE.RIGHT);
+      else s.quad({ x: 0, y: p, z: q }, { x: -d, y: 0, z: 0 }, { x: 0, y: p2 - p, z: q2 - q }, revealShader, FACE.LEFT);
+    }
+    const full = h + rise;
     if (o.wall === 'back') {
       // Visible jamb faces +x at x = a0; floor of the reveal; backdrop.
       s.quad({ x: o.a0, y: 0, z: o.z0 }, { x: 0, y: -d, z: 0 }, { x: 0, y: 0, z: h }, revealShader, FACE.RIGHT);
       if (o.z0 <= z0 + 0.01) s.box(o.a0, -d, z0 - 1, o.a1, 0, z0, (f) => (steel(f, 0.4, 906), seam(f.u, 8, 1) && (f.alb -= 0.1), true), 1);
       else s.box(o.a0, -d, o.z0 - 1, o.a1, 0, o.z0, revealShader, 1);
-      if (!o.open) s.quad({ x: o.a0, y: -d, z: o.z0 }, { x: w, y: 0, z: 0 }, { x: 0, y: 0, z: h }, o.inner ?? corridor, FACE.LEFT);
+      if (!o.open) s.quad({ x: o.a0, y: -d, z: o.z0 }, { x: w, y: 0, z: 0 }, { x: 0, y: 0, z: full }, o.inner ?? corridor, FACE.LEFT);
       if (o.sill) s.box(o.a0, 0, z0, o.a1, 3, z0 + 0.4, (f) => (hazard(f, 6, 907), true), 1);
     } else {
       s.quad({ x: 0, y: o.a0, z: o.z0 }, { x: -d, y: 0, z: 0 }, { x: 0, y: 0, z: h }, revealShader, FACE.LEFT);
       if (o.z0 <= z0 + 0.01) s.box(-d, o.a0, z0 - 1, 0, o.a1, z0, (f) => (steel(f, 0.4, 908), seam(f.v, 8, 1) && (f.alb -= 0.1), true), 1);
       else s.box(-d, o.a0, o.z0 - 1, 0, o.a1, o.z0, revealShader, 1);
-      if (!o.open) s.quad({ x: -d, y: o.a1, z: o.z0 }, { x: 0, y: -w, z: 0 }, { x: 0, y: 0, z: h }, o.inner ?? corridor, FACE.RIGHT);
+      if (!o.open) s.quad({ x: -d, y: o.a1, z: o.z0 }, { x: 0, y: -w, z: 0 }, { x: 0, y: 0, z: full }, o.inner ?? corridor, FACE.RIGHT);
       if (o.sill) s.box(0, o.a0, z0, 3, o.a1, z0 + 0.4, (f) => (hazard(f, 6, 909), true), 1);
     }
   }

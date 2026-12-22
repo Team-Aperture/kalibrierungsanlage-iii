@@ -6,7 +6,7 @@
  */
 
 import { hallToRegie, RG } from '../../../content/rooms/k1.layout';
-import { BEIDE, BRAD, L, ME, N, R, RM, SYS, VT, ZO } from '../../../content/k1/lines';
+import { BEIDE, BRAD, H1, HZ, L, ME, N, R, RM, SYS, VT, ZO } from '../../../content/k1/lines';
 import { GUN_TOPICS, gunRegie, ZOTTL_TOPICS, zottlRegie } from '../../../content/k1/talks';
 import { talk } from '../../k1/talk';
 import { frigo } from './hauspost';
@@ -274,9 +274,27 @@ async function closeShift(c: ScriptCtx): Promise<void> {
     await c.say(N('Ding.'), N('Am Pult leuchtet eine andere Lampe. Auf ihr steht: FERNLEITUNG.'));
     await c.choose([{ id: 'take', label: 'Annehmen' }]);
     c.sfx('call', { volume: 0.6 });
-    await c.say(BRAD('„… zu fragen.“'), ME('„Bitte?“'), BRAD('„Mein Verschluss rastet ein, ohne mich zu fragen.“'), BRAD('„Den Satz wollte ich noch fertig sagen.“'));
-    c.sfx('slat', { volume: 0.35, rate: 0.7 });
-    await c.say(N('Eine kurze Pause. Am anderen Ende der Leitung scharrt ein zweiter Stuhl über den Boden.'), BRAD('„Hast du kurz Zeit? Ich hab hier jemanden, der dir was zeigen will.“'));
+    await c.say(
+      BRAD('„… zu fragen.“'),
+      ME('„Bitte?“'),
+      BRAD('„‚Mein Verschluss rastet ein, ohne mich zu fragen.‘ Den Satz hab ich im Sommer angefangen. Dann war die Leitung tot, mittendrin. Ich hab mir gemerkt, wo ich war.“'),
+      ME('„B-RADF1SH? Aus der Werkstatt mit dem Vierfach-Schloss?“'),
+      BRAD('„Genau der. Ich prüf hier unten die Verschlüsse. Also, inzwischen eher die Scharniere. Abgeschlossen ist ja nichts mehr.“'),
+      BRAD('„Außer einem. Und deshalb ruf ich an.“'),
+    );
+    c.sfx('tink', { volume: 0.5, rate: 1.5 });
+    await c.wait(rm ? 100 : 420);
+    c.sfx('tink', { volume: 0.5, rate: 1.9 });
+    await c.say(
+      N('Im Hintergrund klimpert etwas aus Metall. Gleich darauf klimpert es noch einmal, ein kleines Stück höher.'),
+      HZ('„Ist es dran? Ist es dran? Frag, ob es kommt!“'),
+      H1('„Du liegst auf meinem Schaft.“'),
+      BRAD('„Hast du kurz Zeit? Ich hab hier jemanden, der dir was zeigen will.“'),
+      ME('„Jemanden? Das klang nach zweien.“'),
+      BRAD('„Das ist eine längere Geschichte. Die beiden klemmen fest, seit dem Sommer schon. Nichts Schlimmes, sie haben viel geschlafen. Aber allein krieg ich sie nicht los.“'),
+      BRAD('„Dafür braucht es vier Augen. Ich hab zwar zwei, aber die gucken in verschiedene Richtungen. Das lässt der Verschluss nicht gelten.“'),
+      BRAD('„Nimm den Umlaufaufzug, gleich hinter der Regie. Er hält nicht an. Das ist kein Fehler, der ist so. Du steigst einfach ein, wenn ein Boden vorbeikommt.“'),
+    );
     c.setFlag('k1.shift');
     c.persist();
   });
@@ -386,7 +404,7 @@ const props: PropDef[] = [
     texture: () => RGK.button(anim.button),
     interact: {
       name: 'Besucherknopf (unten)',
-      points: [{ x: 226, y: 52 }],
+      points: [{ x: 226, y: 48 }, { x: 226, y: 42 }, { x: 212, y: 46 }],
       hotspot: { x: (PIT_BUTTON_BOX[0] + PIT_BUTTON_BOX[3]) / 2, y: (PIT_BUTTON_BOX[1] + PIT_BUTTON_BOX[4]) / 2, z: PIT_BUTTON_BOX[5] + 4 },
       verbs: () => [say('Unten, auf der anderen Seite der Scheibe: der Besucherknopf mit seiner Delle. Von hier oben sieht er klein aus. Wichtig, aber klein.')],
     },
@@ -422,6 +440,8 @@ export const regie = k1Room({
   jobs: regieJobs,
   props,
   pad: { top: 30, bottom: 10 },
+  // The two hosts down in the hall belong in the picture, also on an upright phone.
+  frameDown: 36,
   solids: () => [rect(RG_DESK_BOX), rect(SILL_BOX), rect(DOCCAM_BOX), rect(FLAP_BOX), { x0: 0, y0: RG.W - 4, x1: RG.L, y1: RG.W }],
   bounds: { x0: 0, y0: 0, x1: RG.L, y1: RG.W },
   arrivals: RG.arrivals,

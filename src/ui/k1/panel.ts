@@ -151,7 +151,8 @@ export interface HelpSpec {
 export interface PanelSpec {
   id: string;
   tag: string;
-  title: string;
+  /** A function when the title follows the round. */
+  title: string | (() => string);
   aria: string;
   w: number;
   h: number;
@@ -174,6 +175,8 @@ export interface PanelSpec {
   finishing?: () => boolean;
   /** Called when focus moves to a hit (previews). */
   onFocus?: (id: string | null) => void;
+  /** Arrow keys steer something on the board instead of moving between spots. */
+  onArrow?: (dir: 'up' | 'down' | 'left' | 'right') => void;
 }
 
 export interface PixelPanel extends Modal {
@@ -262,12 +265,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   pad.append(pick);
   pad.style.display = 'none';
 
-  const head = h(
-    'div',
-    { class: 'head' },
-    h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), h('span', { text: spec.title })),
-    goalEl,
-  );
+  const titleOf = () => (typeof spec.title === 'function' ? spec.title() : spec.title);
+  const titleEl = h('span', { text: titleOf() });
+  const head = h('div', { class: 'head' }, h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), titleEl), goalEl);
   const side = h('div', { class: 'side' }, pad, readout, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
   const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
@@ -382,6 +382,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   }
 
   function moveFocus(e: KeyboardEvent, id: string): void {
+    if (spec.onArrow) return;
     const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
     if (!dir) return;
     e.preventDefault();
@@ -416,6 +417,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     const key = [goal, ...steps, ...legend.map((l) => l.text)].join('|');
     if (key === guide) return;
     guide = key;
+    titleEl.textContent = titleOf();
     goalEl.replaceChildren(h('b', { text: 'ZIEL' }), h('span', { text: goal }));
     stepsEl.replaceChildren(...steps.map((t) => h('li', { text: t })));
     legendEl.replaceChildren(
@@ -443,9 +445,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       if (typeof r === 'string') readout.append(h('div', { text: r }));
       else readout.append(h('div', { class: r[1], text: r[0] }));
     }
-    // Buttons are rebuilt on every change: keep keyboard focus on the same action.
+    // Buttons are rebuilt on every change: keep keyboard focus on the same one.
     const active = document.activeElement as HTMLElement | null;
-    const keep = active && root.contains(active) && active.id.startsWith('k1-act-') ? active.id : null;
+    const keep = active && (actionRow.contains(active) || boardActions.contains(active)) ? active : null;
     actionRow.innerHTML = '';
     boardActions.innerHTML = '';
     const built: HTMLButtonElement[] = [];
@@ -457,13 +459,15 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       (a.group === 'board' ? boardActions : actionRow).append(b);
       built.push(b);
     }
+    boardActions.classList.toggle('many', boardActions.children.length > 3);
     closeBtn.disabled = !!spec.finishing?.();
     if (helpBtn) actionRow.append(helpBtn);
     actionRow.append(closeBtn);
     if (keep) {
-      const i = built.findIndex((b) => b.id === keep);
-      const target = i < 0 ? null : (built.slice(i).find((b) => !b.disabled) ?? built.slice(0, i).reverse().find((b) => !b.disabled) ?? null);
-      (target ?? closeBtn).focus({ preventScroll: true });
+      const i = built.findIndex((b) => b.id === keep.id);
+      const target = i < 0 ? keep : (built.slice(i).find((b) => !b.disabled) ?? built.slice(0, i).reverse().find((b) => !b.disabled));
+      (target?.isConnected ? target : closeBtn).focus({ preventScroll: true });
+      if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
     }
     renderHelp();
   }
@@ -478,7 +482,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     helpBox.style.display = n === 0 ? 'none' : '';
     for (let k = 1; k <= n; k++) helpBox.append(h('div', {}, h('span', { class: 'stage', text: `HILFE ${k}` }), spec.help.text(k)));
     helpBtn.querySelector('span')!.textContent = n >= 3 ? 'Hilfe 3/3' : `Hilfe holen ${n + 1}/3`;
+    const had = document.activeElement === helpBtn;
     helpBtn.disabled = n >= 3;
+    if (had && helpBtn.disabled) root.focus({ preventScroll: true });
   }
 
   function revealHelp(): void {
@@ -502,6 +508,11 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   });
   overlay.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (spec.onArrow && e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      spec.onArrow(e.key.slice(5).toLowerCase() as 'up' | 'down' | 'left' | 'right');
+      return;
+    }
     if (e.key === 'Tab' || e.key.startsWith('Arrow')) {
       const was = document.activeElement;
       setKbd(true);
@@ -513,7 +524,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     }
     if (e.code === 'KeyH') revealHelp();
     // Letter keys printed on the actions (Enter and Space belong to the focused button).
-    const a = spec.actions().find((x) => x.key?.length === 1 && e.code === `Key${x.key}`);
+    const a = spec.actions().find((x) => x.key?.length === 1 && (/\d/.test(x.key) ? e.key === x.key : e.code === `Key${x.key}`));
     if (a && !a.disabled && !e.repeat) a.onClick();
   });
 

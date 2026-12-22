@@ -1,12 +1,16 @@
 <p align="center"><img src="docs/brand/banner.png" alt="Die Kalibrierungsanlage III – Die Übergabe" width="720"></p>
 
-# Die Kalibrierungsanlage III — Kapitel 0: NULLSIGNAL · Kapitel 1: NACH DIR
+# Die Kalibrierungsanlage III — Die Übergabe
 
 <img src="docs/brand/emblem-simple.png" alt="Team_Aperture emblem" width="96" align="right">
 
-**Team_Aperture · Prototyp 0.1** — a browser-based **2.5D pixel-art adventure**, and the technical and artistic foundation for the third *Kalibrierungsanlage* game.
+**Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Three chapters are playable:
 
-Chapter 0 is a **non-canonical vertical slice**. It demonstrates the full loop — explore, inspect, collect, operate machinery, solve a puzzle, watch the facility respond, move on — without establishing the actual KA-III story. **Chapter 1 · NACH DIR** is the first story chapter: someone holds the door, R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one. All in-game text is German; V-TGM speaks English with German subtitles on every line.
+- **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then you wake the lights.
+- **Kapitel 1 · NACH DIR.** Someone holds the door. R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one.
+- **Kapitel 2 · VIER AUGEN.** B-RADF1SH has two keys that are stuck to their plate. H1 looks twice, HATZZ has already pressed the button, and together they want to show you something they hid at the very top of the building.
+
+All in-game text is German; V-TGM speaks English with German subtitles on every line.
 
 ![Wartungszelle, unpowered](docs/images/wartungszelle-dark.png)
 
@@ -42,7 +46,8 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 
 ## Chapter 0 at a glance (spoilers)
 
-1. **Das Erwachen** — darkness, a mechanical sound, an indicator light. Then a terminal flickers on, shows its manufacturer's Team_Aperture emblem, and reports *SYSTEMSTATUS: UNBEKANNT*. The camera reveals the room. Control arrives about 12 s after *Neues Spiel* (shorter with *Bewegung reduzieren*).
+0. **The opening film** — a Tuesday evening in November. The kitchen radio is unplugged and plays the six-second pattern anyway. The last bus, a driver who says the facility has been dark for months, the cooling pond and what lives in it. About two and a half minutes, can be skipped at any time and watched again from *Kapitel*.
+1. **Das Erwachen** — darkness, a mechanical sound, an indicator light. Then a terminal flickers on, shows its manufacturer's Team_Aperture emblem, and reports *SYSTEMSTATUS: UNBEKANNT*. The camera reveals the room. Control arrives about 12 s after the film (shorter with *Bewegung reduzieren*).
 2. **Die Wartungszelle** — terminal T-01 reports that Netz B is down, fuse F3 is missing and the conduit path is open. Shelf R-2 holds the fuse. The room also has a workbench with a logbook, scratched tally marks, a fan that turns without power, a flickering lamp, the machine *Messwerk M-3*, and transformer TR-1, which you can walk behind.
 3. **Puzzle 01 — Der Energiepfad** — a 3×3 conduit matrix in distribution panel V-2 with a welded middle segment and a burnt segment that must stay dead. Three-stage hints, undo, reset, and full keyboard and touch support.
 4. **Response** — the lights strike and strobe on, the machine starts, and the door lamp goes red → amber → green. The bolts retract and the bulkhead lifts while the camera pans to it.
@@ -55,6 +60,7 @@ A curious playthrough (reading terminals, the logbook and the shift log, inspect
 | --- | --- |
 | ![Puzzle](docs/images/puzzle.png) | ![Lit room](docs/images/wartungszelle-lit.png) |
 | ![Observation walkway](docs/images/schleuse.png) | ![Phone portrait](docs/images/phone-portrait.png) |
+| ![The opening film: the cooling pond](docs/images/film-teich.png) | |
 
 ## Chapter 1 · NACH DIR
 
@@ -71,6 +77,22 @@ Every puzzle opens with one sentence saying the goal, numbered steps and a statu
 | ![HINWEIS GEBEN](docs/images/k1/hinweis-geben.png) | ![The photo](docs/images/k1/photo.png) |
 
 **Length:** nobody has timed a real visit yet. The automated playthroughs, which know every solution and skip every line instantly, take about 3.5 minutes (west wing first) and 4.6 minutes (east wing first, with the photo). The main path shows about 1,870 words of dialogue, roughly 9–12 minutes of reading on top of that; the optional conversations come on top. The full walkthrough, the comparison with earlier puzzles, the list of changes from the brief and the test record are in **[docs/KAPITEL1.md](docs/KAPITEL1.md)** (spoilers).
+
+## Chapter 2 · VIER AUGEN
+
+**How to get there:** finish Chapter 1 (its ending offers *Weiter zu Kapitel 2*), or choose **Kapitel → Kapitel 2** in the main menu. Saves that already have Chapter 1 completed unlock it straight away.
+
+Everything is open now. So what does a key do? H1-HATZZ walked through every door of KA-II before anybody else was allowed in, and every mistake you never tripped over there is one they tripped over first. From B-RADF1SH's workshop in the basement you ride up through the house in a paternoster that never stops: a test track, a lost-property office, a hall with real windows, and finally the roof.
+
+Six new puzzles and an optional seventh, none of which appears anywhere else in the series: **Die Ruheplatte**, **Im Gleichschritt**, **Schließfächer**, **Der Leuchter**, **Vier-Augen-Schloss**, **Lastenbühne** and **Der Abdruck**. Each starts with a practice round. Two of the places can be visited in either order, and seven things in the building are not quite right; finding them is what H1-HATZZ used to do for a living.
+
+| | |
+| --- | --- |
+| ![B-RADF1SH's workshop with H1-HATZZ](docs/images/k2/werkstatt.png) | ![The paternoster below the basement](docs/images/k2/umlauf.png) |
+| ![Im Gleichschritt](docs/images/k2/gleichschritt.png) | ![The lost-property office](docs/images/k2/fundbuero.png) |
+| ![The Lichthof by moonlight](docs/images/k2/lichthof.png) | ![Der Leuchter](docs/images/k2/leuchter.png) |
+
+The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL2.md](docs/KAPITEL2.md)** (German, full of spoilers).
 
 ## Branding
 
@@ -101,22 +123,25 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **The puzzle**: short circuit, undo, reset, welded tile, keyboard control and hints.
 - **Saving and reloading** mid-puzzle, after the door opens and after the room change.
 - **Ending and replay**.
-- **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, and the Canvas renderer fallback.
+- **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, the Canvas renderer fallback, and that the open window always gets the keys, even on a slow machine or after a click beside it.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
+- **Chapter 2**: the whole chapter in both orders with real moves on every board, all optional finds, reloads in the middle of a board and in the middle of the big scenes, a two-chapter save from the released version, and every board by touch in portrait and landscape.
 - **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
 
-The unit tests also re-check every reference number from the chapter-1 brief (puzzle state spaces, unique solutions, shortest routes, the 36 hint cases).
+The unit tests also re-check every reference number from the chapter-1 brief (puzzle state spaces, unique solutions, shortest routes, the 36 hint cases), prove uniqueness and shortest solutions of the chapter-2 boards by independent enumeration, and walk all 14 story steps of chapter 2 to make sure every usable object can be reached and every conversation has more than one line.
 
-In this container the browser binary is preinstalled; elsewhere run `npx playwright install chromium` first.
+Run `npx playwright install chromium` once before the first run. If a Chromium is already installed, set `PW_CHROMIUM_PATH` to its binary instead; the helper scripts in `scripts/` use it too.
 
 ## Performance
 
-Measured in this container's headless Chromium, which renders with software GL (SwiftShader), so real devices are faster:
+Measured in a headless Chromium on a cloud machine with four cores and no graphics card (software GL, SwiftShader):
 
-| | Boot (bake all textures) | Game logic per frame |
-| --- | --- | --- |
-| Desktop 1280×720 | ≈ 2.1 s | ≈ 0.03 ms |
-| Pixel 7 emulation, CPU throttled 4× | ≈ 5.3 s | ≈ 0.05 ms |
+| | Start to title screen | First visit to a room | Game logic per frame |
+| --- | --- | --- | --- |
+| Desktop 1280×720 | ≈ 1.8 s | 0.3–0.9 s | ≈ 0.03 ms |
+| Pixel 7 emulation, CPU throttled 4× | 2.8–4.0 s | 0.6–3.1 s | < 0.1 ms |
+
+A room paints its textures on the first visit. The table shows the five rooms of chapter 2 entered cold, as from the chapter list. During play, the neighbouring rooms are painted ahead of time.
 
 With software compositing, the full-screen CRT overlay costs about a third of the frame rate. So the game watches the first seconds of play and switches to **Leistungsmodus** (no CRT overlay, fewer particles) if it drops below 40 fps. The setting can be changed in *Einstellungen*. With GPU compositing the overlay should be cheap, but this has not been measured on physical devices.
 
@@ -139,18 +164,20 @@ src/art/brand Team_Aperture emblem + KA-III banner (logo system, animation, deca
 src/content   layouts, item texts, hint texts
 src/game      app, scenes, rooms (verbs + German texts + scripts), player, puzzle logic, input
 src/state     save data, validation/normalisation, settings
-src/ui        HTML/CSS interface (HUD, dialogue, menus, inventory, terminal, puzzle panel)
+src/film      the short pixel-art films (opening, lift rides, sunrise) and their player
+src/ui        HTML/CSS interface (HUD, dialogue, menus, inventory, terminal, puzzle panels)
 src/audio     synthesized WebAudio sound
+scripts       helper scripts: pictures for the docs, timing, logo export
 tests/unit    Vitest
 tests/e2e     Playwright
-docs          architecture notes, chapter-1 developer notes (KAPITEL1.md) and screenshots
+docs          architecture notes, chapter notes (KAPITEL1.md, KAPITEL2.md) and screenshots
 ```
 
 See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the rendering decisions, the systems, and a step-by-step guide to adding rooms and chapters.
 
 ## Credits and licences
 
-- Code, art and sound are generated in this repository by Team_Aperture's prototype.
+- Code, art and sound are generated in this repository by Team_Aperture.
 - The Team_Aperture emblem and the KA-III logo are Team_Aperture's own marks, redrawn here as pixel art. They are not Portal / Aperture Science branding.
 - Fonts: Share Tech Mono, Space Mono and VT323 (SIL Open Font License), bundled via Fontsource.
 - Engine: Phaser 3 (MIT).

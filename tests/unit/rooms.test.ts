@@ -10,8 +10,11 @@ import type { RoomDef } from '../../src/game/rooms/types';
 import { PLAYER_RADIUS } from '../../src/game/entities/Player';
 import { GameState } from '../../src/state/gameState';
 import { defaultSave } from '../../src/state/save';
+import { goalFor } from '../../src/game/goal';
+import type { ChapterId, RoomId } from '../../src/state/types';
+import { atK2, K2_STEPS } from './k2steps';
 
-function state(mut: (d: ReturnType<typeof defaultSave>) => void = () => undefined, chapter: 0 | 1 = 0): GameState {
+function state(mut: (d: ReturnType<typeof defaultSave>) => void = () => undefined, chapter: ChapterId = 0): GameState {
   const d = defaultSave(chapter);
   mut(d);
   const g = new GameState();
@@ -43,11 +46,15 @@ const openK1 = () =>
     d.flags['k1.latch'] = true;
   }, 1);
 
+const openK2 = () => atK2(K2_STEPS.length - 1);
+const K2_ROOMS: RoomId[] = ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'];
+
 const CH0 = new Set(['wartungszelle']);
+const CH2 = new Set<string>(K2_ROOMS);
 
 describe('room layouts', () => {
   for (const [id, room] of Object.entries(ROOMS)) {
-    const st = CH0.has(id) ? state() : id === 'schleuse' ? state(solved) : openK1();
+    const st = CH0.has(id) ? state() : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : openK1();
     describe(id, () => {
       it('arrival points are free', () => {
         const world = { bounds: room.bounds, solids: room.solids(st) };
@@ -120,7 +127,7 @@ describe('exits', () => {
     for (const exit of room.exits ?? []) {
       it(`${id} → ${exit.to}: the approach point lies in a reachable cell inside the exit`, () => {
         expect(inRect(exit.rect, exit.approach)).toBe(true);
-        const s = id === 'wartungszelle' || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : openK1();
+        const s = id === 'wartungszelle' || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : CH2.has(id) ? openK2() : openK1();
         const world = { bounds: room.bounds, solids: room.solids(s) };
         const nav = new NavGrid(world, PLAYER_RADIUS, 4);
         const c = nav.cellOf(exit.approach.x, exit.approach.y);
@@ -135,4 +142,41 @@ describe('exits', () => {
       });
     }
   }
+});
+
+describe('Kapitel 2, step by step', () => {
+  /** Where the player can enter a room from outside. */
+  const entry = (id: RoomId): string => (id === 'dach' ? 'fromStage' : 'fromLift');
+
+  for (const [i, step] of K2_STEPS.entries()) {
+    it(`${step.name}: everything that can be used can be reached`, () => {
+      const s = atK2(i);
+      // Without the two keys nobody leaves the workshop; the roof needs the platform.
+      const rooms = K2_ROOMS.filter((r) => (r === 'werkstatt' ? true : r === 'dach' ? s.k2.buehne.solved : s.flag('k2.lever')));
+      for (const id of rooms) {
+        const room = ROOMS[id];
+        const from = room.arrivals[entry(id)];
+        expect(from, `${id}.${entry(id)}`).toBeDefined();
+        expect(isFree({ bounds: room.bounds, solids: room.solids(s) }, from.x, from.y, PLAYER_RADIUS), `${id}: ${entry(id)}`).toBe(true);
+        for (const p of room.props) {
+          if (!p.interact || (p.interact.enabled && !p.interact.enabled(s))) continue;
+          const ok = p.interact.points.some((pt) => reachable(room, s, from, pt, p.interact!.reach ?? 10));
+          expect(ok, `${id}: ${p.id}`).toBe(true);
+        }
+      }
+    });
+    it(`${step.name}: the goal line says something, and it fits on one phone line or two`, () => {
+      const goal = goalFor(atK2(i));
+      // While the last scene is still to come (breakfast after the sunrise) there is nothing to do.
+      if (step.name === 'sunrise') return expect(goal).toBeNull();
+      expect(goal, step.name).toBeTruthy();
+      expect(goal!.length, goal!).toBeLessThanOrEqual(95);
+    });
+  }
+
+  it('the roof can be left and entered again', () => {
+    const s = openK2();
+    const room = ROOMS.lichthof;
+    expect(isFree({ bounds: room.bounds, solids: room.solids(s) }, room.arrivals.fromRoof.x, room.arrivals.fromRoof.y, PLAYER_RADIUS)).toBe(true);
+  });
 });

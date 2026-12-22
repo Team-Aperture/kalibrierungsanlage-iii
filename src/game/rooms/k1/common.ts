@@ -110,7 +110,7 @@ export interface CastSpot extends AddActorOpts {
   /** Present in this room right now? */
   when: (s: GameState) => boolean;
   /** Where the actor stands in the current story state (default: x, y, facing). */
-  at?: (s: GameState) => { x: number; y: number; facing?: AddActorOpts['facing'] } | null;
+  at?: (s: GameState) => { x: number; y: number; z?: number; facing?: AddActorOpts['facing'] } | null;
 }
 
 /** Places (or removes) the cast according to the saved story state. */
@@ -145,6 +145,7 @@ export interface K1RoomSpec {
   lightingKey?: (s: GameState) => string;
   ambience?: (s: GameState) => Ambience;
   pad?: { top?: number; bottom?: number };
+  frameDown?: number;
   bounds?: Rect;
   cast?: CastSpot[];
   setup?: (ctx: ScriptCtx) => RoomHooks;
@@ -164,6 +165,7 @@ export function k1Room(spec: K1RoomSpec): RoomDef {
     lightingKey: (s) => spec.lightingKey?.(s) ?? first,
     arrivals: { start: Object.values(spec.arrivals)[0], ...spec.arrivals },
     camera: () => k1Art(spec.id).bounds,
+    frameDown: spec.frameDown,
     status: spec.status,
     zones: spec.zones,
     exits: spec.exits,

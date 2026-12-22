@@ -34,5 +34,7 @@ export const WZ = {
   lampB: [176, 0, 60, 188, 5, 65] as Box3,
   lampC: [0, 76, 60, 5, 88, 65] as Box3,
   grate: [40, 132, 56, 148] as const,
+  /** The way in: a ladder up to the maintenance hatch (it runs out of view). */
+  ladder: [29, 108, 0, 33, 122, 150] as Box3,
   spawn: { x: 54, y: 118 },
 } as const;

@@ -30,6 +30,17 @@ export function button(label: string, onClick: () => void, opts: { cls?: string;
   return b;
 }
 
+/**
+ * Where a window takes the keyboard itself: its marked element or the window as a whole, but never
+ * one of its buttons, so that a key meant for something else cannot press one.
+ */
+export function keyHome(el: HTMLElement): HTMLElement {
+  const own = el.matches('[data-autofocus]') ? el : el.querySelector<HTMLElement>('[data-autofocus]');
+  if (own && !own.matches('button, input, select, a')) return own;
+  if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+  return el;
+}
+
 /** Keeps keyboard focus inside a modal while it is open. */
 export function trapFocus(root: HTMLElement): () => void {
   const prev = document.activeElement as HTMLElement | null;

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { boot, clickObject, clickWorld, collectErrors, dismissDialogue, info, newGame, solvePuzzle, waitDialogue, waitIdle } from './helpers';
 
 test('Kapitel 0 is completable with touch only', async ({ page }) => {
+  test.setTimeout(360_000);
   const errors = collectErrors(page);
   await boot(page);
   await newGame(page);

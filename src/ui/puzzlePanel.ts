@@ -513,6 +513,11 @@ export function puzzlePanel(o: PuzzleOpts): Modal & { destroy: () => void } {
   overlay.addEventListener('keydown', (e) => {
     if (e.code === 'KeyH') revealHint();
     else if (e.code === 'KeyU') undo();
+    else if (e.key.startsWith('Arrow') && document.activeElement === overlay) {
+      // Arrow keys work right away, without tabbing to the board first.
+      e.preventDefault();
+      tileBtns[3].focus();
+    }
   });
 
   let raf = 0;

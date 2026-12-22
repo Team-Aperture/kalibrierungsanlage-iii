@@ -1,14 +1,15 @@
 // Screenshots of the branding milestone from a running preview server (npm run preview):
 // boot splash, title screen (desktop + phone), in-world uses (zoomed crops).
 // usage: node scripts/brand-shots.mjs [outDir]
-import { chromium, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { launch } from './start.mjs';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 
 const BASE = process.env.URL || 'http://localhost:4173/kalibrierungsanlage-iii/?e2e=1';
 const OUT = process.argv[2] || 'docs/images';
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 const SETTINGS = { v: 1, crt: 0.6, flicker: true, reducedMotion: false, volume: 0.7, muted: true, joystick: false, textSpeed: 55, lite: false, perfChecked: true };
 
 async function open(ctxOpts, waitMenu = true) {
@@ -45,23 +46,27 @@ const state = (room, x, y, facing, extra = {}) => `(() => {
   a.enterPlay({ roomId: '${room}', arrival: 'saved' });
 })()`;
 
+/** The title screen at rest: everything has come up, the status is not mid-blink, no button is marked. */
+async function titleShot(page, file) {
+  await page.waitForTimeout(3600);
+  await page.addStyleTag({ content: '.sys-status { animation: none !important; }' });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.screenshot({ path: `${OUT}/${file}` });
+}
+
 // 1. Boot splash (first visit in a session) and the title screen.
 {
   const page = await open({ viewport: { width: 1280, height: 720 } }, false);
-  await page.waitForSelector('#loader .boot-line.visible');
-  await page.waitForTimeout(1250);
+  await page.waitForFunction(() => document.querySelectorAll('#loader .boot-line.visible').length >= 7, null, { timeout: 90000 });
   await page.screenshot({ path: `${OUT}/boot.png` });
   await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90000 });
-  await page.waitForTimeout(3600);
-  await page.evaluate(() => document.activeElement?.blur());
-  await page.screenshot({ path: `${OUT}/title.png` });
+  await titleShot(page, 'title.png');
   await page.context().close();
 }
 // 2. Title screen on a phone (portrait).
 {
   const page = await open({ ...devices['Pixel 7'] });
-  await page.waitForTimeout(3600);
-  await page.screenshot({ path: `${OUT}/title-phone.png` });
+  await titleShot(page, 'title-phone.png');
   await page.context().close();
 }
 // 3. In-world: T-01 showing the emblem (powered room), then the terminal reader.
@@ -78,6 +83,7 @@ const state = (room, x, y, facing, extra = {}) => `(() => {
   // Centre of T-01's screen face (see TERMINAL_SCREEN).
   const p = await page.evaluate(() => window.__ka3.debugScreenPoint(41.5, 13, 29.5));
   crop(`${OUT}/_t01.png`, `${OUT}/inworld-t01.png`, p.x - 120, p.y - 68, 240, 135, 4);
+  rmSync(`${OUT}/_t01.png`);
   await page.keyboard.press('Escape').catch(() => {});
   await page.context().close();
 }

@@ -1,0 +1,176 @@
+/**
+ * The films of Kapitel 2: the first ride in the lift that never stops, the short ones that
+ * play when it takes you somewhere new, and the morning at the end.
+ */
+
+import type { Beat, Draw, Now, Shot, Size } from './film';
+import { readingTime } from './film';
+import { drawActor, drawPlayer } from './cast';
+import { aufzug } from './shots/aufzug';
+import { at, du, fahrgast, glide, HALF, haus, LOOP, WALL, type HouseLook, type Ride } from './shots/haus';
+import { morgen } from './shots/morgen';
+
+/** Seconds a beat stays, for a ride that should arrive with the last word. */
+const time = (b: Beat): number => (b.ms ?? readingTime(b.text ?? '', 60)) / 1000;
+
+const COURT_ACTORS = (g: CanvasRenderingContext2D, n: Now, m: number, y: (l: number) => number, o: { brad?: boolean } = {}): void => {
+  // Who is where tonight.
+  drawActor(g, 'vtgm', 'idle_sw', n.t, m - HALF - WALL - 40, y(0) - 7);
+  drawActor(g, 'zottl', 'idle_sw', n.t, m + HALF + WALL + 27, y(1) - 24);
+  if (o.brad !== false) drawActor(g, 'brad', 'arbeit_se', n.t, m + HALF + WALL + 46, y(-1));
+};
+
+const FAHRT: Beat[] = [
+  { text: 'Die linke Kabine fährt nach oben. Zur Werkstatt geht es allerdings nach unten. Das fällt dir ungefähr auf halber Strecke ein.', ms: 8400 },
+  { text: 'Es ist aber eine schöne Fahrt. Zum ersten Mal siehst du das ganze Haus auf einmal, und niemand schreibt mit, wie lange du dafür brauchst.', ms: 9000 },
+  { text: 'Dann kommt keine Öffnung mehr, nur noch ein Schild: WEITERFAHRT UNGEFÄHRLICH. Das ist genau so ein Satz, bei dem man anfängt nachzudenken.', ms: 8200 },
+  { text: 'Oben ist es dunkel und riecht nach Schmierfett. Ein großes Rad schiebt die Kabine zur Seite, ganz gemütlich, und du stehst danach immer noch richtig herum. Das war bis eben nicht sicher.', ms: 10600 },
+  { who: 'R-3MI', text: '„Ach, hallo! Ich fahr hier nur kurz mit!“', ms: 5600 },
+  { text: 'Du willst ihn noch fragen, wohin. Aber da ist er schon ein Stockwerk weiter oben.', ms: 7000 },
+  { text: 'Ganz unten steht EBENE −1 an der Wand. Der Aufzug hält auch hier nicht an, er wird nicht einmal langsamer. Also wartest du, bis der Boden passt, und steigst aus.', ms: 9600 },
+];
+
+function umlauf(s: Size): Draw {
+  const down = at(-1, 'down');
+  const pos = glide([272, 372, 478, 548, 648, 752, 862, down + 44], FAHRT.map(time));
+  let where = 0;
+  let left: number | null = null;
+  const ride: Ride = {
+    s: (n) => {
+      where = pos(n);
+      if (n.beat < 6) left = null;
+      else if (left === null && (where >= down - 1 || n.still)) left = n.t;
+      return where;
+    },
+    riders: [
+      { cabin: 0, draw: (g, x, y, n) => left === null && du(n.beat === 4 ? 'W' : n.beat === 6 ? 'E' : n.beat === 1 || n.beat === 5 ? 'SE' : 'S')(g, x, y, n) },
+      { cabin: 4, draw: (g, x, y, n) => drawActor(g, 'r3mi', n.beat === 4 && !n.still ? 'wave_se' : 'idle_se', n.t, x, y) },
+    ],
+    extras: (g, n, m, y) => COURT_ACTORS(g, n, m, y),
+    over: (g, n, m, y) => {
+      if (left === null) return;
+      const k = n.still ? 1 : Math.min(1, (n.t - left) / 0.85);
+      const x = m + (HALF + 5) / 2 + k * (HALF / 2 + WALL + 10);
+      drawPlayer(g, x, y(-1) - Math.round(Math.sin(k * Math.PI) * 5), 'E', k < 1 ? 'walk' : 'idle', k < 1 ? k * 6 : n.t * 2, 0.96);
+    },
+  };
+  return haus(s, ride);
+}
+
+export const UMLAUF: Shot[] = [
+  {
+    id: 'aufzug',
+    ambience: 'hum',
+    make: aufzug,
+    beats: [
+      { text: 'Hinter der Regie gibt es wirklich keine Tür. Es gibt zwei Öffnungen in der Wand, und dahinter ziehen Kabinen vorbei: links nach oben, rechts nach unten.', sfx: [['lift', 200, { volume: 0.4 }]] },
+      { text: 'Einen Knopf gibt es auch nicht. „Er hält nicht an“, hat B-RADF1SH am Telefon gesagt. Du hattest gehofft, dass das ein Witz ist.' },
+      { text: 'Du lässt ein paar Kabinen vorbeifahren, damit es nach Absicht aussieht. Dann steigst du ein.', ms: 8600, sfx: [['step', 1900], ['step', 2300], ['step', 2700]] },
+    ],
+  },
+  { id: 'umlauf', ambience: 'hum', music: 'umlauf', make: umlauf, beats: FAHRT.map((b, i) => (i === 3 ? { ...b, sfx: [['ratchet', 1200, { volume: 0.4 }], ['ratchet', 4200, { volume: 0.4 }]] } : i === 6 ? { ...b, sfx: [['step', 7600]] } : b)) },
+];
+
+// ---------------------------------------------------------------- rides with the two keys
+
+/** A ride with H1 and HATZZ; `stops` are cabin positions at the beginning and the end. */
+function zuDritt(id: string, beats: Beat[], from: number, to: number, look: HouseLook, o: { remi?: number; facing?: 'E' | 'SE' } = {}): Shot {
+  const secs = beats.map(time);
+  const all = secs.reduce((a, b) => a + b, 0);
+  const stops = [from];
+  for (const s of secs) stops.push(stops[stops.length - 1] + ((to - from) * s) / all);
+  const talks = (who: string) => beats.flatMap((b, i) => (b.who === who ? [i] : []));
+  return {
+    id,
+    ambience: 'hum',
+    music: 'umlauf',
+    beats,
+    make: (s) =>
+      haus(s, {
+        s: glide(stops, secs),
+        look,
+        riders: [
+          { cabin: 0, draw: fahrgast('h1', 'idle_se', -13, talks('H1')) },
+          { cabin: 0, draw: fahrgast('hatzz', 'idle_sw', 13, talks('HATZZ')) },
+          { cabin: 0, draw: du(o.facing ?? 'S') },
+          ...(o.remi === undefined ? [] : [{ cabin: o.remi, draw: fahrgast('r3mi', 'idle_se', 0, talks('R-3MI')) }]),
+        ],
+        extras: (g, n, m, y) => COURT_ACTORS(g, n, m, y),
+      }),
+  };
+}
+
+const D = at(-1, 'down');
+
+/** The first ride together. HATZZ takes the first cabin that comes, and that one goes down. */
+export const FAHRT_UNTEN: Shot[] = [
+  zuDritt(
+    'fahrt-unten',
+    [
+      { who: 'H1', text: '„HATZZ! Das ist die Kabine nach unten! Wir wollten nach oben!“' },
+      { who: 'HATZZ', text: '„Die kam aber zuerst! Und unten herum kommt man auch nach oben, es dauert nur länger.“' },
+      { who: 'H1', text: '„Außerdem steht hier: zwei Personen. Wir sind zu dritt.“' },
+      { who: 'HATZZ', text: '„Eine Person und zwei Schlüssel. Schlüssel sind Gepäck. Das haben wir beim Vorab-Lauf geklärt.“' },
+      { who: 'H1', text: '„Das haben wir nicht geklärt. Das hast du behauptet, und dann sind wir gefahren.“' },
+      { text: 'Ganz unten wird es kurz dunkel. Und dann ist da plötzlich ein rundes Fenster in der Wand. Dahinter ist Wasser, und im Wasser ist jemand.', sfx: [['bubbles', 1800, { volume: 0.6 }]] },
+      { who: 'HATZZ', text: '„Hallo, Wels! Guck, er ist noch da! Er schaut jedes Mal herein, wenn hier unten einer vorbeikommt.“' },
+      { who: 'H1', text: '„Er zählt mit, glaube ich. Beim Vorab-Lauf waren wir sechsundvierzig Mal hier unten. Jedes Mal aus demselben Grund.“' },
+      { who: 'HATZZ', text: '„Siebenundvierzig! Heute ist ja auch dabei.“' },
+    ],
+    D + 6,
+    LOOP + at(-1, 'up') + 66,
+    { plate: 0 },
+  ),
+];
+
+const STILL: Beat[] = [
+  { who: 'HATZZ', text: '„Früher haben wir beim Fahren immer Türen geraten. Welche kommt als Nächstes, und wer von uns beiden passt hinein.“' },
+  { who: 'H1', text: '„Heute passt keiner von uns irgendwo hinein. Es ist ja alles offen.“' },
+  { who: 'HATZZ', text: '„Das ist doch schön!“' },
+  { who: 'H1', text: '„Ja. Das ist sehr schön, ich beschwere mich auch nicht. Ich frage mich nur, was man als Schlüssel den ganzen Tag macht, wenn nichts mehr abgeschlossen ist.“' },
+  { text: 'Eine Weile sagt niemand etwas. Man hört nur die Ketten.', ms: 5200, sfx: [['ratchet', 900, { volume: 0.3 }], ['ratchet', 2600, { volume: 0.3 }]] },
+  { who: 'HATZZ', text: '„Also, ich finde ja, wir fahren schon mal ziemlich gut Aufzug.“' },
+];
+
+/** The second ride, up or down. What does a key do when nothing is locked? */
+export const FAHRT_OFFEN: Record<'up' | 'down', Shot[]> = {
+  up: [zuDritt('fahrt-offen', STILL, at(0, 'up') + 6, at(1, 'up') - 12, { plate: 0 })],
+  down: [zuDritt('fahrt-offen-ab', STILL, at(1, 'down') + 6, at(0, 'down') - 12, { plate: 0 })],
+};
+
+/** On the way to the Lichthof. */
+export const FAHRT_OBEN: Shot[] = [
+  zuDritt(
+    'fahrt-oben',
+    [
+      { who: 'HATZZ', text: '„Ganz oben waren wir beim Vorab-Lauf am liebsten. Da gibt es Fenster! Richtige, mit Himmel dahinter!“' },
+      { who: 'H1', text: '„Und einen Leuchter. Er hing damals schon schief. Wir haben ihn gemeldet: ‚Da hängt etwas sehr Großes sehr schief.‘“' },
+      { who: 'HATZZ', text: '„Und weißt du, was zurückkam? ‚Das ist so gewollt.‘“' },
+      { who: 'H1', text: '„Es war nicht so gewollt. Man erkennt das daran, dass die Leute beim Durchgehen den Kopf einziehen.“' },
+      { who: 'R-3MI', text: '„Immer noch kurz! Ich steig gleich aus! Ich guck nur noch, wo!“' },
+      { who: 'HATZZ', text: '„War das nicht R-3MI? Der fährt ja schon den ganzen Abend.“' },
+      { who: 'H1', text: '„Und jedes Mal, wenn eine Öffnung kommt, geht er einen Schritt zurück. Das ist mir aufgefallen.“' },
+    ],
+    at(1, 'up') - 74,
+    at(2, 'up') - 8,
+    { plate: 0, sign: true },
+    // R-3MI comes down on the other side while the two of them are talking about him.
+    { remi: 5 },
+  ),
+];
+
+/** Dawn, seen from the road. */
+export const MORGEN: Shot[] = [
+  {
+    id: 'morgen',
+    ambience: 'wind',
+    music: 'dach',
+    make: morgen,
+    beats: [
+      { text: 'Unten auf der Straße kommt der erste Bus des Tages. Der Fahrer kennt die Strecke im Schlaf, und an dieser Stelle war es immer dunkel.', ms: 8200, sfx: [['hiss', 5200, { volume: 0.5 }]] },
+      { text: 'Heute hält er an. Er macht sogar den Motor aus. Dann beugt er sich nach vorn und guckt den Hang hinauf.', ms: 7600 },
+      { text: 'Oben auf dem Dach steht in riesigen gelben Buchstaben, was hier ist.', ms: 6200 },
+      { text: 'Er schaltet das Fernlicht ein und wieder aus. Und dann noch einmal. Unter Busfahrern heißt das ungefähr: Na also.', ms: 7400, sfx: [['click', 900], ['click', 1700], ['click', 2500], ['click', 3300]] },
+    ],
+  },
+];

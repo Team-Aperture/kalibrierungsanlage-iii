@@ -4,6 +4,10 @@
  * autoplay rules. Sound is never required to solve anything.
  */
 
+import { Music, type Track } from './music';
+
+export type { Track };
+
 export type SfxName =
   | 'step'
   | 'terminal'
@@ -39,15 +43,24 @@ export type SfxName =
   | 'paper'
   | 'call'
   | 'shutter'
-  | 'motif';
+  | 'motif'
+  | 'radio'
+  | 'hiss'
+  | 'splash'
+  | 'bubbles'
+  | 'hatch'
+  | 'rung';
 
-export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet';
+export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet' | 'rain' | 'drive' | 'water' | 'wind';
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private sfxBus: GainNode | null = null;
   private ambBus: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private score: Music | null = null;
+  private wantTrack: Track = 'none';
   private noise: AudioBuffer | null = null;
   private amb: { stop: () => void; name: Ambience } | null = null;
   private wantAmb: Ambience = 'none';
@@ -72,9 +85,14 @@ export class AudioEngine {
       this.ambBus = this.ctx.createGain();
       this.ambBus.gain.value = 0.55;
       this.ambBus.connect(this.master);
+      this.musicBus = this.ctx.createGain();
+      this.musicBus.gain.value = 0.8;
+      this.musicBus.connect(this.master);
+      this.score = new Music(this.ctx, this.musicBus);
       this.noise = this.makeNoise();
       this.applyVolume();
       if (this.wantAmb !== 'none') this.ambience(this.wantAmb, true);
+      if (this.wantTrack !== 'none') this.score.play(this.wantTrack);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -99,6 +117,13 @@ export class AudioEngine {
   duck(on: boolean): void {
     if (!this.ambBus || !this.ctx) return;
     this.ambBus.gain.setTargetAtTime(on ? 0.2 : 0.55, this.ctx.currentTime, 0.2);
+    this.musicBus?.gain.setTargetAtTime(on ? 0.35 : 0.8, this.ctx.currentTime, 0.2);
+  }
+
+  /** Starts a piece of music (crossfades), 'none' lets it fade out. */
+  music(track: Track): void {
+    this.wantTrack = track;
+    this.score?.play(track);
   }
 
   suspend(): void {
@@ -226,10 +251,12 @@ export class AudioEngine {
       case 'solved':
         [523, 659, 784, 1046].forEach((f, i) => this.tone('square', f, f, t + i * 0.09, 0.14, 0.05 * v, out));
         break;
-      case 'tink':
-        this.tone('sine', 2600, 2400, t, 0.15, 0.06 * v, out);
+      case 'tink': {
+        const r = opts.rate ?? 1;
+        this.tone('sine', 2600 * r, 2400 * r, t, 0.15, 0.06 * v, out);
         this.burst(t, 0.05, 0.1 * v, 'highpass', 5000, 0.8, out);
         break;
+      }
       case 'ratchet':
         for (let i = 0; i < 4; i++) this.burst(t + i * 0.07, 0.025, 0.22 * v, 'bandpass', 2000 + i * 120, 4, out);
         break;
@@ -336,6 +363,33 @@ export class AudioEngine {
           [784, 0.66],
         ].forEach(([f, d]) => this.tone('triangle', f, f, t + d, 0.16, 0.045 * v, out));
         break;
+      case 'radio':
+        // The call from Kanal 0 through a small old loudspeaker: static, then the pattern.
+        this.burst(t, 5.8, 0.05 * v, 'bandpass', 1900, 1.2, out);
+        this.tone('sine', 523, 523, t + 0.2, 5.4, 0.03 * v, out, 0.6);
+        [0, 0.5, 1.5, 2, 2.25, 3.5].forEach((d) => this.tone('square', 1568, 1568, t + 0.6 + d, 0.09, 0.035 * v, out));
+        break;
+      case 'hiss':
+        this.burst(t, 0.7, 0.16 * v, 'highpass', 2600, 0.7, out, 5200);
+        this.burst(t + 0.75, 0.1, 0.14 * v, 'lowpass', 600, 1, out);
+        break;
+      case 'splash':
+        this.burst(t, 1.1, 0.16 * v, 'bandpass', 1500, 0.8, out, 420);
+        this.tone('sine', 130, 55, t, 0.5, 0.1 * v, out, 0.03);
+        break;
+      case 'bubbles':
+        for (let i = 0; i < 7; i++) this.tone('sine', 260 + ((i * 97) % 240), 520 + ((i * 131) % 380), t + i * 0.11 + (i % 3) * 0.03, 0.09, 0.05 * v, out);
+        break;
+      case 'hatch':
+        this.tone('triangle', 96, 60, t, 0.9, 0.26 * v, out);
+        this.tone('square', 190, 172, t, 0.35, 0.05 * v, out);
+        this.burst(t, 0.35, 0.3 * v, 'lowpass', 800, 1, out);
+        for (let i = 1; i < 5; i++) this.burst(t + i * 0.26, 0.28, (0.12 * v) / i, 'lowpass', 520, 1, out);
+        break;
+      case 'rung':
+        this.tone('triangle', 520 * (opts.rate ?? 1), 500 * (opts.rate ?? 1), t, 0.16, 0.05 * v, out);
+        this.burst(t, 0.03, 0.08 * v, 'bandpass', 1700, 3, out);
+        break;
     }
   }
 
@@ -396,6 +450,19 @@ export class AudioEngine {
     } else if (name === 'hallQuiet') {
       osc('sine', 41, 0.02);
       noise(90, 0.6, 0.02, 'lowpass');
+    } else if (name === 'rain') {
+      noise(5200, 0.5, 0.05, 'highpass');
+      noise(900, 0.6, 0.035);
+    } else if (name === 'drive') {
+      osc('sawtooth', 46, 0.018);
+      osc('sine', 92, 0.04);
+      noise(260, 0.7, 0.09, 'lowpass');
+    } else if (name === 'water') {
+      noise(420, 1.4, 0.045);
+      noise(180, 0.7, 0.05, 'lowpass');
+    } else if (name === 'wind') {
+      noise(340, 2.2, 0.05);
+      noise(160, 0.7, 0.05, 'lowpass');
     }
     this.amb = {
       name,

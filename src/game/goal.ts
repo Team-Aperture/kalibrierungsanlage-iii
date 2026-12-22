@@ -5,6 +5,7 @@
 
 import type { GameState } from '../state/gameState';
 import { benchDone, bothWings, eastDone, hintSent, liveDone, met, offered, reiheDone, shiftDone, westDone } from './k1/story';
+import { awake, dawn, doorOpen, gathered, hasLenses, hasSeal, level, remiOut, signed, underway, upstairs } from './k2/story';
 
 function prologue(s: GameState): string | null {
   if (!s.flag('intro.done') || s.data.chapterComplete) return null;
@@ -49,6 +50,36 @@ function nachDir(s: GameState): string | null {
   return 'Starte am Pult den echten Test.';
 }
 
+/** Which floor to ride to; in the room itself the job there. */
+function imUmlauf(s: GameState): string | null {
+  const room = s.room;
+  if (!awake(s)) {
+    if (!s.flag('k2.intro')) return null;
+    return s.k2.platte.round < 2 ? 'Löse an der Ruheplatte die Schrauben.' : 'HATZZ klemmt noch fest. Dreh an der Ruheplatte weiter.';
+  }
+  if (!underway(s)) return 'HATZZ hat an der Wand einen Hebel entdeckt. Sieh ihn dir an.';
+  if (!hasSeal(s) || !hasLenses(s)) {
+    if (room === 'vorablauf' && !hasSeal(s)) return 'Dreh mit H1 und HATZZ eine Runde auf der Prüfstrecke.';
+    if (room === 'fundbuero' && !hasLenses(s)) return 'Finde heraus, in welchen Schließfächern die Linsen liegen.';
+    if (hasSeal(s)) return 'Hol die Linsen. Das Fundbüro ist auf Ebene 1.';
+    if (hasLenses(s)) return 'Hol das Prüfsiegel. Die Prüfstrecke ist auf Ebene 0.';
+    return 'Hol das Siegel von der Prüfstrecke (Ebene 0) und die Linsen aus dem Fundbüro (Ebene 1).';
+  }
+  if (!upstairs(s)) {
+    if (room !== 'lichthof') return 'Fahr mit dem Umlaufaufzug ganz nach oben, in den Lichthof.';
+    if (!level(s)) return 'Häng den Leuchter gerade. Er schwebt genau vor der runden Tür.';
+    if (!doorOpen(s)) return 'Öffne die runde Tür.';
+    if (!remiOut(s)) return 'Stell dich mit H1 und HATZZ an den Aufzug. Da ist noch jemand.';
+    if (!gathered(s)) return 'Geh durch die runde Tür zur Lastenbühne.';
+    return 'Bring alle mit der Lastenbühne aufs Dach.';
+  }
+  if (room !== 'dach') return room === 'lichthof' ? 'Fahr mit der Lastenbühne wieder aufs Dach.' : 'Fahr in den Lichthof und von dort aufs Dach.';
+  if (!s.flag('k2.da')) return null;
+  if (!s.flag('k2.dose')) return signed(s) ? 'Leg die Dose wieder zurück.' : 'Such die Dose. HATZZ sagt dir, ob es wärmer wird.';
+  if (!dawn(s)) return 'Geh zur Bank und warte mit den anderen auf die Sonne.';
+  return s.flag('k2.schluss') ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
+}
+
 export function goalFor(s: GameState): string | null {
-  return s.chapter === 0 ? prologue(s) : nachDir(s);
+  return s.chapter === 0 ? prologue(s) : s.chapter === 1 ? nachDir(s) : imUmlauf(s);
 }

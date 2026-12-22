@@ -13,7 +13,8 @@
 import { ENERGIEPFAD, isValidRotation } from '../game/puzzles/energiepfad';
 import type { Facing8 } from '../core/projection';
 import { defaultK1, validateK1 } from './k1';
-import type { ChapterId, DoorState, ItemId, RoomId, SaveData, SaveFile } from './types';
+import { defaultK2, validateK2 } from './k2';
+import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type RoomId, type SaveData, type SaveFile } from './types';
 
 export const SAVE_KEY = 'ka3.save.v2';
 export const LEGACY_SAVE_KEY = 'ka3.save.v1';
@@ -21,8 +22,9 @@ export const LEGACY_SAVE_KEY = 'ka3.save.v1';
 const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
   0: ['wartungszelle', 'schleuse'],
   1: ['schleuse', 'wartungszelle', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
+  2: ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'],
 };
-const ITEMS: ItemId[] = ['sicherung', 'kurbel', 'kappe'];
+const ITEMS: ItemId[] = ['sicherung', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 
@@ -56,6 +58,7 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     hintsUsed: 0,
     savedAt: 0,
     k1: defaultK1(),
+    k2: defaultK2(),
   };
   if (chapter === 1) {
     // Chapter 1 opens where chapter 0 ended: on the walkway, by Schleuse 0-2.
@@ -64,6 +67,12 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     for (const f of CHAPTER0_DONE_FLAGS) d.flags[f] = true;
     d.doors = { schleuse01: 'OPEN', schott02: 'OPEN', schleuse02: 'LOCKED' };
     d.puzzles.energiepfad = { rot: ENERGIEPFAD.solution.slice(), solved: true, hints: 0, moves: 0 };
+  }
+  if (chapter === 2) {
+    // Chapter 2 starts where the lift lets the player out: B-RADF1SH's workshop.
+    d.room = 'werkstatt';
+    d.player = { x: 46, y: 26, facing: 'S' };
+    d.doors = {};
   }
   return d;
 }
@@ -81,7 +90,7 @@ function isObj(v: unknown): v is Record<string, unknown> {
 /** Validates one untrusted chapter slot (also accepts a whole v1 save as slot 0). */
 export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | null {
   if (!isObj(raw) || raw.v !== 1) return null;
-  const ch: ChapterId = raw.chapter === 1 ? 1 : raw.chapter === 0 || raw.chapter === undefined ? 0 : (-1 as ChapterId);
+  const ch = raw.chapter === undefined ? 0 : raw.chapter;
   if (ch !== chapter) return null;
   const d = defaultSave(chapter);
   if (typeof raw.room !== 'string' || !CHAPTER_ROOMS[chapter].includes(raw.room as RoomId)) return null;
@@ -117,6 +126,7 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
   d.hintsUsed = Number.isInteger(raw.hintsUsed) ? Math.max(0, raw.hintsUsed as number) : chapter === 0 ? d.puzzles.energiepfad.hints : 0;
   d.savedAt = Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0;
   d.k1 = chapter === 1 ? validateK1(raw.k1) : defaultK1();
+  d.k2 = chapter === 2 ? validateK2(raw.k2) : defaultK2();
   return normalize(d);
 }
 
@@ -127,6 +137,7 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
  */
 export function normalize(d: SaveData): SaveData {
   const f = d.flags;
+  if (d.chapter === 2) return normalizeChapter2(d);
   // Carried items imply they were picked up (prevents duplicates from the world).
   if (d.inventory.includes('sicherung')) f['fuse.taken'] = true;
   if (d.inventory.includes('kurbel')) {
@@ -166,25 +177,51 @@ export function normalize(d: SaveData): SaveData {
   return d;
 }
 
+/** Chapter 2: what the player carries and where they can be follows from the solved puzzles. */
+function normalizeChapter2(d: SaveData): SaveData {
+  const k = d.k2;
+  const carry = (item: ItemId, has: boolean) => {
+    d.inventory = d.inventory.filter((i) => i !== item);
+    if (has) d.inventory.push(item);
+  };
+  // Seal and lenses go into the round door together.
+  const inDoor = k.schloss.solved || d.flags['k2.linsen.drin'] === true;
+  carry('siegel', k.gleich.solved && !inDoor);
+  carry('linsen', k.fach.solved && !inDoor);
+  carry('rohling', k.abdruck.solved);
+  d.inventory = d.inventory.filter((i) => ITEMS.indexOf(i) >= ITEMS.indexOf('siegel'));
+  // Out of the workshop only with the two keys; onto the roof only by the platform.
+  if (!k.platte.solved && d.room !== 'werkstatt') {
+    d.room = 'werkstatt';
+    d.player = { x: 46, y: 26, facing: 'S' };
+  }
+  if (!k.buehne.solved && d.room === 'dach') {
+    d.room = 'lichthof';
+    d.player = { x: 46, y: 26, facing: 'S' };
+  }
+  return d;
+}
+
 export function validateFile(raw: unknown): SaveFile | null {
   if (!isObj(raw) || raw.v !== 2 || !isObj(raw.slots)) return null;
   const file: SaveFile = { v: 2, current: 0, slots: {}, savedAt: Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0 };
-  for (const ch of [0, 1] as ChapterId[]) {
+  for (const ch of CHAPTER_IDS) {
     const s = raw.slots[String(ch)];
     if (s === undefined || s === null) continue;
     const v = validateSave(s, ch);
     if (!v) return null;
     file.slots[ch] = v;
   }
-  if (!file.slots[0] && !file.slots[1]) return null;
-  // Chapter 1 is reached through chapter 0: a chapter-1 slot implies chapter 0 was completed.
-  if (file.slots[1] && !file.slots[0]) {
-    const done = defaultSave(0);
+  const last = CHAPTER_IDS.filter((ch) => file.slots[ch]).pop();
+  if (last === undefined) return null;
+  // A chapter is reached through the one before it: a later slot implies the earlier ones were completed.
+  for (const ch of CHAPTER_IDS) {
+    if (ch >= last || file.slots[ch]) continue;
+    const done = defaultSave(ch);
     done.chapterComplete = true;
-    file.slots[0] = done;
+    file.slots[ch] = done;
   }
-  const cur = raw.current === 1 && file.slots[1] ? 1 : 0;
-  file.current = cur;
+  file.current = CHAPTER_IDS.find((ch) => ch === raw.current && file.slots[ch]) ?? 0;
   return file;
 }
 

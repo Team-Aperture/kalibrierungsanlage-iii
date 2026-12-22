@@ -1,8 +1,9 @@
 // Captures the README screenshots from a running preview server (npm run preview).
-import { chromium, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { launch, newGame } from './start.mjs';
 const BASE = process.env.URL || 'http://localhost:4173/kalibrierungsanlage-iii/?e2e=1';
-const OUT = 'docs/images';
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const OUT = process.env.OUT || 'docs/images';
+const browser = await launch();
 
 async function open(ctxOpts) {
   const ctx = await browser.newContext(ctxOpts);
@@ -30,8 +31,7 @@ const solved = (room, x, y, facing, extra = {}) => `(() => {
 // 1. Dark room right after the opening.
 {
   const page = await open({ viewport: { width: 1280, height: 720 } });
-  await page.click('#btn-new');
-  await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && !window.__ka3.scene.inputLocked, null, { timeout: 30000 });
+  await newGame(page);
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(500);
   await page.keyboard.up('KeyW');
@@ -71,8 +71,7 @@ const solved = (room, x, y, facing, extra = {}) => `(() => {
 // 4. Phone portrait.
 {
   const page = await open({ ...devices['Pixel 7'] });
-  await page.click('#btn-new');
-  await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && !window.__ka3.scene.inputLocked, null, { timeout: 30000 });
+  await newGame(page);
   const p = await page.evaluate(() => window.__ka3.debugHotspot('shelf'));
   await page.touchscreen.tap(p.x, p.y);
   await page.waitForFunction(() => window.__ka3.ui.dialogue.open, null, { timeout: 20000 });

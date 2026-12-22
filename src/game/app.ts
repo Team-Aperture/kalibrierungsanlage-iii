@@ -8,9 +8,13 @@ import Phaser from 'phaser';
 import { AudioEngine, type Ambience } from '../audio/audio';
 import { GameState } from '../state/gameState';
 import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../state/save';
+import { validateK1 } from '../state/k1';
+import { MAENGEL, validateK2 } from '../state/k2';
 import { loadSettings, saveSettings } from '../state/settings';
 import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
 import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
+import { playFilm, type Shot } from '../film/film';
+import { findShot, OPENINGS } from '../film/films';
 import { endingPanel } from '../ui/ending';
 import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
@@ -27,7 +31,7 @@ import { bakeRoom, isBaked, prewarm } from './rooms/bakeQueue';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneData } from './scenes/WorldScene';
 
-type Mode = 'boot' | 'menu' | 'play' | 'paused' | 'ending';
+type Mode = 'boot' | 'menu' | 'film' | 'play' | 'paused' | 'ending';
 
 export class GameApp {
   readonly state = new GameState();
@@ -154,6 +158,8 @@ export class GameApp {
 
   sceneReady(scene: WorldScene): void {
     this.scene = scene;
+    // Whatever was in reach in the last room is not in reach here.
+    this.ui.setFocus(null);
     // Pre-warm the rooms next door while this one is being played.
     if (!scene.attract) scene.time.delayedCall(1500, () => prewarm(scene, scene.room.id));
     this.ui.setStatus(scene.room.status(this.state));
@@ -245,6 +251,7 @@ export class GameApp {
           id: c.id,
           label: c.label,
           name: c.name,
+          film: !!OPENINGS[c.id],
           unlocked: chapterUnlocked(file, c.id),
           started: !!slot && (slot.playTime > 0 || slot.chapterComplete),
           complete: !!slot?.chapterComplete,
@@ -268,11 +275,18 @@ export class GameApp {
             this.ui.closeModal(c.el);
             this.ui.closeModal(panel.el);
             this.ui.closeModal(menuEl);
-            this.startChapter(id, true);
+            void this.beginChapter(id);
           },
           () => this.ui.closeModal(c.el),
         );
         this.ui.openModal(c);
+      },
+      onFilm: (id) => {
+        this.ui.closeModal(panel.el);
+        void this.film('Vorspann', OPENINGS[id]!).then(() => {
+          this.audio.duck(true);
+          this.openChapters(menuEl);
+        });
       },
       onClose: () => this.ui.closeModal(panel.el),
     });
@@ -284,7 +298,42 @@ export class GameApp {
     // A fresh v2 save; an old v1 save (if any) stays untouched as a backup.
     this.state.load(defaultFile());
     this.hasSave = true;
-    this.startChapter(0, true);
+    void this.beginChapter(0);
+  }
+
+  /** Starts a chapter from the top, with its opening film if it has one. */
+  async beginChapter(id: ChapterId): Promise<void> {
+    const opening = OPENINGS[id];
+    if (opening) {
+      const room = chapterDef(id).start.room;
+      // The first room is baked while the film runs, so nothing has to load afterwards.
+      const host = this.scene ?? (this.game.scene.getScene('boot') as Phaser.Scene);
+      if (!isBaked(room)) void bakeRoom(host, room);
+      await this.film('Vorspann', opening);
+    }
+    this.startChapter(id, true);
+  }
+
+  /** Plays a film in front of everything. Resolves false when it was skipped. */
+  async film(title: string, shots: Shot[], at?: { shot: number; beat: number; hold?: boolean }): Promise<boolean> {
+    const before = this.mode;
+    this.mode = 'film';
+    this.audio.duck(false);
+    const world = this.game.scene.isActive('world');
+    if (world) this.game.scene.pause('world');
+    const watched = await playFilm({
+      title,
+      shots,
+      audio: this.audio,
+      reducedMotion: this.settings.reducedMotion,
+      textSpeed: this.settings.textSpeed,
+      open: (m) => this.ui.openModal(m),
+      close: (el) => this.ui.closeModal(el),
+      at,
+    });
+    if (world) this.game.scene.resume('world');
+    this.mode = before;
+    return watched;
   }
 
   /** Starts a chapter (fresh = reset only that chapter's slot). */
@@ -304,7 +353,7 @@ export class GameApp {
   resumeChapter(id: ChapterId): void {
     const slot = this.state.slot(id);
     if (!slot || (slot.playTime === 0 && !slot.chapterComplete)) {
-      this.startChapter(id, !slot);
+      void this.beginChapter(id);
       return;
     }
     this.state.useChapter(id);
@@ -595,8 +644,11 @@ export class GameApp {
     this.ui.setInGame(false);
     this.audio.ambience('none');
     const next = nextChapter(id);
-    const stats =
-      id === 0 ? [`HINWEISE ${slot.puzzles.energiepfad.hints}/3`] : [`HILFE GEHOLT ${slot.hintsUsed}`, 'HINWEIS GEGEBEN 1'];
+    const stats = {
+      0: () => [`HINWEISE ${slot.puzzles.energiepfad.hints}/3`],
+      1: () => [`HILFE GEHOLT ${slot.hintsUsed}`, 'HINWEIS GEGEBEN 1'],
+      2: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `MÄNGEL GEFUNDEN ${slot.k2.maengel.length}/${MAENGEL.length}`],
+    }[id]();
     const p = endingPanel({
       label: def.label,
       name: def.name,
@@ -616,7 +668,7 @@ export class GameApp {
         : undefined,
       onReplay: () => {
         this.ui.closeAll();
-        this.startChapter(id, true);
+        void this.beginChapter(id);
       },
       onMenu: () => {
         this.ui.closeAll();
@@ -668,22 +720,43 @@ export class GameApp {
    * level deep into the chapter data (e.g. `{ sperr: { docked: true } }`).
    */
   debugK1(room: RoomId, patch: { flags?: Record<string, boolean>; k1?: Record<string, unknown>; arrival?: string } = {}): void {
-    const d = defaultSave(1);
-    Object.assign(d.flags, patch.flags ?? {});
-    const k = d.k1 as unknown as Record<string, unknown>;
-    for (const [key, v] of Object.entries(patch.k1 ?? {})) {
+    this.debugChapter(1, room, patch.flags, patch.k1, patch.arrival);
+  }
+
+  /** The same for chapter 2. */
+  debugK2(room: RoomId, patch: { flags?: Record<string, boolean>; k2?: Record<string, unknown>; arrival?: string } = {}): void {
+    this.debugChapter(2, room, patch.flags, patch.k2, patch.arrival);
+  }
+
+  private debugChapter(id: 1 | 2, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
+    const d = defaultSave(id);
+    Object.assign(d.flags, flags);
+    const k = (id === 1 ? d.k1 : d.k2) as unknown as Record<string, unknown>;
+    for (const [key, v] of Object.entries(data)) {
       const cur = k[key];
       k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
     }
+    // The same check a real save goes through, so no board is shown in a state it cannot have.
+    if (id === 1) d.k1 = validateK1(d.k1);
+    else d.k2 = validateK2(d.k2);
     d.room = room;
     this.ui.closeAll();
     this.state.load(defaultFile());
     this.state.reset(d);
     this.hasSave = true;
     const arrivals = ROOMS[room].arrivals;
-    const a = arrivals[patch.arrival ?? 'start'] ?? Object.values(arrivals)[0];
+    const a = arrivals[arrival ?? 'start'] ?? Object.values(arrivals)[0];
     this.state.setRoom(room, a.x, a.y, a.facing);
-    this.enterPlay({ roomId: room, arrival: patch.arrival ?? 'saved' });
+    this.enterPlay({ roomId: room, arrival: arrival ?? 'saved' });
+  }
+
+  /** Test hook: show one beat of a film and hold it. */
+  debugFilm(shot: string, beat: number, hold = true): void {
+    this.ui.closeAll();
+    const f = findShot(shot);
+    void this.film('Vorspann', f.film, { shot: f.index, beat, hold }).then(() => {
+      if (!this.ui.hasModal) this.showMainMenu();
+    });
   }
 
   /** Page (CSS pixel) coordinates of a world point – used by automated tests. */

@@ -1,12 +1,12 @@
 import { appendFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
-import { info } from './helpers';
+import { continueGame, info } from './helpers';
 import { cellIndex, layouts, PROBES, trueLayout } from '../../src/game/puzzles/doppelblick';
 import { trayStatus, type End } from '../../src/game/puzzles/letzteReihe';
 
 /**
- * Helpers for driving chapter 1. Story scenes are long, so the tests answer dialogue
- * and choices through one loop (`play`) and only step in where the player acts.
+ * Helpers for driving the chapters with long story scenes (1 and later): the tests answer
+ * dialogue and choices through one loop (`play`) and only step in where the player acts.
  */
 
 /** A completed chapter-0 save exactly as the released prologue wrote it (format v1). */
@@ -30,6 +30,7 @@ interface Snap {
   locked: boolean;
   busy: boolean;
   walking: boolean;
+  film: boolean;
   panel: string | null;
   modal: string | null;
   room: string;
@@ -49,6 +50,7 @@ function snap(page: Page): Promise<Snap> {
       locked: !!s?.inputLocked,
       busy: !!s?.busy,
       walking: !!s?.player?.following || !!s?.leaving,
+      film: !!document.querySelector('.film'),
       panel,
       modal,
       room: a.state.room,
@@ -66,6 +68,8 @@ export interface PlayOpts {
   panel?: boolean;
   timeout?: number;
   touch?: boolean;
+  /** Films are skipped unless a test wants to see them to the end. */
+  watch?: boolean;
 }
 
 /**
@@ -79,6 +83,35 @@ export async function play(page: Page, o: PlayOpts = {}): Promise<string[]> {
   return seen;
 }
 
+/**
+ * Characters that stand where nobody can stand: outside the room, inside furniture, or on
+ * another floor level but within this room's walls (that is what "hangs in the air" means).
+ */
+export async function misplacedActors(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const s = window.__ka3.scene;
+    if (!s?.room) return [];
+    const b = s.room.bounds;
+    const solids = s.room.solids(window.__ka3.state) as Array<{ x0: number; y0: number; x1: number; y1: number }>;
+    // Standing on a crate or a podium is fine (Z0TTL-77 paints from one).
+    const on = (a: { x: number; y: number }) => solids.some((r) => a.x > r.x0 && a.x < r.x1 && a.y > r.y0 && a.y < r.y1);
+    // H1 and HATZZ hover: only something tall is in their way.
+    const tall = (s.room.props as Array<{ embedded?: boolean; interact?: unknown; box: { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number } }>).filter((p) => !p.embedded && p.box && p.box.z1 > 16 && p.box.z0 < 30).map((p) => p.box);
+    const hovers = (id: string) => id === 'h1' || id === 'hatzz';
+    const out: string[] = [];
+    for (const [id, { actor: a }] of s.actors as Map<string, { actor: { x: number; y: number; z: number; walking: boolean; visible: boolean } }>) {
+      if (!a.visible || a.walking) continue;
+      const at = `${s.room.id}: ${id} at ${a.x.toFixed(0)}/${a.y.toFixed(0)}/${a.z}`;
+      const inside = a.x > b.x0 && a.x < b.x1 && a.y > b.y0 && a.y < b.y1;
+      if (a.z !== 0) {
+        if (inside && !(a.z > 0 && on(a))) out.push(`${at} hangs in the air`);
+      } else if (a.x < b.x0 - 12 || a.x > b.x1 + 12 || a.y < b.y0 - 12 || a.y > b.y1 + 12) out.push(`${at} is outside the room`);
+      else if ((hovers(id) ? tall : solids).some((r) => a.x > r.x0 + 1 && a.x < r.x1 - 1 && a.y > r.y0 + 1 && a.y < r.y1 - 1)) out.push(`${at} stands inside something`);
+    }
+    return out;
+  });
+}
+
 async function answer(page: Page, o: PlayOpts): Promise<string[]> {
   const seen: string[] = [];
   const end = Date.now() + (o.timeout ?? 90_000);
@@ -87,6 +120,13 @@ async function answer(page: Page, o: PlayOpts): Promise<string[]> {
     if (o.until && (await o.until())) return seen;
     const s = await snap(page);
     if (o.panel && s.panel) return seen;
+    if (s.film) {
+      // The button goes away together with the film.
+      if (!o.watch) await (o.touch ? page.locator('.film-skip').tap({ timeout: 2000 }) : page.locator('.film-skip').click({ timeout: 2000 })).catch(() => undefined);
+      await page.waitForTimeout(150);
+      quiet = 0;
+      continue;
+    }
     if (s.choices.length) {
       const pick = o.choose?.find((c) => s.choices.includes(c)) ?? s.choices[0];
       seen.push(`[${pick}]`);
@@ -100,7 +140,12 @@ async function answer(page: Page, o: PlayOpts): Promise<string[]> {
     }
     if (s.dlg) {
       const t = await page.evaluate(() => window.__ka3.ui.dialogue.text as string);
-      if (seen[seen.length - 1] !== t) seen.push(t);
+      if (seen[seen.length - 1] !== t) {
+        seen.push(t);
+        const wrong = await misplacedActors(page);
+        if (process.env.KA3_CAST) wrong.forEach((w) => appendFileSync(process.env.KA3_CAST!, `${w} | ${t.slice(0, 60)}\n`));
+        else expect(wrong, `everyone stands on the floor during: ${t.slice(0, 80)}`).toEqual([]);
+      }
       if (o.touch) await page.locator('.dialogue').tap();
       else await page.keyboard.press('Enter');
       await page.waitForTimeout(120);
@@ -190,20 +235,34 @@ export async function waitReady(page: Page): Promise<void> {
   }, null, { timeout: 30_000 });
 }
 
-/** Clicks a hit area of the open chapter-1 puzzle panel. */
+/** For `until`: the line that is on screen right now contains `part`. */
+export const lineIs = (page: Page, part: string) => async (): Promise<boolean> => ((await page.evaluate(() => window.__ka3.ui.dialogue.text as string)) ?? '').includes(part);
+
+/** A page reload and "Fortsetzen", as after closing the browser in the middle of something. */
+export async function reloadAndContinue(page: Page): Promise<void> {
+  await page.reload();
+  await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90_000 });
+  await continueGame(page);
+  await waitReady(page);
+}
+
+/** Long enough for a slow machine, short enough to say which button was missing. */
+const PRESS = { timeout: 30_000 };
+
+/** Clicks a hit area of the open puzzle panel. */
 export async function hit(page: Page, id: string, touch = false): Promise<void> {
   const el = page.locator(`.puzzle.k1 .tile-btn[data-hit="${id}"]`);
-  if (touch) await el.tap();
-  else await el.click();
+  if (touch) await el.tap(PRESS);
+  else await el.click(PRESS);
   await page.waitForTimeout(80);
 }
 
-/** Clicks an action button of the open chapter-1 puzzle panel. */
+/** Clicks an action button of the open puzzle panel. */
 export async function act(page: Page, id: string, touch = false): Promise<void> {
   const el = page.locator(`#k1-act-${id}`);
   await expect(el).toBeEnabled();
-  if (touch) await el.tap();
-  else await el.click();
+  if (touch) await el.tap(PRESS);
+  else await el.click(PRESS);
   await page.waitForTimeout(80);
 }
 
@@ -243,4 +302,57 @@ export async function afterPanel(page: Page, o: PlayOpts = {}): Promise<string[]
   await expect(page.locator('.puzzle.k1')).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(200);
   return play(page, { timeout: 120_000, ...o });
+}
+
+/**
+ * The hosts seen below the Regie's glass stand on the hall floor (z −56, in front of the wall
+ * at y = 60): they once walked on the booth's own grid there and hung in the air afterwards.
+ */
+export async function expectHostsOnHallFloor(page: Page): Promise<void> {
+  const where = () =>
+    page.evaluate(() =>
+      ['r3mi', 'vtgm'].map((id) => {
+        const a = window.__ka3.scene.actor(id);
+        return a ? { id, x: Math.round(a.x), y: Math.round(a.y), z: a.z, walking: a.walking } : { id, gone: true };
+      }),
+    );
+  await expect.poll(async () => (await where()).every((a) => !a.gone && !a.walking)).toBe(true);
+  expect(await where()).toEqual([
+    { id: 'r3mi', x: 196, y: 106, z: -56, walking: false },
+    { id: 'vtgm', x: 250, y: 108, z: -56, walking: false },
+  ]);
+}
+
+/**
+ * Touch targets of the open panel: board spots never overlap; each is at least 44 CSS px,
+ * or – when the board is too small for that – the focus-and-confirm pad is offered.
+ * Every button is at least 44 px and inside the viewport; the page never scrolls sideways.
+ */
+export async function checkPanel(page: Page): Promise<{ pad: boolean }> {
+  const r = await page.evaluate(() => {
+    const vw = window.innerWidth;
+    const bad: string[] = [];
+    const name = (el: Element) => el.getAttribute('aria-label') ?? el.textContent ?? '';
+    const pad = !!document.querySelector('.puzzle.k1 .cursor-pad') && getComputedStyle(document.querySelector('.puzzle.k1 .cursor-pad')!).display !== 'none';
+    const tiles = [...document.querySelectorAll<HTMLElement>('.puzzle.k1 .tile-btn')].map((el) => ({ el, b: el.getBoundingClientRect() })).filter((t) => t.b.width > 0);
+    for (let i = 0; i < tiles.length; i++) {
+      const a = tiles[i].b;
+      if (!pad && (a.width < 43.5 || a.height < 43.5)) bad.push(`small ${name(tiles[i].el)} ${a.width.toFixed(0)}×${a.height.toFixed(0)}`);
+      if (a.left < -1 || a.right > vw + 1) bad.push(`outside ${name(tiles[i].el)}`);
+      for (let j = i + 1; j < tiles.length; j++) {
+        const b = tiles[j].b;
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) bad.push(`overlap ${name(tiles[i].el)} / ${name(tiles[j].el)}`);
+      }
+    }
+    for (const el of document.querySelectorAll<HTMLElement>('.puzzle.k1 .button-row button, .puzzle.k1 .cursor-pad button')) {
+      const b = el.getBoundingClientRect();
+      if (b.width === 0) continue;
+      if (b.width < 43.5 || b.height < 43.5) bad.push(`small button ${name(el)}`);
+      if (b.left < -1 || b.right > vw + 1) bad.push(`outside ${name(el)}`);
+    }
+    return { bad, overflow: document.scrollingElement!.scrollWidth > vw + 1, pad };
+  });
+  expect(r.bad).toEqual([]);
+  expect(r.overflow).toBe(false);
+  return { pad: r.pad };
 }

@@ -35,6 +35,42 @@ export interface ActorOpts {
   z?: number;
 }
 
+/** The texture of a tiny pixel-text bubble, built once per text. */
+export function calloutTexture(scene: Phaser.Scene, line: string): string {
+  // The pixel font has no ellipsis of its own.
+  const text = line.replace(/…/g, '...');
+  const key = `callout.${text}`;
+  if (scene.textures.exists(key)) return key;
+  const w = textWidth(text) + 4;
+  const h = 9;
+  const buf = new Uint8Array(w * h).fill(C.S2);
+  for (let x = 0; x < w; x++) {
+    buf[x] = C.S6;
+    buf[(h - 2) * w + x] = C.S6;
+  }
+  for (let y = 0; y < h - 1; y++) {
+    buf[y * w] = C.S6;
+    buf[y * w + w - 1] = C.S6;
+  }
+  // little tail
+  const tx = Math.floor(w / 2);
+  buf[(h - 1) * w + tx] = C.S6;
+  for (let x = 0; x < w; x++) if (x !== tx) buf[(h - 1) * w + x] = 255;
+  buf[0] = 255;
+  buf[w - 1] = 255;
+  drawText(buf, w, h, text, 2, 2, C.WHITE);
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const ctx = cv.getContext('2d')!;
+  const img = ctx.createImageData(w, h);
+  const u32 = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < w * h; i++) u32[i] = buf[i] === 255 ? 0 : PALETTE_U32[buf[i]];
+  ctx.putImageData(img, 0, 0);
+  scene.textures.addCanvas(key, cv);
+  return key;
+}
+
 export class Actor {
   readonly id: string;
   readonly kind: ActorKind;
@@ -58,6 +94,9 @@ export class Actor {
   private level = 3;
   private calloutObj: Phaser.GameObjects.Image | null = null;
   private calloutTimer = 0;
+  private jump: { from: [number, number, number]; to: [number, number, number]; t: number; ms: number; up: number; done: () => void } | null = null;
+  /** Height above whatever is below, in the middle of a jump. */
+  private arc = 0;
   /** Hidden actors are not drawn and not sorted. */
   visible = true;
 
@@ -142,6 +181,7 @@ export class Actor {
   /** Follows world-space points; resolves true when arrived. */
   follow(points: Vec2[]): Promise<boolean> {
     this.cancel();
+    this.land();
     if (!points.length) return Promise.resolve(true);
     this.path = points.slice();
     this.play(this.walkAction);
@@ -172,11 +212,46 @@ export class Actor {
 
   teleport(x: number, y: number, facing?: ActorFacing): void {
     this.cancel();
+    this.land();
     this.x = x;
     this.y = y;
     if (facing) this.facing = facing;
     this.syncBox();
     this.applyFrame();
+  }
+
+  /** A little jump, for example onto a bench. The shadow stays on whatever is below. */
+  hop(x: number, y: number, z: number, facing?: ActorFacing, ms = 420): Promise<void> {
+    this.cancel();
+    this.land();
+    if (facing) this.face(facing);
+    return new Promise((resolve) => {
+      // Like the one-shot actions: nobody may wait forever for somebody who has been removed.
+      const timer = window.setTimeout(() => this.land(), ms + 1200);
+      const done = (): void => {
+        window.clearTimeout(timer);
+        resolve();
+      };
+      this.jump = { from: [this.x, this.y, this.z], to: [x, y, z], t: 0, ms, up: 8 + Math.max(0, z - this.z) * 0.5, done };
+    });
+  }
+
+  /** Ends a jump where it was supposed to end. */
+  private land(): void {
+    const j = this.jump;
+    if (!j) return;
+    this.jump = null;
+    [this.x, this.y, this.z] = j.to;
+    this.arc = 0;
+    this.syncBox();
+    j.done();
+  }
+
+  /** Moves without a path and without restarting the animation (companions, who drift along). */
+  drift(x: number, y: number): void {
+    this.x = x;
+    this.y = y;
+    this.syncBox();
   }
 
   setVisible(v: boolean): void {
@@ -194,36 +269,7 @@ export class Actor {
 
   /** A tiny pixel-text bubble above the head (ambient remarks, "!", "?", "♥"). */
   callout(text: string, ms = 1800): void {
-    const key = `callout.${text}`;
-    if (!this.scene.textures.exists(key)) {
-      const w = textWidth(text) + 4;
-      const h = 9;
-      const buf = new Uint8Array(w * h).fill(C.S2);
-      for (let x = 0; x < w; x++) {
-        buf[x] = C.S6;
-        buf[(h - 2) * w + x] = C.S6;
-      }
-      for (let y = 0; y < h - 1; y++) {
-        buf[y * w] = C.S6;
-        buf[y * w + w - 1] = C.S6;
-      }
-      // little tail
-      const tx = Math.floor(w / 2);
-      buf[(h - 1) * w + tx] = C.S6;
-      for (let x = 0; x < w; x++) if (x !== tx) buf[(h - 1) * w + x] = 255;
-      buf[0] = 255;
-      buf[w - 1] = 255;
-      drawText(buf, w, h, text, 2, 2, C.WHITE);
-      const cv = document.createElement('canvas');
-      cv.width = w;
-      cv.height = h;
-      const ctx = cv.getContext('2d')!;
-      const img = ctx.createImageData(w, h);
-      const u32 = new Uint32Array(img.data.buffer);
-      for (let i = 0; i < w * h; i++) u32[i] = buf[i] === 255 ? 0 : PALETTE_U32[buf[i]];
-      ctx.putImageData(img, 0, 0);
-      this.scene.textures.addCanvas(key, cv);
-    }
+    const key = calloutTexture(this.scene, text);
     if (!this.calloutObj) this.calloutObj = this.scene.add.image(0, 0, key).setOrigin(0.5, 1).setDepth(9300);
     this.calloutObj.setTexture(key).setVisible(this.visible);
     this.calloutTimer = ms / 1000;
@@ -231,6 +277,19 @@ export class Actor {
   }
 
   update(dt: number): void {
+    if (this.jump) {
+      const j = this.jump;
+      j.t += dt * 1000;
+      const k = Math.min(1, j.t / j.ms);
+      if (k >= 1) this.land();
+      else {
+        this.x = j.from[0] + (j.to[0] - j.from[0]) * k;
+        this.y = j.from[1] + (j.to[1] - j.from[1]) * k;
+        this.z = j.from[2] + (j.to[2] - j.from[2]) * k;
+        this.arc = Math.sin(k * Math.PI) * j.up;
+        this.syncBox();
+      }
+    }
     // Path following.
     if (this.path) {
       let left = this.speed * dt;
@@ -296,7 +355,7 @@ export class Actor {
     this.frame = f;
     this.sprite.setTexture(actorTexture(this.kind, this.level), f);
     const s = toScreen(this.x, this.y, this.z);
-    this.sprite.setPosition(Math.round(s.sx), Math.round(s.sy));
+    this.sprite.setPosition(Math.round(s.sx), Math.round(s.sy - this.arc));
     this.shadow.setPosition(Math.round(s.sx), Math.round(s.sy));
   }
 
@@ -309,7 +368,7 @@ export class Actor {
     this.box.z0 = this.z;
     this.box.z1 = this.z + this.height;
     const s = toScreen(this.x, this.y, this.z);
-    this.sprite.setPosition(Math.round(s.sx), Math.round(s.sy));
+    this.sprite.setPosition(Math.round(s.sx), Math.round(s.sy - this.arc));
     this.shadow.setPosition(Math.round(s.sx), Math.round(s.sy));
   }
 

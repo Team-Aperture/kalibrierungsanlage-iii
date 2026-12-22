@@ -10,7 +10,7 @@ import { iconCanvas } from '../art/icons';
 import type { ItemId, Settings } from '../state/types';
 import { Dialogue } from './dialogue';
 import { emblemMark } from './brand';
-import { button, h, trapFocus } from './dom';
+import { button, h, keyHome, trapFocus } from './dom';
 import { Joystick } from './joystick';
 
 export interface FocusInfo {
@@ -80,6 +80,8 @@ export class UI {
     this.gameWrap = document.getElementById('game-wrap')!;
     this.touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
     document.body.classList.toggle('touch', this.touch);
+
+    window.addEventListener('keydown', (e) => this.bringKeysBack(e), true);
 
     // HUD (top bar).
     this.menuBtn = button('Menü', () => this.handlers.pause(), { key: 'Esc', aria: 'Pausenmenü öffnen' });
@@ -195,6 +197,7 @@ export class UI {
   applySettings(s: Settings): void {
     document.documentElement.style.setProperty('--crt', String(s.crt));
     document.body.classList.toggle('no-flicker', !s.flicker);
+    document.body.classList.toggle('reduced-motion', s.reducedMotion);
     document.body.classList.toggle('reduce-motion', s.reducedMotion);
     // No overlay at all when it would be invisible or in performance mode (saves compositing).
     document.body.classList.toggle('crt-off', s.lite || s.crt <= 0.001);
@@ -208,15 +211,15 @@ export class UI {
   }
 
   setStatus(text: string): void {
-    this.statusEl.innerHTML = '';
-    this.statusEl.append(this.statusBadge);
+    const plate = h('span', { class: 'plate' }, this.statusBadge);
     const parts = text.split('·').map((s) => s.trim());
     parts.forEach((p, i) => {
-      if (i > 0) this.statusEl.append(' · ');
+      if (i > 0) plate.append(' · ');
       const span = h('span', { text: p });
       if (/UNBEKANNT|UNTERBROCHEN|KURZSCHLUSS|\?/.test(p)) span.className = 'accent';
-      this.statusEl.append(span);
+      plate.append(span);
     });
+    this.statusEl.replaceChildren(plate);
   }
 
   /** The line under the status bar: what to do next (null hides it). */
@@ -287,7 +290,7 @@ export class UI {
       return;
     }
     if (this.pendingItem) {
-      a.append(h('div', { class: 'name', text: `${ITEMS[this.pendingItem].name} → Ziel antippen` }));
+      a.append(h('div', { class: 'name' }, h('span', { text: `${ITEMS[this.pendingItem].name} → Ziel antippen` })));
       a.append(button('Abbrechen', () => this.handlers.cancelItem(), { key: 'Esc' }));
       return;
     }
@@ -303,7 +306,7 @@ export class UI {
       }
       return;
     }
-    a.append(h('div', { class: 'name', text: f.name }));
+    a.append(h('div', { class: 'name' }, h('span', { text: f.name })));
     const sorted = [...f.verbs].sort((x, y) => Number(y.primary) - Number(x.primary));
     for (const v of sorted) {
       const key = v.primary ? 'E' : v.id === 'look' ? 'Q' : undefined;
@@ -338,6 +341,8 @@ export class UI {
     const b = document.createElement('div');
     b.className = 'ct-name';
     b.textContent = name;
+    // One line on every screen: long names get smaller letters instead of a line break.
+    el.style.setProperty('--ct-chars', String(Math.max(8, name.length)));
     el.append(a, b);
     document.getElementById('ui-root')?.append(el) ?? document.body.append(el);
     requestAnimationFrame(() => el.classList.add('show'));
@@ -387,10 +392,34 @@ export class UI {
     const release = trapFocus(m.el);
     this.modals.push({ ...m, release });
     this.hover(null);
+    // The keyboard belongs to the new window at once: on a slow machine the next frame can be far away.
+    const home = keyHome(m.el);
+    home.focus({ preventScroll: true });
+    if (home.matches('[data-autofocus]')) return;
     requestAnimationFrame(() => {
-      const first = m.el.querySelector<HTMLElement>('[data-autofocus], button, [tabindex="0"]');
-      first?.focus({ preventScroll: true });
+      const at = document.activeElement;
+      // Something newer is on top, or the player has already moved on.
+      if (this.modals[this.modals.length - 1]?.el !== m.el || (at !== home && m.el.contains(at))) return;
+      // What the window marks, not simply its first button: a question must never preselect "yes".
+      const find = (sel: string) => m.el.querySelector<HTMLElement>(sel);
+      (find('[data-autofocus]:not(:disabled)') ?? find('button:not(:disabled), [tabindex="0"]'))?.focus({ preventScroll: true });
     });
+  }
+
+  /**
+   * A click beside the window, or a button that is gone, leaves the keyboard nowhere.
+   * The next key finds its way back to the top window, and it still counts.
+   */
+  private bringKeysBack(e: KeyboardEvent): void {
+    const top = this.modals[this.modals.length - 1];
+    const at = document.activeElement;
+    if (!top || !e.isTrusted || (at && at !== document.body && !at.matches(':disabled'))) return;
+    const home = keyHome(top.el);
+    home.focus({ preventScroll: true });
+    // Tab and the shortcuts of the browser only need the right place to start from.
+    if (e.key === 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.stopImmediatePropagation();
+    if (!home.dispatchEvent(new KeyboardEvent('keydown', e))) e.preventDefault();
   }
 
   closeModal(el: HTMLElement): void {

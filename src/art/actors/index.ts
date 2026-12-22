@@ -8,8 +8,10 @@
 import type Phaser from 'phaser';
 import { stepped } from '../brand/fx';
 import { PALETTE_U32 } from '../palette';
+import { buildBrad } from './bradf1sh';
 import { buildGunibande } from './gunibande';
 import { buildR3mi } from './r3mi';
+import { buildH1, buildHatzz } from './schluessel';
 import { buildVtgm } from './vtgm';
 import { buildZottl } from './zottl';
 
@@ -27,15 +29,22 @@ export interface ActorFrames {
   frames: Uint8Array[];
   anims: Record<string, ActorAnim>;
   portraits?: Record<string, Uint8Array>;
+  /** Palette colours that shine by themselves (eyes, status bands): never relit. */
+  glow?: number[];
+  /** Brightest relight step; characters whose colour matters stay at 0 (default 1). */
+  maxStep?: number;
 }
 
-export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl';
+export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad';
 
 const BUILDERS: Record<ActorKind, () => ActorFrames> = {
   r3mi: buildR3mi,
   vtgm: buildVtgm,
   gun: buildGunibande,
   zottl: buildZottl,
+  h1: buildH1,
+  hatzz: buildHatzz,
+  brad: buildBrad,
 };
 
 /** Palette steps per light level (dark → bright), matching the player's six levels. */
@@ -54,10 +63,12 @@ export function actorFrames(kind: ActorKind): ActorFrames {
 
 export const actorTexture = (kind: ActorKind, level: number) => `actor.${kind}@${level}`;
 
-function relit(src: Uint8Array, steps: number): Uint8Array {
+/** One frame of an actor at another brightness (palette steps along its own ramps). */
+export function relit(a: ActorFrames, src: Uint8Array, steps: number): Uint8Array {
+  steps = Math.min(steps, a.maxStep ?? 1);
   if (steps === 0) return src;
   const out = new Uint8Array(src.length);
-  for (let i = 0; i < src.length; i++) out[i] = src[i] === 255 ? 255 : stepped(src[i], steps);
+  for (let i = 0; i < src.length; i++) out[i] = src[i] === 255 || a.glow?.includes(src[i]) ? src[i] : stepped(src[i], steps);
   return out;
 }
 
@@ -75,7 +86,7 @@ export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): Actor
     const img = ctx.createImageData(cv.width, cv.height);
     const u32 = new Uint32Array(img.data.buffer);
     a.frames.forEach((f, i) => {
-      const px = relit(f, steps);
+      const px = relit(a, f, steps);
       const ox = (i % cols) * a.w;
       const oy = Math.floor(i / cols) * a.h;
       for (let y = 0; y < a.h; y++) {

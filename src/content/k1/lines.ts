@@ -1,5 +1,5 @@
 /**
- * Dialogue shorthands for chapter 1. GUN1-BANDE's heads are always labelled by side
+ * Dialogue shorthands. GUN1-BANDE's heads are always labelled by side
  * (links = brass ring, rechts = beak notch); V-TGM speaks English with a German
  * subtitle on every line.
  */
@@ -15,4 +15,11 @@ export const ZO = (text: string, mood?: string): Line => ({ who: 'zottl', text, 
 export const ME = (text: string): Line => ({ who: 'player', text });
 export const N = (text: string): Line => ({ style: 'narration', text });
 export const SYS = (text: string, speaker = 'ANLAGE'): Line => ({ style: 'terminal', speaker, text });
-export const BRAD = (text: string): Line => ({ who: 'brad', text });
+/** B-RADF1SH on the phone line (chapter 1) … */
+export const BRAD = (text: string): Line => ({ who: 'brad', speaker: 'B-RADF1SH · FERNLEITUNG', text });
+/** … and in person. */
+export const BF = (text: string, mood?: string): Line => ({ who: 'brad', text, mood });
+/** H1-HATZZ are two: H1 (amber) looks things up and down, HATZZ (mint) has already pressed the button. */
+export const H1 = (text: string, mood?: string): Line => ({ who: 'h1', text, mood });
+export const HZ = (text: string, mood?: string): Line => ({ who: 'hatzz', text, mood });
+export const H2 = (text: string, mood?: string): Line => ({ who: 'h1hatzz', text, mood });

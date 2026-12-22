@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors, continueGame, info } from './helpers';
-import { LEGACY_DONE, act, afterPanel, flag, go, goodOpening, hit, k1, play, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
+import { LEGACY_DONE, act, afterPanel, expectHostsOnHallFloor, flag, go, goodOpening, hit, k1, lineIs, play, reloadAndContinue, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
 import { START, solve } from '../../src/game/puzzles/wuerfel';
 import { decoys, fairArrangements, fittingArrangements, isFair, type Head } from '../../src/game/puzzles/versuch';
@@ -122,6 +122,7 @@ async function regie(page: Page, o: { plate: string; visitHall?: boolean }): Pro
   // Rehearsal with the practice target: the bell, the strip, HINWEIS ANGEFORDERT.
   lines.push(...(await use(page, 'desk')));
   expect(await flag(page, 'k1.rehearsal')).toBe(true);
+  await expectHostsOnHallFloor(page);
   // The document camera: two decoys, never the target itself.
   lines.push(...(await use(page, 'desk', undefined, { panel: true })));
   await expect(page.locator('#k1-hintcam')).toBeVisible();
@@ -137,6 +138,7 @@ async function regie(page: Page, o: { plate: string; visitHall?: boolean }): Pro
   // Live test on a new target, then the shift ends.
   lines.push(...(await use(page, 'desk')));
   expect((await k1(page)).live.done).toBe(true);
+  await expectHostsOnHallFloor(page);
   if (o.visitHall) {
     // „Geh ruhig runter.“ – the quiet success happens in the hall, by the hosts.
     lines.push(...(await go(page, 'stairs', 'hauspost')));
@@ -338,15 +340,6 @@ async function seedRegieBeforeHint(page: Page): Promise<void> {
   }, slots);
   await waitReady(page);
   await page.evaluate(() => window.__ka3.persistNow());
-}
-
-const lineIs = (page: Page, part: string) => async () => ((await page.evaluate(() => window.__ka3.ui.dialogue.text as string)) ?? '').includes(part);
-
-async function reloadAndContinue(page: Page): Promise<void> {
-  await page.reload();
-  await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90_000 });
-  await continueGame(page);
-  await waitReady(page);
 }
 
 test('Kapitel 1: menu mid-cutscene, reloads during both calls and the live draw', async ({ page }) => {
