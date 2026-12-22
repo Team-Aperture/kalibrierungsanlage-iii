@@ -59,7 +59,10 @@ export interface AddActorOpts extends ActorOpts {
   interact?: ActorInteract;
 }
 
-const WHO_KIND: Partial<Record<string, ActorKind>> = { r3mi: 'r3mi', vtgm: 'vtgm', gun: 'gun', zottl: 'zottl' };
+/** Who acts when somebody speaks; H1-HATZZ often speak at the same time. */
+const WHO_KIND: Partial<Record<string, ActorKind[]>> = { r3mi: ['r3mi'], vtgm: ['vtgm'], gun: ['gun'], zottl: ['zottl'], brad: ['brad'], h1: ['h1'], hatzz: ['hatzz'], h1hatzz: ['h1', 'hatzz'] };
+/** Until Kapitel 2 these are only voices on the phone. */
+const BY_PHONE: ActorKind[] = ['brad', 'h1', 'hatzz'];
 
 export interface WorldSceneData {
   roomId: RoomId;
@@ -254,8 +257,18 @@ export class WorldScene extends Phaser.Scene {
     dlg.onLine = (l) => this.actOnLine(l);
     dlg.onTyped = (l) => this.stopTalking(l);
     dlg.portraitFor = (l) => {
-      const kind = l.who ? WHO_KIND[l.who] : undefined;
-      return kind ? portraitCanvas(kind, l.mood ?? 'neutral') : null;
+      const kinds = l.who ? WHO_KIND[l.who] : undefined;
+      if (!kinds || (this.app.state.chapter < 2 && BY_PHONE.includes(kinds[0]))) return null;
+      if (kinds.length === 1) return portraitCanvas(kinds[0], l.mood ?? 'neutral');
+      // Two faces share the frame, one behind the other's shoulder.
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 32;
+      const g = cv.getContext('2d')!;
+      kinds.forEach((k, i) => {
+        const p = portraitCanvas(k, l.mood ?? 'neutral');
+        if (p) g.drawImage(p, i ? 11 : -4, i ? 7 : -5, 25, 25);
+      });
+      return cv;
     };
 
     // Room-specific overlays and behaviour.
@@ -279,15 +292,28 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private async runEnter(): Promise<void> {
-    if (this.room.onEnter) {
-      this.busy = true;
-      try {
-        await this.room.onEnter(this.ctx, this.arrival);
-      } finally {
+  /**
+   * Runs one of this room's scripts. The scene object is the same for every room, so a script
+   * that ended by leaving must not free the script the next room is already running.
+   * Resolves to false if the room was left.
+   */
+  private async script(run: (ctx: ScriptCtx) => Promise<unknown>): Promise<boolean> {
+    const { ctx } = this;
+    this.busy = true;
+    try {
+      await run(ctx);
+    } finally {
+      if (this.ctx === ctx) {
         this.busy = false;
+        this.updateFocus(true);
       }
     }
+    return this.ctx === ctx;
+  }
+
+  private async runEnter(): Promise<void> {
+    const { onEnter } = this.room;
+    if (onEnter && !(await this.script((ctx) => onEnter(ctx, this.arrival)))) return;
     // Do not immediately re-trigger the zone we arrived in (unless it asks for it).
     for (const z of this.room.zones ?? []) if (!z.triggerOnSpawn && this.inRect(z.rect)) this.zonesInside.add(z.id);
     for (const e of this.room.exits ?? []) if (this.inRect(e.rect)) this.exitsInside.add(e.id);
@@ -478,6 +504,11 @@ export class WorldScene extends Phaser.Scene {
     this.refreshSolids(true);
   }
 
+  /** The baked image of a prop, for effects that crop or tint it. */
+  propImage(id: string): Phaser.GameObjects.Image | null {
+    return (this.propEntries.get(id)?.obj as Phaser.GameObjects.Image | undefined) ?? null;
+  }
+
   /** Attaches an overlay object so it is drawn just above a prop (keeps occlusion). */
   attach<T extends Attached['obj']>(propId: string, obj: T, offset = 1): T {
     const e = this.propEntries.get(propId);
@@ -560,10 +591,12 @@ export class WorldScene extends Phaser.Scene {
   /** Topmost interactive prop under a screen point, with a touch-friendly tolerance. */
   pickAt(wx: number, wy: number, touch: boolean): Entry | null {
     let best: Entry | null = null;
+    let aside: Entry | null = null;
     for (let i = this.sorted.length - 1; i >= 0; i--) {
       const e = this.sorted[i];
-      if (!this.isInteractive(e)) continue;
-      if (inHull(e.hull, wx, wy)) {
+      if (!this.isInteractive(e) || !inHull(e.hull, wx, wy)) continue;
+      if (e.prop!.interact!.aside) aside ??= e;
+      else {
         best = e;
         break;
       }
@@ -572,14 +605,14 @@ export class WorldScene extends Phaser.Scene {
     const tol = touch ? 9 : 2;
     let bestD = tol;
     for (const e of this.entries) {
-      if (!this.isInteractive(e)) continue;
+      if (!this.isInteractive(e) || e.prop!.interact!.aside) continue;
       const d = hullDist(e.hull, wx, wy);
       if (d < bestD) {
         bestD = d;
         best = e;
       }
     }
-    return best;
+    return best ?? aside;
   }
 
   private isInteractive(e: Entry): boolean {
@@ -669,18 +702,14 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (this.busy || this.inputLocked) return;
-    this.busy = true;
-    try {
+    await this.script(async (ctx) => {
       this.player.faceTowards(def.hotspot.x, def.hotspot.y);
-      const verbs = def.verbs(this.ctx);
+      const verbs = def.verbs(ctx);
       const verb: Verb | undefined = verbId ? verbs.find((v) => v.id === verbId) : verbs.find((v) => v.primary) ?? verbs[0];
       if (!verb) return;
-      await verb.run(this.ctx);
+      await verb.run(ctx);
       if (verb.id === 'look') this.app.state.markSeen(propId);
-    } finally {
-      this.busy = false;
-      this.updateFocus(true);
-    }
+    });
   }
 
   async useItemOn(propId: string, item: import('../../state/types').ItemId): Promise<void> {
@@ -698,15 +727,11 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     if (this.busy) return;
-    this.busy = true;
-    try {
+    await this.script(async (ctx) => {
       this.player.faceTowards(def.hotspot.x, def.hotspot.y);
-      const ok = def.onItem ? await def.onItem(this.ctx, item) : false;
-      if (!ok) await this.ctx.say('Das passt hier nicht.');
-    } finally {
-      this.busy = false;
-      this.updateFocus(true);
-    }
+      const ok = def.onItem ? await def.onItem(ctx, item) : false;
+      if (!ok) await ctx.say('Das passt hier nicht.');
+    });
   }
 
   /** Primary / look action from keyboard or the action bar. */
@@ -731,17 +756,17 @@ export class WorldScene extends Phaser.Scene {
     if (this.inputLocked && !this.busy && !force) return;
     let best: string | null = null;
     let bestD = Infinity;
-    {
-      for (const e of this.entries) {
-        if (!this.isInteractive(e)) continue;
-        const def = e.prop!.interact!;
-        const reach = (def.reach ?? 10) + 6;
-        for (const p of def.points) {
-          const d = Math.hypot(p.x - this.player.x, p.y - this.player.y);
-          if (d <= reach && d < bestD) {
-            bestD = d;
-            best = e.id;
-          }
+    for (const e of this.entries) {
+      if (!this.isInteractive(e)) continue;
+      const def = e.prop!.interact!;
+      const reach = (def.reach ?? 10) + 6;
+      for (const p of def.points) {
+        const d = Math.hypot(p.x - this.player.x, p.y - this.player.y);
+        // Whoever is only accompanying the player lets everything else go first.
+        const rank = def.aside ? d + 1000 : d;
+        if (d <= reach && rank < bestD) {
+          bestD = rank;
+          best = e.id;
         }
       }
     }
@@ -924,8 +949,7 @@ export class WorldScene extends Phaser.Scene {
       const inside = this.inRect(z.rect) && z.active(this.app.state);
       if (inside && !this.zonesInside.has(z.id)) {
         this.zonesInside.add(z.id);
-        this.busy = true;
-        void z.enter(this.ctx).finally(() => (this.busy = false));
+        void this.script((ctx) => z.enter(ctx));
       } else if (!inside) this.zonesInside.delete(z.id);
     }
   }
@@ -1041,11 +1065,11 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private actOnLine(l: Line): void {
-    const kind = l.who ? WHO_KIND[l.who] : undefined;
+    const kinds = l.who ? WHO_KIND[l.who] : undefined;
     for (const { actor } of this.actors.values()) {
       if (actor.walking) continue;
-      if (kind && actor.kind === kind) {
-        const act = kind === 'gun' ? (l.side === 'rechts' ? 'talkR' : 'talkL') : 'talk';
+      if (kinds?.includes(actor.kind)) {
+        const act = actor.kind === 'gun' ? (l.side === 'rechts' ? 'talkR' : 'talkL') : 'talk';
         if (actor.hasAction(act)) actor.play(act);
       } else if (actor.currentAction.startsWith('talk')) actor.play('idle');
     }

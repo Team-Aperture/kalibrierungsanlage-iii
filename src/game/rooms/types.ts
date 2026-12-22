@@ -33,6 +33,8 @@ export interface InteractDef {
   accepts?: (s: GameState, item: ItemId) => boolean;
   /** Hidden objects are not interactive (e.g. not visible yet). */
   enabled?: (s: GameState) => boolean;
+  /** Steps back for everything else in reach (companions who are always close by). */
+  aside?: boolean;
 }
 
 export interface PropDef {

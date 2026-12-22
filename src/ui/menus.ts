@@ -1,7 +1,7 @@
 /** Main menu, pause menu, settings, confirmation and info panels. */
 
 import { PALETTE_HEX } from '../art/palette';
-import type { Settings } from '../state/types';
+import type { ChapterId, Settings } from '../state/types';
 import { emblemMark } from './brand';
 import { bannerMark } from './brandBanner';
 import { button, h } from './dom';
@@ -266,8 +266,9 @@ export function aboutPanel(onClose: () => void): Modal {
     'div',
     { class: 'panel about', role: 'dialog', 'aria-label': 'Über das Spiel' },
     h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'DIE ÜBERGABE' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · DER DRITTE TEIL' }))),
-    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0 · NULLSIGNAL' }), h('p', { text: 'Der Prolog: eine dunkle Wartungszelle, ein Stromkreis, ein Gang über einer stillen Halle und ein Signal ohne Absender.' })),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0 · NULLSIGNAL' }), h('p', { text: 'Der Prolog: ein altes Küchenradio, der letzte Bus, eine dunkle Wartungszelle und ein Signal ohne Absender.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 1 · NACH DIR' }), h('p', { text: 'Hinter Schleuse 0-2 liegt die Werkstatt, in der früher Tests gebaut wurden. Zwei alte Bekannte, drei neue – und ein Knopf, der auf einmal auf der anderen Seite klingelt.' })),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 2 · VIER AUGEN' }), h('p', { text: 'Zwei Schlüssel, die festklemmen, ein Aufzug, der nie anhält, und ganz oben etwas, das schon lange darauf wartet, dass es jemand findet.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'DARSTELLUNG' }), h('p', { text: 'Alles im Bild ist Code: 28 gesperrte Farben, Bayer-8×8-Dithering, gebackenes Licht. Isometrische Projektion 2:1, Tiefensortierung nach Bodenfläche, ganzzahlige Pixelskalierung. Auch das Emblem und das Logo werden aus diesen 28 Farben gebaut.' }), strip),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'TEAM_APERTURE' }), h('p', { text: 'Ein kleiner roter und ein großer grüner Roboter, die sich abklatschen. Ton synthetisch erzeugt · Schriften: Share Tech Mono, Space Mono, VT323 (SIL OFL).' })),
     h('div', { class: 'button-row' }, close),
@@ -276,8 +277,10 @@ export function aboutPanel(onClose: () => void): Modal {
 }
 
 export interface ChapterRow {
-  id: 0 | 1;
+  id: ChapterId;
   label: string;
+  /** The chapter opens with a film that can be watched on its own. */
+  film?: boolean;
   name: string;
   unlocked: boolean;
   started: boolean;
@@ -286,7 +289,7 @@ export interface ChapterRow {
 }
 
 /** Chapter select: continue or replay one chapter; later chapters keep their progress. */
-export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: 0 | 1) => void; onReplay: (id: 0 | 1) => void; onFilm: () => void; onClose: () => void }): Modal {
+export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: ChapterId) => void; onReplay: (id: ChapterId) => void; onFilm: (id: ChapterId) => void; onClose: () => void }): Modal {
   const rows = o.chapters.map((c) => {
     const status = !c.unlocked
       ? 'GESPERRT · erst das Kapitel davor abschließen'
@@ -300,7 +303,7 @@ export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: 0 | 1) =>
       const play = button(c.started && !c.complete ? 'Fortsetzen' : c.complete ? 'Ansehen' : 'Starten', () => o.onPlay(c.id), { cls: 'mint', id: `btn-chapter-${c.id}` });
       actions.append(play);
       if (c.started) actions.append(button('Von vorn', () => o.onReplay(c.id), { id: `btn-chapter-${c.id}-replay` }));
-      if (c.id === 0) actions.append(button('Vorspann ansehen', o.onFilm, { id: 'btn-film' }));
+      if (c.film) actions.append(button('Vorspann ansehen', () => o.onFilm(c.id), { id: c.id === 0 ? 'btn-film' : `btn-film-${c.id}` }));
     }
     return h(
       'div',

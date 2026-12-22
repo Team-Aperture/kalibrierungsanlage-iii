@@ -9,10 +9,10 @@ import { fbm, hash2, layer, quantize, type Pix } from '../raster';
 import { beam, cone, fill, fir, hills, mirrored, rain, sky, splashes } from '../scenery';
 import type { Draw, Size } from '../film';
 
-const BW = 172;
-const BH = 62;
+export const BW = 172;
+export const BH = 62;
 
-function bus(p: Pix, o: { rider: boolean; turned: boolean }): void {
+export function bus(p: Pix, o: { rider: boolean; turned: boolean }): void {
   const body = (x: number, y: number) => {
     const l = 0.62 - (y - 4) * 0.004 + (y < 6 ? 0.2 : 0) + (fbm(x * 0.06, y * 0.2, 3, 2) - 0.5) * 0.08;
     return y > 33 && y < 41 ? (y === 34 ? C.RED : C.RED_D) : quantize(l, RAMP.steel, x, y);
@@ -51,7 +51,7 @@ function bus(p: Pix, o: { rider: boolean; turned: boolean }): void {
   for (const wx of [36, 118]) p.rect(wx - 11, 42, 22, 9, C.S1);
 }
 
-function wheel(p: Pix, a: number): void {
+export function wheel(p: Pix, a: number): void {
   p.ellipse(9, 9, 9, 9, C.VOID).ellipse(9, 9, 8, 8, C.S2).ellipse(9, 9, 5, 5, C.S6).ellipse(9, 9, 2, 2, C.S3);
   for (let i = 0; i < 4; i++) p.rect(9 + Math.cos(a + (i * Math.PI) / 2) * 3.6 - 0.5, 9 + Math.sin(a + (i * Math.PI) / 2) * 3.6 - 0.5, 1, 1, C.S2);
 }

@@ -21,4 +21,19 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
     description:
       'Die Kappe eines dicken Markers. Z0TTL-77 hat sie dir feierlich überreicht, als wäre es der ganze Marker. Innen ein Rest Farbe. Sie klickt einen Sekundenbruchteil zu spät.',
   },
+  siegel: {
+    name: 'Prüfsiegel',
+    description:
+      'Eine Blechplakette mit einem Haken: GEPRÜFT IM GLEICHSCHRITT. H1 hat die Kante zweimal kontrolliert. HATZZ wollte sie sich sofort anstecken. Schlüssel haben aber keine Jacken.',
+  },
+  linsen: {
+    name: 'Vier Linsen',
+    description:
+      'Vier kleine Linsen in einem weinroten Tuch. Sie gehören in die Gucklöcher der runden Tür im Lichthof. Auf einer ist ein Fingerabdruck. Er gehört niemandem, der Finger hat.',
+  },
+  rohling: {
+    name: 'Rohling',
+    description:
+      'Ein Schlüssel, in den noch niemand Zähne gefeilt hat. Er passt nirgends. B-RADF1SH sagt: Das ist kein Fehler. Der hat noch alles vor sich.',
+  },
 };

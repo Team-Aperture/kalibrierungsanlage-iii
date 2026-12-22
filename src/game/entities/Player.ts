@@ -212,6 +212,13 @@ export class Player {
     this.shadow.setPosition(sx, sy);
   }
 
+  /** Out of sight, e.g. inside a lift cabin (which draws its passengers itself). */
+  setVisible(v: boolean): void {
+    this.sprite.setVisible(v);
+    this.shadow.setVisible(v);
+    if (!v) this.ghost.setVisible(false);
+  }
+
   teleport(x: number, y: number): void {
     this.x = x;
     this.y = y;

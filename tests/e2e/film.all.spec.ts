@@ -1,13 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors } from './helpers';
 
-/* The opening film: every caption fits, it moves on by tap or key, and it can be skipped. */
+/* The films: every caption fits, they move on by tap or key, and they can be skipped. */
 
-test('opening film: every beat fits the screen and leads into the game', async ({ page }) => {
-  const errors = collectErrors(page);
-  await boot(page);
+/** Goes through the open film beat by beat; every caption has to stay on the screen. */
+async function watchFilm(page: Page): Promise<string[]> {
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
-  await page.click('#btn-new');
   await expect(page.locator('.film')).toBeVisible();
   const seen: string[] = [];
   for (let i = 0; i < 60; i++) {
@@ -23,6 +21,8 @@ test('opening film: every beat fits the screen and leads into the game', async (
           expect(box.x, text).toBeGreaterThanOrEqual(0);
           expect(box.x + box.width, text).toBeLessThanOrEqual(vp.width + 1);
           expect(box.y + box.height, text).toBeLessThanOrEqual(vp.height + 1);
+          // Never more than the lower part of the picture.
+          expect(box.y, text).toBeGreaterThanOrEqual(vp.height * 0.55);
         }
       }
     }
@@ -33,6 +33,14 @@ test('opening film: every beat fits the screen and leads into the game', async (
     if (i % 3 === 2) await page.waitForTimeout(560);
   }
   await expect(page.locator('.film')).toHaveCount(0);
+  return seen;
+}
+
+test('opening film: every beat fits the screen and leads into the game', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.click('#btn-new');
+  const seen = await watchFilm(page);
   const all = seen.join(' ');
   for (const part of ['Zweimal warst du schon', 'das Radio an', 'HINWEIS', 'niemand', 'Grüßen Sie den Fisch', 'RIESENWELS', 'The door is not locked', 'die Leiter ist kalt', 'vermutlich die Sicherung']) expect(all).toContain(part);
   await page.waitForFunction(() => window.__ka3.mode === 'play' && window.__ka3.state.room === 'wartungszelle', null, { timeout: 20_000 });
@@ -58,5 +66,20 @@ test('opening film: can be skipped, and watched again from the chapter list', as
   await page.keyboard.press('Escape');
   await expect(page.locator('.film')).toHaveCount(0);
   await expect(page.locator('#chapters')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('the films of Kapitel 2: every beat fits the screen', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = collectErrors(page);
+  await boot(page);
+  const all: string[] = [];
+  for (const first of ['aufzug', 'fahrt-unten', 'fahrt-offen', 'fahrt-offen-ab', 'fahrt-oben', 'morgen']) {
+    await page.evaluate((id) => window.__ka3.debugFilm(id, 0, false), first);
+    all.push(...(await watchFilm(page)));
+    await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
+  }
+  const text = all.join(' ');
+  for (const part of ['EBENE −1', 'Hallo, Wels!', 'Das ist so gewollt', 'Er macht sogar den Motor aus']) expect(text).toContain(part);
   expect(errors).toEqual([]);
 });

@@ -10,10 +10,11 @@ import { Emitter } from '../core/events';
 import type { Facing8 } from '../core/projection';
 import { defaultFile, defaultSave, normalize } from './save';
 import { normalizeK1 } from './k1';
-import type { ChapterId, DoorState, ItemId, K1Data, RoomId, SaveData, SaveFile } from './types';
+import { normalizeK2 } from './k2';
+import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K1Data, type K2Data, type RoomId, type SaveData, type SaveFile } from './types';
 
 export interface StateEvents extends Record<string, unknown> {
-  change: { kind: 'flag' | 'item' | 'door' | 'puzzle' | 'seen' | 'room' | 'k1'; key: string };
+  change: { kind: 'flag' | 'item' | 'door' | 'puzzle' | 'seen' | 'room' | 'k1' | 'k2'; key: string };
 }
 
 export class GameState extends Emitter<StateEvents> {
@@ -34,22 +35,25 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Replaces one chapter's slot and makes it current (new game, chapter start, tests). */
   reset(data?: SaveData): void {
-    const d = normalize(data ?? defaultSave(0));
+    const d = data ?? defaultSave(0);
     d.k1 = normalizeK1(d.k1);
+    d.k2 = normalizeK2(d.k2);
+    normalize(d);
     this.file.slots[d.chapter] = d;
     this.file.current = d.chapter;
     this.emit('change', { kind: 'room', key: d.room });
   }
 
   private normalizeAll(): void {
-    for (const ch of [0, 1] as ChapterId[]) {
+    for (const ch of CHAPTER_IDS) {
       const s = this.file.slots[ch];
       if (s) {
-        normalize(s);
         s.k1 = normalizeK1(s.k1);
+        s.k2 = normalizeK2(s.k2);
+        normalize(s);
       }
     }
-    if (!this.file.slots[this.file.current]) this.file.current = this.file.slots[0] ? 0 : 1;
+    if (!this.file.slots[this.file.current]) this.file.current = CHAPTER_IDS.find((ch) => this.file.slots[ch]) ?? 0;
     if (!this.file.slots[this.file.current]) this.file.slots[0] = defaultSave(0);
   }
 
@@ -78,6 +82,14 @@ export class GameState extends Emitter<StateEvents> {
 
   k1Changed(key: string): void {
     this.emit('change', { kind: 'k1', key });
+  }
+
+  get k2(): K2Data {
+    return this.data.k2;
+  }
+
+  k2Changed(key: string): void {
+    this.emit('change', { kind: 'k2', key });
   }
 
   get room(): RoomId {

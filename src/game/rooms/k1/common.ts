@@ -110,7 +110,7 @@ export interface CastSpot extends AddActorOpts {
   /** Present in this room right now? */
   when: (s: GameState) => boolean;
   /** Where the actor stands in the current story state (default: x, y, facing). */
-  at?: (s: GameState) => { x: number; y: number; facing?: AddActorOpts['facing'] } | null;
+  at?: (s: GameState) => { x: number; y: number; z?: number; facing?: AddActorOpts['facing'] } | null;
 }
 
 /** Places (or removes) the cast according to the saved story state. */

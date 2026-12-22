@@ -1455,6 +1455,28 @@ body.reduce-motion .ka-btn {
   justify-content: center;
 }
 
+.puzzle .board-actions .btn:only-child {
+  grid-column: 1 / -1;
+}
+
+/* A whole row of short keys, such as the digits of the four-eyes lock. */
+.puzzle .board-actions.many {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(44px, auto);
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.puzzle .board-actions.many .btn {
+  padding: 0 10px;
+  font-size: 16px;
+}
+
+.puzzle .board-actions.many .btn .key {
+  display: none;
+}
+
 .puzzle canvas {
   image-rendering: pixelated;
   display: block;
@@ -2348,7 +2370,10 @@ body.reduce-motion .ending .k1-record {
 }
 
 .film-cap b {
-  display: block;
+  display: table;
+  margin: 0 auto;
+  padding: 0.1em 0.9em 0;
+  background: rgba(7, 8, 13, 0.88);
   color: var(--amber);
   font-weight: normal;
   font-size: 0.72em;

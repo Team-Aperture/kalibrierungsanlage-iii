@@ -1,7 +1,6 @@
 /** The game's own sprites, cut into plain canvases for the films. */
 
-import { actorFrames, type ActorKind } from '../art/actors';
-import { stepped } from '../art/brand/fx';
+import { actorFrames, relit, type ActorKind } from '../art/actors';
 import { frameIndex, FRAMES_PER_DIR, PLAYER_ANCHOR, PLAYER_H, PLAYER_W, renderPlayerSheet, type PlayerFacing } from '../art/player';
 import { PALETTE_U32 } from '../art/palette';
 
@@ -34,8 +33,8 @@ export function drawActor(g: CanvasRenderingContext2D, kind: ActorKind, anim: st
     const ctx = cv.getContext('2d')!;
     const img = ctx.createImageData(a.w, a.h);
     const u = new Uint32Array(img.data.buffer);
-    const px = a.frames[f];
-    for (let i = 0; i < px.length; i++) u[i] = px[i] === 255 ? 0 : PALETTE_U32[steps ? stepped(px[i], steps) : px[i]];
+    const px = relit(a, a.frames[f], steps);
+    for (let i = 0; i < px.length; i++) u[i] = px[i] === 255 ? 0 : PALETTE_U32[px[i]];
     ctx.putImageData(img, 0, 0);
     actorCv.set(key, cv);
   }

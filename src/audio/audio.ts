@@ -251,10 +251,12 @@ export class AudioEngine {
       case 'solved':
         [523, 659, 784, 1046].forEach((f, i) => this.tone('square', f, f, t + i * 0.09, 0.14, 0.05 * v, out));
         break;
-      case 'tink':
-        this.tone('sine', 2600, 2400, t, 0.15, 0.06 * v, out);
+      case 'tink': {
+        const r = opts.rate ?? 1;
+        this.tone('sine', 2600 * r, 2400 * r, t, 0.15, 0.06 * v, out);
         this.burst(t, 0.05, 0.1 * v, 'highpass', 5000, 0.8, out);
         break;
+      }
       case 'ratchet':
         for (let i = 0; i < 4; i++) this.burst(t + i * 0.07, 0.025, 0.22 * v, 'bandpass', 2000 + i * 120, 4, out);
         break;

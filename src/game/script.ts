@@ -74,8 +74,11 @@ export class ScriptCtx {
     try {
       return await fn();
     } finally {
-      this.app.ui.setCinematic(false);
-      this.scene.lockInput(false);
+      // A scene that ends by leaving the room must not unlock the one the next room is playing.
+      if (this.alive) {
+        this.app.ui.setCinematic(false);
+        this.scene.lockInput(false);
+      }
     }
   }
 
@@ -152,6 +155,13 @@ export class ScriptCtx {
       if (face) this.scene.actor(id)?.face(face);
       return ok;
     });
+  }
+
+  /** An NPC jumps to a point, for example onto a bench (at once with reduced motion). */
+  async hop(id: string, x: number, y: number, z: number, face?: ActorFacing): Promise<void> {
+    const a = this.scene.actor(id);
+    if (!a) return;
+    await this.hold(a.hop(x, y, z, face, this.settings.reducedMotion ? 0 : 420));
   }
 
   /** Plays a one-shot action on an NPC (press, wave, nod…), then idles. */
