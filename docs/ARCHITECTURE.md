@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes how *Die Kalibrierungsanlage III – Kapitel 0* is put together, and how to build further chapters on it.
+This document describes how *Die Kalibrierungsanlage III* is put together, and how to build further chapters on it.
 
 ## 1. Rendering model
 
@@ -64,24 +64,31 @@ src/
   art/         palette, dithering, G-buffer rasteriser, lighting, overlays, font, player, icons
     rooms/     per-room geometry + materials + lighting (no gameplay knowledge)
     rooms/k1/  the seven chapter-1 rooms beyond Schleuse 0-2 (shared room kit in musterhalle.ts)
-    actors/    GUN1-BANDE, Z0TTL-77, R-3MI, V-TGM and the six mail penguins (8 facings, actions)
+    rooms/k2/  Werkstatt, Prüfstrecke, Fundbüro, Lichthof and the roof (night and morning)
+    umlauf.ts  the lift that never stops, drawn live into the wall of every chapter-2 room
+    actors/    GUN1-BANDE, Z0TTL-77, R-3MI, V-TGM, B-RADF1SH, H1, HATZZ and the six mail penguins
     brand/     Team_Aperture emblem, KA-III banner, pulse clock, CRT boot reveal, decals
-  content/     layouts (shared by art + gameplay), item texts, hint texts; content/k1: chapter-1 data
+  content/     layouts (shared by art + gameplay), item texts, hint texts; content/k1, content/k2:
+               conversations and chapter data
+  film/        the film player, its shots and the scripts of all films
   game/
     app.ts     GameApp: owns state, settings, audio, input, UI; drives Phaser
     chapters.ts chapter registry (id, title, start room) and unlock rule
     scenes/    BootScene (bakes the menu room), WorldScene (runs one room, bakes others on demand)
-    rooms/     gameplay room definitions: props, verbs, German texts, scripts; rooms/k1: chapter 1
+    rooms/     gameplay room definitions: props, verbs, German texts, scripts; rooms/k1, rooms/k2
     entities/  Player, Actor (NPCs: pathfinding walk, one-shot actions, callouts)
     systems/   Veil (darkness with light holes for intro / events)
     puzzles/   pure puzzle logic: Energiepfad (ch. 0); Doppelblick, Sperrgut, Die letzte Reihe,
-               Dein erster Versuch, Würfel (ch. 1)
-    k1/        chapter-1 glue between scripts and puzzle panels (panels.ts)
+               Dein erster Versuch, Würfel (ch. 1); puzzles/k2: the seven boards of ch. 2
+    k1/        chapter-1 glue between scripts and puzzle panels (panels.ts), conversations (talk.ts)
+    k2/        chapter-2 story conditions, the lift, the two companions, puzzle panels
+    goal.ts    the "Als Nächstes" line for every point of every chapter
     script.ts  ScriptCtx: the API content is written against
     input.ts   keyboard + joystick
-  state/       SaveData types, validation/normalisation, GameState, settings; k1.ts: chapter-1 data
+  state/       SaveData types, validation/normalisation, GameState, settings; k1.ts, k2.ts: chapter data
   ui/          HTML/CSS interface: boot screen, title screen, HUD, dialogue, menus, inventory,
-               terminal reader, puzzle panel, logo components; ui/k1: pixel puzzle panels + photo
+               terminal reader, puzzle panel, logo components; ui/k1: pixel puzzle panels + photo;
+               ui/k2: the boards of chapter 2
   audio/       WebAudio synthesiser (ambience + effects)
 ```
 
@@ -100,11 +107,24 @@ Verbs and scripts are `async` functions using `ScriptCtx`. They can show German 
 
 **Exits** (`ExitDef`) carry an `approach` point: the player walks there first, and exactly one transition follows. The arrival point of the next room lies outside that room's own exit rectangles, so a return trip never bounces. Doors in chapter 1 are props (`door.<exit>`) whose primary verb uses the same exit, so clicking a door and walking into it behave the same.
 
-**Script lifetime.** A script belongs to the world it started in. `GameApp.worldEpoch` counts world starts (room change, main menu, continue), and every waiting `ScriptCtx` call (`say`, `choose`, `wait`, camera, walking, actor actions) and every puzzle panel, photo and reader stops resolving once its world is gone. Without this, *Speichern & Hauptmenü* in the middle of a conversation would close the dialogue, resolve the line (a pending choice resolves to its first option) and let the old cutscene keep talking over the title screen or save a choice nobody made. Room changes are always the last step of a script, so nothing legitimate runs past them.
+**Script lifetime.** A script belongs to the world it started in. `GameApp.worldEpoch` counts world starts (room change, main menu, continue), and every waiting `ScriptCtx` call (`say`, `choose`, `wait`, camera, walking, actor actions) and every puzzle panel, photo and reader stops resolving once its world is gone. Without this, *Speichern & Hauptmenü* in the middle of a conversation would close the dialogue, resolve the line (a pending choice resolves to its first option) and let the old cutscene keep talking over the title screen or save a choice nobody made. Room changes are always the last step of a script, so nothing legitimate runs past them. What does still run is the script's own clean-up (`finally`): the scene object is the same for every room, so `cutscene` and `WorldScene.script` only release input while their world is alive. Otherwise the scene you left would unlock the one that is already playing in the next room.
 
 ### Chapter-1 rooms (`src/game/rooms/k1/common.ts`)
 
 `k1Room(spec)` builds a room definition from a compact spec: props, solids, arrivals, exits, doors, `cast`, zones and hooks. The story is **derived from saved data**, never from a separate stage counter: `met`, `offered`, `westDone`, `eastDone`, `reiheDone`, `benchDone`, `hintSent`, `liveDone`, `shiftDone`. The cast is declarative: each `CastSpot` has `when(state)` and an optional `at(state)` position, and `placeCast` adds or removes actors on every entry and state change. `gunAt` and `zottlAt` compute where the two guests are, so a chassis is never in two rooms at once and a reload never duplicates or strands one.
+
+### Chapter-2 rooms (`src/game/rooms/k2/common.ts`)
+
+`k2Room(spec)` is `k1Room` plus two things every room of the chapter has:
+
+- **The lift** (`game/k2/lift.ts`). `LiftView` draws both shafts into a canvas in the wall 30 times a second; riders are ordinary actor sprites drawn into the cabins. The same object handles getting in (wait until the next floor is level, step in), arriving, and scenes in which somebody boards, is brought, calls out or jumps early. The first ride on each route plays a short film; later rides are just the ride.
+- **The companions** (`game/k2/companions.ts`). H1 and HATZZ hover after the player, look at whatever is near and keep out of the way of clicks (`aside`). `staged(ctx, fn)` takes them over for a scene and gives them back afterwards; `fly` moves one of them straight across furniture.
+
+The story conditions live in `game/k2/story.ts` and are derived from saved data like in chapter 1. A scene sets its flag at the end, and `onEnter` plays an unfinished one again, so a reload never skips or loses a scene.
+
+### Films (`src/film/`)
+
+A film is a list of shots; a shot paints a palette-indexed background once and then draws its moving parts per frame, in the internal resolution of the current layout (landscape or portrait, with a safe area for the captions). Captions advance on their own after a reading time or on a tap, and *Überspringen* is always there. With reduced motion nothing drifts or shakes. The films reuse the game's sprites (`film/cast.ts`), so people look the same in both.
 
 ### World state and saving
 
