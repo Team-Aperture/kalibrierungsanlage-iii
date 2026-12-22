@@ -27,6 +27,7 @@ export const WZK = {
   transformer: 'wz.transformer',
   bench: 'wz.bench',
   crates: 'wz.crates',
+  ladder: 'wz.ladder',
   fan: (f: number) => `wz.fan.${f}`,
   lamp: (id: 'A' | 'B' | 'C', on: boolean) => `wz.lamp${id}.${on ? 'on' : 'off'}`,
   cone: (id: 'A' | 'B' | 'C') => `wz.cone${id}`,
@@ -68,6 +69,7 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
     { key: WZK.transformer, build: () => A.buildTransformer() },
     { key: WZK.bench, build: () => A.buildBench() },
     { key: WZK.crates, build: () => A.buildCrates() },
+    { key: WZK.ladder, build: () => A.buildLadder() },
   ];
   for (let f = 0; f < 4; f++) jobs.push({ key: WZK.fan(f), build: () => A.buildFan(f) });
   const doorParams: Record<string, [number, number]> = {

@@ -5,6 +5,7 @@
  * the opening sequence and the room's response when power is restored.
  */
 
+import { N } from '../../content/k1/lines';
 import Phaser from 'phaser';
 import type { Rect } from '../../core/collision';
 import { toScreen } from '../../core/projection';
@@ -413,6 +414,37 @@ const props: PropDef[] = [
       ],
     },
   },
+  {
+    id: 'ladder',
+    box: box(WZ.ladder),
+    texture: () => WZK.ladder,
+    interact: {
+      name: 'Einstiegsleiter',
+      points: [{ x: 43, y: 112 }],
+      pick: { x0: WZ.ladder[0], y0: WZ.ladder[1], z0: 0, x1: WZ.ladder[3], y1: WZ.ladder[4], z1: 74 },
+      hotspot: { x: 31, y: 115, z: 44 },
+      verbs: () => [
+        {
+          id: 'use',
+          label: 'Hochklettern',
+          primary: true,
+          run: async (c) => {
+            for (const rate of [0.94, 0.97, 1]) {
+              c.sfx('rung', { rate });
+              await c.wait(c.settings.reducedMotion ? 60 : 260);
+            }
+            await c.say(
+              N('Du kletterst ein Stück hinauf und drückst gegen die Luke. Sie bewegt sich nicht. Von oben ging das leichter.'),
+              N(powered(c.state) ? 'Macht nichts. Unten ist jetzt Licht, und das Schott steht offen.' : 'Also wieder hinunter. Hinaus geht es heute durch das Schott, und das braucht Strom.'),
+            );
+          },
+        },
+        look(async (c) =>
+          c.say(N('Die Leiter, über die du gekommen bist. Elf Meter weiter oben ist die Luke zugefallen. Sie ist immer noch sehr kalt. Die Leiter, nicht die Luke. Die Luke vermutlich auch.')),
+        ),
+      ],
+    },
+  },
   { id: 'lampB', box: box(WZ.lampB), texture: (s) => WZK.lamp('B', powered(s)) },
   { id: 'lampC', box: box(WZ.lampC), texture: (s) => WZK.lamp('C', powered(s)) },
   {
@@ -591,6 +623,13 @@ async function intro(ctx: ScriptCtx): Promise<void> {
     screen.mode = 'idle';
     ctx.setFlag('intro.done');
   });
+  // Also for everyone who skipped the film: what this place is, and why you are in it.
+  await ctx.say(
+    N('Zweimal warst du schon in dieser Anlage. Beide Male in den Kammern, mit Ansagen und einer Punktzahl.'),
+    N('Hier unten gibt es beides nicht. Das ist die Rückseite. Hier haben früher die Leute gearbeitet, die sich das alles ausgedacht haben.'),
+    N('Irgendwo hier hat heute Abend jemand auf den Knopf HINWEIS gedrückt, und niemand hat geantwortet. Deshalb bist du gekommen.'),
+    N('Zuerst wäre allerdings Strom ganz gut.'),
+  );
   ctx.app.ui.showIntroHint();
 }
 
@@ -710,6 +749,7 @@ export const wartungszelle: RoomDef = {
     rect(WZ.transformer),
     rect(WZ.bench),
     rect(WZ.crates),
+    rect(WZ.ladder),
     ...WZ.columnsLeft.map(rect),
     ...WZ.columnsRight.map(rect),
   ],

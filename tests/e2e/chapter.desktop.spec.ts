@@ -13,6 +13,7 @@ import {
   solvePuzzle,
   waitDialogue,
   waitIdle,
+  wakeUp,
 } from './helpers';
 
 test('Kapitel 0 is completable with mouse + keyboard and survives reloads', async ({ page }) => {
@@ -261,7 +262,7 @@ test('Kapitel 0 is completable with mouse + keyboard and survives reloads', asyn
 
   await test.step('replay starts a fresh chapter', async () => {
     await page.click('#btn-replay');
-    await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && !window.__ka3.scene?.inputLocked, null, { timeout: 30_000 });
+    await wakeUp(page);
     const s = await info(page);
     expect(s.room).toBe('wartungszelle');
     expect(s.inventory).toEqual([]);

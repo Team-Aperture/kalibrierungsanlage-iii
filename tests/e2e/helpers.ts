@@ -40,8 +40,17 @@ export async function boot(page: Page, query = ''): Promise<void> {
 
 export async function newGame(page: Page): Promise<void> {
   await page.click('#btn-new');
+  await wakeUp(page);
+}
+
+/** Skips the opening film and waits until the player can move in the maintenance cell. */
+export async function wakeUp(page: Page): Promise<void> {
+  await page.click('.film-skip');
   // The first interactive moment must arrive within ~30 seconds.
-  await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && !window.__ka3.scene?.inputLocked, null, { timeout: 30_000 });
+  await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && window.__ka3.ui.dialogue.open, null, { timeout: 30_000 });
+  // A few lines say where this is and why; then the player is free to move.
+  await dismissDialogue(page);
+  await page.waitForFunction(() => !window.__ka3.scene?.inputLocked, null, { timeout: 5_000 });
 }
 
 export async function continueGame(page: Page): Promise<void> {

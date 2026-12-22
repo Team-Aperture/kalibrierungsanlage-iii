@@ -386,7 +386,7 @@ const props: PropDef[] = [
     texture: () => RGK.button(anim.button),
     interact: {
       name: 'Besucherknopf (unten)',
-      points: [{ x: 226, y: 52 }],
+      points: [{ x: 226, y: 48 }, { x: 226, y: 42 }, { x: 212, y: 46 }],
       hotspot: { x: (PIT_BUTTON_BOX[0] + PIT_BUTTON_BOX[3]) / 2, y: (PIT_BUTTON_BOX[1] + PIT_BUTTON_BOX[4]) / 2, z: PIT_BUTTON_BOX[5] + 4 },
       verbs: () => [say('Unten, auf der anderen Seite der Scheibe: der Besucherknopf mit seiner Delle. Von hier oben sieht er klein aus. Wichtig, aber klein.')],
     },

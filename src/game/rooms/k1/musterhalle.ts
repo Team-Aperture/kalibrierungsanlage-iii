@@ -164,6 +164,17 @@ async function reunion(c: ScriptCtx): Promise<void> {
         VT('“Fair question. You will get a straight answer.”', 'Berechtigte Frage. Du bekommst eine klare Antwort.'),
       );
     }
+    // Why the visitor is here at all.
+    await c.say(
+      RM('„Darf ich dich mal was fragen? Woher wusstest du, dass du kommen sollst? Wir haben dich nicht gerufen. Diesmal wirklich nicht.“', 'nervous'),
+      ME('„In meiner Küche ging das Radio an. Das ist seit dem Sommer nicht mehr eingesteckt.“'),
+      VT('“Six seconds. A pattern, but no voice.”', 'Sechs Sekunden. Ein Muster, aber keine Stimme.'),
+      ME('„Ja. Es klang genau wie der Hinweisknopf. Und niemand hat geantwortet.“'),
+      RM('„Dann hast du es auch gehört! Bei uns kam es aus dem Lautsprecher über der Tür. V-TGM hat sofort nachgesehen, aber da war niemand.“', 'nervous'),
+      RM('„Und du bist einfach losgefahren? Nachts, im Regen, weil vielleicht jemand Hilfe braucht?“', 'soft'),
+      ME('„Mir hat damals auch jedes Mal jemand geantwortet.“'),
+      N('Darauf fällt R-3MI erst einmal nichts ein. Es ist aber kein schlechtes Schweigen.'),
+    );
     // What happened in KA-II, in plain words.
     await c.say(
       ...(reply === 'verschwiegen' ? [] : [RM('„Bevor wir irgendwas anderes sagen, müssen wir dir noch etwas erklären. Das sind wir dir schuldig.“', 'nervous')]),
@@ -294,7 +305,7 @@ const looks: Array<{ id: string; name: string; b: [number, number, number, numbe
     id: 'hook',
     name: 'Garderobenhaken',
     b: [-2, MH.hook.y - 4, MH.hook.z - 4, 0, MH.hook.y + 4, MH.hook.z + 4],
-    at: { x: 12, y: 176 },
+    at: { x: 24, y: 174 },
     text: () => 'Ein Garderobenhaken, montiert in gut drei Metern Höhe. Darunter ein Schild: GARDEROBE. Daran hängt nichts. Vermutlich hat noch niemand hinaufgereicht.',
   },
   {
@@ -394,7 +405,7 @@ const props: PropDef[] = [
     texture: () => MHK.viewer(false),
     interact: {
       name: 'Niedriges Sichtgerät',
-      points: [{ x: 291, y: 42 }],
+      points: [{ x: 291, y: 42 }, { x: 304, y: 30 }, { x: 302, y: 38 }],
       hotspot: top(MH.viewerLow),
       verbs: () => [say('Ein zweites Sichtgerät, viel niedriger. Der Bildschirm ist nach unten geklappt. Darauf ein roter Fingerabdruck. Rund.')],
     },

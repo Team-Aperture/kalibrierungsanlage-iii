@@ -286,7 +286,7 @@ export interface ChapterRow {
 }
 
 /** Chapter select: continue or replay one chapter; later chapters keep their progress. */
-export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: 0 | 1) => void; onReplay: (id: 0 | 1) => void; onClose: () => void }): Modal {
+export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: 0 | 1) => void; onReplay: (id: 0 | 1) => void; onFilm: () => void; onClose: () => void }): Modal {
   const rows = o.chapters.map((c) => {
     const status = !c.unlocked
       ? 'GESPERRT · erst das Kapitel davor abschließen'
@@ -300,6 +300,7 @@ export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: 0 | 1) =>
       const play = button(c.started && !c.complete ? 'Fortsetzen' : c.complete ? 'Ansehen' : 'Starten', () => o.onPlay(c.id), { cls: 'mint', id: `btn-chapter-${c.id}` });
       actions.append(play);
       if (c.started) actions.append(button('Von vorn', () => o.onReplay(c.id), { id: `btn-chapter-${c.id}-replay` }));
+      if (c.id === 0) actions.append(button('Vorspann ansehen', o.onFilm, { id: 'btn-film' }));
     }
     return h(
       'div',

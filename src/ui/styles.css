@@ -110,7 +110,8 @@ button {
 /* CRT layer: scanlines aligned to game pixels, vignette and soft flicker.
    Plain alpha blending only (no mix-blend-mode): blend modes force a full
    recomposite every frame and halve the frame rate on weak GPUs. */
-#crt {
+#crt,
+.crt-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -120,7 +121,8 @@ button {
     repeating-linear-gradient(to bottom, rgba(4, 6, 12, 0.5) 0, rgba(4, 6, 12, 0.5) calc(var(--px, 3px) * 0.5), rgba(0, 0, 0, 0) calc(var(--px, 3px) * 0.5), rgba(0, 0, 0, 0) var(--px, 3px));
 }
 
-#crt::after {
+#crt::after,
+.crt-layer::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -129,11 +131,13 @@ button {
   will-change: opacity;
 }
 
-body.crt-off #crt {
+body.crt-off #crt,
+body.crt-off .crt-layer {
   display: none;
 }
 
-body.no-flicker #crt::after {
+body.no-flicker #crt::after,
+body.no-flicker .crt-layer::after {
   animation: none;
   opacity: 0;
 }
@@ -2275,4 +2279,127 @@ body.reduce-motion .ending .k1-record {
   .chapter-title {
     transition: none;
   }
+}
+
+/* ---------------------------------------------------------------- films */
+
+.film {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--void);
+  outline: none;
+  cursor: pointer;
+}
+
+.film-stage {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+}
+
+.film-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.film-cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--safe-bottom) + 18px);
+  display: flex;
+  justify-content: center;
+  padding: 0 calc(var(--safe-right) + 20px) 0 calc(var(--safe-left) + 20px);
+  pointer-events: none;
+}
+
+.film-cap p {
+  margin: 0;
+  max-width: 46em;
+  color: var(--text-hi);
+  font-size: clamp(16px, 1.5vw + 6px, 22px);
+  line-height: 1.72;
+  text-align: center;
+  text-wrap: balance;
+  animation: film-cap 0.35s ease-out;
+}
+
+.film-cap p > span {
+  padding: 0.24em 0.7em 0.28em;
+  background: rgba(7, 8, 13, 0.88);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.nb {
+  white-space: nowrap;
+}
+
+.film-cap b {
+  display: block;
+  color: var(--amber);
+  font-weight: normal;
+  font-size: 0.72em;
+  letter-spacing: 0.18em;
+}
+
+.film-skip {
+  position: absolute;
+  top: calc(var(--safe-top) + 12px);
+  right: calc(var(--safe-right) + 14px);
+  opacity: 0.85;
+}
+
+.film-hint {
+  position: absolute;
+  left: calc(var(--safe-left) + 18px);
+  top: calc(var(--safe-top) + 24px);
+  color: var(--text-dim);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.film.portrait {
+  flex-direction: column;
+  justify-content: flex-start;
+  padding-top: calc(var(--safe-top) + 68px);
+}
+
+.film.portrait .film-cap {
+  position: static;
+  flex: 1;
+  align-items: flex-start;
+  padding-top: 18px;
+}
+
+.film.portrait .film-cap p {
+  font-size: clamp(17px, 4.6vw, 21px);
+  line-height: 1.5;
+}
+
+.film.portrait .film-cap p > span {
+  background: none;
+  padding: 0;
+}
+
+@keyframes film-cap {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-height: 420px) {
+  .film-cap { bottom: calc(var(--safe-bottom) + 8px); }
+  .film-cap p { font-size: 15px; line-height: 1.6; }
+  .film-hint { display: none; }
+}
+
+body.reduced-motion .film-cap p {
+  animation: none;
 }

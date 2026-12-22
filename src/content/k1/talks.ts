@@ -211,10 +211,10 @@ export const VTGM_TOPICS: Topic[] = [
   },
   {
     id: 'signal',
-    label: '„Das Signal auf Kanal 0: Wart ihr das?“',
+    label: '„Wisst ihr schon mehr über das Signal?“',
     when: (s) => !s.flag('k1.rehearsal'),
     lines: [
-      VT('“No. We heard it too. Six seconds, no sender.”', 'Nein. Wir haben es auch gehört. Sechs Sekunden, kein Absender.'),
+      VT('“No sender. No name. It came on channel zero, and channel zero should not exist.”', 'Kein Absender. Kein Name. Es kam auf Kanal 0, und Kanal 0 dürfte es gar nicht geben.'),
       RM('„Ich dachte erst, das bist du. Dann standest du vor der Tür und hast genauso ratlos geguckt wie ich.“'),
       VT('“I am still looking for it. It is on my list.”', 'Ich suche noch danach. Es steht auf meiner Liste.'),
       RM('„V-TGM hat eine Liste. Es ist eine gute Liste.“', 'happy'),

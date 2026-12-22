@@ -11,6 +11,8 @@ import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../sta
 import { loadSettings, saveSettings } from '../state/settings';
 import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
 import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
+import { playFilm, type Shot } from '../film/film';
+import { PROLOGUE } from '../film/prologue';
 import { endingPanel } from '../ui/ending';
 import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
@@ -27,7 +29,7 @@ import { bakeRoom, isBaked, prewarm } from './rooms/bakeQueue';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneData } from './scenes/WorldScene';
 
-type Mode = 'boot' | 'menu' | 'play' | 'paused' | 'ending';
+type Mode = 'boot' | 'menu' | 'film' | 'play' | 'paused' | 'ending';
 
 export class GameApp {
   readonly state = new GameState();
@@ -268,11 +270,18 @@ export class GameApp {
             this.ui.closeModal(c.el);
             this.ui.closeModal(panel.el);
             this.ui.closeModal(menuEl);
-            this.startChapter(id, true);
+            void this.beginChapter(id);
           },
           () => this.ui.closeModal(c.el),
         );
         this.ui.openModal(c);
+      },
+      onFilm: () => {
+        this.ui.closeModal(panel.el);
+        void this.film('Vorspann', PROLOGUE).then(() => {
+          this.audio.duck(true);
+          this.openChapters(menuEl);
+        });
       },
       onClose: () => this.ui.closeModal(panel.el),
     });
@@ -284,7 +293,41 @@ export class GameApp {
     // A fresh v2 save; an old v1 save (if any) stays untouched as a backup.
     this.state.load(defaultFile());
     this.hasSave = true;
-    this.startChapter(0, true);
+    void this.beginChapter(0);
+  }
+
+  /** Starts a chapter from the top, with its opening film if it has one. */
+  async beginChapter(id: ChapterId): Promise<void> {
+    if (id === 0) {
+      const room = chapterDef(0).start.room;
+      // The first room is baked while the film runs, so nothing has to load afterwards.
+      const host = this.scene ?? (this.game.scene.getScene('boot') as Phaser.Scene);
+      if (!isBaked(room)) void bakeRoom(host, room);
+      await this.film('Vorspann', PROLOGUE);
+    }
+    this.startChapter(id, true);
+  }
+
+  /** Plays a film in front of everything. Resolves false when it was skipped. */
+  async film(title: string, shots: Shot[], at?: { shot: number; beat: number; hold?: boolean }): Promise<boolean> {
+    const before = this.mode;
+    this.mode = 'film';
+    this.audio.duck(false);
+    const world = this.game.scene.isActive('world');
+    if (world) this.game.scene.pause('world');
+    const watched = await playFilm({
+      title,
+      shots,
+      audio: this.audio,
+      reducedMotion: this.settings.reducedMotion,
+      textSpeed: this.settings.textSpeed,
+      open: (m) => this.ui.openModal(m),
+      close: (el) => this.ui.closeModal(el),
+      at,
+    });
+    if (world) this.game.scene.resume('world');
+    this.mode = before;
+    return watched;
   }
 
   /** Starts a chapter (fresh = reset only that chapter's slot). */
@@ -616,7 +659,7 @@ export class GameApp {
         : undefined,
       onReplay: () => {
         this.ui.closeAll();
-        this.startChapter(id, true);
+        void this.beginChapter(id);
       },
       onMenu: () => {
         this.ui.closeAll();
@@ -684,6 +727,15 @@ export class GameApp {
     const a = arrivals[patch.arrival ?? 'start'] ?? Object.values(arrivals)[0];
     this.state.setRoom(room, a.x, a.y, a.facing);
     this.enterPlay({ roomId: room, arrival: patch.arrival ?? 'saved' });
+  }
+
+  /** Test hook: show one beat of a film and hold it. */
+  debugFilm(shot: string, beat: number, hold = true): void {
+    this.ui.closeAll();
+    const i = PROLOGUE.findIndex((s) => s.id === shot);
+    void this.film('Vorspann', PROLOGUE, { shot: Math.max(0, i), beat, hold }).then(() => {
+      if (!this.ui.hasModal) this.showMainMenu();
+    });
   }
 
   /** Page (CSS pixel) coordinates of a world point – used by automated tests. */
