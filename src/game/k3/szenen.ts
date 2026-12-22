@@ -304,7 +304,7 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
     if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', ...VT_HUB, radius: 6, guest: true });
     c.actor('r3mi')?.teleport(166, 174, 'nw');
     c.actor('vtgm')?.teleport(112, 158, 'ne');
-    c.actor('zottl')?.teleport(192, 172, 'nw');
+    c.actor('zottl')?.teleport(216, 174, 'nw');
     await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' })]);
     void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
@@ -396,7 +396,7 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
       c.move('r3mi', 146, 186, 'ne'),
       c.move('vtgm', 140, 162, 'se'),
       ...(c.actor('gun') ? [c.move('gun', 254, 148, 'nw')] : []),
-      ...(c.actor('zottl') ? [c.move('zottl', 184, 204, 'ne')] : []),
+      ...(c.actor('zottl') ? [c.move('zottl', 230, 196, 'ne')] : []),
     ]);
     c.faceActor('crow');
     turn(c, 'crow');
@@ -442,7 +442,7 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
             L('„LINKS! Das bin ICH!“'),
             R('„Er meint die Seite. Nicht dich.“'),
             L('„Aber ich BIN die Seite!“'),
-            N('Links guckt den Knüppel an. Dann N3-CR0W. Dann dich. Man kann richtig dabei zusehen, wie er es versteht.'),
+            N('Links guckt den Knüppel an. Dann N3-CR0W. Dann dich. Man kann richtig dabei zusehen, wie es ankommt.'),
             L('„… Na gut. Aber ich guck GANZ nah zu!“'),
           ]
         : []),
@@ -727,7 +727,7 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         fly(c, 'hatzz', 250, 140, { face: 'ne' }),
         c.move('r3mi', RM_TV.x, RM_TV.y, RM_TV.facing),
         c.move('vtgm', VT_TV.x, VT_TV.y, VT_TV.facing),
-        c.move('gun', 289, 139, 'ne'),
+        c.move('gun', 268, 146, 'ne'),
         c.move('zottl', 336, 68, 'nw'),
       ]);
       c.scene.player.faceTowards(284, 14);
@@ -792,6 +792,9 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         N('Das Rauschen hört auf. Der Bildschirm ist schwarz. Man sieht nur noch euch darin, alle neun, ein bisschen verbogen.'),
         HZ('„Und jetzt?“'),
         CR('„Jetzt warten wir. Das kann ich sehr gut.“', 'trocken'),
+      );
+      c.actor('crow')?.sit();
+      await c.say(
         N('Aber diesmal setzt er sich nicht in den Sessel. Er setzt sich zu euch auf den Boden.'),
         RM('„Und wenn keiner antwortet?“', 'nervous'),
         CR('„Dann haben wir trotzdem geklopft. Das ist der Teil, der auf der linken Seite steht.“', 'ernst'),
@@ -840,7 +843,7 @@ async function antwortpost(c: ScriptCtx): Promise<void> {
   await c.wait(rm ? 200 : 1100);
   c.sfx('thud', { volume: 0.5 });
   c.scene.setPropBase('rohrpost', ARK.post1);
-  const los = c.actor('gun') ? c.move('gun', 96, 26, 'nw') : Promise.resolve(true);
+  const los = c.actor('gun') ? c.move('gun', 96, 26, 'ne') : Promise.resolve(true);
   await c.say(
     N('In der Wand pfeift es. Dann macht es „plopp“, und die Klappe der Rohrpost springt auf.'),
     L('„POST! Onkel Krähe, du hast POST!“'),

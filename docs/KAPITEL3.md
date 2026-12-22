@@ -37,6 +37,11 @@ Was er bis zum Abend herausfindet: *Vorbei ist nicht dasselbe wie weg.*
 | N3C | Fast alle Rekorde in der Spielhalle. „Eine sehr verbreitete Abkürzung.“ | Im Abspann steht: SPIELER 2: N3C. |
 | Das Fragezeichen | Knuts Abenteuer endet mit „ENDE?“. In der Akte steht es unter „Mängel“. | H1: „Ein Fragezeichen heißt ja nur, dass noch jemand fragt.“ |
 | Die Dose | Kapitel 2: H1-HATZZ haben auf dem Dach eine Dose für den Nächsten versteckt. | N3-CR0W hat auch so etwas: den Zwischenspeicher. Nur hat noch nie jemand etwas hineingelegt. |
+| „Da brennt Licht“ | R-3MI und V-TGM finden euch, weil L-UX in Sektor 3 seit Jahren jeden Abend aufschreibt, dass in Flügel C Licht brennt. Gefragt hat ihn nie jemand. | N3-CR0W: „Dann war ich die ganzen Jahre gar nicht unbemerkt. Nur unkommentiert.“ Am Ende: „Sag ihm, das Licht bleibt an.“ – „Gut.“ |
+| Die Rohrpost | Die Karteikarten kommen von AGN-H3R aus dem Archiv in Sektor 8, samt dem leeren Feld. Elf Jahre lang kam jedes Jahr ein Brief mit derselben Frage. N3-CR0W hat jede Antwort angefangen und keine abgeschickt. | Am Abend schickt er die sechste Karte los. Noch in derselben Nacht kommt sie zurück: „Fertig ist fertig. Fertig ist nicht weg.“ |
+| Die Lüftung | Vom ersten Raum an redet sie dazwischen. „Es ist eine alte Lüftung.“ Sie hat zwei Stufen: laut und höflich. | Hinter dem letzten Rollo sitzen GUN1-BANDE. „Stufe eins und Stufe zwei.“ |
+| Ein Wort Deutsch | Die Donnermaschine hört nur auf „Gruft“. V-TGM sagt es, auf Deutsch, zum ersten Mal überhaupt. “One word. I was saving it.” | Ganz zum Schluss: “Feierabend.” |
+| Eine Tür ohne Schild | Z0TTL-77 kommt durch die Bühnentür, weil nichts dransteht, und streicht das Meer nach. | „Und sich ganz allein ein Schild gemalt. Ohne dass es ihm einer gesagt hat.“ Unter BITTE KLOPFEN steht am Ende: WIRKLICH. |
 | Kanal 0 | N3-CR0W hat das Muster für einen Schummelcode gehalten. | „Ich habe mich kein einziges Mal gefragt, wer da drückt.“ Ihr klopft zurück. Auf dem Fernseher erscheint: SPIELER 3 … |
 
 Wer da antwortet, bleibt offen, und über die nächsten Kapitel wird nichts verraten.
@@ -46,9 +51,41 @@ Wer da antwortet, bleibt offen, und über die nächsten Kapitel wird nichts verr
 * **N3-CR0W** (Krähe in dunkler Kutte, Stab mit zwei Antennen): ruhig, trocken, genau. „Er“. Sagt einen Satz erst, wenn er fertig
   gedacht ist. Witzig, weil er es ernst meint. Er wird nie ausgelacht und muss sich für nichts rechtfertigen.
 * Sein Buch heißt **„Gleichmut für jeden Tag“** und ist erfunden. Alle Sätze daraus sind für dieses Spiel geschrieben und nicht zitiert.
-* **R-3MI** und **V-TGM** kommen zum zweiten Mal dazu und haben jemanden zum Sorgenmachen und eine Lampe zum Ausmachen.
-* **GUN1-BANDE** wohnt fast in Raum 5 und sagt Onkel. **Z0TTL-77** kommt am Abend und bringt ein Schild mit.
+* **R-3MI** macht sich Sorgen, hat sein Brot wiedergefunden und liebt die Tafel, weil es eine Liste ist. **V-TGM** schaut nach dem alten
+  Automaten und sagt in diesem Kapitel zwei Wörter auf Deutsch.
+* **GUN1-BANDE** wohnt fast in Raum 5, sagt Onkel und ist vorher schon in jeder Lüftung zu hören. **Z0TTL-77** malt weiter, wo andere
+  aufgehört haben.
 * Sonst gelten die Regeln aus [Kapitel 2](KAPITEL2.md#regeln-für-die-figuren).
+
+### Wer wann dabei ist
+
+In der ersten Fassung redeten fast nur N3-CR0W, H1 und HATZZ. Jetzt haben alle aus dem Hauptgebäude eigene Szenen.
+
+| | Kommt dazu | Eigene Szenen | Am Abend |
+| --- | --- | --- | --- |
+| R-3MI | in der Gruft, mitten im Donner | Gruft, die Karten, das Brot, die Tafel, das Vorblättern, die Generalprobe | Tafel, Fernseher, Rohrpost |
+| V-TGM | in der Gruft, mit R-3MI am Arm | Gruft, Spielhalle, DUNKELPROTOKOLL | dreht das Kabel um |
+| GUN1-BANDE | ab Raum 1 als Lüftung, ab Raum 5 in echt | Raum 5, die Generalprobe, das Tuch | tragen die Post |
+| Z0TTL-77 | in der Kulisse, durch die Bühnentür | Kulisse, die Tassen, das Tuch | malt das Schild |
+
+Alle vier sitzen auch beim Frühstück im Vorspann, und zwischen den Szenen kann man mit jedem in der Halle reden: je nach Stand der
+Geschichte andere Gespräche und Fragen zum Aussuchen.
+
+| Zeilen im ganzen Kapitel | vorher | jetzt |
+| --- | --- | --- |
+| R-3MI | 64 | 139 |
+| V-TGM | 44 | 95 |
+| GUN1-BANDE | 56 | 105 |
+| Z0TTL-77 | 11 | 61 |
+| zum Vergleich: H1 / HATZZ | 188 / 167 | 195 / 170 |
+| zum Vergleich: N3-CR0W | 377 | 426 |
+
+`tests/unit/story.test.ts` passt darauf auf, dass keiner von ihnen wieder zum Zaungast wird.
+
+**Grüße aus KA-II.** Diese Gäste kommen nicht selbst vor, aber man hört von ihnen: **L-UX** (ruft am Ende sogar von sich aus an), **AGN-H3R**
+(die Karten und die Rohrpost), **F-RØ5CHI** (die Topfpflanze im Flur ist ein Ableger von der Gerhilde), **FAX-N** (ein Spiel aus vierzig
+Türen, neununddreißig davon gemalt), **T-FLON14** („Eine Station nach der anderen.“) und **ASP-1024**. Wer R-3MI fragt, hört außerdem, wie
+die Sätze weitergingen, die das System in KA-II mittendrin abgeschnitten hat. B-RADF1SH kommt in diesem Kapitel nicht vor.
 
 ### Fünf Generationen, fünf erfundene Spiele
 
@@ -81,14 +118,16 @@ Kapitel 2 ·· Dach ·· Wiese ·· Flügel C ── ARCHIVHALLE ─┬─ 1 Hos
 
 ## Ablauf
 
-1. **Vorspann.** Frühstück auf dem Dach, durch die nasse Wiese, die Außentür.
+1. **Vorspann.** Frühstück auf dem Dach mit allen, durch die nasse Wiese, die Außentür.
 2. **Flügel C.** Tücher, Staub und eine gegossene Pflanze. Du suchst aus, wie geklopft wird.
 3. **Archivhalle.** N3-CR0W, der Fernseher ohne Stecker, fünf Bögen, das Tuch.
-4. **Raum 1 und Raum 2** in beliebiger Reihenfolge. Dazwischen: die Karteikarten. Danach kommen R-3MI und V-TGM.
-5. **Raum 3 und Raum 4** in beliebiger Reihenfolge. Dazwischen: R-3MI hat vorgeblättert. Danach steckt HATZZ unter dem Tuch.
+4. **Raum 1 und Raum 2** in beliebiger Reihenfolge. In der Gruft kommen R-3MI und V-TGM dazu. Dazwischen: die Karteikarten. Danach: L-UX,
+   das Brot und die Tafel.
+5. **Raum 3 und Raum 4** in beliebiger Reihenfolge. In der Kulisse kommt Z0TTL-77 dazu. Dazwischen: R-3MI hat vorgeblättert. Danach
+   steckt HATZZ unter dem Tuch.
 6. **Raum 5.** Danach übt jemand vor dem Tuch, und alle tun so, als hätten sie es nicht gesehen.
 7. **Das Tuch.** Das Passwort im alten Heft, zwei Bilder, die Tür, hinter der er nie war, drei Bilder, der Abspann.
-8. **Abend.** Die Tafel, die letzte Karte, Kanal 0, SPIELER 3 …
+8. **Abend.** Die Tafel, die letzte Karte geht mit der Rohrpost weg, Kanal 0, SPIELER 3 …, und eine Antwort.
 
 Freiwillig: **DUNKELPROTOKOLL**, **sieben bemalte Eier** (eins in jedem Raum; N3-CR0W versteckt sie im Frühling und sucht sie dann
 selbst), der **Zwischenspeicher** und alles, was herumsteht.
@@ -202,6 +241,9 @@ plus die Federn, der 5. alles zusammen (immer im Buchstabenkreis des Spiels gez�
 * **Vier Grüntöne:** Eine Beleuchtung kann `mono` setzen. Dann werden Raum und Figuren in genau diesen Farben gezeichnet; `monoFolk`
   gibt den Figuren mehr Kontrast als dem Raum, damit man sie auch dann sieht, wenn das Kontrastrad auf „schwach“ steht.
 * **H1 und HATZZ** weichen jetzt Lampen und Automaten aus, statt darin zu schweben. Das gilt auch für Kapitel 2.
+* **Ältere Spielstände:** Wer Kapitel 3 schon angefangen hatte, bevor die anderen eigene Szenen bekamen, spielt einfach weiter. Die
+  Merkzeichen `k3.besuch`, `k3.zottl`, `k3.luft` und `k3.post` fehlen dann, und jede Szene hat dafür eine Fassung: R-3MI und V-TGM kommen
+  zum Beispiel durch die Haustür, wenn die Gruft schon gelöst ist.
 * **Spielstand:** Format v2, Kapitel 3 legt `k3` an (`src/state/k3.ts`). Jede Tafel wird beim Laden mit ihren eigenen Regeln nachgespielt;
   eine Stellung, die es nicht geben kann, fängt von vorn an. Marken, Räume und Merkzeichen folgen aus den gelösten Tafeln.
 

@@ -40,6 +40,13 @@ export function remiStage3(s: GameState): Stage {
           ME('„Das ist für ihn richtig viel.“'),
           RM('„Das sind VIER WÖRTER! Ich hab ihn gefragt, ob er sich hinlegen muss!“', 'happy'),
         ],
+        [
+          RM('„T-FLON14 weiß es jetzt auch! Ich hab durchgerufen, dass hier noch viertausendeinhundertsechs Spiele liegen, die keiner fertig gespielt hat!“', 'happy'),
+          ME('„Und was kam zurück?“'),
+          RM('„Erst mal: ‚Mhm.‘ Und dann ganz lange nichts. Und dann: ‚Eine Station nach der anderen.‘“', 'soft'),
+          ME('„Das klingt machbar.“'),
+          RM('„Bei IHR klingt alles machbar! Ich hab es mir ganz oben auf die Liste geschrieben! Und danach hab ich den REST der Liste durchgestrichen!“', 'happy'),
+        ],
       ],
       repeats: [[RM('„Das Brot ist übrigens wirklich archiviert. Fach B, dritte Reihe. Es hat jetzt eine Nummer. Ich hab ihm Tschüss gesagt.“', 'soft')]],
     };

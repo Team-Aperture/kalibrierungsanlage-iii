@@ -10,7 +10,7 @@ import type { ScriptCtx } from '../script';
 import { besuch, kontrastDone, zottlInHalle } from './story';
 
 /** Where R-3MI and V-TGM stand in the hall when nothing in particular is going on. */
-export const RM_HUB = { x: 164, y: 194, facing: 'ne' as const };
+export const RM_HUB = { x: 168, y: 182, facing: 'se' as const };
 export const VT_HUB = { x: 130, y: 176, facing: 'se' as const };
 
 /** How many games there are, and how many of them somebody has seen to the end. */
@@ -186,7 +186,7 @@ export async function fuenfSzene(c: ScriptCtx): Promise<void> {
     const zottl = zottlInHalle(c.state);
     c.actor('crow')?.teleport(217, 157, 'ne');
     c.actor('r3mi')?.teleport(66, 164, 'se');
-    c.actor('zottl')?.teleport(94, 198, 'ne');
+    c.actor('zottl')?.teleport(110, 178, 'ne');
     await Promise.all([c.walkTo(52, 182), fly(c, 'h1', 46, 154, { face: 'se' }), fly(c, 'hatzz', 34, 200, { face: 'se' })]);
     c.scene.player.faceTowards(206, 150);
     c.scene.actor('r3mi')?.faceTowards(206, 150);
@@ -228,8 +228,8 @@ export async function fuenfSzene(c: ScriptCtx): Promise<void> {
       fly(c, 'h1', 146, 140, { face: 'se' }),
       fly(c, 'hatzz', 120, 190, { face: 'ne' }),
       c.move('r3mi', 120, 164, 'se'),
-      c.move('gun', 150, 198, 'ne'),
-      ...(zottl ? [c.move('zottl', 190, 196, 'ne')] : []),
+      c.move('gun', 146, 188, 'ne'),
+      ...(zottl ? [c.move('zottl', 202, 196, 'ne')] : []),
       ...(c.actor('vtgm') ? [c.move('vtgm', 100, 158, 'se')] : []),
     ]);
     await c.say(

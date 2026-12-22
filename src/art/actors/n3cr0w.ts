@@ -309,7 +309,31 @@ const DEFS: Record<string, { fps: number; loop: boolean; poses: Array<Partial<Po
   jubel: { fps: 7, loop: true, poses: [0, -2, -3, -1].map((d, i) => ({ dy: d, near: 2.3 + (i % 2) * 0.4, staff: 3 + i, flare: 2, beak: 1 + (i % 2), mood: 'freude' as const })) },
   staunen: { fps: 6, loop: false, poses: [0, -1, -1, 0].map((d) => ({ dy: d, mood: 'staunen' as const, beak: 1, peck: -1 })) },
   still: { fps: 3, loop: true, poses: [0, 0, 1, 1].map((d) => ({ dy: d, nod: 2, mood: 'zu' as const })) },
+  // On the floor with everybody else, once, late in the evening.
+  sitz_idle: { fps: 3, loop: true, poses: [0, 0, 0, 1, 1, 1].map((d, i) => ({ nod: d, mood: i === 4 ? ('zu' as const) : ('ruhig' as const) })) },
+  sitz_talk: { fps: 7, loop: true, poses: [1, 2, 0, 1, 2, 1, 0, 0].map((b, i) => ({ beak: b, nod: i === 3 ? 1 : 0 })) },
 };
+
+/** How far the upper half comes down when he sits, and where the waist is. */
+const SINK = 10;
+const WAIST = AY - 18;
+/** The same bird on the floor: the upper half lower, the coat folded underneath and spread out. */
+function sitDown(a: Img): Img {
+  const o = img(a.w, a.h);
+  for (let y = SINK; y < a.h; y++)
+    for (let x = 0; x < a.w; x++) {
+      if (y < WAIST + SINK) {
+        o.p[y * a.w + x] = a.p[(y - SINK) * a.w + x];
+        continue;
+      }
+      const t = (y - WAIST - SINK) / (AY - WAIST - SINK);
+      const row = Math.min(a.h - 1, Math.round(WAIST + t * (AY - WAIST)));
+      // The staff stays upright beside him; only the coat gets wider.
+      const col = x > AX + 14 ? x : Math.max(0, Math.round(AX + (x - AX) / (1 + Math.min(1, t) * 0.38)));
+      o.p[y * a.w + x] = a.p[row * a.w + col];
+    }
+  return o;
+}
 
 // ---------------------------------------------------------------------------------------------
 // Portrait (32 × 32)
@@ -387,11 +411,14 @@ export function buildCrow(): ActorFrames {
   const frames: Uint8Array[] = [];
   const anims: Record<string, ActorAnim> = {};
   for (const [name, d] of Object.entries(DEFS)) {
+    const seated = name.startsWith('sitz');
     for (const f of ['se', 'sw', 'ne', 'nw'] as const) {
       const back = f === 'ne' || f === 'nw';
+      if (seated && back) continue;
       const ids: number[] = [];
       for (const p of d.poses) {
-        const pic = drawCrow({ ...STAND, ...p, back });
+        const up = drawCrow({ ...STAND, ...p, back });
+        const pic = seated ? sitDown(up) : up;
         frames.push((f === 'sw' || f === 'nw' ? mirrorX(pic) : pic).p);
         ids.push(frames.length - 1);
       }

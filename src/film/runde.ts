@@ -10,9 +10,9 @@ export const RUNDE: Shot[] = [
     ambience: 'wind',
     make: brotzeit,
     beats: [
-      { text: 'Zum Frühstück gibt es Zwieback. Der war eigentlich unten gedeckt, aber die Aussicht ist nun mal oben. Und mittendrin liegt ein Fenster, das heute früh geblinkt hat.', ms: 10600 },
+      { text: 'Zum Frühstück gibt es Zwieback. Der war eigentlich unten gedeckt, aber die Aussicht ist nun mal oben. Und mittendrin liegt ein Fenster, das heute früh geblinkt hat.', ms: 10900 },
       { text: 'Jetzt ist es hell, und es blinkt nichts mehr. Es ist nur noch ein Fenster in einem Flügel, den seit Jahren niemand betreten hat.', ms: 8200 },
-      { text: 'Alle reden durcheinander. R-3MI zählt nach, ob noch alle da sind. GUN1-BANDE essen von beiden Seiten. Und Z0TTL-77 schreibt „ZWIEBACK“ auf den Zwieback.', ms: 10200 },
+      { text: 'Alle reden durcheinander. R-3MI zählt nach, ob noch alle da sind. GUN1-BANDE essen von beiden Seiten. Und Z0TTL-77 schreibt „ZWIEBACK“ auf den Zwieback.', ms: 10400 },
       { text: 'Du nimmst dir vor, erst aufzuessen und dann in Ruhe zu überlegen. Als du fertig gekaut hast, sind H1 und HATZZ schon unterwegs.', ms: 9000, sfx: [['step', 5600], ['step', 6000], ['step', 6400]] },
     ],
   },

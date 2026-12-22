@@ -694,7 +694,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------------------------------------------------------------- walking & interacting
 
   walkTo(x: number, y: number, showMarker = false): Promise<WalkResult> {
-    this.walkToken++;
+    const token = ++this.walkToken;
     const res = this.nav.findPath({ x: this.player.x, y: this.player.y }, { x, y });
     if (!res || res.points.length === 0) {
       if (showMarker) this.showClickMarker(x, y, false);
@@ -706,7 +706,15 @@ export class WorldScene extends Phaser.Scene {
       this.showClickMarker(res.reachedTarget ? end.x : x, res.reachedTarget ? end.y : y, res.reachedTarget || !near);
       if (!res.reachedTarget) this.showClickMarker(end.x, end.y, true, true);
     }
-    return this.player.follow(res.points, !res.reachedTarget);
+    return this.followTo({ x, y }, res, token);
+  }
+
+  /** Follows a path. If somebody has stopped in the way in the meantime, the player walks around them. */
+  private async followTo(to: Vec2, path: { points: Vec2[]; reachedTarget: boolean }, token: number, tries = 3): Promise<WalkResult> {
+    const r = await this.player.follow(path.points, !path.reachedTarget);
+    if (r !== 'stuck' || tries <= 0 || token !== this.walkToken) return r;
+    const again = this.nav.findPath({ x: this.player.x, y: this.player.y }, to);
+    return again?.points.length ? this.followTo(to, again, token, tries - 1) : r;
   }
 
   private showClickMarker(x: number, y: number, ok: boolean, quiet = false): void {
@@ -723,7 +731,7 @@ export class WorldScene extends Phaser.Scene {
     return def.points.some((p) => Math.hypot(p.x - this.player.x, p.y - this.player.y) <= reach);
   }
 
-  private async walkToInteract(prop: PropDef): Promise<WalkResult> {
+  private async walkToInteract(prop: PropDef, tries = 3): Promise<WalkResult> {
     const def = prop.interact!;
     const from = { x: this.player.x, y: this.player.y };
     let best: { pts: Vec2[]; len: number } | null = null;
@@ -743,8 +751,10 @@ export class WorldScene extends Phaser.Scene {
     }
     if (!best) return 'stuck';
     const res = await this.player.follow(best.pts, false);
-    if (res === 'stuck' && this.nearInteract(prop)) return 'arrived';
-    return res;
+    if (res !== 'stuck') return res;
+    if (this.nearInteract(prop)) return 'arrived';
+    // Somebody has stopped in the way in the meantime: look for another way around.
+    return tries > 0 ? this.walkToInteract(prop, tries - 1) : res;
   }
 
   /** Runs a verb on a prop, walking there first if necessary. Duplicate activations are ignored. */
@@ -870,6 +880,8 @@ export class WorldScene extends Phaser.Scene {
     const near = this.nav.nearestReachable({ x: this.player.x, y: this.player.y }, this.player.x, this.player.y);
     if (near) {
       const p = this.nav.center(near.c, near.r);
+      // On the way somewhere: this ends only the old path, and the walk goes on around whoever stopped here.
+      this.player.cancelPath('stuck');
       this.player.teleport(p.x, p.y);
     }
   }

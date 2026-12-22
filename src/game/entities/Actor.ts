@@ -105,6 +105,8 @@ export class Actor {
   readonly hat: Hat | null;
   /** Hats stand still with reduced motion. */
   calm = false;
+  /** Sitting on the floor until the next step; only for those who have a picture of it. */
+  seated = false;
 
   constructor(
     private scene: Phaser.Scene,
@@ -129,6 +131,7 @@ export class Actor {
 
   private animName(action: string): string {
     const a = this.frames.anims;
+    if (this.seated && a[`sitz_${action}_se`]) return this.animName(`sitz_${action}`);
     const want = `${action}_${this.facing}`;
     if (a[want]) return want;
     // Front-only actions fall back to the nearest front facing.
@@ -175,6 +178,11 @@ export class Actor {
     return this.action;
   }
 
+  sit(): void {
+    this.seated = this.hasAction('sitz_idle');
+    this.applyFrame();
+  }
+
   face(f: ActorFacing): void {
     if (this.facing === f) return;
     this.facing = f;
@@ -191,6 +199,7 @@ export class Actor {
     this.land();
     if (!points.length) return Promise.resolve(true);
     this.path = points.slice();
+    this.seated = false;
     this.play(this.walkAction);
     return new Promise((resolve) => (this.pathDone = resolve));
   }

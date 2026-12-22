@@ -16,8 +16,8 @@ import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, r
 
 const CROW = { x: 180, y: 136, facing: 'sw' as const };
 const AT_DESK = { x: 144, y: 170 };
-/** Next to the waves, brush in hand. */
-const MALER = { x: 216, y: 118, facing: 'sw' as const };
+/** Next to the waves, brush in hand. Turned to the audience, as one does on a stage. */
+const MALER = { x: 208, y: 98, facing: 'sw' as const };
 
 async function intro(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
@@ -30,7 +30,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       ME('„Ist das ein Theater?“'),
       CR('„Ein Abenteuerspiel. Damals dachte man: Wenn man nur genug Kulissen malt, kommt die Geschichte von ganz allein. Es hat erstaunlich oft geklappt.“'),
     );
-    await fly(c, 'hatzz', 214, 92, { face: 'ne', speed: 120 });
+    await fly(c, 'hatzz', 240, 92, { face: 'ne', speed: 120 });
     await c.say(HZ('„Das MEER ist aus HOLZ!“', 'froh'));
     c.sfx('slat', { volume: 0.5 });
     c.scene.setPropBase('wellen', KUK.waves1);
@@ -46,7 +46,7 @@ async function intro(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 146, y: 136, z: 18 }, rm ? 200 : 1100);
     c.faceActor('crow');
     turn(c, 'crow');
-    c.look('zottl', CROW);
+    c.actor('zottl')?.face(MALER.facing);
     await Promise.all([fly(c, 'hatzz', 104, 150, { face: 'ne' })]);
     await c.say(
       CR('„Das Stück heißt ‚Knut in der Flaute‘. Knut will zur See fahren. Aber seit hundert Jahren weht kein Wind mehr. Das ist schon die ganze Handlung. Der Rest sind Gegenstände.“'),
@@ -74,14 +74,15 @@ async function intro(c: ScriptCtx): Promise<void> {
 async function nassesMeer(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   if (!c.actor('zottl')) c.addActor({ id: 'zottl', kind: 'zottl', x: 276, y: 100, facing: 'sw', radius: 6, guest: true });
-  void c.panTo({ x: 218, y: 88, z: 22 }, rm ? 200 : 900);
+  void c.panTo({ x: 190, y: 100, z: 22 }, rm ? 200 : 900);
+  void Promise.all([c.walkTo(132, 118), fly(c, 'h1', 112, 104, { face: 'se' })]);
   c.callout('zottl', 'VORSICHT!', 1500);
   const da = c.move('zottl', MALER.x, MALER.y, MALER.facing);
   await c.say(ZO('„VORSICHT! Das Meer ist noch NASS!“', 'grin'), H1('„Das ist beim Meer meistens so.“', 'skeptisch'));
   await da;
-  for (const id of ['h1', 'hatzz', 'crow']) c.look(id, MALER);
+  for (const id of ['h1', 'hatzz']) c.look(id, MALER);
+  c.actor('crow')?.face('se');
   c.faceActor('zottl');
-  c.look('zottl');
   await c.say(
     N('Hinter den Wellen ist Z0TTL-77 hervorgerollt, den dicken gelben Stift in der Hand und einen Farbeimer im Schlepptau.'),
     ME('„Z0TTL-77? Wie kommst du denn hierher?“'),
@@ -110,7 +111,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 212, y: 66, z: 26 }, rm ? 200 : 1300);
     c.app.ambience('wind');
     const zo = !!c.actor('zottl');
-    await Promise.all([c.walkTo(172, 116), c.move('crow', 196, 112, 'ne'), fly(c, 'h1', 152, 104, { face: 'ne' }), fly(c, 'hatzz', 224, 100, { face: 'ne' }), ...(zo ? [c.move('zottl', 246, 124, 'nw')] : [])]);
+    await Promise.all([c.walkTo(172, 116), c.move('crow', 196, 112, 'ne'), fly(c, 'h1', 140, 96, { face: 'ne' }), fly(c, 'hatzz', 222, 92, { face: 'ne' }), ...(zo ? [c.move('zottl', 262, 106, 'sw')] : [])]);
     c.face('NE');
     await c.say(
       N('Unter der Falltür pfeift es, dann pustet es, und dann fliegt sie auf. Hundert Jahre alter Wind saust einmal durch das Wirtshaus und zur Tür hinaus.'),
@@ -121,6 +122,10 @@ async function nachher(c: ScriptCtx): Promise<void> {
       HZ('„Das MEER geht! Es geht WIRKLICH!“', 'froh'),
       ...(zo ? [ZO('„Und es färbt fast gar nicht AB!“', 'grin')] : []),
       CR('„Und jetzt fährt er los.“', 'freude'),
+    );
+    for (const id of ['h1', 'hatzz', 'crow']) turn(c, id);
+    c.faceActor('crow');
+    await c.say(
       N('Auf dem kleinen Bildschirm am Pult steht Knut im Boot. Er steuert mit dem Löffel, und er hat noch nie so glücklich ausgesehen. Er hat auch noch nie woanders gestanden als in Räumen.'),
       ME('„Wohin fährt er denn?“'),
       CR('„Das verrät das Spiel nicht. Da steht nur: ENDE. Und dahinter ein Fragezeichen.“'),

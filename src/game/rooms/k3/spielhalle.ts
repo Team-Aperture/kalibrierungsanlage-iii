@@ -13,7 +13,7 @@ import { openDunkel, openSpring } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, turn, visitorSpot } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, turn, visitorSpot } from './common';
 
 const CROW = { x: 192, y: 62, facing: 'sw' as const };
 const VTGM = { x: 56, y: 44, facing: 'sw' as const };
@@ -87,16 +87,25 @@ async function intro(c: ScriptCtx): Promise<void> {
 async function nachher(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
-    void c.panTo({ x: 172, y: 30, z: 26 }, rm ? 200 : 700);
+    void c.panTo({ x: 166, y: 34, z: 26 }, rm ? 200 : 700);
     const vt = !!c.actor('vtgm');
-    await Promise.all([c.walkTo(AT_CAB.x, AT_CAB.y), fly(c, 'h1', 142, 44, { face: 'ne' }), fly(c, 'hatzz', 156, 68, { face: 'ne' }), ...(vt ? [c.move('vtgm', 118, 56, 'ne')] : [])]);
+    await Promise.all([
+      c.walkTo(AT_CAB.x, AT_CAB.y),
+      c.move('crow', 206, 54, 'nw'),
+      fly(c, 'h1', 146, 46, { face: 'ne' }),
+      fly(c, 'hatzz', 162, 84, { face: 'ne' }),
+      ...(vt ? [c.move('vtgm', 112, 66, 'ne')] : []),
+    ]);
     c.face('N');
-    c.look('crow', AT_CAB);
     c.sfx('win8');
     await c.say(
       N('Springinsfeld hüpft auf die Flagge zu, fasst sie an und bleibt stehen.'),
       N('Er bleibt einfach stehen.'),
       HZ('„Er STEHT!“', 'erstaunt'),
+    );
+    // Everybody turns away from the screen, so that one can see their faces.
+    for (const id of ['h1', 'hatzz', 'crow', 'vtgm']) turn(c, id);
+    await c.say(
       CR('„Ich wusste nicht, dass er das kann.“', 'staunen'),
       VOX('LÜFTUNG', '„Hast du das GESEHEN? Er STEHT!“'),
       VOX('LÜFTUNG, LEISER', '„Ich habe es gesehen. Und wir sind nicht da.“'),
@@ -127,6 +136,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
     c.setFlag('k3.m3');
     await c.followPlayer(rm ? 200 : 600);
   });
+  void c.move('crow', CROW.x, CROW.y, CROW.facing);
   void c.move('vtgm', VTGM.x, VTGM.y, VTGM.facing);
 }
 
@@ -348,6 +358,12 @@ const props: PropDef[] = [
         look(async (c) => {
           c.sfx('bump');
           await c.say(N('Du stupst den Puck an. Er gleitet hinüber, prallt ab und kommt zurück. Es steht 0:0, und dabei bleibt es auch.'), CR('„Seit sechs Jahren unentschieden. Ich spiele hier manchmal gegen die Lüftung.“', 'trocken'));
+          if (!fuenfOffen(c.state))
+            await c.say(
+              VOX('LÜFTUNG', '„Wir FÜHREN!“'),
+              VOX('LÜFTUNG, LEISER', '„Es steht null zu null.“'),
+              CR('„Sie schummelt auch noch. Kein anderes Gerät im Haus streitet so gern über den Spielstand.“', 'trocken'),
+            );
         }),
       ],
     },
