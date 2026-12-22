@@ -80,7 +80,10 @@ Geschichte andere Gespräche und Fragen zum Aussuchen.
 | zum Vergleich: H1 / HATZZ | 188 / 167 | 195 / 170 |
 | zum Vergleich: N3-CR0W | 377 | 426 |
 
+Auf dem Hauptweg allein sprechen die vier jetzt 163 Zeilen, H1 und HATZZ zusammen 151. Vorher war das Verhältnis 67 zu 127.
 `tests/unit/story.test.ts` passt darauf auf, dass keiner von ihnen wieder zum Zaungast wird.
+
+![Am Abend sitzen alle vor dem alten Fernseher, und N3-CR0W sitzt mit auf dem Boden](images/k3/abend.png)
 
 **Grüße aus KA-II.** Diese Gäste kommen nicht selbst vor, aber man hört von ihnen: **L-UX** (ruft am Ende sogar von sich aus an), **AGN-H3R**
 (die Karten und die Rohrpost), **F-RØ5CHI** (die Topfpflanze im Flur ist ein Ableger von der Gerhilde), **FAX-N** (ein Spiel aus vierzig
@@ -260,6 +263,8 @@ Kapitel 3 noch nicht gespielt.**
   zu Fuß erreichbar, jede Figur hat etwas zu sagen und keine Szene ist nur ein Einzeiler.
 * **Spielstände** (`tests/unit/save.test.ts`): Ein Spielstand aus der veröffentlichten Version mit drei Kapiteln bekommt das neue Fach.
   Unmögliche Stellungen fangen von vorn an.
+* **Angefangene Spielstände aus der ersten Fassung**, ohne die neuen Merkzeichen: R-3MI und V-TGM kommen durch die Haustür, Z0TTL-77
+  kommt in die Kulisse, und am Abend fehlt niemand. Die Gespräche sind an jeder Station auch ohne die Merkzeichen geprüft.
 * **Das ganze Kapitel, Räume der Reihe nach:** vom Kapitelmenü bis zum Abschluss, mit echten Klicks und echten Zügen auf jeder Tafel.
 * **Das ganze Kapitel andersherum, mit allem Freiwilligen:** alle sieben Eier, der Zwischenspeicher, DUNKELPROTOKOLL erst abgelehnt und
   dann doch gespielt, alles angesehen, was herumsteht, am Ende *Weiter umsehen* und noch einmal zurück zum Abschluss.
@@ -283,6 +288,9 @@ Dabei gefunden und behoben:
 * R-3MI las in einem Buch, das N3-CR0W zur gleichen Zeit in der Hand hatte. Jetzt gibt es ein Zweitexemplar.
 * Als am Abend jemand antwortet, stand N3-CR0W genau hinter dem Lampenschirm, und du standest vor dem Bildschirm.
 * In drei Räumen hat N3-CR0W beim Reden allen den Rücken zugedreht, auch dir vor dem Bildschirm.
+* Blieb jemand mitten in deinem Weg stehen, endete der Weg dort, und du hast in der Szene abseits gestanden. Jetzt gehst du um ihn herum,
+  und das gilt in allen Kapiteln. Danach wurde jeder Weg nachgemessen, den die Szenen von Kapitel 3 vorgeben.
+* R-3MI stand in der Halle hinter der schwarzen Kiste, Z0TTL-77 hinter dem Regal und GUN1-BANDE hinter dem Torpfosten.
 
 Nicht getestet: echte Geräte, der Ton (er wurde nie gehört, nur ausgelöst), Vorlesehilfen, Handys schmaler als 360 Pixel. Und ob die
 Rätsel beim ersten Mal genau richtig schwer sind und die Witze sitzen, kann kein Test sagen.
@@ -291,9 +299,10 @@ Rätsel beim ersten Mal genau richtig schwer sind und die Witze sitzen, kann kei
 
 | Lauf | Zeit | Text |
 | --- | --- | --- |
-| Der Reihe nach, ohne Freiwilliges | 8,2 min | 643 Zeilen, rund 6.740 Wörter |
-| Andersherum, mit allem | 12,7 min | 917 Zeilen, rund 9.850 Wörter |
+| Der Reihe nach, ohne Freiwilliges | 8,7 min | 810 Zeilen, rund 8.200 Wörter |
+| Andersherum, mit allem | 14,0 min | 1.197 Zeilen, rund 12.200 Wörter |
 
 Die Filme (rund 370 Wörter) werden dabei übersprungen und zählen nicht mit. Zum Vergleich: Kapitel 2 hat auf demselben Weg gemessen
-533 Zeilen und rund 6.060 Wörter. Die Tests kennen jede Lösung und klicken jede Zeile sofort weiter. 6.740 Wörter zu lesen dauert bei
-150 bis 220 Wörtern in der Minute ungefähr **31 bis 45 Minuten**. Das Knobeln kommt dazu und ist nicht gemessen.
+533 Zeilen und rund 6.060 Wörter, und die erste Fassung von Kapitel 3 hatte 643 Zeilen und rund 6.740 Wörter. Die Tests kennen jede
+Lösung und klicken jede Zeile sofort weiter. 8.200 Wörter zu lesen dauert bei 150 bis 220 Wörtern in der Minute ungefähr **37 bis 55
+Minuten**. Das Knobeln kommt dazu und ist nicht gemessen.

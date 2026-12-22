@@ -107,6 +107,8 @@ Is a game allowed to end? Since the power cut every game in the archive hangs ex
 - the machine under the cloth, **ZU ZWEIT**, for two players;
 - and, only for those who ask, **DUNKELPROTOKOLL**, a game for the break room that turned out scary by accident. No jump scares, you can't lose, and saying no is a perfectly good answer.
 
+Nobody stays at home: R-3MI, V-TGM, GUN1-BANDE and Z0TTL-77 all turn up, each with scenes of their own, and a few guests from KA-II are heard of again.
+
 Seven new puzzles and the optional eighth, none of which appears anywhere else in the series. Two pairs of rooms can be visited in either order, and seven painted eggs are hidden.
 
 | | |

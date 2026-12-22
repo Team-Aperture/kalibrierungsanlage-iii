@@ -48,7 +48,7 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
     await arrive(page, said, 'hatzz');
   });
   await test.step('the hall: everything there is to look at, and something for the next one', async () => {
-    await look(page, said, 'zuzweit', 'fernseher', 'sessel', 'buecher', 'regal', 'werkbank', 'tafel', 'fenster', 'rollo.a3', 'post', 'actor:crow');
+    await look(page, said, 'zuzweit', 'fernseher', 'sessel', 'buecher', 'regal', 'werkbank', 'tafel', 'fenster', 'rollo.a3', 'rohrpost', 'actor:crow');
     expect(await flag(page, 'k3.briefe')).toBe(true);
     await egg(page, said, 'archiv');
     said.push(...(await use(page, 'cache', undefined, { choose: ['zeichnung'], ...LONG })));
