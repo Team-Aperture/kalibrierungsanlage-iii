@@ -106,6 +106,8 @@ export interface RoomDef {
   frameDown?: number;
   status: (s: GameState) => string;
   zones?: Zone[];
+  /** Who can be found here, and when (the script places them; films and tests ask, too). */
+  cast?: Array<{ id: string; when: (s: GameState) => boolean }>;
   exits?: ExitDef[];
   /** Ambient sound for this room (set on enter). */
   ambience?: (s: GameState) => import('../../audio/audio').Ambience;

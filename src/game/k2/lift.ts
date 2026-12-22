@@ -11,19 +11,17 @@ import { TIGHT } from '../../art/actors/hut';
 import { LiftView, type Lane, type Rider } from '../../art/umlauf';
 import { LIFT } from '../../content/rooms/k2.layout';
 import { drawActor, drawFolded, drawPlayer } from '../../film/cast';
-import { FAHRT_OBEN, FAHRT_OFFEN, FAHRT_UNTEN, fahrtHut } from '../../film/umlauf';
-import type { Shot } from '../../film/film';
 import type { RoomId } from '../../state/types';
 import { calloutTexture } from '../entities/Actor';
 import type { ScriptCtx } from '../script';
 import type { Companions } from './companions';
-import { hutAuf } from './hut';
-import { awake, dawn, levelOf, remiOut, underway } from './story';
+import { plan } from './fahrten';
+import { awake, remiOut } from './story';
 
 /** What R-3MI calls out on the way past; the list goes on from room to room. */
 const PASSING = ['NUR KURZ!', 'IMMER NOCH KURZ!', 'ICH STEIG GLEICH AUS!', 'NÄCHSTE RUNDE!', 'ICH ÜBE NOCH!', 'DAS WAR KNAPP!', 'HALLO NOCH MAL!', 'OBEN IST ES DUNKEL!', 'ICH ZÄHL BIS DREI!', '… VIER!', 'NICHT WARTEN!'];
 let passed = 0;
-/** The lane of the last ride: one arrives in the direction one left. */
+/** Where the last ride came out: up on the left, down on the right. */
 let lastLane: Lane = 1;
 
 const SPEED = 13;
@@ -266,25 +264,10 @@ export class Lift {
     for (const id of ['du', 'h1', 'hatzz', 'huete']) this.view.remove(id);
   }
 
-  /** The little films that belong to this ride, if any: hats first, then the story. */
-  private films(to: RoomId): Array<{ flag: string; shots: Shot[] }> {
-    const s = this.c.state;
-    const list: Array<{ flag: string; shots: Shot[] }> = [];
-    if (hutAuf(s) && !s.flag('k2.hut.wels')) list.push({ flag: 'k2.hut.wels', shots: fahrtHut(!dawn(s)) });
-    if (!underway(s) || dawn(s)) return list;
-    if (!s.flag('k2.fahrt.unten')) list.push({ flag: 'k2.fahrt.unten', shots: FAHRT_UNTEN });
-    else if (to === 'lichthof' && !s.flag('k2.fahrt.oben')) list.push({ flag: 'k2.fahrt.oben', shots: FAHRT_OBEN });
-    else if ((to === 'vorablauf' || to === 'fundbuero') && !s.flag('k2.fahrt.offen')) list.push({ flag: 'k2.fahrt.offen', shots: FAHRT_OFFEN[levelOf(to) > levelOf(s.room) ? 'up' : 'down'] });
-    return list;
-  }
-
   async ride(to: RoomId): Promise<void> {
     const { c, view } = this;
-    const films = this.films(to);
-    // On the first ride HATZZ takes whatever comes first, and that goes down. So does a hat for the fish.
-    const down = films.some((f) => f.flag === 'k2.fahrt.unten' || f.flag === 'k2.hut.wels');
-    const lane: Lane = down || levelOf(to) < levelOf(c.state.room) ? 1 : 0;
-    lastLane = levelOf(to) < levelOf(c.state.room) ? 1 : 0;
+    const { on: lane, off, films } = plan(c.state, to);
+    lastLane = off;
     await c.cutscene(async () => {
       await c.walkTo(laneMid(lane), LIFT.door.y + 1);
       c.face('N');

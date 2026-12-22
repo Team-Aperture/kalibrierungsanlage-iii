@@ -103,7 +103,7 @@ test('the films of Kapitel 2: every beat fits the screen', async ({ page }) => {
   const errors = collectErrors(page);
   await boot(page);
   const all: string[] = [];
-  for (const first of ['aufzug', 'fahrt-unten', 'fahrt-offen', 'fahrt-offen-ab', 'fahrt-oben', 'morgen']) {
+  for (const first of ['aufzug', 'fahrt-unten', 'fahrt-offen--1-1', 'fahrt-offen-2-1', 'fahrt-oben', 'morgen']) {
     await page.evaluate((id) => window.__ka3.debugFilm(id, 0, false), first);
     all.push(...(await watchFilm(page)));
     await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });

@@ -176,6 +176,7 @@ export function k1Room(spec: K1RoomSpec): RoomDef {
     frameDown: spec.frameDown,
     status: spec.status,
     zones: spec.zones,
+    cast: spec.cast,
     exits: spec.exits,
     ambience: spec.ambience ?? (() => 'hum'),
     bake: async (scene, progress) => {
