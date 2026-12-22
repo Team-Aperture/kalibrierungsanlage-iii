@@ -641,6 +641,12 @@ body.reduce-motion .dialogue .portrait canvas.hut.pop {
 .dialogue.who-h1hatzz .speaker { color: #ffd9a0; }
 .dialogue.who-crow { border-left-color: #9fb4c9; }
 .dialogue.who-crow .speaker { color: #c3d4e6; }
+.dialogue.who-t01 { border-left-color: var(--mint); }
+.dialogue.who-t01 .speaker { color: var(--mint); }
+.dialogue.who-frueh { border-left-color: var(--amber); }
+.dialogue.who-frueh .speaker { color: var(--amber); }
+.dialogue.who-nacht { border-left-color: #8fa6c4; border-left-style: dashed; }
+.dialogue.who-nacht .speaker { color: #b9cbe2; }
 .dialogue.who-player { border-left-color: var(--cyan); }
 .dialogue.who-player .speaker { color: var(--cyan); }
 
@@ -1540,6 +1546,30 @@ body.reduce-motion .ka-btn {
   gap: 6px;
 }
 
+/* Whole sentences: as wide as the board, never wider. */
+.puzzle .board-actions.saetze {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 0;
+  min-width: 100%;
+}
+
+.puzzle .board-actions.saetze .btn {
+  padding: 4px 8px;
+  letter-spacing: 0.12em;
+}
+
+@media (max-height: 500px) {
+  .puzzle .board-actions.saetze {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .puzzle .board-actions.saetze .btn {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+}
+
 .puzzle .board-actions.letters {
   grid-template-columns: repeat(8, 1fr);
   gap: 6px;
@@ -2003,6 +2033,7 @@ body.reduce-motion .ending .k1-record {
   color: var(--text);
   padding: 6px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .inventory .item[aria-pressed='true'] {

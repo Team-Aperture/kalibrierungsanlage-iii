@@ -283,7 +283,7 @@ const WRITTEN = [
 ];
 const GIVEN: Record<Trade, ReturnType<typeof N>[]> = {
   fahrschein: [
-    N('Du ziehst den Fahrschein aus der Pullovertasche. 21 Uhr 40, einfache Fahrt. Er ist ein bisschen zerknittert, wie alles, was mit im Umlaufaufzug war.'),
+    N('Du ziehst den Fahrschein aus der Pullovertasche. 20 Uhr 40, einfache Fahrt. Er ist ein bisschen zerknittert, wie alles, was mit im Umlaufaufzug war.'),
     H1('„Einfache Fahrt? Und wie wolltest du wieder nach Hause kommen?“', 'erstaunt'),
     ME('„Darüber hab ich ehrlich gesagt nicht nachgedacht.“'),
     HZ('„So muss man irgendwo hinfahren! Genau SO!“', 'froh'),
@@ -614,8 +614,12 @@ const props: PropDef[] = [
                   await c.hold(c.app.openReader('LOGBUCH', pageFor(c.state.k2.log), true));
                 },
               },
+              { ...say('Der lose Ziegel. Dahinter liegt die Dose, und in der Dose liegt das Logbuch, und im Logbuch stehst jetzt auch du.'), primary: false },
             ]
-          : [{ id: 'use', label: signed(s) || s.flag('k2.dose.auf') ? 'Dose öffnen' : 'Ziegel herausziehen', primary: true, run: openTin }],
+          : [
+              { id: 'use', label: signed(s) || s.flag('k2.dose.auf') ? 'Dose öffnen' : 'Ziegel herausziehen', primary: true, run: openTin },
+              { ...say('Ein Ziegel im großen Lüftungsschacht, der ein kleines Stück weiter vorsteht als alle anderen. Der Mörtel drumherum fehlt. Jemand hat ihn sehr sauber herausgekratzt.'), primary: false },
+            ],
     },
   },
   {
@@ -647,7 +651,7 @@ const props: PropDef[] = [
       hotspot: { x: BENCH.x, y: 40, z: 28 },
       verbs: ({ state: s }) =>
         found(s) && !dawn(s)
-          ? [{ id: 'use', label: 'Mit auf die Sonne warten', primary: true, run: sunrise }]
+          ? [{ id: 'use', label: 'Mit auf die Sonne warten', primary: true, run: sunrise }, { ...say('Eine Bank, auf dem Dach, mit dem Rücken zum Schild. Sie ist für drei Personen gebaut. Das wird heute knapp.'), primary: false }]
           : [say(dawn(s) ? 'Die Bank ist noch warm. Auf der Lehne steht jetzt mit Kreide: „MAX. 3 PERSONEN. ES WAREN 9.“' : 'Eine Bank, auf dem Dach, mit dem Rücken zum Schild. Wer hier sitzt, hat die ganze Nacht vor sich. Vielleicht steht sie auch einfach falsch herum.')],
     },
   },

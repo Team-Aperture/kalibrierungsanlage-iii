@@ -153,7 +153,9 @@ async function answer(page: Page, o: PlayOpts): Promise<string[]> {
       continue;
     }
     if (s.modal === 'reader' || s.modal === 'photo') {
-      // Read it like a player would, then close it.
+      // Read it like a player would, then close it. A tap on a page writes the rest of it at once.
+      await page.evaluate(() => document.querySelector('.terminal-view')?.dispatchEvent(new Event('pointerup')));
+      await page.waitForTimeout(150);
       const t = await page.evaluate(() => (document.querySelector('#k1-photo, .terminal-view') as HTMLElement | null)?.innerText ?? '');
       seen.push(`<${s.modal}> ${t.replace(/\s+/g, ' ').trim()}`);
       await page.waitForTimeout(400);

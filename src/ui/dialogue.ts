@@ -8,7 +8,7 @@
  * the tap that finished the typing from answering the choice.
  */
 
-export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'crow' | 'player' | 'system' | 't07';
+export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'crow' | 'player' | 'system' | 't01' | 't07' | 'frueh' | 'nacht';
 export type Side = 'links' | 'rechts' | 'beide';
 
 export interface Line {
@@ -52,8 +52,14 @@ export function speakerLabel(line: Line): string {
       return 'N3-CR0W';
     case 'player':
       return 'TESTPERSON';
+    case 't01':
+      return 'T-01';
     case 't07':
       return 'T-07';
+    case 'frueh':
+      return 'ZETTEL · FRÜH';
+    case 'nacht':
+      return 'ZETTEL · NACHT';
     case 'gun':
       return line.side === 'links' ? 'GUN1-BANDE · LINKS (MESSINGRING)' : line.side === 'rechts' ? 'GUN1-BANDE · RECHTS (KERBE)' : 'GUN1-BANDE · BEIDE';
     default:

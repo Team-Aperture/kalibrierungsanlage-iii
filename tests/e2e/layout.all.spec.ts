@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boot, clickObject, clickWorld, collectErrors, dismissDialogue, info, newGame, waitDialogue, waitIdle } from './helpers';
+import { boot, clickObject, clickWorld, collectErrors, info, newGame, waitDialogue, waitIdle } from './helpers';
+import { play } from './k1helpers';
 
 async function noHorizontalScroll(page: Page): Promise<void> {
   const r = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: window.innerWidth, sh: document.documentElement.scrollHeight, h: window.innerHeight }));
@@ -54,14 +55,20 @@ test('layout, crisp scaling, touch-sized controls and first interaction', async 
   await waitIdle(page);
   expect(Math.hypot((await info(page)).player!.x - 70, (await info(page)).player!.y - 110)).toBeLessThan(2.5);
   await clickObject(page, 'terminal', { touch });
+  await waitDialogue(page);
+  await noHorizontalScroll(page);
+  expect((await play(page, { touch })).join(' ')).toContain('SPÄTSCHICHT');
+  // Standing in front of it, the dock offers to read as well.
+  await targetsAreLarge(page, '#dock');
+  const read = page.locator('#dock').getByRole('button', { name: /Aufgaben lesen/ });
+  if (touch) await read.tap();
+  else await read.click();
   await expect(page.locator('.terminal-view')).toBeVisible({ timeout: 20_000 });
   await noHorizontalScroll(page);
   await targetsAreLarge(page, '.terminal-view');
   if (touch) await page.getByRole('button', { name: /Schließen/ }).tap();
   else await page.keyboard.press('Escape');
-  await waitDialogue(page);
-  await dismissDialogue(page, touch);
-  await targetsAreLarge(page, '#dock');
+  await expect(page.locator('.terminal-view')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('play.png') });
   expect(errors, errors.join('\n')).toEqual([]);
 });

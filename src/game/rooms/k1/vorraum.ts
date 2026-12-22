@@ -120,6 +120,7 @@ const props: PropDef[] = [
               true,
             ),
         },
+        look(async (c) => c.say('Ein Klemmbrett mit der Warteliste für Prüfstand A. Zwei Namen stehen darauf, und eine Zeile ist frei gehalten.'), false),
       ],
     },
   },

@@ -2,6 +2,7 @@
 
 import type { ChapterId } from '../state/types';
 import type { Shot } from './film';
+import { NACH_IHNEN } from './haltestelle';
 import { PROLOGUE } from './prologue';
 import { ABSPANN, LICHTER, RUNDE } from './runde';
 import type { Level } from './shots/haus';
@@ -13,7 +14,7 @@ export const OPENINGS: Partial<Record<ChapterId, Shot[]>> = { 0: PROLOGUE, 2: UM
 const LEVELS: Level[] = [-1, 0, 1, 2];
 const RIDES = LEVELS.flatMap((from) => LEVELS.filter((to) => to !== from).map((to) => fahrtOffen(from, to)));
 
-const ALL = [PROLOGUE, UMLAUF, fahrtUnten(-1, 1), ...RIDES, fahrtOben(1), fahrtHut(true), MORGEN, RUNDE, ABSPANN, LICHTER];
+const ALL = [PROLOGUE, NACH_IHNEN, UMLAUF, fahrtUnten(-1, 1), ...RIDES, fahrtOben(1), fahrtHut(true), MORGEN, RUNDE, ABSPANN, LICHTER];
 
 /** Finds a shot by its id (tests, previews). */
 export function findShot(id: string): { film: Shot[]; index: number } {

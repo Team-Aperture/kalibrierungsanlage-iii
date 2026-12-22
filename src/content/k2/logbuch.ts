@@ -33,7 +33,7 @@ export const TRADE_LABEL: Record<Trade, string> = {
 };
 /** On the ending's record. */
 export const TRADE_NAME: Record<Trade, string> = {
-  fahrschein: 'ein Fahrschein, 21 Uhr 40, einfache Fahrt',
+  fahrschein: 'ein Fahrschein, 20 Uhr 40, einfache Fahrt',
   schraube: 'eine Schraube, geprüft von H1',
   tannenzapfen: 'ein Tannenzapfen, geflogen',
 };

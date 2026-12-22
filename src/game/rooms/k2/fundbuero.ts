@@ -332,6 +332,7 @@ const props: PropDef[] = [
             await talk(c, gunStage(c.state), GUN_FUND_TOPICS);
           },
         },
+        look(async (c) => c.say('GUN1-BANDE sitzt im Fundregal, mittleres Brett, einen Flügel um beide gelegt. Daneben hängt ein Zettel mit einer Nummer. Er ist vollständig ausgefüllt, nur bei „Verloren von“ steht: „Niemandem!“'), false),
       ],
     },
   },
@@ -376,6 +377,7 @@ const props: PropDef[] = [
             await talk(c, zottlStage(c.state), ZOTTL_FUND_TOPICS);
           },
         },
+        look(async (c) => c.say('Z0TTL-77 steht hinter dem Tresen und schreibt Schilder für Sachen, die noch gar niemand verloren hat. Der Stapel ist schon ziemlich hoch.'), false),
       ],
     },
   },
@@ -440,6 +442,7 @@ const props: PropDef[] = [
             await talk(c, vtgmStage(c.state), VTGM_TOPICS);
           },
         },
+        look(async (c) => c.say('V-TGM sitzt auf einem der Wartestühle und hält die Nummer achtundvierzig in der Hand. Alle vier Minuten wandert das Auge kurz zum Aufzug und wieder zurück.'), false),
       ],
     },
   },

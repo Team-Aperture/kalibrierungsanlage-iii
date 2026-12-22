@@ -13,7 +13,7 @@ import type { LightingState } from '../../../art/light';
 import type { Surface } from '../../../art/surface';
 import type { Ambience } from '../../../audio/audio';
 import type { GameState } from '../../../state/gameState';
-import type { RoomId } from '../../../state/types';
+import type { RoomId, Settings } from '../../../state/types';
 import type { ScriptCtx } from '../../script';
 import type { AddActorOpts } from '../../scenes/WorldScene';
 import type { Arrival, ExitDef, PropDef, RoomDef, RoomHooks, Verb, Zone } from '../types';
@@ -149,7 +149,7 @@ export interface K1RoomSpec {
   doors?: DoorSpec[];
   zones?: Zone[];
   status: (s: GameState) => string;
-  lightingKey?: (s: GameState) => string;
+  lightingKey?: (s: GameState, time: number, settings: Settings) => string;
   ambience?: (s: GameState) => Ambience;
   pad?: { top?: number; bottom?: number };
   frameDown?: number;
@@ -170,7 +170,7 @@ export function k1Room(spec: K1RoomSpec): RoomDef {
     lighting: spec.lighting,
     props: [...spec.props, ...(spec.doors ?? []).map((d) => doorProp(d, spec.exits))],
     solids: spec.solids,
-    lightingKey: (s) => spec.lightingKey?.(s) ?? first,
+    lightingKey: (s, time, settings) => spec.lightingKey?.(s, time, settings) ?? first,
     arrivals: { start: Object.values(spec.arrivals)[0], ...spec.arrivals },
     camera: () => k1Art(spec.id).bounds,
     frameDown: spec.frameDown,

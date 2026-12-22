@@ -117,7 +117,7 @@ async function speicher(c: ScriptCtx): Promise<void> {
 
 function duoVerbs({ state: s }: ScriptCtx): Verb[] {
   if (!enthuellt(s)) {
-    if (mikroDone(s)) return [{ id: 'use', label: 'Die fünf Spielmarken zeigen', primary: true, run: tuchSzene }];
+    if (mikroDone(s)) return [{ id: 'use', label: 'Die fünf Spielmarken zeigen', primary: true, run: tuchSzene }, say_('Das große Etwas unter dem roten Tuch. Der Teppich davor ist an zwei Stellen durchgetreten, nebeneinander. In deiner Tasche klimpern fünf Spielmarken.')];
     return [
       look(async (c) => {
         await c.say(
@@ -160,7 +160,11 @@ const props: PropDef[] = [
       hotspot: { x: 284, y: 15, z: 58 },
       reach: 14,
       verbs: ({ state: s }) => {
-        if (s.flag('k3.danach') && !vorbei(s)) return [{ id: 'use', label: 'Genau hinsehen', primary: true, run: gesendet(s) ? schluss : antworten }];
+        if (s.flag('k3.danach') && !vorbei(s))
+          return [
+            { id: 'use', label: 'Genau hinsehen', primary: true, run: gesendet(s) ? schluss : antworten },
+            say_(gesendet(s) ? 'Der alte Fernseher. Auf dem Bildschirm steht etwas, das eben noch nicht da war.' : 'Der alte Fernseher. Er rauscht nicht mehr. Stattdessen blinkt er, immer im selben Takt, und der Stecker liegt daneben auf dem Boden.'),
+          ];
         if (vorbei(s))
           return [
             say_('SPIELER 3 …  Mehr steht da noch nicht. Aber die drei Punkte sind noch da, und jemand hat einen Stuhl davorgestellt.', true),
@@ -241,7 +245,7 @@ const props: PropDef[] = [
     id: 'cache',
     box: box(CACHE_BOX),
     texture: () => ARK.cache,
-    interact: { name: 'Zwischenspeicher', points: [{ x: 308, y: 48 }, { x: 326, y: 66 }], hotspot: { x: 326, y: 48, z: 26 }, reach: 13, enabled: metCrow, verbs: ({ state: s }) => [{ id: 'use', label: s.k3.gabe ? 'Hineinsehen' : 'Klappe öffnen', primary: true, run: speicher }] },
+    interact: { name: 'Zwischenspeicher', points: [{ x: 308, y: 48 }, { x: 326, y: 66 }], hotspot: { x: 326, y: 48, z: 26 }, reach: 13, enabled: metCrow, verbs: ({ state: s }) => [{ id: 'use', label: s.k3.gabe ? 'Hineinsehen' : 'Klappe öffnen', primary: true, run: speicher }, say_(`Ein grüner Blechkasten mit einer Klappe. CACHE steht darauf, und darunter, etwas kleiner: ZWISCHENSPEICHER.${s.k3.gabe ? ' Seit heute ist er nicht mehr leer.' : ''}`)] },
   },
   eggProp('archiv', AEGG_BOX, ARK.egg, [{ x: 112, y: 208 }, { x: 128, y: 222 }], { x: AR.egg.x, y: AR.egg.y, z: 48 }),
   {

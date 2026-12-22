@@ -13,6 +13,9 @@ import { C } from '../palette';
 import { emblemDecal, type DecalOpts } from '../brand/decal';
 import { bevel, darkPaint, grime, hazard, inRect, rivets, rustStreaks, seam, stencil, steel, vent } from '../shaders';
 import { FACE, Surface, TAG, type Shader } from '../surface';
+import { gangNotes, pauseDoor } from './k0/gang';
+
+export { buildDesk, buildGateBox, buildLocker, buildRepeater, buildTools, buildWrench, M3_FACE } from './k0/gang';
 
 const { L, Wd, H, PY, PD } = SL;
 
@@ -94,9 +97,11 @@ const backWallShader: Shader = (f) => {
     steel(f, 0.6, 335);
     if (z < 61) f.alb -= 0.2;
     if (z > 67) f.alb += 0.2;
-    if (stencil(f, 'BEOBACHTUNGSGANG B-0', 8, 66)) f.alb = 0.95;
-    if (stencil(f, 'SCHLEUSE 0-2 >', 236, 66)) f.alb = 0.95;
-    if (stencil(f, 'ABSTURZGEFAHR', 104, 66)) {
+    if (stencil(f, 'BEOBACHTUNGSGANG B-0', 36, 66.5 + PD) || stencil(f, 'SCHLEUSE 0-2 >', 252, 66.5 + PD)) {
+      f.mat = M.PAPER;
+      f.alb = 0.95;
+    }
+    if (stencil(f, 'ABSTURZGEFAHR', 128, 66.5 + PD)) {
       f.mat = M.HAZARD;
       f.alb = 0.9;
     }
@@ -108,6 +113,7 @@ const backWallShader: Shader = (f) => {
     rustStreaks(f, H, 0.1, 337);
     return true;
   }
+  if (pauseDoor(f, u, z) || gangNotes(f)) return true;
   steel(f, 0.52, 338);
   const pu = ((u % 32) + 32) % 32;
   if (pu < 1) f.alb = 0.2;
@@ -377,109 +383,6 @@ export function buildGate(lift: number): Surface {
       return true;
     };
     s.box(x0 + 3, y0 + 3, zb, x1 - 3, y1 - 3, zb + z1, grille, 6);
-  }
-  return s;
-}
-
-/** Crank control box beside the gate; `crank` shows the inserted hand crank. */
-export function buildGateBox(crank: boolean): Surface {
-  const s = surfaceFor(SL.gateBox, [[SL.gateBox[0] - 2, 0, SL.gateBox[2], SL.gateBox[3], 16, SL.gateBox[5] + 2]]);
-  const [x0, y0, z0, x1, y1, z1] = SL.gateBox;
-  s.box(x0, y0, z0, x1, y1, z1, (f) => {
-    steel(f, 0.5, 431);
-    if (f.tag === FACE.LEFT) {
-      if (inRect(f, 1, z1 - z0 - 6, 10, 4)) {
-        f.mat = M.HAZARD;
-        f.alb = 0.85;
-        if (stencil(f, 'HAND', 2, z1 - z0 - 2.5)) f.alb = 0.15;
-        return true;
-      }
-      const r = Math.hypot(f.u - 6, f.v - 7);
-      if (r < 3) {
-        f.alb = r < 1.3 ? 0.06 : 0.75;
-        return true;
-      }
-      // Small gauge.
-      const g = Math.hypot(f.u - 6, f.v - 12.5);
-      if (g < 2) {
-        f.mat = M.PAPER;
-        f.alb = g > 1.5 ? 0.3 : 0.7;
-        return true;
-      }
-    }
-    bevel(f, 0.25);
-    return true;
-  });
-  if (crank) {
-    const cx = x0 + 6;
-    const cz = z0 + 7;
-    s.pipe('y', y1, y1 + 5, cx, cz, 0.8, (f) => (steel(f, 0.75, 432), true));
-    s.box(cx - 0.8, y1 + 4.5, cz - 7, cx + 0.8, y1 + 6, cz + 0.8, (f) => (steel(f, 0.7, 433), true));
-    s.pipe('y', y1 + 4, y1 + 9, cx, cz - 7, 1.2, (f) => {
-      f.mat = M.RED_PAINT;
-      f.alb = 0.6;
-      return true;
-    });
-  }
-  return s;
-}
-
-/** Steel locker: closed, open with the crank inside, or open and empty. */
-export function buildLocker(state: 'closed' | 'crank' | 'empty'): Surface {
-  const [x0, y0, z0, x1, y1, z1] = SL.locker;
-  const s = surfaceFor(SL.locker, [[x0, y0, z0, x1, y1 + 18, z1]]);
-  const body: Shader = (f) => {
-    steel(f, 0.48, 441);
-    if (f.tag === FACE.LEFT && state !== 'closed') {
-      // Interior.
-      if (f.u > 1 && f.u < f.w - 1 && f.v > 2 && f.v < f.h - 1) {
-        darkPaint(f, 0.22, 442);
-        if (Math.abs(f.v - 28) < 0.6) f.alb = 0.5;
-        return true;
-      }
-    }
-    if (f.tag === FACE.LEFT && state === 'closed') {
-      if (vent(f, 4, 36, 12, 5, 2)) return true;
-      if (Math.abs(f.u - 10) < 0.5) f.alb = 0.2;
-      if (inRect(f, 14, 20, 1.5, 6)) f.alb = 0.85;
-      if (inRect(f, 3, 30, 14, 4)) {
-        f.mat = M.PAPER;
-        f.alb = 0.7;
-        if (stencil(f, 'SPIND 3', 3.5, 33.5)) f.alb = 0.2;
-        return true;
-      }
-      rustStreaks(f, 36, 0.2, 443);
-      grime(f, 10, 444);
-    }
-    bevel(f, 0.25);
-    return true;
-  };
-  s.box(x0, y0, z0, x1, y1, z1, body);
-  if (state !== 'closed') {
-    // Shelf and a hard hat inside.
-    s.box(x0 + 1.5, y0 + 1, 28, x1 - 1.5, y1 - 0.5, 29, (f) => (steel(f, 0.5, 445), true));
-    s.cylV(x0 + 7, y0 + 6, 3.2, 29, 31.5, (f) => {
-      f.mat = M.HAZARD;
-      f.alb = f.tag === 11 ? 0.85 : 0.7;
-      return true;
-    });
-    if (state === 'crank') {
-      // Hand crank leaning in the locker (red grip).
-      s.box(x0 + 12, y0 + 4, 3, x0 + 13.2, y0 + 5.2, 24, (f) => (steel(f, 0.78, 446), true));
-      s.box(x0 + 12, y0 + 4, 21, x0 + 17, y0 + 5.2, 22.4, (f) => (steel(f, 0.78, 447), true));
-      s.box(x0 + 16, y0 + 3.8, 14, x0 + 17.4, y0 + 5.4, 22, (f) => {
-        f.mat = M.RED_PAINT;
-        f.alb = 0.65;
-        return true;
-      });
-    }
-    // Swung-open door.
-    s.quad({ x: x0, y: y1, z: z0 + 1 }, { x: 2, y: 17, z: 0 }, { x: 0, y: 0, z: z1 - z0 - 2 }, (f) => {
-      steel(f, 0.52, 448);
-      if (vent(f, 3, 34, 11, 5, 2)) return true;
-      if (f.u < 1 || f.u > f.w - 1) f.alb -= 0.15;
-      return true;
-    });
   }
   return s;
 }
@@ -844,16 +747,23 @@ const pendant = (p: { x: number; y: number; z: number }, i: number): Light => ({
   shadows: true,
   wrap: 0.15,
 });
+/** The break room next door. This light stays on, whatever else goes out. */
+const pause = (i: number): Light => ({ x: (SL.pause.x0 + SL.pause.x1) / 2, y: 8, z: 22, radius: 52, intensity: i, hue: 'amber', wrap: 0.5 });
+const deskLamp = (i: number): Light => ({ x: SL.desk[0] + 6, y: 10, z: SL.desk[5] + 9, radius: 34, intensity: i, hue: 'neutral', wrap: 0.4 });
 const beacon = (x: number, i: number): Light => ({ x: x + 10, y: SL.pistonY + 10, z: -50, radius: 46, intensity: i, hue: 'red', wrap: 0.5 });
 
 export const LIGHTING: Record<string, LightingState> = {
   hall: {
     id: 'hall',
-    ambient: 0.27,
+    ambient: 0.3,
     occluders: OCC,
     fog: { z0: -10, z1: -PD, amount: 0.4 },
     lights: [
-      ...SL.lamps.map((x) => tube(x, 1.6)),
+      ...SL.lamps.map((x) => tube(x, 1.75)),
+      pause(1.1),
+      deskLamp(0.9),
+      // Enough to read what is written on the things along the wall.
+      ...[70, 116, 196].map((x): Light => ({ x, y: 30, z: 40, radius: 62, intensity: 0.75, hue: 'neutral', wrap: 0.5 })),
       ...PENDANTS.map((p) => pendant(p, 2.1)),
       ...SL.pistons.map((x) => beacon(x, 0.75)),
       { x: 305, y: 10, z: 54, radius: 44, intensity: 0.8, hue: 'red', wrap: 0.4 },
@@ -869,6 +779,7 @@ export const LIGHTING: Record<string, LightingState> = {
     occluders: OCC,
     fog: { z0: -10, z1: -PD, amount: 0.65 },
     lights: [
+      pause(1.1),
       { x: 268, y: 26, z: 30, radius: 120, intensity: 1.45, hue: 'green', wrap: 0.45 },
       { x: 305, y: 10, z: 54, radius: 44, intensity: 0.85, hue: 'red', wrap: 0.4 },
       { x: 200, y: 230, z: 60, radius: 320, intensity: 0.2, hue: 'cold', wrap: 0.8 },

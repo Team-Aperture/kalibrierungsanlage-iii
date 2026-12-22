@@ -1,38 +1,56 @@
 /**
- * LOCATION 1 – DIE WARTUNGSZELLE
+ * KAPITEL 0 · PLACE 1 – DIE WARTUNGSZELLE
  *
- * Gameplay definition: props, collision, interactions, German texts, overlays,
- * the opening sequence and the room's response when power is restored.
+ * A dark cell, an old terminal that takes the player for the late shift, a shelf that has to
+ * be in two orders at once and a distribution board that wants everything one after another.
+ * Props, collision, overlays, the opening and the room's response when power is back.
  */
 
-import { N } from '../../content/k1/lines';
 import Phaser from 'phaser';
 import type { Rect } from '../../core/collision';
 import { toScreen } from '../../core/projection';
 import { WZ, type Box3 } from '../../content/rooms/wartungszelle.layout';
+import { ANFANG } from '../../content/k0/t01';
+import * as Z from '../../content/k0/zettel';
+import { N } from '../../content/k1/lines';
 import { bakedInfo } from '../../art/bake';
 import { C } from '../../art/palette';
 import { drawText } from '../../art/font';
 import { drawScreenEmblem, screenEmblemState, type ScreenEmblemOpts } from '../../art/brand/screens';
-import { DOOR_LAMP, LIGHTING, PANEL_SPARK, TALLY_COUNT, TERMINAL_SCREEN } from '../../art/rooms/wartungszelle';
+import { DOOR_LAMP, LIGHTING, M3_CELL_FACE, PANEL_SPARK, TERMINAL_SCREEN } from '../../art/rooms/wartungszelle';
 import { bakeWartungszelle, WZK, wzArt } from '../../art/rooms/wartungszelleBake';
-import { evaluate, ENERGIEPFAD } from '../puzzles/energiepfad';
+import { drawMesswert, type Messwert } from '../../art/rooms/k0/zettel';
+import type { ShelfState } from '../../art/rooms/k0/zelle';
+import { openKaffee, openRegal } from '../k0/panels';
+import { erledigt, imDienst, signalDa, strom } from '../k0/story';
+import { anT01, aufgabenLesen, einmal, erstMelden, tell } from '../k0/szenen';
 import type { GameState } from '../../state/gameState';
 import type { ScriptCtx } from '../script';
-import type { PropDef, RoomDef, Verb } from './types';
+import type { PropDef, RoomDef } from './types';
 
 const box = (b: Box3) => ({ x0: b[0], y0: b[1], z0: b[2], x1: b[3], y1: b[4], z1: b[5] });
 const rect = (b: Box3): Rect => ({ x0: b[0], y0: b[1], x1: b[3], y1: b[4] });
 
 /** Animation overrides used by cutscenes (null = derive from world state). */
-const anim: { door: string | null; lamp: 'red' | 'amber' | 'green' | null; fan: number; power: boolean | null } = {
+const anim: { door: string | null; lamp: 'red' | 'amber' | 'green' | null; fan: number; power: boolean | null; messwert: Messwert | null } = {
   door: null,
   lamp: null,
   fan: 0,
   power: null,
+  messwert: null,
 };
 
-const powered = (s: GameState) => anim.power ?? s.puzzle.solved;
+const powered = (s: GameState) => anim.power ?? strom(s);
+/** M-3 counts whoever is here. Nobody has ever found that out. */
+const messwert = (s: GameState): Messwert | null => (powered(s) ? (anim.messwert ?? (signalDa(s) ? 2.5 : 1)) : null);
+
+function shelfState(s: GameState): ShelfState {
+  if (s.flag('fuse.taken')) return 'taken';
+  if (s.k0.regal.solved) return 'solved';
+  return s.k0.regal.round > 0 ? 'geuebt' : 'start';
+}
+
+const cupHere = (s: GameState) => !s.flag('k0.tasse') && !erledigt(s, 'tasse');
 
 function doorVariant(s: GameState): string {
   if (anim.door) return anim.door;
@@ -47,70 +65,8 @@ function doorLamp(s: GameState): 'red' | 'amber' | 'green' {
 }
 
 // ---------------------------------------------------------------------------
-// Texts
-// ---------------------------------------------------------------------------
-
-function terminalLines(s: GameState): string[] {
-  const head = ['~KA-WART 4.1 · WARTUNGSZELLE 03', '~AUTOMATISCHER NEUSTART ........ OK', '~----------------------------------------'];
-  if (s.puzzle.solved) {
-    return [
-      ...head,
-      '!SYSTEMSTATUS ........... TEILWEISE BEKANNT',
-      ' NETZ A (NOTSTROM) ...... BEREIT',
-      ' NETZ B (HAUPTSTROM) .... AKTIV · 100 %',
-      ' VERTEILER V-2 .......... IN ORDNUNG',
-      ' SCHLEUSE 0-1 ........... OFFEN',
-      ' MESSWERK M-3 ........... MESSUNG LÄUFT',
-      ' BEWEGUNGSMELDER ........ 1 KONTAKT',
-      '!EINGEHENDE DATEN ....... KANAL 0 · OHNE KENNUNG',
-      '~>> WEITERLEITUNG AN T-07 (BEOBACHTUNGSGANG)',
-      '~----------------------------------------',
-    ];
-  }
-  const fuse = s.flag('fuse.inserted');
-  return [
-    ...head,
-    'xSYSTEMSTATUS ........... UNBEKANNT',
-    ' LETZTE WARTUNG ......... ##.##.####',
-    ' NETZ A (NOTSTROM) ...... AKTIV · 12 %',
-    'xNETZ B (HAUPTSTROM) .... UNTERBROCHEN',
-    '!VERTEILER V-2 .......... STÖRUNG',
-    fuse ? '   > SICHERUNG F3 ....... EINGESETZT' : '!   > SICHERUNG F3 ....... FEHLT',
-    '!   > LEITUNGSPFAD ....... OFFEN',
-    ' SCHLEUSE 0-1 ........... VERRIEGELT (KEINE ENERGIE)',
-    ' MESSWERK M-3 ........... RUHEZUSTAND',
-    ' BEWEGUNGSMELDER ........ 1 KONTAKT',
-    '~----------------------------------------',
-    fuse ? ' EMPFEHLUNG: LEITUNGSMATRIX IN V-2 SCHLIESSEN.' : ' EMPFEHLUNG: VERTEILER V-2 INSTANDSETZEN.',
-    fuse ? '~(VERBRANNTES SEGMENT NICHT BESTROMEN.)' : ' ERSATZTEILE: REGAL R-2, KASTEN „F“.',
-  ];
-}
-
-const LOGBOOK = [
-  '~WARTUNGSBUCH · ZELLE 03',
-  '~Die meisten Einträge sind verwischt. Lesbar sind:',
-  '',
-  '~[unleserlich]',
-  'V-2 wieder ausgefallen. Sicherung F3 ersetzt. Ersatz liegt im Kasten F im Regal.',
-  '',
-  '~[unleserlich]',
-  'Matrix in V-2 neu gelegt. NIE durch das verbrannte Feld unten in der Mitte führen – sonst Kurzschluss, und wir fangen von vorn an.',
-  '',
-  '~[unleserlich]',
-  'Messwerk läuft wieder. Niemand kann sagen, was es misst. Anweisung: laufen lassen.',
-  '',
-  '~[unleserlich]',
-  'Der Lüfter dreht sich auch ohne Strom. Gemeldet. Keine Antwort.',
-  '',
-  '~[unleserlich]',
-  'Habe aufgehört zu zählen.',
-];
-
-// ---------------------------------------------------------------------------
 // Props
 // ---------------------------------------------------------------------------
-
-const look = (fn: (ctx: ScriptCtx) => Promise<void>): Verb => ({ id: 'look', label: 'Untersuchen', run: fn });
 
 const props: PropDef[] = [
   {
@@ -118,30 +74,13 @@ const props: PropDef[] = [
     box: box(WZ.terminal),
     texture: () => WZK.terminal,
     interact: {
-      name: 'Terminal T-01',
+      name: 'T-01',
       points: [{ x: 41, y: 28 }],
       hotspot: { x: 41, y: 8, z: 44 },
       verbs: () => [
-        {
-          id: 'use',
-          label: 'Lesen',
-          primary: true,
-          run: async (ctx) => {
-            ctx.sfx('beep');
-            await ctx.app.openReader('T-01 · KA-WART 4.1', terminalLines(ctx.state));
-            const first = !ctx.state.flag('terminal.read');
-            ctx.setFlag('terminal.read');
-            if (first && !ctx.state.flag('fuse.taken')) await ctx.say('Netz B unterbrochen. Verteiler V-2 … Sicherung F3 fehlt. Regal R-2.');
-            else if (first && ctx.state.puzzle.solved) await ctx.say('„Eingehende Daten. Ohne Kennung.“ Der Eintrag springt weiter – zu T-07.');
-          },
-        },
-        look(async (ctx) =>
-          ctx.say(
-            ctx.state.puzzle.solved
-              ? 'Das Terminal summt zufrieden. Eine neue Zeile blinkt am Ende der Liste.'
-              : 'Ein Wartungsterminal mit gewölbter Bildröhre. Auf dem Gehäuse: KA-WART. Das Glas ist warm, als wäre es nie ausgeschaltet gewesen.',
-          ),
-        ),
+        { id: 'use', label: 'Ansprechen', primary: true, run: anT01 },
+        { id: 'list', label: 'Aufgaben lesen', run: aufgabenLesen },
+        tell((s) => [N(powered(s) ? 'Der Bildschirm von T-01. Er leuchtet ein bisschen heller als vorhin. Vielleicht liegt das am Strom.' : 'Ein Wartungsterminal mit gewölbter Bildröhre. Das Glas ist warm, als wäre es nie ausgeschaltet gewesen.')], false),
       ],
     },
   },
@@ -153,38 +92,15 @@ const props: PropDef[] = [
       name: 'Verteiler V-2',
       points: [{ x: 88, y: 18 }],
       hotspot: { x: 88, y: 5, z: 56 },
-      verbs: (ctx) => {
-        const s = ctx.state;
-        const lookV = look(async (c) => {
-          if (s.puzzle.solved) await c.say('Der Verteiler summt gleichmäßig. Alle neun Segmente leuchten grün.');
-          else if (s.flag('fuse.inserted')) await c.say('Die Sicherung sitzt. Im Schrank brummt es, aber der Strom findet keinen Weg durch die Leitungsmatrix.');
-          else await c.say('Ein Verteilerschrank, Kennung V-2. Von drei Sicherungen fehlt eine – Steckplatz F3 ist leer. Aus dem Sockel springen Funken.', 'Darunter, hinter einer Klappe: eine Matrix aus drehbaren Leitungssegmenten.');
-        });
-        if (s.puzzle.solved) return [{ ...lookV, primary: true }];
-        if (!s.flag('fuse.inserted')) {
-          return [
-            {
-              id: 'use',
-              label: s.has('sicherung') ? 'Sicherung einsetzen' : 'Benutzen',
-              primary: true,
-              run: async (c) => {
-                if (c.state.has('sicherung')) await insertFuse(c);
-                else {
-                  c.setFlag('panel.needsFuse');
-                  await c.say('Ohne Sicherung in F3 bekommt der Verteiler keinen Strom. Die Matrix bleibt tot.');
-                }
-              },
-            },
-            lookV,
-          ];
-        }
-        return [{ id: 'use', label: 'Matrix öffnen', primary: true, run: (c) => openMatrix(c) }, lookV];
+      verbs: ({ state: s }) => {
+        if (strom(s)) return [tell(Z.NETZ_SPAETER)];
+        if (s.flag('fuse.inserted')) return [{ id: 'use', label: 'Geräte einschalten', primary: true, run: openNetz }, tell(Z.VERTEILER_WARTET, false)];
+        return [{ id: 'use', label: s.has('sicherung') ? 'Sicherung einsetzen' : 'Öffnen', primary: true, run: verteiler }, tell(Z.VERTEILER_LEER.slice(0, 1), false)];
       },
       accepts: (s, item) => item === 'sicherung' && !s.flag('fuse.inserted'),
       onItem: async (ctx, item) => {
-        if (item !== 'sicherung') return false;
-        if (ctx.state.flag('fuse.inserted')) return false;
-        await insertFuse(ctx);
+        if (item !== 'sicherung' || ctx.state.flag('fuse.inserted')) return false;
+        await verteiler(ctx);
         return true;
       },
     },
@@ -200,14 +116,7 @@ const props: PropDef[] = [
       reach: 12,
       verbs: (ctx) => {
         const open = ctx.state.door('schleuse01') === 'OPEN';
-        const lookD = look(async (c) =>
-          c.say(
-            open
-              ? 'Das Schott steht offen. Dahinter ein schmaler Gang, kühler Luftzug.'
-              : 'Ein schweres Schott. Vier Riegel sitzen fest im Rahmen. Über der Tür glüht eine rote Lampe: keine Energie.',
-          ),
-        );
-        if (open) return [{ id: 'use', label: 'Hindurchgehen', primary: true, run: async (c) => void (await c.exit('exit')) }, lookD];
+        if (open) return [{ id: 'use', label: 'Hindurchgehen', primary: true, run: async (c) => void (await c.exit('exit')) }, tell([N('Das Schott steht offen. Dahinter beginnt ein schmaler Gang, und ein kühler Luftzug riecht ganz leicht nach Kaffee.')], false)];
         return [
           {
             id: 'use',
@@ -215,10 +124,10 @@ const props: PropDef[] = [
             primary: true,
             run: async (c) => {
               c.sfx('clank', { volume: 0.6 });
-              await c.say('Die Tür rührt sich nicht. Ohne Strom bleiben die Riegel geschlossen.');
+              await c.say(N('Das Schott rührt sich nicht. Vier dicke Riegel sitzen im Rahmen, und die bewegen sich nur mit Strom.'));
             },
           },
-          lookD,
+          tell([N('Ein schweres Schott, Kennung 0-1. Darüber glüht eine rote Lampe. Sie bedeutet: keine Energie.')], false),
         ];
       },
     },
@@ -226,36 +135,31 @@ const props: PropDef[] = [
   {
     id: 'shelf',
     box: box(WZ.shelf),
-    texture: (s) => (s.flag('fuse.taken') ? WZK.shelfTaken : WZK.shelfFull),
+    texture: (s) => WZK.shelf(shelfState(s)),
     tall: true,
     interact: {
       name: 'Regal R-2',
       points: [{ x: 24, y: 44 }],
-      hotspot: { x: 8, y: 42, z: 46 },
-      verbs: (ctx) => {
-        const taken = ctx.state.flag('fuse.taken');
-        const lookS = look(async (c) =>
-          c.say(
-            taken
-              ? 'Kartons, Ordner, Gläser voller Schrauben. Der Blechkasten mit dem „F“ ist jetzt leer.'
-              : 'Ein Metallregal: Kartons, Ordner, Gläser voller Schrauben. Auf dem zweiten Fach steht ein Blechkasten, auf den jemand ein „F“ gemalt hat.',
-          ),
-        );
-        if (taken) return [{ ...lookS, primary: true }];
-        return [
-          {
-            id: 'take',
-            label: 'Kasten öffnen',
-            primary: true,
-            run: async (c) => {
-              c.sfx('switch');
-              c.setFlag('fuse.taken');
-              c.give('sicherung');
-              await c.say('Im Kasten liegt ein einzelner Sicherungseinsatz. Auf dem Keramikkörper: F3.');
+      hotspot: { x: 8, y: 42, z: 66 },
+      verbs: ({ state: s }) => {
+        if (s.flag('fuse.taken')) {
+          if (s.flag('k0.rueckseite')) return [tell(Z.REGAL_SPAETER)];
+          return [
+            {
+              id: 'use',
+              label: 'Zettel umdrehen',
+              primary: true,
+              run: async (c) => {
+                c.sfx('paper', { volume: 0.6 });
+                await c.say(...Z.REGAL_RUECKSEITE);
+                c.setFlag('k0.rueckseite');
+              },
             },
-          },
-          lookS,
-        ];
+            tell(Z.REGAL_SPAETER, false),
+          ];
+        }
+        if (s.k0.regal.solved) return [{ id: 'use', label: 'Dose F3 öffnen', primary: true, run: sicherungNehmen }, tell(Z.REGAL_OFFEN, false)];
+        return [{ id: 'use', label: s.flag('k0.regal') ? 'Aufräumen' : 'Dose F3 nehmen', primary: true, run: regal }, tell(Z.REGAL_ANSEHEN, false)];
       },
     },
   },
@@ -274,28 +178,7 @@ const props: PropDef[] = [
       ],
       hotspot: { x: 96, y: 80, z: 68 },
       reach: 12,
-      verbs: () => [
-        look(async (c) =>
-          c.say(
-            powered(c.state)
-              ? 'Das Messwerk läuft. Hinter dem Sichtschlitz kreist ein bernsteinfarbenes Licht, gleichmäßig wie ein Puls.'
-              : 'Eine Maschine, größer als du. Durch einen Sichtschlitz im Zylinder: ein ruhendes Räderwerk. Typenschild: MESSWERK M-3 · TOLERANZ ±0,001.',
-          ),
-        ),
-        {
-          id: 'use',
-          label: 'Bedienen',
-          primary: true,
-          run: async (c) => {
-            c.sfx('switch');
-            await c.say(
-              powered(c.state)
-                ? 'Die Zeiger der Anzeigen zittern um einen Wert, der sich nicht ablesen lässt. Was hier gemessen wird, verstehst du nicht – nur, dass gemessen wird.'
-                : 'Die Schalter klicken ins Leere. Das Messwerk hat keine Energie.',
-            );
-          },
-        },
-      ],
+      verbs: () => [einmal('k0.m3', Z.M3_ZETTEL, Z.m3Kurz)],
     },
   },
   {
@@ -312,17 +195,16 @@ const props: PropDef[] = [
       hotspot: { x: 172, y: 101, z: 64 },
       reach: 12,
       verbs: () => [
+        tell(Z.TRAFO),
         {
-          ...look(async (c) =>
-            c.say(
-              powered(c.state)
-                ? 'Der Transformator brummt jetzt tief und gleichmäßig. Die Luft um ihn herum ist warm.'
-                : 'Ein Transformator: Kühlrippen, drei Keramikdurchführungen, ein Warnschild – 10 KV. Es riecht nach altem Öl.',
-            ),
-          ),
-          primary: true,
+          id: 'use',
+          label: 'Anlehnen',
+          run: async (c) => {
+            await c.say(Z.TRAFO_ANLEHNEN[0]);
+            c.sfx('whir', { volume: 0.6, rate: 0.45 });
+            await c.say(...Z.TRAFO_ANLEHNEN.slice(1));
+          },
         },
-        { id: 'use', label: 'Anfassen', run: async (c) => c.say('Besser nicht.') },
       ],
     },
   },
@@ -332,20 +214,44 @@ const props: PropDef[] = [
     texture: () => WZK.bench,
     interact: {
       name: 'Werkbank',
-      points: [{ x: 30, y: 140 }],
-      hotspot: { x: 10, y: 140, z: 26 },
+      points: [{ x: 30, y: 138 }],
+      hotspot: { x: 10, y: 136, z: 26 },
       verbs: () => [
         {
           id: 'use',
           label: 'Wartungsbuch lesen',
           primary: true,
           run: async (c) => {
-            c.sfx('switch', { volume: 0.4 });
-            await c.app.openReader('WARTUNGSBUCH · ZELLE 03', LOGBOOK, true);
-            c.setFlag('logbook.read');
+            c.sfx('paper', { volume: 0.6 });
+            await c.app.openReader('WARTUNGSBUCH · ZELLE 03', Z.WARTUNGSBUCH, true);
           },
         },
-        look(async (c) => c.say('Eine Werkbank. Ein aufgeschlagenes Wartungsbuch, eine Tasse mit eingetrocknetem Rest, ein roter Werkzeugkasten. Leer.')),
+        tell(Z.WERKBANK, false),
+      ],
+    },
+  },
+  {
+    id: 'cup',
+    box: box(WZ.cup),
+    texture: (s) => (cupHere(s) ? WZK.cup : null),
+    interact: {
+      name: 'Tasse mit Stiften',
+      points: [{ x: 30, y: 150 }],
+      hotspot: { x: 12, y: 149, z: 34 },
+      enabled: cupHere,
+      verbs: () => [
+        {
+          id: 'take',
+          label: 'Mitnehmen',
+          primary: true,
+          run: async (c) => {
+            if (await erstMelden(c)) return;
+            await c.say(...Z.TASSE_NEHMEN);
+            c.setFlag('k0.tasse');
+            c.give('tasse');
+          },
+        },
+        tell(Z.TASSE_ANSEHEN, false),
       ],
     },
   },
@@ -355,17 +261,10 @@ const props: PropDef[] = [
     texture: null,
     embedded: true,
     interact: {
-      name: 'Kratzspuren',
-      points: [{ x: 30, y: 140 }],
+      name: 'Striche an der Wand',
+      points: [{ x: 28, y: 128 }],
       hotspot: { x: 1, y: 141, z: 48 },
-      verbs: () => [
-        {
-          ...look(async (c) =>
-            c.say(`Kratzer im Blech, sauber in Gruppen zu fünf. ${TALLY_COUNT} Striche. Die letzte Gruppe ist nicht fertig.`, 'Jemand hat hier gezählt. Tage? Schichten? Etwas anderes?'),
-          ),
-          primary: true,
-        },
-      ],
+      verbs: () => [tell(Z.STRICHE)],
     },
   },
   {
@@ -376,18 +275,7 @@ const props: PropDef[] = [
       name: 'Wandlüfter',
       points: [{ x: 16, y: 105 }],
       hotspot: { x: 3, y: 105, z: 50 },
-      verbs: () => [
-        {
-          ...look(async (c) =>
-            c.say(
-              powered(c.state)
-                ? 'Der Lüfter dreht jetzt schneller. Das Geräusch hat einen Rhythmus, fast wie Atem.'
-                : 'Ein Wandlüfter. Er dreht sich langsam – obwohl Netz B tot ist. Aus dem Gitter kommt ein kühler Luftzug. Von wo?',
-            ),
-          ),
-          primary: true,
-        },
-      ],
+      verbs: () => [einmal('k0.luefter', Z.LUEFTER, Z.LUEFTER_KURZ)],
     },
   },
   {
@@ -400,18 +288,7 @@ const props: PropDef[] = [
       pick: { x0: WZ.lampA.x - 5, y0: WZ.lampA.y - 5, z0: WZ.lampA.z - 3, x1: WZ.lampA.x + 5, y1: WZ.lampA.y + 5, z1: WZ.lampA.z + 6 },
       hotspot: { x: WZ.lampA.x, y: WZ.lampA.y, z: WZ.lampA.z + 10 },
       reach: 14,
-      verbs: () => [
-        {
-          ...look(async (c) =>
-            c.say(
-              powered(c.state)
-                ? 'Jetzt brennen alle Lampen ruhig. Auch diese.'
-                : 'Eine Hängelampe am Notstromkreis. Sie flackert in einem unregelmäßigen Takt. Wenn man lange genug hinsieht, glaubt man ein Muster zu erkennen.',
-            ),
-          ),
-          primary: true,
-        },
-      ],
+      verbs: () => [tell(Z.lampeA)],
     },
   },
   {
@@ -433,15 +310,10 @@ const props: PropDef[] = [
               c.sfx('rung', { rate });
               await c.wait(c.settings.reducedMotion ? 60 : 260);
             }
-            await c.say(
-              N('Du kletterst ein Stück hinauf und drückst gegen die Luke. Sie bewegt sich nicht. Von oben ging das leichter.'),
-              N(powered(c.state) ? 'Macht nichts. Unten ist jetzt Licht, und das Schott steht offen.' : 'Also wieder hinunter. Hinaus geht es heute durch das Schott, und das braucht Strom.'),
-            );
+            await c.say(...Z.leiterHoch(c.state));
           },
         },
-        look(async (c) =>
-          c.say(N('Die Leiter, über die du gekommen bist. Elf Meter weiter oben ist die Luke zugefallen. Sie ist immer noch sehr kalt. Die Leiter, nicht die Luke. Die Luke vermutlich auch.')),
-        ),
+        tell(Z.LEITER, false),
       ],
     },
   },
@@ -455,10 +327,7 @@ const props: PropDef[] = [
       name: 'Transportkisten',
       points: [{ x: 178, y: 40 }],
       hotspot: { x: 178, y: 19, z: 32 },
-      verbs: () => [
-        { ...look(async (c) => c.say('Transportkisten. Auf der unteren steht ERSATZ. Die Bretter sind fest vernagelt.')), primary: true },
-        { id: 'use', label: 'Aufbrechen', run: async (c) => c.say('Ohne Werkzeug keine Chance. Und so dringend ist es nicht.') },
-      ],
+      verbs: () => [tell(Z.KISTEN)],
     },
   },
   {
@@ -468,9 +337,9 @@ const props: PropDef[] = [
     embedded: true,
     interact: {
       name: 'Abflussgitter',
-      points: [{ x: 48, y: 126 }],
+      points: [{ x: 48, y: 128 }],
       hotspot: { x: 48, y: 140, z: 4 },
-      verbs: () => [{ ...look(async (c) => c.say('Ein Abflussgitter. Tief unten tropft etwas, in gleichmäßigen Abständen.')), primary: true }],
+      verbs: () => [einmal('k0.takt', Z.GITTER_ABFLUSS, Z.GITTER_KURZ)],
     },
   },
   // Volumetric light cones (decor, depth-sorted like thin columns).
@@ -481,39 +350,68 @@ const props: PropDef[] = [
 // Scripts
 // ---------------------------------------------------------------------------
 
-async function insertFuse(ctx: ScriptCtx): Promise<void> {
+async function regal(ctx: ScriptCtx): Promise<void> {
+  if (await erstMelden(ctx)) return;
+  if (!ctx.state.flag('k0.regal')) {
+    await ctx.say(...Z.REGAL_ZUERST);
+    ctx.setFlag('k0.regal');
+  }
+  const solved = await openRegal(ctx);
+  ctx.refresh();
+  if (!solved) return;
+  await ctx.cutscene(async () => {
+    ctx.sfx('relay');
+    await ctx.wait(ctx.settings.reducedMotion ? 100 : 500);
+    ctx.sfx('switch');
+    await ctx.say(...Z.REGAL_FERTIG);
+    await sicherungNehmen(ctx);
+  });
+}
+
+async function sicherungNehmen(ctx: ScriptCtx): Promise<void> {
+  ctx.sfx('tink');
+  await ctx.say(...Z.SICHERUNG_ZETTEL);
+  ctx.setFlag('fuse.taken');
+  ctx.give('sicherung');
+}
+
+async function verteiler(ctx: ScriptCtx): Promise<void> {
+  if (await erstMelden(ctx)) return;
+  if (!ctx.state.has('sicherung')) {
+    ctx.sfx('spark', { volume: 0.7 });
+    return ctx.say(...Z.VERTEILER_LEER);
+  }
   ctx.take('sicherung');
   ctx.sfx('clank');
   ctx.setFlag('fuse.inserted');
   await ctx.wait(250);
   ctx.sfx('relay');
-  await ctx.say('Die Sicherung rastet in F3 ein. Die Funken verstummen.', 'Hinter der Klappe darunter: neun drehbare Leitungssegmente. Nur das linke führt Strom.');
-  await openMatrix(ctx);
+  await ctx.say(...Z.SICHERUNG_DRIN);
+  await openNetz(ctx);
 }
 
-async function openMatrix(ctx: ScriptCtx): Promise<void> {
-  const solved = await ctx.app.openPuzzle();
+async function openNetz(ctx: ScriptCtx): Promise<void> {
+  const solved = await openKaffee(ctx);
+  ctx.refresh();
   if (solved) await powerUp(ctx);
-  else if (!ctx.state.flag('matrix.seen')) {
-    ctx.setFlag('matrix.seen');
-    await ctx.say('Der Strom kommt noch nicht durch. Die Matrix bleibt offen – du kannst jederzeit weitermachen.');
-  }
 }
 
-/** The room responds: power surges, lights strobe on, the machine starts and the door opens. */
+/** The room responds: first the coffee, then the lights, the machine and at last the door. */
 async function powerUp(ctx: ScriptCtx): Promise<void> {
   const scene = ctx.scene;
   const rm = ctx.settings.reducedMotion;
+  anim.power = false;
   await ctx.cutscene(async () => {
-    anim.power = false;
     anim.door = WZK.door('b3');
     anim.lamp = 'red';
+    anim.messwert = 0;
     scene.overrideLight = 'dark';
-    ctx.state.puzzle.solved = true;
     ctx.persist();
     ctx.refresh();
     ctx.sfx('relay');
-    await ctx.wait(500);
+    await ctx.wait(rm ? 200 : 700);
+    ctx.sfx('bubbles', { volume: 0.5, rate: 0.8 });
+    await ctx.say(...Z.KAFFEE_LAEUFT);
     // Power surge: tubes strike, stutter, then hold.
     ctx.sfx('powerUp');
     const pattern = rm ? [0, 1] : [1, 0, 1, 0, 0, 1, 0, 1];
@@ -528,9 +426,16 @@ async function powerUp(ctx: ScriptCtx): Promise<void> {
     scene.overrideLight = 'lit';
     ctx.refresh();
     ctx.app.ambience('humLit');
-    await ctx.wait(800);
+    // M-3 wakes up, counts whoever is here, and gets it right.
+    await ctx.panTo({ x: 96, y: 84, z: 34 }, rm ? 200 : 1000);
+    await ctx.wait(rm ? 200 : 900);
+    anim.messwert = 1;
+    ctx.sfx('klack');
+    ctx.refresh();
+    await ctx.wait(rm ? 100 : 500);
+    await ctx.say(...Z.M3_LAEUFT);
     // Door: LOCKED → POWERED → UNLOCKED → OPEN, each step persisted.
-    await ctx.panTo({ x: 142, y: 20, z: 24 }, 1100);
+    await ctx.panTo({ x: 142, y: 20, z: 24 }, rm ? 200 : 1000);
     ctx.state.setDoor('schleuse01', 'POWERED');
     anim.lamp = 'amber';
     ctx.persist();
@@ -558,13 +463,14 @@ async function powerUp(ctx: ScriptCtx): Promise<void> {
     anim.door = null;
     anim.lamp = null;
     anim.power = null;
+    anim.messwert = null;
     ctx.persist();
     ctx.refresh();
     await ctx.wait(400);
-    await ctx.followPlayer(900);
+    await ctx.followPlayer(rm ? 200 : 900);
     scene.overrideLight = null;
+    await ctx.say(...Z.TUER_AUF);
   });
-  await ctx.say('Das Messwerk läuft. Das Schott 0-1 steht offen.');
 }
 
 async function intro(ctx: ScriptCtx): Promise<void> {
@@ -624,12 +530,7 @@ async function intro(ctx: ScriptCtx): Promise<void> {
     ctx.setFlag('intro.done');
   });
   // Also for everyone who skipped the film: what this place is, and why you are in it.
-  await ctx.say(
-    N('Zweimal warst du schon in dieser Anlage. Beide Male in den Kammern, mit Ansagen und einer Punktzahl.'),
-    N('Hier unten gibt es beides nicht. Das ist die Rückseite. Hier haben früher die Leute gearbeitet, die sich das alles ausgedacht haben.'),
-    N('Irgendwo hier hat heute Abend jemand auf den Knopf HINWEIS gedrückt, und niemand hat geantwortet. Deshalb bist du gekommen.'),
-    N('Zuerst wäre allerdings Strom ganz gut.'),
-  );
+  await ctx.say(...ANFANG);
   ctx.app.ui.showIntroHint();
 }
 
@@ -637,7 +538,7 @@ async function intro(ctx: ScriptCtx): Promise<void> {
 // Terminal screen content (in-world)
 // ---------------------------------------------------------------------------
 
-const screen: { mode: 'off' | 'logo' | 'boot' | 'unknown' | 'idle' | 'ok'; t: number } = { mode: 'idle', t: 0 };
+const screen: { mode: 'off' | 'logo' | 'boot' | 'unknown' | 'rufen' | 'idle' | 'ok'; t: number } = { mode: 'idle', t: 0 };
 
 /** After power returns, T-01 alternates between its status and the emblem (ms). */
 const OK_CYCLE = 9000;
@@ -680,6 +581,12 @@ function screenRaster(mode: typeof screen.mode, t: number, calm = false): Uint8A
     drawText(r, w, hh, 'SYS', 2, 2, C.MINT);
     if (frame % 2 === 0) drawText(r, w, hh, '???', 2, 9, C.CYAN);
     else drawText(r, w, hh, '???', 2, 9, C.MINT);
+    return r;
+  }
+  if (mode === 'rufen') {
+    // It has been waiting for this for eleven years and tries not to let it show.
+    drawText(r, w, hh, 'SPÄT', 3, 3, C.MINT);
+    if (frame % 6 < 3) for (let x = 3; x < 18; x++) r[12 * w + x] = C.AMBER;
     return r;
   }
   if (mode === 'ok') {
@@ -766,7 +673,7 @@ export const wartungszelle: RoomDef = {
   status: (s) =>
     !s.flag('intro.done')
       ? 'SYSTEMSTATUS: UNBEKANNT'
-      : `SEKTOR 0 · WARTUNGSZELLE 03 · NETZ B: ${s.puzzle.solved ? 'AKTIV' : 'UNTERBROCHEN'}`,
+      : `SEKTOR 0 · WARTUNGSZELLE 03 · NETZ B: ${strom(s) ? 'AKTIV' : 'UNTERBROCHEN'}`,
   exits: [
     {
       id: 'exit',
@@ -801,6 +708,7 @@ function setupOverlays(ctx: ScriptCtx) {
   anim.door = null;
   anim.lamp = null;
   anim.power = null;
+  anim.messwert = null;
   screen.mode = s.flag('intro.done') || scene.attract ? (powered(s) ? 'ok' : 'idle') : 'off';
 
   // Terminal screen (CanvasTexture redrawn a few times per second).
@@ -810,7 +718,7 @@ function setupOverlays(ctx: ScriptCtx) {
   scene.attach('terminal', scene.addOverlay(screenKey, termInfo.ox, termInfo.oy), 1);
   let lastScreen = '';
   const drawScreen = (time: number) => {
-    const mode = screen.mode === 'idle' && powered(s) ? 'ok' : screen.mode;
+    const mode = screen.mode !== 'idle' ? screen.mode : powered(s) ? 'ok' : imDienst(s) || scene.attract ? 'idle' : 'rufen';
     if (mode === 'logo' && screen.t < 0) screen.t = time;
     const calm = ctx.settings.reducedMotion || !ctx.settings.flicker;
     const emblemOpts = screenEmblemOpts(mode, time, calm);
@@ -821,7 +729,7 @@ function setupOverlays(ctx: ScriptCtx) {
     screenTex.refresh();
   };
 
-  // Panel indicator grid (puzzle mirror).
+  // Six lamps on V-2, one for every device.
   const panelInfo = bakedInfo(`${WZK.panelEmpty}@dark`);
   const gridKey = `${WZK.panelGrid}.${Phaser.Math.RND.uuid()}`;
   const gridTex = scene.textures.createCanvas(gridKey, panelInfo.w, panelInfo.h)!;
@@ -829,12 +737,28 @@ function setupOverlays(ctx: ScriptCtx) {
   const drawGrid = () => {
     const ctx2 = gridTex.getContext();
     ctx2.clearRect(0, 0, panelInfo.w, panelInfo.h);
-    if (s.flag('fuse.inserted') || powered(s)) {
-      const res = evaluate(ENERGIEPFAD, s.puzzle.rot);
-      const colors = res.powered.map((p, i) => (powered(s) ? (i % 2 ? C.CYAN : C.MINT) : res.shortAt === i ? C.RED : p ? C.MINT : C.G1));
-      ctx2.drawImage(art.renderPanelGrid(colors), 0, 0);
+    if (s.flag('fuse.inserted') || strom(s)) {
+      const { round, on } = s.k0.kaffee;
+      ctx2.drawImage(art.renderPanelGrid([0, 1, 2, 3, 4, 5].map((i) => (strom(s) ? C.MINT : round > 0 && on.includes(i) ? C.MINT : C.RED_D))), 0, 0);
     }
     gridTex.refresh();
+  };
+
+  // The figure on M-3.
+  const m3Info = bakedInfo(`${WZK.machine}@dark`);
+  const m3Key = `${WZK.messwert}.${Phaser.Math.RND.uuid()}`;
+  const m3Tex = scene.textures.createCanvas(m3Key, m3Info.w, m3Info.h)!;
+  scene.attach('machine', scene.addOverlay(m3Key, m3Info.ox, m3Info.oy), 3);
+  let lastWert: Messwert | null | undefined;
+  const drawM3 = () => {
+    const wert = messwert(s);
+    if (wert === lastWert) return;
+    lastWert = wert;
+    const { w, h } = M3_CELL_FACE;
+    const face = new Uint8Array(w * h).fill(wert === null ? 255 : C.BR0);
+    if (wert !== null) drawMesswert(face, w, h, wert, C.AMBER);
+    art.messwert.renderInto(m3Tex.getContext(), face);
+    m3Tex.refresh();
   };
 
   // Door indicator lamp.
@@ -885,8 +809,11 @@ function setupOverlays(ctx: ScriptCtx) {
   let rotorFrame = 0;
   let rotorTimer = 0;
 
+  let pieps = 2.5;
+
   const refresh = () => {
     drawGrid();
+    drawM3();
     const p = powered(s);
     rotor.setVisible(p);
     machLamps.setVisible(p);
@@ -926,6 +853,14 @@ function setupOverlays(ctx: ScriptCtx) {
       lampBlink += dt;
       if (doorLamp(s) === 'red') doorLampImg.setAlpha(ctx.settings.reducedMotion ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(lampBlink * 1.6)));
       else doorLampImg.setAlpha(1);
+      // T-01 clears its throat until somebody reports for duty.
+      if (!imDienst(s) && s.flag('intro.done') && !scene.attract && !ctx.app.ui.blocking) {
+        pieps -= dt;
+        if (pieps <= 0) {
+          pieps = 4.5;
+          ctx.sfx('beep', { volume: 0.28 });
+        }
+      }
       // Sparks while the socket is empty.
       if (!s.flag('fuse.inserted') && !scene.attract) {
         sparkTimer -= dt * 1000;
@@ -940,6 +875,7 @@ function setupOverlays(ctx: ScriptCtx) {
     destroy: () => {
       scene.textures.remove(screenKey);
       scene.textures.remove(gridKey);
+      scene.textures.remove(m3Key);
     },
   };
 }

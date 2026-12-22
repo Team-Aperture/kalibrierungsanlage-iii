@@ -17,7 +17,14 @@ export const SL = {
   entrance: { y0: 10, y1: 32, h: 44 },
   railing: [0, 38, 0, 320, 41, 13] as Box3,
   gate: [176, 0, 0, 184, 38, 46] as Box3,
-  gateBox: [128, 0, 14, 140, 7, 34] as Box3,
+  gateBox: [122, 0, 10, 146, 8, 41] as Box3,
+  /** The way to the break room, in the back wall next to the entrance. */
+  pause: { x0: 5, x1: 27, h: 44 },
+  tools: [187, 0, 20, 203, 2.4, 48] as Box3,
+  wrench: [189, 10, 0, 201, 15, 1.6] as Box3,
+  /** Handover desk with the book, and the figure of M-3 above it. */
+  desk: [227, 0, 0, 247, 13, 24] as Box3,
+  m3: [228, 0, 36, 248, 3.4, 56] as Box3,
   locker: [56, 0, 0, 76, 12, 46] as Box3,
   clipboard: [86, 0, 24, 96, 2, 38] as Box3,
   sensor: [104, 0, 58, 112, 6, 64] as Box3,

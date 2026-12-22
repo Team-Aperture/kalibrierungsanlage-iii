@@ -98,6 +98,17 @@ test('a key meant for the line before never skips a film, however slowly it open
   expect(errors).toEqual([]);
 });
 
+test('the film of Kapitel 0: every beat fits the screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.evaluate(() => window.__ka3.debugFilm('halt', 0, false));
+  const text = (await watchFilm(page)).join(' ');
+  for (const part of ['Nein, nach Ihnen', 'DREI MINUTEN VERSPÄTUNG', 'eine Masche heruntergefallen', 'PÜNKTLICH', 'NICHT MEHR MITSPRECHEN']) expect(text).toContain(part);
+  await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test('the films of Kapitel 2: every beat fits the screen', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = collectErrors(page);

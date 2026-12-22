@@ -6,7 +6,7 @@
 
 **Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Four chapters are playable:
 
-- **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then you wake the lights.
+- **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then a terminal decides that you are the late shift, and that you are late.
 - **Kapitel 1 · NACH DIR.** Someone holds the door. R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one.
 - **Kapitel 2 · VIER AUGEN.** B-RADF1SH has two keys that are stuck to their plate. H1 looks twice, HATZZ has already pressed the button, and together they want to show you something they hid at the very top of the building.
 - **Kapitel 3 · NOCH EINE RUNDE.** A window in the closed wing has been blinking. Behind it lies an archive of games, five rooms for five generations, and its keeper N3-CR0W, archivist and part-time necromancer, who hasn't finished a single one of them.
@@ -45,23 +45,21 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 | Pause | **Esc** | *Menü* button |
 | Puzzle tiles | Click, right click = back; arrows + Enter, Shift+Enter / R = back; **H** hint, **U** undo | Tap, long press = back; on dense boards a ◀ ▲ ▼ ▶ + *Wählen* pad |
 
-## Chapter 0 at a glance (spoilers)
+## Chapter 0 · NULLSIGNAL
 
-0. **The opening film** — a Tuesday evening in November. The kitchen radio is unplugged and plays the six-second pattern anyway. The last bus, a driver who says the facility has been dark for months, the cooling pond and what lives in it. About two and a half minutes, can be skipped at any time and watched again from *Kapitel*.
-1. **Das Erwachen** — darkness, a mechanical sound, an indicator light. Then a terminal flickers on, shows its manufacturer's Team_Aperture emblem, and reports *SYSTEMSTATUS: UNBEKANNT*. The camera reveals the room. Control arrives about 12 s after the film (shorter with *Bewegung reduzieren*).
-2. **Die Wartungszelle** — terminal T-01 reports that Netz B is down, fuse F3 is missing and the conduit path is open. Shelf R-2 holds the fuse. The room also has a workbench with a logbook, scratched tally marks, a fan that turns without power, a flickering lamp, the machine *Messwerk M-3*, and transformer TR-1, which you can walk behind.
-3. **Puzzle 01 — Der Energiepfad** — a 3×3 conduit matrix in distribution panel V-2 with a welded middle segment and a burnt segment that must stay dead. Three-stage hints, undo, reset, and full keyboard and touch support.
-4. **Response** — the lights strike and strobe on, the machine starts, and the door lamp goes red → amber → green. The bolts retract and the bulkhead lifts while the camera pans to it.
-5. **Hinter der Schleuse** — an observation walkway above a deep machine hall, with pistons, a giant fan and foreground I-beams. A dead lattice gate is opened with a hand crank from locker 3.
-6. **Nullsignal** — terminal T-07 wakes on its own: an incoming signal on channel 0, source not attributable. The hall goes silent. *KAPITEL 0 ABGESCHLOSSEN · DIE KALIBRIERUNGSANLAGE III*, then *Erneut spielen* or *Hauptmenü*.
+**How to get there:** *Neues Spiel*. To play it again later without losing anything else, choose **Kapitel → Kapitel 0 → Von vorn**.
 
-A curious playthrough (reading terminals, the logbook and the shift log, inspecting everything) is designed for roughly 12–18 minutes; this is an estimate, not a measured play test. The automated end-to-end playthrough, which knows the solution, takes under 2 minutes.
+It is 21:40, and according to terminal T-01 that makes you the late shift. The post has been vacant for eleven years, and you are late. There are 112 complaints about you on the wall of the break room, all written by Früh and Nacht, the early and the night shift, who have shared that room for eleven years without ever meeting on duty. You are alone down here with their notes, their tins, their two very different handwritings, and a screen that takes everything literally. It is still the quiet chapter. It just isn't an empty one any more.
+
+Five puzzles, none of which appears anywhere else in the series: **Das Regal**, **Erst mal Kaffee**, **Der Knick**, **Zwei Schlösser, eine Kiste** and **Nie zwei, nie keiner**. Each starts with a practice round. Seven of the complaints were meant seriously; settling them is optional. The chapter opens with a film (about two and a half minutes, can be skipped, and watched again from *Kapitel*) and has a second one near the end.
 
 | | |
 | --- | --- |
-| ![Puzzle](docs/images/puzzle.png) | ![Lit room](docs/images/wartungszelle-lit.png) |
-| ![Observation walkway](docs/images/schleuse.png) | ![Phone portrait](docs/images/phone-portrait.png) |
-| ![The opening film: the cooling pond](docs/images/film-teich.png) | |
+| ![The break room](docs/images/k0/schichtraum.png) | ![The shelf both shifts can live with](docs/images/k0/regal.png) |
+| ![The gallery above the machine hall](docs/images/schleuse.png) | ![Two locks, one box](docs/images/k0/kiste.png) |
+| ![Camera 9](docs/images/k0/haltestelle.png) | ![The opening film: the cooling pond](docs/images/film-teich.png) |
+
+The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL0.md](docs/KAPITEL0.md)** (German, full of spoilers).
 
 ## Chapter 1 · NACH DIR
 

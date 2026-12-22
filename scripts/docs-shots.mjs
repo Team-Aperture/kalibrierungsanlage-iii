@@ -1,83 +1,88 @@
-// Captures the README screenshots from a running preview server (npm run preview).
+// Captures the pictures of Kapitel 0 for README and docs/KAPITEL0.md
+// from a running preview server: npm run build && npm run preview, then node scripts/docs-shots.mjs [name …]
+import { mkdirSync } from 'node:fs';
 import { devices } from '@playwright/test';
 import { launch, newGame } from './start.mjs';
+
 const BASE = process.env.URL || 'http://localhost:4173/kalibrierungsanlage-iii/?e2e=1';
 const OUT = process.env.OUT || 'docs/images';
-const browser = await launch();
+const ONLY = process.argv.slice(2);
+mkdirSync(`${OUT}/k0`, { recursive: true });
 
-async function open(ctxOpts) {
-  const ctx = await browser.newContext(ctxOpts);
-  const page = await ctx.newPage();
+const flags = (...ids) => Object.fromEntries(ids.map((id) => [id, true]));
+const done = { solved: true };
+const DUTY = flags('intro.done', 'k0.dienst', 'k0.regal');
+const POWER = { ...DUTY, ...flags('fuse.taken', 'fuse.inserted') };
+const OUT_THERE = { ...POWER, ...flags('schleuse.seen', 'k0.linse', 'k0.raum') };
+const SHAFT = { ...OUT_THERE, ...flags('k0.wand', 'k0.kiste', 'k0.spind', 'locker.open', 'crank.taken', 'crank.in') };
+const lit = { regal: done, kaffee: done };
+
+const WIDE = { viewport: { width: 1280, height: 720 } };
+const PHONE = devices['Pixel 7'];
+
+/** name → where to look and what to do there before the picture is taken. */
+const SHOTS = {
+  'wartungszelle-dark': { ctx: WIDE, start: true, keys: ['KeyW', 500] },
+  'wartungszelle-lit': { ctx: WIDE, room: ['wartungszelle', { arrival: 'saved', flags: POWER, k0: lit }], walk: [120, 60] },
+  schleuse: { ctx: WIDE, room: ['schleuse', { arrival: 'saved', flags: OUT_THERE, k0: lit }], walk: [150, 22] },
+  'k0/schichtraum': { ctx: WIDE, room: ['schichtraum', { arrival: 'start', flags: OUT_THERE, k0: lit }], walk: [40, 62] },
+  'k0/regal': { ctx: WIDE, room: ['wartungszelle', { arrival: 'saved', flags: DUTY, k0: { regal: { round: 1 } } }], use: 'shelf' },
+  'k0/knick': { ctx: WIDE, room: ['schichtraum', { arrival: 'start', flags: { ...OUT_THERE, 'k0.wand': true }, k0: { ...lit, knick: { round: 1 } } }], use: 'wand' },
+  'k0/kiste': { ctx: WIDE, room: ['schichtraum', { arrival: 'start', flags: { ...OUT_THERE, ...flags('k0.wand', 'k0.kiste') }, k0: { ...lit, knick: done, kiste: { round: 1, acts: ['leg', 'schliess'] } } }], use: 'kiste' },
+  'k0/welle': { ctx: WIDE, room: ['schleuse', { arrival: 'fromZelle', flags: SHAFT, k0: { ...lit, knick: done, kiste: done, welle: { round: 1 } } }], use: 'gateBox' },
+  'k0/phone-kaffee': { ctx: PHONE, room: ['wartungszelle', { arrival: 'saved', flags: POWER, k0: { regal: done, kaffee: { round: 1, on: [4, 2] } } }], use: 'panel' },
+  'k0/haltestelle': { ctx: WIDE, film: ['bank', 0] },
+  'film-teich': { ctx: WIDE, film: ['teich', 1] },
+  'phone-portrait': { ctx: PHONE, start: true, use: 'terminal', talk: 2 },
+};
+
+const browser = await launch();
+for (const [name, shot] of Object.entries(SHOTS)) {
+  if (ONLY.length && !ONLY.includes(name)) continue;
+  const context = await browser.newContext(shot.ctx);
+  const page = await context.newPage();
   // Keep the full CRT look for documentation screenshots.
   await page.addInitScript(() => localStorage.setItem('ka3.settings.v1', JSON.stringify({ v: 1, crt: 0.6, flicker: true, reducedMotion: false, volume: 0.7, muted: true, joystick: false, textSpeed: 55, lite: false, perfChecked: true })));
   await page.goto(BASE);
-  await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90000 });
-  return page;
-}
-const solved = (room, x, y, facing, extra = {}) => `(() => {
-  const a = window.__ka3;
-  const d = JSON.parse(JSON.stringify(a.state.data));
-  d.flags = { 'intro.done': true, 'fuse.taken': true, 'fuse.inserted': true, 'terminal.read': true, ...${JSON.stringify(extra)} };
-  d.inventory = [];
-  d.puzzles.energiepfad = { rot: [1,2,2,1,0,2,1,0,3], solved: true, hints: 0, moves: 9 };
-  d.doors.schleuse01 = 'OPEN';
-  d.room = '${room}';
-  d.player = { x: ${x}, y: ${y}, facing: '${facing}' };
-  a.ui.closeAll();
-  a.state.reset(d);
-  a.enterPlay({ roomId: '${room}', arrival: 'saved' });
-})()`;
-
-// 1. Dark room right after the opening.
-{
-  const page = await open({ viewport: { width: 1280, height: 720 } });
-  await newGame(page);
-  await page.keyboard.down('KeyW');
-  await page.waitForTimeout(500);
-  await page.keyboard.up('KeyW');
-  await page.waitForTimeout(3000);
+  await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90_000 });
+  if (shot.film) {
+    await page.evaluate(([id, beat]) => window.__ka3.debugFilm(id, beat), shot.film);
+    await page.waitForTimeout(3500);
+  } else {
+    if (shot.start) await newGame(page);
+    else {
+      await page.evaluate(([room, o]) => window.__ka3.debugK0(room, o), shot.room);
+      await page.waitForFunction(() => window.__ka3.mode === 'play' && !window.__ka3.transitioning && window.__ka3.scene?.ready && !window.__ka3.scene.inputLocked, null, { timeout: 60_000 });
+    }
+    if (shot.keys) {
+      await page.keyboard.down(shot.keys[0]);
+      await page.waitForTimeout(shot.keys[1]);
+      await page.keyboard.up(shot.keys[0]);
+    }
+    if (shot.walk) await page.evaluate(([x, y]) => window.__ka3.scene.walkTo(x, y), shot.walk);
+    await page.waitForTimeout(2500);
+    if (shot.use) {
+      await page.evaluate((id) => void window.__ka3.scene.interact(id), shot.use);
+      if (shot.talk) {
+        await page.waitForFunction(() => window.__ka3.ui.dialogue.open, null, { timeout: 20_000 });
+        for (let i = 0; i < shot.talk * 2; i++) {
+          await page.waitForTimeout(400);
+          await page.keyboard.press('Enter');
+        }
+        await page.waitForTimeout(2500);
+      } else {
+        // Whatever is said on the way to the board is skipped.
+        for (let i = 0; i < 80 && !(await page.locator('.puzzle.k1').count()); i++) {
+          if (await page.evaluate(() => window.__ka3.ui.dialogue.open)) await page.keyboard.press('Enter');
+          await page.waitForTimeout(150);
+        }
+        await page.waitForTimeout(1200);
+      }
+    }
+  }
   await page.evaluate(() => document.querySelector('.hint-line')?.classList.remove('show'));
-  await page.screenshot({ path: `${OUT}/wartungszelle-dark.png` });
-  // Puzzle mid-solve.
-  await page.evaluate(() => {
-    const a = window.__ka3;
-    a.state.data.flags['fuse.taken'] = true;
-    a.state.data.flags['fuse.inserted'] = true;
-    a.state.data.puzzles.energiepfad.rot = [1, 2, 0, 1, 0, 0, 1, 0, 3];
-    a.openPuzzle();
-  });
-  await page.waitForTimeout(800);
-  await page.click('text=Hinweis 1/3');
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `${OUT}/puzzle.png` });
-  await page.context().close();
-}
-// 2. Powered room, door open.
-{
-  const page = await open({ viewport: { width: 1280, height: 720 } });
-  await page.evaluate(solved('wartungszelle', 132, 30, 'S'));
-  await page.waitForTimeout(3000);
-  await page.screenshot({ path: `${OUT}/wartungszelle-lit.png` });
-  await page.context().close();
-}
-// 3. Observation walkway.
-{
-  const page = await open({ viewport: { width: 1280, height: 720 } });
-  await page.evaluate(solved('schleuse', 150, 22, 'SE', { 'schleuse.seen': true }));
-  await page.waitForTimeout(3500);
-  await page.screenshot({ path: `${OUT}/schleuse.png` });
-  await page.context().close();
-}
-// 4. Phone portrait.
-{
-  const page = await open({ ...devices['Pixel 7'] });
-  await newGame(page);
-  const p = await page.evaluate(() => window.__ka3.debugHotspot('shelf'));
-  await page.touchscreen.tap(p.x, p.y);
-  await page.waitForFunction(() => window.__ka3.ui.dialogue.open, null, { timeout: 20000 });
-  await page.waitForTimeout(2500);
-  await page.screenshot({ path: `${OUT}/phone-portrait.png` });
-  await page.context().close();
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  console.log(name);
+  await context.close();
 }
 await browser.close();
-console.log('done');

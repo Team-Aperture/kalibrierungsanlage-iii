@@ -4,23 +4,33 @@
  */
 
 import type { GameState } from '../state/gameState';
+import * as K0 from './k0/story';
 import { benchDone, bothWings, eastDone, hintSent, liveDone, met, offered, reiheDone, shiftDone, westDone } from './k1/story';
 import { awake, dawn, doorOpen, gathered, hasLenses, hasSeal, level, remiOut, signed, underway, upstairs } from './k2/story';
 import { abend, anzahl, duoDone, enthuellt, fuenfOffen, gesendet, gruftDone, inside, kontrastDone, metCrow, mikroDone, passwortDone, springDone, verbenDone, vier, vierOffen, vorbei, zwei } from './k3/story';
 
+/** Kapitel 0: every line also has to make sense for somebody who has wandered off meanwhile. */
 function prologue(s: GameState): string | null {
   if (!s.flag('intro.done') || s.data.chapterComplete) return null;
-  if (s.room === 'wartungszelle') {
-    if (s.puzzle.solved) return 'Die Tür ist offen. Geh hindurch.';
-    if (s.flag('fuse.inserted')) return 'Leite den Strom im Verteiler bis zum Schott.';
-    if (s.flag('fuse.taken')) return 'Setz die Sicherung in den Verteiler an der Wand ein.';
-    if (s.flag('panel.needsFuse') || s.flag('terminal.read')) return 'Dem Verteiler fehlt eine Sicherung. Such eine.';
-    return 'Sieh dich um und finde heraus, warum hier kein Strom ist.';
+  const { room } = s;
+  if (!K0.imDienst(s) && room !== 'schleuse') return room === 'wartungszelle' ? 'An der Wand piept ein Bildschirm. Sieh nach, was er will.' : null;
+  if (!K0.strom(s)) {
+    if (!K0.regalDone(s)) return 'Räum das Regal R-2 so ein, dass Früh und Nacht beide zufrieden sind.';
+    if (!s.flag('fuse.taken')) return 'Nimm die Sicherung aus der Dose F3 im Regal.';
+    return K0.sitztF3(s) ? 'Bring am Verteiler V-2 alle Geräte zum Laufen.' : 'Setz die Sicherung in den Verteiler V-2 an der Wand ein.';
   }
-  if (s.flag('signal.started')) return null;
-  if (s.flag('crank.used')) return 'Der Gang ist frei. Geh weiter.';
-  if (s.flag('crank.taken')) return 'Öffne das Gitter mit der Kurbel.';
-  return 'Ein Gitter versperrt den Gang. Such etwas, womit es aufgeht.';
+  if (room === 'wartungszelle') return 'Die Schleuse 0-1 ist offen. Geh hindurch.';
+  if (K0.gitterAuf(s)) {
+    if (K0.eingetragen(s)) return null;
+    if (room === 'schichtraum') return 'Das Gitter im Gang ist offen. Dahinter liegt das Übergabebuch.';
+    return K0.buchGelesen(s) ? 'Trag dich am Pult in das Übergabebuch ein.' : 'Lies am Pult hinter dem Gitter das Übergabebuch.';
+  }
+  const gang = room === 'schleuse';
+  if (s.flag('crank.in') || s.flag('crank.taken')) return gang ? (s.flag('crank.in') ? 'Stell am Kasten neben dem Gitter die drei Scheiben ein.' : 'Setz die Kurbel in den Kasten neben dem Gitter ein.') : 'Die Kurbel gehört in den Kasten neben dem Gitter im Gang.';
+  if (K0.spindAuf(s)) return 'Nimm die Kurbel aus deinem Spind.';
+  if (K0.kisteAuf(s)) return gang ? 'Schließ deinen Spind auf. Es ist die Nummer 3.' : 'Geh in den Gang und schließ deinen Spind auf. Es ist die Nummer 3.';
+  if (gang) return 'Das Gitter ist zu. Gleich neben der Schleuse steht eine Tür offen.';
+  return K0.geknickt(s) ? 'Finde am Tisch heraus, wie die Geschenke in die Kiste kamen.' : 'Lies die Beschwerden links an der Wand.';
 }
 
 function nachDir(s: GameState): string | null {

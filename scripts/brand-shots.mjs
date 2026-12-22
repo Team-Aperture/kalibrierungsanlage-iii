@@ -35,9 +35,9 @@ im.resize((int(im.width * s), int(im.height * s)), Image.NEAREST).save(sys.argv[
 const state = (room, x, y, facing, extra = {}) => `(() => {
   const a = window.__ka3;
   const d = JSON.parse(JSON.stringify(a.state.data));
-  d.flags = { 'intro.done': true, 'fuse.taken': true, 'fuse.inserted': true, 'terminal.read': true, ...${JSON.stringify(extra)} };
+  d.flags = { 'intro.done': true, 'k0.dienst': true, 'k0.regal': true, 'fuse.taken': true, 'fuse.inserted': true, 'schleuse.seen': true, 'k0.linse': true, ...${JSON.stringify(extra)} };
   d.inventory = [];
-  d.puzzles.energiepfad = { rot: [1,2,2,1,0,2,1,0,3], solved: true, hints: 0, moves: 9 };
+  d.k0.regal.solved = d.k0.kaffee.solved = true;
   d.doors.schleuse01 = 'OPEN';
   d.room = '${room}';
   d.player = { x: ${x}, y: ${y}, facing: '${facing}' };

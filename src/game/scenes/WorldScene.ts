@@ -16,6 +16,7 @@ import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../cor
 import { bakedInfo, hasBaked, type BakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
 import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
+import { stimmePortrait } from '../../art/stimmen';
 import type { Line } from '../../ui/dialogue';
 import { Actor, type ActorOpts } from '../entities/Actor';
 import { hasHat, hatsOn, portraitHats, wearHats } from '../../art/actors/hut';
@@ -74,6 +75,8 @@ export interface WorldSceneData {
   attract?: boolean;
 }
 
+/** How long a finger has to rest on something to look at it instead of using it (ms). */
+const LONG_PRESS = 450;
 const DEPTH_BASE = 100;
 const DEPTH_STEP = 10;
 
@@ -161,7 +164,7 @@ export class WorldScene extends Phaser.Scene {
   private clickMarker!: Phaser.GameObjects.Sprite;
   private allMarkers: Phaser.GameObjects.Image[] = [];
   private showAllMarkers = false;
-  private down: { x: number; y: number; t: number; right: boolean; touch: boolean; moved: boolean } | null = null;
+  private down: { x: number; y: number; right: boolean; touch: boolean; moved: boolean } | null = null;
   private longPressTimer: Phaser.Time.TimerEvent | null = null;
   private zonesInside = new Set<string>();
   private exitsInside = new Set<string>();
@@ -280,6 +283,8 @@ export class WorldScene extends Phaser.Scene {
     dlg.onLine = (l) => this.actOnLine(l);
     dlg.onTyped = (l) => this.stopTalking(l);
     dlg.portraitFor = (l) => {
+      const voice = stimmePortrait(l.who, l.mood);
+      if (voice) return voice;
       const kinds = l.who ? WHO_KIND[l.who] : undefined;
       if (!kinds || (this.app.state.chapter < 2 && BY_PHONE.includes(kinds[0]))) return null;
       if (kinds.length === 1) return portraitCanvas(kinds[0], l.mood ?? 'neutral');
@@ -597,10 +602,10 @@ export class WorldScene extends Phaser.Scene {
       if (this.inputLocked) return;
       this.app.audio.unlock();
       const touch = p.wasTouch;
-      this.down = { x: p.worldX, y: p.worldY, t: this.time.now, right: p.rightButtonDown(), touch, moved: false };
+      this.down = { x: p.worldX, y: p.worldY, right: p.rightButtonDown(), touch, moved: false };
       this.longPressTimer?.remove();
       if (touch) {
-        this.longPressTimer = this.time.delayedCall(450, () => {
+        this.longPressTimer = this.time.delayedCall(LONG_PRESS, () => {
           if (!this.down || this.down.moved) return;
           const d = this.down;
           this.down = null;
@@ -621,7 +626,10 @@ export class WorldScene extends Phaser.Scene {
       this.down = null;
       if (!d || this.inputLocked) return;
       if (d.moved && d.touch) return;
-      this.handleTap(p.worldX, p.worldY, d.right, d.touch);
+      // The timer above runs on game time, which lags behind on a slow phone. The browser's own
+      // time stamps do not: a long press stays a long press.
+      const held = d.touch && p.upTime - p.downTime >= LONG_PRESS;
+      this.handleTap(p.worldX, p.worldY, d.right || held, d.touch);
     });
     this.input.on('gameout', () => this.app.ui.hover(null));
   }

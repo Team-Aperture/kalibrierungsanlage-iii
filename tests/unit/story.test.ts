@@ -7,6 +7,15 @@ import * as T2 from '../../src/content/k2/talks';
 import { MANGEL_NAME, MANGEL_PLACE, MANGEL_TEXT } from '../../src/content/k2/maengel';
 import { ENTRIES, pageFor, TRADE_LABEL, TRADE_NAME } from '../../src/content/k2/logbuch';
 import { LOG_ENTRIES, MAENGEL, TRADES } from '../../src/state/k2';
+import * as ANTWORT0 from '../../src/content/k0/antwort';
+import * as ZETTELWAND from '../../src/content/k0/beschwerden';
+import * as BUCH0 from '../../src/content/k0/buch';
+import * as KISTE0 from '../../src/content/k0/kiste';
+import * as T01 from '../../src/content/k0/t01';
+import * as ZETTEL0 from '../../src/content/k0/zettel';
+import { NACH_IHNEN } from '../../src/film/haltestelle';
+import { ECHTE, EINTRAEGE } from '../../src/state/k0';
+import { atK0, K0_STEPS, k0Step } from './k0steps';
 import { atK2, K2_STEPS } from './k2steps';
 import * as T3 from '../../src/content/k3/talks';
 import { EI_TEXT, eierLines } from '../../src/content/k3/eier';
@@ -49,7 +58,11 @@ function check(lines: Line[], where: string): void {
     if (l.who === 'vtgm') {
       expect(l.text, where).toMatch(/^“.*”$/);
       expect(l.sub, `${where}: German subtitle`).toBeTruthy();
+    } else if (l.who === 't01') {
+      // A screen: capitals only, so no ß, and whatever it quotes is in single quotes.
+      expect(l.text, where).not.toMatch(/[„“ßa-zäöü]/);
     } else if (l.who) expect(l.text, where).toMatch(/^„.*“$/);
+    else expect(l.text, `${where}: a sentence`).toMatch(/[.!?…:“–]$/);
   }
 }
 
@@ -124,16 +137,124 @@ describe('the goal line', () => {
   });
 
   it('follows the prologue and falls silent for its finale', () => {
-    const s = fresh(0);
-    expect(goalFor(s)).toBeNull();
-    s.setFlag('intro.done');
-    expect(goalFor(s)).toContain('kein Strom');
-    s.setFlag('fuse.taken');
-    expect(goalFor(s)).toContain('Sicherung');
-    s.data.room = 'schleuse';
-    expect(goalFor(s)).toContain('Gitter');
-    s.setFlag('signal.started');
-    expect(goalFor(s)).toBeNull();
+    expect(goalFor(fresh(0))).toBeNull();
+    const words: Array<[string, string]> = [
+      ['awake', 'piept ein Bildschirm'],
+      ['on duty', 'Regal'],
+      ['tidy shelf', 'Sicherung'],
+      ['fuse', 'Verteiler'],
+      ['fuse is in', 'Geräte'],
+      ['power', 'Schleuse 0-1'],
+      ['gallery', 'Gitter'],
+      ['break room', 'Beschwerden'],
+      ['letters', 'Kiste'],
+      ['box', 'Spind'],
+      ['locker', 'Kurbel'],
+      ['crank', 'Kasten'],
+      ['crank is in', 'Scheiben'],
+      ['gate', 'Übergabebuch'],
+      ['handover book', 'Trag dich'],
+    ];
+    for (const [step, word] of words) expect(goalFor(atK0(k0Step(step))), step).toContain(word);
+    for (const step of ['signed', 'signal']) expect(goalFor(atK0(k0Step(step))), step).toBeNull();
+  });
+});
+
+describe('what there is to read and hear in Kapitel 0', () => {
+  const isLine = (v: unknown): v is Line => typeof v === 'object' && v !== null && 'text' in v && !('lines' in v) && !('nr' in v);
+  /** Every array of lines in a module, also those a function makes out of a state. */
+  function* scenes(name: string, mod: Record<string, unknown>, states: GameState[]): Generator<[string, Line[]]> {
+    function* walk(where: string, v: unknown): Generator<[string, Line[]]> {
+      if (Array.isArray(v)) {
+        if (v.length && v.every(isLine)) yield [where, v];
+        else for (const [i, x] of v.entries()) yield* walk(`${where}[${i}]`, x);
+      } else if (isLine(v)) yield [where, [v]];
+      else if (typeof v === 'object' && v !== null && !(v instanceof GameState)) for (const [k, x] of Object.entries(v)) yield* walk(`${where}.${k}`, x);
+      else if (typeof v === 'function' && v.length === 1) for (const s of states) yield* walk(where, v(v === ZETTELWAND.schonErledigt ? s.k0.erledigt.length : s));
+    }
+    for (const [k, v] of Object.entries(mod)) yield* walk(`${name}.${k}`, v);
+  }
+  const states = (): GameState[] => K0_STEPS.flatMap((_, i) => [atK0(i), atK0(i, (d) => ((d.k0.erledigt = ['tasse', 'wels', 'lampe']), (d.k0.eintrag = i % EINTRAEGE), void (d.flags['talk.ask.t01.allein'] = true)))]);
+
+  it('every line fits its box and its voice', () => {
+    let n = 0;
+    const mods = { ANTWORT0, ZETTELWAND, BUCH0, KISTE0, T01, ZETTEL0 };
+    for (const [name, mod] of Object.entries(mods))
+      for (const [where, lines] of scenes(name, mod, states())) {
+        check(lines, where);
+        n += lines.length;
+      }
+    expect(n).toBeGreaterThan(400);
+  });
+
+  it('T-01 has a real scene and a repeat at every step, and never just one line', () => {
+    const seen = new Set<string>();
+    for (let i = k0Step('on duty'); i < K0_STEPS.length; i++) seen.add(T01.t01Stage(atK0(i)).id);
+    const one = fresh(1);
+    seen.add(T01.t01Stage(one).id);
+    one.dienst.eintrag = 0;
+    seen.add(T01.t01Stage(one).id);
+    // Nobody walks past a stage that has been written.
+    expect([...seen].sort()).toEqual(T01.T01_STAGES.map((s) => s.id).sort());
+    for (const st of T01.T01_STAGES) {
+      for (const scene of st.scenes) expect(scene.length, st.id).toBeGreaterThanOrEqual(3);
+      expect(st.repeats.length, st.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('there is always something to ask, and every question can be asked at some point', () => {
+    const asked = new Set<string>();
+    for (let i = k0Step('on duty'); i < K0_STEPS.length; i++) {
+      const s = atK0(i);
+      const open = openTopics(s, T01.T01_TOPICS);
+      expect(open.length, K0_STEPS[i].name).toBeGreaterThanOrEqual(3);
+      // They have to fit on a phone next to the way out.
+      expect(open.length, K0_STEPS[i].name).toBeLessThanOrEqual(5);
+      for (const t of open) asked.add(t.id);
+    }
+    expect([...asked].sort()).toEqual(T01.T01_TOPICS.map((t) => t.id).sort());
+    expect(new Set(T01.T01_TOPICS.map((t) => t.id)).size).toBe(T01.T01_TOPICS.length);
+    for (const t of [...T01.T01_TOPICS, ...ZETTELWAND.TROST]) {
+      expect(t.label, t.id).toMatch(/^„.*“$/);
+      expect((t.lines as Line[]).length, t.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('all seven real complaints are on the list, with where to go until they are settled', () => {
+    const s = atK0(k0Step('letters'), (d) => void (d.k0.erledigt = ['wels']));
+    const text = ZETTELWAND.listeText(s).join('\n');
+    for (const id of ECHTE) {
+      const e = ZETTELWAND.ECHTE_TEXT[id];
+      expect(text, id).toContain(`NR. ${e.nr}`);
+      expect(text.includes(e.wo), id).toBe(id !== 'wels');
+      expect(ZETTELWAND.VORHER[id].length + ZETTELWAND.NACHHER[id].length, id).toBeGreaterThanOrEqual(2);
+      expect(ZETTELWAND.erledigtLines[id](s).length, id).toBeGreaterThanOrEqual(3);
+    }
+    expect(text).toContain('NR. 73 · ERLEDIGT');
+  });
+
+  it('every line in the handover book gets its own answer', () => {
+    expect(BUCH0.EINTRAG_LABEL).toHaveLength(EINTRAEGE);
+    expect(ANTWORT0.ANTWORTEN.ANTWORT).toHaveLength(EINTRAEGE);
+    const seen = new Set<string>();
+    for (let n = 0; n < EINTRAEGE; n++) {
+      const s = atK0(k0Step('signal'), (d) => void (d.k0.eintrag = n));
+      expect(BUCH0.EINTRAG_LABEL[n]).toMatch(/^„.*“$/);
+      seen.add(ANTWORT0.antwort(s).map((l) => l.text).join());
+      expect(BUCH0.buchSpaeter(s).join()).toContain(BUCH0.EINTRAG_LABEL[n].replace(/[„“]/g, ''));
+      expect(ANTWORT0.antwortStreifen(s).length).toBeGreaterThan(8);
+    }
+    expect(seen.size).toBe(EINTRAEGE);
+  });
+
+  it('nobody in Kapitel 0 is a he or a she, and nobody says who was at the button', () => {
+    const texts: string[] = [];
+    for (const f of readdirSync('src/content/k0')) texts.push(readFileSync(`src/content/k0/${f}`, 'utf8'));
+    for (const shot of NACH_IHNEN) for (const b of shot.beats) if (b.text) texts.push(b.text);
+    const all = texts.join('\n');
+    // Früh and Nacht are a person each, and nothing more is known about them.
+    expect(all.match(/\b(Früh|Nacht)(,)? (der|die) (hat|ist|war)\b|\b(Kollegin|Herr|Frau) /g) ?? []).toEqual([]);
+    expect(all).not.toMatch(/HATZZ|H1\b|N3-CR0W|R-3MI|V-TGM|B-RADF1SH/);
   });
 });
 

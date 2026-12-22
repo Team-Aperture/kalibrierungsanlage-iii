@@ -173,8 +173,8 @@ export interface PanelSpec {
   dock?: boolean;
   /** True during the short beat after the solving move: closing then would skip the scene. */
   finishing?: () => boolean;
-  /** How the buttons under the board are laid out when there are many: 3 × n words or a row of letters. */
-  keys?: 'words' | 'letters';
+  /** How the buttons under the board are laid out when there are many: 3 × n words, a row of letters or 2 × n sentences. */
+  keys?: 'words' | 'letters' | 'saetze';
   /** Called when focus moves to a hit (previews). */
   onFocus?: (id: string | null) => void;
   /** Arrow keys steer something on the board instead of moving between spots. */

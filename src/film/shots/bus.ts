@@ -137,8 +137,8 @@ export function busfahrt(s: Size): Draw {
     }
     const sx = Math.round(W * 0.46 + 46 + rest);
     if (sx < W + 10) g.drawImage(stop, sx, road - 88);
-    const away = n.beat < 3 || n.still ? 0 : Math.max(0, n.bt - 1) ** 2 * 26;
-    const out = n.beat >= 3;
+    const away = n.beat < 4 || n.still ? 0 : Math.max(0, n.bt - 1) ** 2 * 26;
+    const out = n.beat >= 4;
     // Hidden behind the bus until it leaves.
     if (out) drawPlayer(g, sx + 26, road + 4, n.still || n.bt > 3.4 ? 'E' : 'S', 'idle', n.t * 2, 0.98);
     const X = bx + Math.round(away);

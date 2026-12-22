@@ -101,7 +101,10 @@ export function eggProp(id: EiId, b: Box3, key: string, points: Vec2[], hotspot:
       reach: 12,
       enabled: (s) => !s.k3.eier.includes(id),
       aside: true,
-      verbs: () => [{ id: 'take', label: 'Ei nehmen', primary: true, run: (c) => findEgg(c, id) }],
+      verbs: () => [
+        { id: 'take', label: 'Ei nehmen', primary: true, run: (c) => findEgg(c, id) },
+        { id: 'look', label: 'Untersuchen', run: async (c) => c.say(EI_TEXT[id].look) },
+      ],
     },
   };
 }

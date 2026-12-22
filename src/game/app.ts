@@ -8,6 +8,7 @@ import Phaser from 'phaser';
 import { AudioEngine, type Ambience } from '../audio/audio';
 import { GameState } from '../state/gameState';
 import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../state/save';
+import { ECHTE, validateK0 } from '../state/k0';
 import { validateK1 } from '../state/k1';
 import { MAENGEL, validateK2 } from '../state/k2';
 import { EIER, validateK3 } from '../state/k3';
@@ -22,7 +23,6 @@ import type { BootScreen } from '../ui/boot';
 import { setBrandMotion } from '../ui/brand';
 import { goalFor } from './goal';
 import { aboutPanel, chapterPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
-import { puzzlePanel } from '../ui/puzzlePanel';
 import { reader } from '../ui/terminal';
 import { UI } from '../ui/ui';
 import type { DisplayLayout } from './display';
@@ -535,45 +535,6 @@ export class GameApp {
     });
   }
 
-  /** Opens the Energiepfad panel. Resolves true when the puzzle got solved. */
-  openPuzzle(): Promise<boolean> {
-    return new Promise((resolve) => {
-      const pz = this.state.puzzle;
-      let solved = false;
-      const panel = puzzlePanel({
-        rot: pz.rot,
-        moves: pz.moves,
-        hints: pz.hints,
-        reducedMotion: this.settings.reducedMotion,
-        sfx: (n) => this.audio.sfx(n),
-        onChange: (rot, moves) => {
-          pz.rot = rot;
-          pz.moves = moves;
-          this.state.puzzleChanged();
-          this.persist();
-        },
-        onHint: (stage) => {
-          pz.hints = Math.max(pz.hints, stage);
-          this.state.puzzleChanged();
-          this.persist();
-        },
-        onSolved: () => {
-          solved = true;
-          pz.solved = true;
-          this.state.puzzleChanged();
-          this.ui.closeModal(panel.el);
-        },
-        onClose: () => this.ui.closeModal(panel.el),
-      });
-      panel.onClose = () => {
-        panel.destroy();
-        this.scene?.refreshProps();
-        resolve(solved);
-      };
-      this.ui.openModal(panel);
-    });
-  }
-
   // ------------------------------------------------------------------ world flow
 
   async changeRoom(room: RoomId, arrival: string): Promise<void> {
@@ -646,7 +607,7 @@ export class GameApp {
     this.audio.ambience('none');
     const next = nextChapter(id);
     const stats = {
-      0: () => [`HINWEISE ${slot.puzzles.energiepfad.hints}/3`],
+      0: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `BESCHWERDEN ERLEDIGT ${slot.k0.erledigt.length}/${ECHTE.length}`],
       1: () => [`HILFE GEHOLT ${slot.hintsUsed}`, 'HINWEIS GEGEBEN 1'],
       2: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `MÄNGEL GEFUNDEN ${slot.k2.maengel.length}/${MAENGEL.length}`],
       3: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `OSTEREIER GEFUNDEN ${slot.k3.eier.length}/${EIER.length}`],
@@ -698,23 +659,14 @@ export class GameApp {
     this.hasSave = true;
   }
 
-  /** Test hook: jump to a room with the prerequisites for being there. */
+  /** Test hook: jump to a room of Kapitel 0 with the prerequisites for being there. */
   debugWarp(room: RoomId): void {
-    const d = defaultSave(0);
-    d.flags['intro.done'] = true;
-    if (room === 'schleuse') {
-      d.flags['fuse.taken'] = true;
-      d.flags['fuse.inserted'] = true;
-      d.puzzles.energiepfad.solved = true;
-      d.puzzles.energiepfad.rot = [1, 2, 2, 1, 0, 2, 1, 0, 3];
-      d.doors.schleuse01 = 'OPEN';
-    }
-    d.room = room;
-    this.ui.closeAll();
-    this.state.load(defaultFile());
-    this.state.reset(d);
-    this.hasSave = true;
-    this.enterPlay({ roomId: room, arrival: 'start' });
+    this.debugK0(room, room === 'wartungszelle' ? { flags: { 'intro.done': true } } : { flags: { 'intro.done': true, 'k0.dienst': true, 'fuse.inserted': true }, k0: { kaffee: { solved: true } }, arrival: 'start' });
+  }
+
+  /** Test hook: start Kapitel 0 in a room with a given story state. */
+  debugK0(room: RoomId, patch: { flags?: Record<string, boolean>; k0?: Record<string, unknown>; arrival?: string } = {}): void {
+    this.debugChapter(0, room, patch.flags, patch.k0, patch.arrival);
   }
 
   /**
@@ -735,16 +687,17 @@ export class GameApp {
     this.debugChapter(3, room, patch.flags, patch.k3, patch.arrival);
   }
 
-  private debugChapter(id: 1 | 2 | 3, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
+  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
     const d = defaultSave(id);
     Object.assign(d.flags, flags);
-    const k = (id === 1 ? d.k1 : id === 2 ? d.k2 : d.k3) as unknown as Record<string, unknown>;
+    const k = [d.k0, d.k1, d.k2, d.k3][id] as unknown as Record<string, unknown>;
     for (const [key, v] of Object.entries(data)) {
       const cur = k[key];
       k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
     }
     // The same check a real save goes through, so no board is shown in a state it cannot have.
-    if (id === 1) d.k1 = validateK1(d.k1);
+    if (id === 0) d.k0 = validateK0(d.k0);
+    else if (id === 1) d.k1 = validateK1(d.k1);
     else if (id === 2) d.k2 = validateK2(d.k2);
     else d.k3 = validateK3(d.k3);
     d.room = room;
@@ -824,7 +777,7 @@ export class GameApp {
       inventory: this.state.data.inventory.slice(),
       flags: { ...this.state.data.flags },
       doors: { ...this.state.data.doors },
-      puzzle: { ...this.state.puzzle, rot: this.state.puzzle.rot.slice() },
+      k0: structuredClone(this.state.k0),
       blocking: this.ui.blocking,
       focus: s?.focusedProp ?? null,
       light: s?.lightId ?? null,

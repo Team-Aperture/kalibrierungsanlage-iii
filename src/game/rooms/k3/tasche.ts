@@ -139,6 +139,7 @@ const props: PropDef[] = [
             c.sfx('dial', { rate: 1.2 });
           },
         },
+        look(async (c) => c.say('Ein Kontrastrad, fast so groß wie du. Am echten Gerät dreht man es mit einem Daumen. Hier drinnen braucht man beide Arme und ein bisschen Anlauf.'), false),
       ],
     },
   },

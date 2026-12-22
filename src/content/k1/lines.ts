@@ -15,6 +15,11 @@ export const ZO = (text: string, mood?: string): Line => ({ who: 'zottl', text, 
 export const ME = (text: string): Line => ({ who: 'player', text });
 export const N = (text: string): Line => ({ style: 'narration', text });
 export const SYS = (text: string, speaker = 'ANLAGE'): Line => ({ style: 'terminal', speaker, text });
+/** T-01, the terminal that runs the place: capitals only, and it always means exactly what it says. */
+export const T1 = (text: string, mood?: string): Line => ({ who: 't01', style: 'terminal', text, mood });
+/** What the early (yellow) and the night shift (blue) have left written down. */
+export const FR = (text: string): Line => ({ who: 'frueh', text });
+export const NA = (text: string): Line => ({ who: 'nacht', text });
 /** B-RADF1SH on the phone line (chapter 1) … */
 export const BRAD = (text: string): Line => ({ who: 'brad', speaker: 'B-RADF1SH · FERNLEITUNG', text });
 /** … and in person. */

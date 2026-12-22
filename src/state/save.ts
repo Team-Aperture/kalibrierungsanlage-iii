@@ -10,35 +10,40 @@
  * save exists, v1 is never read again.
  */
 
-import { ENERGIEPFAD, isValidRotation } from '../game/puzzles/energiepfad';
 import type { Facing8 } from '../core/projection';
+import { defaultK0, doneK0, normalizeChapter0, validateK0 } from './k0';
 import { defaultK1, validateK1 } from './k1';
 import { defaultK2, validateK2 } from './k2';
 import { defaultK3, marken, validateK3 } from './k3';
-import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type RoomId, type SaveData, type SaveFile } from './types';
+import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type RoomId, type SaveData, type SaveFile } from './types';
 
 export const SAVE_KEY = 'ka3.save.v2';
 export const LEGACY_SAVE_KEY = 'ka3.save.v1';
 
 const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
-  0: ['wartungszelle', 'schleuse'],
-  1: ['schleuse', 'wartungszelle', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
+  0: ['wartungszelle', 'schleuse', 'schichtraum'],
+  1: ['schleuse', 'wartungszelle', 'schichtraum', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
   2: ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'],
   3: ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'],
 };
-const ITEMS: ItemId[] = ['sicherung', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken'];
+const ITEMS: ItemId[] = ['sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
+
+/** Kapitel 0 seen from Kapitel 1: every board is done, only the late shift's own notes vary. */
+const afterK0 = (k: K0Data): K0Data => ({ ...doneK0(), erledigt: k.erledigt, eintrag: k.eintrag });
 
 /** Everything chapter 0 leaves behind, as the world chapter 1 starts in. */
 const CHAPTER0_DONE_FLAGS = [
   'intro.done',
-  'terminal.read',
+  'k0.dienst',
   'fuse.taken',
   'fuse.inserted',
   'schleuse.seen',
+  'k0.raum',
   'locker.open',
   'crank.taken',
+  'crank.in',
   'crank.used',
   'signal.started',
   'signal.done',
@@ -53,12 +58,12 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     inventory: [],
     flags: {},
     doors: { schleuse01: 'LOCKED', schott02: 'LOCKED' },
-    puzzles: { energiepfad: { rot: ENERGIEPFAD.start.slice(), solved: false, hints: 0, moves: 0 } },
     seen: [],
     playTime: 0,
     chapterComplete: false,
     hintsUsed: 0,
     savedAt: 0,
+    k0: chapter === 1 ? doneK0() : defaultK0(),
     k1: defaultK1(),
     k2: defaultK2(),
     k3: defaultK3(),
@@ -69,7 +74,6 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     d.player = { x: 276, y: 26, facing: 'E' };
     for (const f of CHAPTER0_DONE_FLAGS) d.flags[f] = true;
     d.doors = { schleuse01: 'OPEN', schott02: 'OPEN', schleuse02: 'LOCKED' };
-    d.puzzles.energiepfad = { rot: ENERGIEPFAD.solution.slice(), solved: true, hints: 0, moves: 0 };
   }
   if (chapter === 2) {
     // Chapter 2 starts where the lift lets the player out: B-RADF1SH's workshop.
@@ -122,18 +126,18 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
   if (isObj(raw.doors)) {
     for (const [k, v] of Object.entries(raw.doors)) if (DOORS.includes(v as DoorState)) d.doors[k] = v as DoorState;
   }
-  const pz = isObj(raw.puzzles) ? raw.puzzles.energiepfad : undefined;
-  if (isObj(pz)) {
-    if (isValidRotation(ENERGIEPFAD, pz.rot)) d.puzzles.energiepfad.rot = (pz.rot as number[]).slice();
-    d.puzzles.energiepfad.solved = pz.solved === true;
-    d.puzzles.energiepfad.hints = Number.isInteger(pz.hints) ? Math.max(0, Math.min(3, pz.hints as number)) : 0;
-    d.puzzles.energiepfad.moves = Number.isInteger(pz.moves) ? Math.max(0, pz.moves as number) : 0;
-  }
   if (Array.isArray(raw.seen)) d.seen = raw.seen.filter((s): s is string => typeof s === 'string').slice(0, 400);
   d.playTime = Number.isFinite(raw.playTime) ? Math.max(0, raw.playTime as number) : 0;
   d.chapterComplete = raw.chapterComplete === true;
-  d.hintsUsed = Number.isInteger(raw.hintsUsed) ? Math.max(0, raw.hintsUsed as number) : chapter === 0 ? d.puzzles.energiepfad.hints : 0;
+  d.hintsUsed = Number.isInteger(raw.hintsUsed) ? Math.max(0, raw.hintsUsed as number) : 0;
   d.savedAt = Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0;
+  d.k0 = chapter === 0 ? validateK0(raw.k0) : chapter === 1 ? afterK0(validateK0(raw.k0)) : defaultK0();
+  // Before the revision the net was a board of pipes. Whoever connected them has power.
+  const pipes = isObj(raw.puzzles) ? raw.puzzles.energiepfad : undefined;
+  if (chapter === 0 && isObj(pipes)) {
+    if (pipes.solved === true) d.k0.kaffee.solved = true;
+    if (raw.hintsUsed === undefined && Number.isInteger(pipes.hints)) d.hintsUsed = Math.max(0, Math.min(3, pipes.hints as number));
+  }
   d.k1 = chapter === 1 ? validateK1(raw.k1) : defaultK1();
   d.k2 = chapter === 2 ? validateK2(raw.k2) : defaultK2();
   d.k3 = chapter === 3 ? validateK3(raw.k3) : defaultK3();
@@ -142,43 +146,17 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
 
 /**
  * Repairs logically impossible combinations so a save can never strand the player:
- * e.g. a solved panel always means the door is open, the fuse is either carried or
+ * e.g. running devices always mean the door is open, the fuse is either carried or
  * inserted, and you cannot be beyond the door while it is closed.
  */
 export function normalize(d: SaveData): SaveData {
   const f = d.flags;
   if (d.chapter === 2) return normalizeChapter2(d);
   if (d.chapter === 3) return normalizeChapter3(d);
-  // Carried items imply they were picked up (prevents duplicates from the world).
-  if (d.inventory.includes('sicherung')) f['fuse.taken'] = true;
-  if (d.inventory.includes('kurbel')) {
-    f['crank.taken'] = true;
-    f['locker.open'] = true;
-  }
-  if (d.puzzles.energiepfad.solved) {
-    f['fuse.inserted'] = true;
-    d.doors.schleuse01 = 'OPEN';
-  }
-  if (f['fuse.inserted']) {
-    f['fuse.taken'] = true;
-    d.inventory = d.inventory.filter((i) => i !== 'sicherung');
-  } else if (f['fuse.taken'] && !d.inventory.includes('sicherung')) {
-    d.inventory.push('sicherung');
-  }
-  if (f['crank.used']) {
-    f['crank.taken'] = true;
-    d.inventory = d.inventory.filter((i) => i !== 'kurbel');
-    d.doors.schott02 = 'OPEN';
-  } else if (f['crank.taken'] && !d.inventory.includes('kurbel')) {
-    d.inventory.push('kurbel');
-  }
-  if (d.chapter === 0 && d.room === 'schleuse' && d.doors.schleuse01 !== 'OPEN') {
-    d.room = 'wartungszelle';
-    d.player = { x: 142, y: 26, facing: 'SW' };
-  }
+  normalizeChapter0(d);
   if (d.chapter === 1) {
     // Beyond Schleuse 0-2 only once it has been opened from the other side.
-    const beyond = d.room !== 'schleuse' && d.room !== 'wartungszelle';
+    const beyond = !CHAPTER_ROOMS[0].includes(d.room);
     if (f['k1.door.opened']) d.doors.schleuse02 = 'OPEN';
     if (beyond && d.doors.schleuse02 !== 'OPEN') {
       d.room = 'schleuse';

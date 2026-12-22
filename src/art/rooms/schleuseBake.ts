@@ -24,6 +24,11 @@ export const SLK = {
   door2: 'sl.door2',
   door2Open: (k: number) => (k <= 0 ? 'sl.door2' : `sl.door2.${k}`),
   crates: 'sl.crates',
+  tools: (complete: boolean) => `sl.tools.${complete ? 1 : 0}`,
+  wrench: 'sl.wrench',
+  desk: (paper: boolean) => `sl.desk.${paper ? 1 : 0}`,
+  repeater: 'sl.repeater',
+  messwert: 'sl.messwert',
   column: (i: number) => `sl.column.${i}`,
   gantry: 'sl.gantry',
   fan: (f: number) => `sl.fan.${f}`,
@@ -43,6 +48,8 @@ export const PISTON_PHASES = [0, 0.33, 0.66];
 
 export interface SlArt {
   screen: FaceMapper;
+  /** The figure of M-3 on its repeater. */
+  messwert: FaceMapper;
   bounds: { x: number; y: number; w: number; h: number };
 }
 
@@ -64,6 +71,12 @@ export async function bakeSchleuse(scene: Phaser.Scene, progress: (p: number) =>
     { key: SLK.door2, build: () => A.buildDoor2() },
     { key: SLK.crates, build: () => A.buildCrates2() },
     { key: SLK.gantry, build: () => A.buildGantry() },
+    { key: SLK.tools(false), build: () => A.buildTools(false) },
+    { key: SLK.tools(true), build: () => A.buildTools(true) },
+    { key: SLK.wrench, build: () => A.buildWrench() },
+    { key: SLK.desk(false), build: () => A.buildDesk(false) },
+    { key: SLK.desk(true), build: () => A.buildDesk(true) },
+    { key: SLK.repeater, build: () => A.buildRepeater() },
   ];
   SL.columns.forEach((c, i) => jobs.push({ key: SLK.column(i), build: () => A.buildColumn(c) }));
   for (let k = 1; k <= DOOR2_FRAMES; k++) jobs.push({ key: SLK.door2Open(k), build: () => A.buildDoor2(k / DOOR2_FRAMES), lights: ['hall'] });
@@ -97,6 +110,9 @@ export async function bakeSchleuse(scene: Phaser.Scene, progress: (p: number) =>
   const S = A.T07_SCREEN;
   const screen = new FaceMapper(t07, S.O, S.U, S.V, S.w, S.h, (m) => m === M.GLASS);
 
+  const R = A.M3_FACE;
+  const messwert = new FaceMapper(surfaces.get(SLK.repeater)!, R.O, R.U, R.V, R.w, R.h, (m) => m === M.GLASS);
+
   // Piston warning beacons.
   SL.pistons.forEach((_px, i) => {
     const surf = surfaces.get(SLK.piston(i, 0))!;
@@ -129,6 +145,7 @@ export async function bakeSchleuse(scene: Phaser.Scene, progress: (p: number) =>
   const bg = surfaces.get(SLK.bg)!;
   cached = {
     screen,
+    messwert,
     bounds: { x: bg.ox, y: bg.oy - 30, w: bg.w, h: bg.h - 20 },
   };
   return cached;

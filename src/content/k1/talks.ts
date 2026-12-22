@@ -7,7 +7,7 @@
 import type { Stage, Topic } from '../../game/k1/talk';
 import { bothWings, eastDone, k1, liveDone, reiheDone, westDone } from '../../game/k1/story';
 import type { GameState } from '../../state/gameState';
-import { BEIDE, L, N, R, RM, VT, ZO } from './lines';
+import { BEIDE, L, ME, N, R, RM, VT, ZO } from './lines';
 
 // ---------------------------------------------------------------------------
 // R-3MI and V-TGM
@@ -142,6 +142,20 @@ const thanks = (s: GameState) => (k1(s).reply === 'verschwiegen' ? [RM('„Und d
 
 export const REMI_TOPICS: Topic[] = [
   {
+    id: 'schicht',
+    label: '„T-01 sagt, ich bin jetzt die Spätschicht.“',
+    when: (s) => s.dienst.eintrag !== null,
+    lines: [
+      RM('„Die SPÄTSCHICHT? Dann hast du meine Anzeige gelesen!“', 'happy'),
+      ME('„Welche Anzeige?“'),
+      RM('„Die Stelle war elf Jahre lang frei, und das hat mir leidgetan. Also hab ich eine Anzeige geschrieben: ‚Gesucht wird jemand, der da ist, wenn sonst niemand da ist.‘“', 'soft'),
+      VT('“We received one application. It was wet.”', 'Wir haben eine Bewerbung bekommen. Sie war nass.', 'deadpan'),
+      RM('„Der Wels hätte das bestimmt gut gemacht! Aber er kommt die Leiter nicht hoch.“'),
+      ME('„Ich hab mich gar nicht beworben. Ich bin nur zur falschen Zeit gekommen.“'),
+      VT('“Twenty-one forty. That was the right time.”', '21 Uhr 40. Das war genau die richtige Zeit.', 'soft'),
+    ],
+  },
+  {
     id: 'keys',
     label: '„Wie ist das, die Schlüssel zu haben?“',
     lines: (s) => [
@@ -188,6 +202,20 @@ export const REMI_TOPICS: Topic[] = [
 ];
 
 export const VTGM_TOPICS: Topic[] = [
+  {
+    id: 'bericht',
+    label: '„Kennst du T-01?“',
+    when: (s) => s.dienst.eintrag !== null,
+    lines: [
+      VT('“We exchange reports. Every evening at twenty-two hundred. It is always the same report.”', 'Wir tauschen Berichte aus. Jeden Abend um 22 Uhr. Es ist immer derselbe Bericht.'),
+      RM('„‚KEINE BESONDEREN VORKOMMNISSE. SPÄTSCHICHT FEHLT.‘ Den kann ich inzwischen auswendig.“'),
+      VT('“Tonight it said: late shift present. And then came a whole page of dots.”', 'Heute stand darin: SPÄTSCHICHT ANWESEND. Und danach kam eine ganze Seite voller Punkte.', 'soft'),
+      RM('„Ich glaub, das war vor Freude.“', 'happy'),
+      VT('“It was a printer error.”', 'Es war ein Druckerfehler.', 'deadpan'),
+      RM('„Vor Freude.“', 'soft'),
+      VT('“… Possibly.”', '… Möglicherweise.', 'amused'),
+    ],
+  },
   {
     id: 'sure',
     label: '„Woher wusstest du, dass ich komme?“',

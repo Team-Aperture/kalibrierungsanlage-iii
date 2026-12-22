@@ -8,7 +8,7 @@
 | --- | --- |
 | An old save from Kapitel 0 (finished) | Main menu → **Kapitel** → **Kapitel 1**. The old `ka3.save.v1` is migrated into slot 0 and left untouched. |
 | A Kapitel-0 save in progress | **Fortsetzen** continues Kapitel 0 where it was. Its ending offers **Weiter zu Kapitel 1**. |
-| No save | **Neues Spiel** starts with Kapitel 0 (about 2 minutes if you know it). |
+| No save | **Neues Spiel** starts with Kapitel 0, which has its own notes in [KAPITEL0.md](KAPITEL0.md). |
 | A developer build | `npm run dev`, open `/?e2e=1`, then in the console: `__ka3.debugK1('musterhalle', { flags: { 'k1.intro': true, 'k1.door.opened': true, 'k1.reunion': true, 'k1.offer': true } })`. Any room and any story state can be seeded the same way (see `seedRegieBeforeHint` in `tests/e2e/k1.desktop.spec.ts`). |
 
 *Kapitel* only appears once Kapitel 0 is complete. *Neues Spiel* asks before it overwrites anything; *Kapitel* restarts or resumes a single chapter.
@@ -106,7 +106,7 @@ Remi played the chapter and asked for clearer puzzles, characters who talk more 
   - *Dein erster Versuch* sorts the birds by belly, shows what fits, and plays the rehearsal bird by bird.
   - *Hinweis geben* compares each example with the wanted bird live.
   - *Würfel* shows the wanted picture and moves the cube the way the arrows point.
-  - *Der Energiepfad* (Kapitel 0) got the same goal, steps and legend.
+  - *Der Energiepfad* (Kapitel 0) got the same goal, steps and legend. (It has since been replaced, see [KAPITEL0.md](KAPITEL0.md).)
 - **A goal line** under the status bar and in the pause menu says what to do next and where (`src/game/goal.ts`). It never names a solution and can be switched off in the settings.
 - **Conversations** (`src/content/k1/talks.ts`): everyone has at least one real scene per story stage, short repeats afterwards, and questions you can ask. Nobody's line is needed to finish the chapter. A unit test keeps every scene at three lines or more and every V-TGM line subtitled.
 - **The reunion** was restaged and rewritten (see the walkthrough), and the hall is lighter, with a warm lamp over the meeting place.
