@@ -21,6 +21,18 @@ describe('Doppelblick (binocular depth)', () => {
     expect(key(both[0])).toBe('1,1 3,0 4,2 4,3');
   });
 
+  it('both rehearsals have one answer, and hooks only sit where two beams cross', () => {
+    for (const p of DB.PROBES) expect(DB.layouts(p, { front: true }).length).toBe(1);
+    // The second one needs the missing holder to rule out the other pair.
+    expect(DB.layouts(DB.PROBES[1]).length).toBe(2);
+    for (const def of [...DB.PROBES, DB.DOPPELBLICK]) {
+      const spots = new Set(DB.crossings(def).map(DB.cellIndex));
+      for (const l of DB.layouts(def)) for (const c of l) expect(spots.has(DB.cellIndex(c))).toBe(true);
+    }
+    for (const c of DB.beam('left', 5)) expect(DB.leftMark(c)).toBe(5);
+    for (const c of DB.beam('right', 5)) expect(DB.rightMark(c)).toBe(5);
+  });
+
   it('projects with the documented sight lines and meets them back', () => {
     for (let x = 1; x <= DB.COLS; x++) {
       for (let d = 0; d < DB.DEPTHS; d++) {

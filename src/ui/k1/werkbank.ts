@@ -1,26 +1,41 @@
 /**
- * PUZZLE "Dein erster Versuch": the workbench. Six mail penguins stand on the stage;
- * the player fits the six headpieces (two caps, two funnels, two propellers). Each
- * bird's socket has a part that rules out one type. A rehearsal checks every possible
- * draw: R-3MI sees only the headgear, V-TGM only the belly; together they must always
- * find exactly one bird. A failed rehearsal puts a real ambiguous pair under the lights.
+ * PUZZLE "Dein erster Versuch": the workbench. Six mail penguins, sorted into three boxes
+ * by belly emblem; the player fits the six headpieces (two of each). Under every bird
+ * stands what its head takes. A rehearsal draws each bird once: R-3MI's half (headgear)
+ * and V-TGM's half (belly) light up the birds they could mean, and either one is left or
+ * two are. From the first rehearsal on the boxes show whether their two birds differ.
  */
 
 import { headpieceIcon, penguinLarge, type HeadPiece } from '../../art/actors/penguins';
 import { C } from '../../art/palette';
-import { ambiguousPair, BELLIES, complete, EXCLUDED, fits, HEAD_NAMES, HEADS, isFair, legal, type Build, type Head } from '../../game/puzzles/versuch';
-import { dither, frame, line, rect, stamp, text, textC, type Buf, type Hit, pixelPanel, type PixelPanel } from './panel';
-import { EMBLEM_NAME } from './reihe';
+import { ambiguousPair, BELLIES, complete, fairArrangements, fits, HEAD_NAMES, HEADS, identify, legal, type Build, type Head } from '../../game/puzzles/versuch';
+import { bevel, check, cross, dither, frame, rect, stamp, text, textC, type Buf, type Hit, pixelPanel, type PixelPanel } from './panel';
+import { EMBLEM_NAME, emblemLarge } from './reihe';
 
-const W = 232;
-const H = 112;
-const BX = (i: number) => 6 + i * 37;
-const BY = 6;
-const TRAY_Y = 78;
-const TRAY_X = (h: Head) => 40 + (h - 1) * 56;
+const W = 206;
+const H = 130;
+/** The two birds of each belly, left and right in their box. */
+const BOXES: Array<[number, number]> = [
+  [0, 3],
+  [1, 5],
+  [2, 4],
+];
+const ORDER = BOXES.flat();
+const BOX_X = (g: number) => 2 + g * 68;
+const BOX_W = 66;
+const BOX_H = 84;
+const boxOf = (i: number) => BOXES.findIndex((p) => p.includes(i));
+const twin = (i: number) => BOXES[boxOf(i)].find((k) => k !== i)!;
+const BIRD_X = (i: number) => BOX_X(boxOf(i)) + (BOXES[boxOf(i)][0] === i ? 3 : 35);
+const BIRD_Y = 17;
+const TRAY_Y = 90;
+const STEP_MS = 420;
 
-const PART: Record<Head, string> = { 1: 'ein Dorn', 2: 'ein Querbügel', 3: 'eine Antenne' };
-const PART_SHORT: Record<Head, string> = { 1: 'DORN', 2: 'BUEGEL', 3: 'ANTENNE' };
+const isLeft = (i: number) => BOXES[boxOf(i)][0] === i;
+const birdNom = (i: number) => `der ${isLeft(i) ? 'linke' : 'rechte'} Vogel mit der ${EMBLEM_NAME[BELLIES[i]]}`;
+const birdAcc = (i: number) => `den ${isLeft(i) ? 'linken' : 'rechten'} Vogel mit der ${EMBLEM_NAME[BELLIES[i]]}`;
+const oneAcc = (h: Head) => `${HEAD_NAMES[h].art === 'die' ? 'eine' : 'einen'} ${HEAD_NAMES[h].nom}`;
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
 
 export interface BenchOpts {
   slots: Build;
@@ -34,91 +49,112 @@ export interface BenchOpts {
   onClose: () => void;
 }
 
+function icon2(b: Buf, h: HeadPiece, x: number, y: number): void {
+  const ic = headpieceIcon(h);
+  for (let j = 0; j < ic.h; j++) for (let i = 0; i < ic.w; i++) if (ic.data[j * ic.w + i] !== 255) rect(b, x + i * 2, y + j * 2, 2, 2, ic.data[j * ic.w + i]);
+}
+
 export function werkbankPanel(o: BenchOpts): PixelPanel {
   let slots: Build = o.slots.slice();
   let rehearsals = o.rehearsals;
   let help = o.help;
   let held: Head | null = null;
-  let pair: [number, number] | null = null;
   let note: [string, 'ok' | 'err'] | null = null;
   let fair = false;
+  /** Rehearsal: birds drawn so far (in ORDER); the last one is under the light. */
+  let drawn = 0;
+  let running = false;
+  let failed: number | null = null;
+  let timer = 0;
 
   const left = (h: Head) => 2 - slots.filter((x) => x === h).length - (held === h ? 1 : 0);
 
-  function draw(b: Buf, t: number, focus: string | null): void {
+  function draw(b: Buf, _t: number, focus: string | null): void {
     dither(b, 0, 0, W, H, C.S1, C.S2, 0.15);
-    // Stage plank.
-    rect(b, 2, BY + 40, W - 4, 4, C.BR1);
-    rect(b, 2, BY + 44, W - 4, 1, C.BR0);
+    const target = running || failed !== null ? ORDER[drawn - 1] : undefined;
+    const both = target !== undefined && complete(slots) ? identify(slots as Head[], target) : [];
+    BOXES.forEach((pair, g) => {
+      const x = BOX_X(g);
+      const [p, q] = pair;
+      const known = rehearsals > 0 && slots[p] !== 0 && slots[q] !== 0;
+      const same = slots[p] === slots[q];
+      rect(b, x, 2, BOX_W, BOX_H, C.S2);
+      frame(b, x, 2, BOX_W, BOX_H, known ? (same ? C.RED : C.MINT) : C.S5);
+      emblemLarge(b, BELLIES[p], x + 4, 3);
+      text(b, EMBLEM_NAME[BELLIES[p]].toUpperCase(), x + 24, 8, C.WHITE);
+      if (known) (same ? cross : check)(b, x + BOX_W - 11, 7);
+      rect(b, x + 2, BIRD_Y + 36, BOX_W - 4, 3, C.BR2);
+      rect(b, x + 2, BIRD_Y + 39, BOX_W - 4, 1, C.BR0);
+    });
     for (let i = 0; i < 6; i++) {
-      const lit = pair && (pair[0] === i || pair[1] === i);
-      if (lit) {
-        // Spotlight cone under the lights.
-        for (let j = 0; j < 44; j++) for (let k = -j / 3 - 6; k <= j / 3 + 6; k++) if ((j + Math.floor(k)) % 2 === 0) b.d[(BY + j - 4) * W + Math.round(BX(i) + 15 + k)] = C.PEACH;
-      }
-      const p = penguinLarge(BELLIES[i], slots[i] as HeadPiece);
-      stamp(b, p.data, BX(i) + 1, BY + 6, p.w, p.h);
-      if (focus === `slot.${i}`) frame(b, BX(i) - 1, BY, 33, 46, C.AMBER);
-      // The socket part that rules out one type.
-      const ex = EXCLUDED[i];
-      const ic = headpieceIcon(ex);
-      stamp(b, ic.data, BX(i) + 8, BY + 48, ic.w, ic.h);
-      line(b, BX(i) + 7, BY + 59, BX(i) + 24, BY + 48, C.RED);
-      line(b, BX(i) + 8, BY + 59, BX(i) + 25, BY + 48, C.RED);
-      textC(b, PART_SHORT[ex], BX(i) + 16, BY + 62, C.S7);
+      const x = BIRD_X(i);
+      const lit = both.includes(i);
+      if (lit) dither(b, x - 1, BIRD_Y, 30, 36, C.S3, failed !== null ? C.RED : C.AMBER, 0.45);
+      const bird = penguinLarge(BELLIES[i], slots[i] as HeadPiece);
+      stamp(b, bird.data, x, BIRD_Y + 2, bird.w, bird.h);
+      const ok = !!held && fits(i, held);
+      if (ok) frame(b, x - 1, BIRD_Y, 30, 37, C.AMBER);
+      if (focus === `slot.${i}`) frame(b, x - 2, BIRD_Y - 1, 32, 39, C.WHITE);
+      if (lit) frame(b, x - 1, BIRD_Y, 30, 37, failed !== null ? C.RED : C.AMBER);
+      // Birds that were found in this rehearsal keep a tick.
+      const k = ORDER.indexOf(i);
+      if ((running || fair) && k < (fair ? 6 : drawn - 1)) check(b, x + 21, BIRD_Y + 29);
+      // What this head takes.
+      textC(b, 'PASST:', x + 14, BIRD_Y + 43, C.S8);
+      HEADS.filter((h) => fits(i, h)).forEach((h, n) => {
+        const ic = headpieceIcon(h);
+        stamp(b, ic.data, x - 1 + n * 15, BIRD_Y + 51, ic.w, ic.h);
+        if (held === h) rect(b, x + 1 + n * 15, BIRD_Y + 65, 12, 1, C.AMBER);
+      });
     }
-    // Tray.
-    rect(b, 30, TRAY_Y, 172, 26, C.S3);
-    frame(b, 30, TRAY_Y, 172, 26, C.S5);
+    // Tray: one large sample per type and how many are left.
     for (const h of HEADS) {
-      const x = TRAY_X(h);
+      const x = BOX_X(h - 1);
       const n = left(h);
-      for (let k = 0; k < 2; k++) {
-        const ic = headpieceIcon(k < n ? h : 0);
-        stamp(b, ic.data, x + k * 18, TRAY_Y + 3, ic.w, ic.h);
-      }
-      text(b, HEAD_NAMES[h].nom.toUpperCase().replace('Ü', 'UE'), x, TRAY_Y + 17, held === h ? C.AMBER : C.S8);
-      if (held === h) frame(b, x - 3, TRAY_Y + 1, 40, 24, C.AMBER);
-      if (focus === `tray.${h}`) frame(b, x - 4, TRAY_Y, 42, 26, C.WHITE);
+      const on = held === h;
+      bevel(b, x, TRAY_Y, BOX_W, 38, on ? C.S5 : C.S3, on ? C.S7 : C.S5, C.S1, focus === `tray.${h}` ? C.WHITE : on ? C.AMBER : C.S5);
+      if (n > 0 || on) icon2(b, h, x + 4, TRAY_Y + 2);
+      else icon2(b, 0, x + 4, TRAY_Y + 2);
+      text(b, on ? 'HAND' : `${n}X`, x + 42, TRAY_Y + 12, on ? C.AMBER : n ? C.WHITE : C.S6);
+      textC(b, HEAD_NAMES[h].nom.toUpperCase(), x + BOX_W / 2, TRAY_Y + 29, on ? C.AMBER : n ? C.WHITE : C.S7);
     }
-    if (held && !o.reducedMotion && Math.floor(t / 300) % 2 === 0) text(b, 'IN DER HAND', 4, TRAY_Y + 30 > H - 6 ? H - 7 : TRAY_Y + 30, C.AMBER);
-    if (fair) {
-      frame(b, 1, 1, W - 2, H - 2, C.MINT);
-    }
+    if (fair) frame(b, 0, 0, W, H, C.MINT);
   }
 
   function hits(): Hit[] {
     const out: Hit[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (const i of ORDER) {
       const h = slots[i];
+      const takes = HEADS.filter((x) => fits(i, x)).map((x) => HEAD_NAMES[x].nom);
       out.push({
         id: `slot.${i}`,
-        x: BX(i) - 1,
-        y: BY,
-        w: 33,
-        h: 66,
-        label: `Vogel ${i + 1}, Bauch ${EMBLEM_NAME[BELLIES[i]]}, ${h ? `trägt ${HEAD_NAMES[h as Head].nom}` : 'ohne Kopfbedeckung'}. Im Sockel ${PART[EXCLUDED[i]]}: kein ${HEAD_NAMES[EXCLUDED[i]].nom}.${held ? ` ${HEAD_NAMES[held].nom} aufsetzen.` : h ? ' Abnehmen.' : ''}`,
-        disabled: fair,
+        x: BIRD_X(i) - 2,
+        y: BIRD_Y - 2,
+        w: 32,
+        h: 68,
+        label: `${cap(birdNom(i))}, ${h ? `trägt ${oneAcc(h as Head)}` : 'ohne Kopfteil'}. Passt: ${takes.join(' oder ')}.${held ? ` ${HEAD_NAMES[held].nom} aufsetzen.` : h ? ' Abnehmen.' : ''}`,
+        disabled: fair || running,
         onClick: () => tapSlot(i),
       });
     }
     for (const h of HEADS)
       out.push({
         id: `tray.${h}`,
-        x: TRAY_X(h) - 4,
+        x: BOX_X(h - 1),
         y: TRAY_Y,
-        w: 42,
-        h: 26,
-        label: `${HEAD_NAMES[h].nom}: ${left(h)} in der Ablage${held === h ? ', in der Hand (zurücklegen)' : ''}`,
+        w: BOX_W,
+        h: 38,
+        label: `${HEAD_NAMES[h].nom}: noch ${left(h)} in der Ablage${held === h ? ', in der Hand (zurücklegen)' : ''}`,
         pressed: held === h,
-        disabled: fair,
+        disabled: fair || running,
         onClick: () => tapTray(h),
       });
     return out;
   }
 
   function save(): void {
-    pair = null;
+    failed = null;
+    drawn = 0;
     o.onChange(slots.slice(), rehearsals);
     panel.update();
   }
@@ -128,12 +164,13 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
       held = null;
       note = null;
       o.sfx('click');
-    } else if (left(h) + (held === h ? 1 : 0) > 0) {
+    } else if (left(h) > 0) {
       held = h;
       note = null;
+      failed = null;
       o.sfx('tink');
     } else {
-      note = [`Keine ${HEAD_NAMES[h].nom} mehr in der Ablage. Nimm eine von einem Vogel ab.`, 'err'];
+      note = [`Davon ist nichts mehr in der Ablage. Tippe auf einen Vogel, der ${oneAcc(h)} trägt, um ${h === 1 ? 'sie' : 'ihn'} wieder abzunehmen.`, 'err'];
       o.sfx('deny');
     }
     panel.update();
@@ -143,7 +180,8 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
     const cur = slots[i];
     if (held) {
       if (!fits(i, held)) {
-        note = [`Vogel ${i + 1} hat im Sockel ${PART[EXCLUDED[i]]}. Da passt kein ${HEAD_NAMES[held].nom}.`, 'err'];
+        const takes = HEADS.filter((x) => fits(i, x)).map((x) => HEAD_NAMES[x].nom);
+        note = [`${HEAD_NAMES[held].nom} passt da nicht drauf. Auf ${birdAcc(i)} passt nur ${takes.join(' oder ')}.`, 'err'];
         o.sfx('deny');
         panel.update();
         return;
@@ -166,48 +204,74 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
       note = null;
       o.sfx('click');
       save();
-    }
-  }
-
-  function rehearse(): void {
-    if (!complete(slots) || !legal(slots)) return;
-    rehearsals++;
-    if (isFair(slots)) {
-      fair = true;
-      note = ['Probelauf: Für jeden möglichen Vogel finden die beiden zusammen genau einen. Der Test ist fair.', 'ok'];
-      o.sfx('solved');
-      o.onChange(slots.slice(), rehearsals);
-      panel.update();
-      window.setTimeout(() => o.onFair(slots as Head[]), o.reducedMotion ? 300 : 1300);
       return;
     }
-    pair = ambiguousPair(slots);
-    if (pair) {
-      const [a, c] = pair;
-      const hn = HEAD_NAMES[slots[a] as Head];
-      note = [`Probelauf: Vogel ${a + 1} und Vogel ${c + 1} tragen beide ${hn.art} ${hn.nom} und haben beide ${BELLIES[a] === 'A' ? 'eine Glocke' : BELLIES[a] === 'B' ? 'eine Tasse' : 'eine Feder'}. Wird einer von ihnen gezogen, sehen R-3MI und V-TGM für beide dasselbe.`, 'err'];
-    }
+    note = ['Nimm zuerst unten ein Kopfteil aus der Ablage.', 'err'];
     o.sfx('deny');
-    o.onChange(slots.slice(), rehearsals);
     panel.update();
   }
 
+  function rehearse(): void {
+    if (!complete(slots) || !legal(slots) || running) return;
+    rehearsals++;
+    note = null;
+    failed = null;
+    drawn = 0;
+    running = true;
+    o.onChange(slots.slice(), rehearsals);
+    step();
+  }
+
+  /** Draws the next bird: one candidate left is fine, two end the rehearsal. */
+  function step(): void {
+    window.clearTimeout(timer);
+    if (panel.el.isConnected === false) return;
+    if (drawn >= 6) {
+      running = false;
+      fair = true;
+      note = ['Alle sechs gefunden! R-3MI und V-TGM erkennen zusammen jeden Vogel. Der Test ist fair.', 'ok'];
+      o.sfx('solved');
+      panel.update();
+      window.setTimeout(() => o.onFair(slots as Head[]), o.reducedMotion ? 900 : 1700);
+      return;
+    }
+    const i = ORDER[drawn];
+    drawn++;
+    if (identify(slots as Head[], i).length > 1) {
+      running = false;
+      failed = i;
+      const pair = ambiguousPair(slots);
+      note = [`Gezogen wird ${birdNom(i)}. R-3MI sieht ${oneAcc(slots[i] as Head)}, V-TGM sieht eine ${EMBLEM_NAME[BELLIES[i]]}. Das trifft auf beide Vögel in diesem Kasten zu${pair ? ', also können sie nur raten' : ''}.`, 'err'];
+      o.sfx('deny');
+      panel.update();
+      return;
+    }
+    o.sfx('beep');
+    panel.update();
+    timer = window.setTimeout(step, o.reducedMotion ? 60 : STEP_MS);
+  }
+
   function readout(): Array<string | [string, 'ok' | 'err']> {
-    const out: Array<string | [string, 'ok' | 'err']> = [];
+    if (running) {
+      const i = ORDER[Math.max(0, drawn - 1)];
+      return [`PROBELAUF ${drawn}/6`, `R-3MI: ${HEAD_NAMES[slots[i] as Head].nom}. V-TGM: ${EMBLEM_NAME[BELLIES[i]]}. Nur ein Vogel hat beides.`];
+    }
     const placed = slots.filter((x) => x).length;
-    out.push(`KOPFTEILE: ${placed}/6 · PROBELÄUFE: ${rehearsals}`);
-    if (held) out.push(`In der Hand: ${HEAD_NAMES[held].nom}. Tippe auf einen Vogel.`);
+    const out: Array<string | [string, 'ok' | 'err']> = [];
     if (note) out.push(note);
+    if (fair) return out;
+    if (held) out.push(`In der Hand: ${HEAD_NAMES[held].nom}. Tippe auf einen gelb umrandeten Vogel.`);
+    else if (!note) out.push(placed === 6 ? 'Alle sechs tragen etwas. Mach den Probelauf!' : placed ? `Noch ${6 - placed} ohne Kopfteil.` : 'Nimm unten ein Kopfteil aus der Ablage.');
     return out;
   }
 
   function actions() {
     return [
-      { id: 'rehearse', label: 'Probelauf', key: 'Enter', primary: true, disabled: !complete(slots) || fair, onClick: rehearse },
+      { id: 'rehearse', label: 'Probelauf', primary: true, disabled: !complete(slots) || fair || running, onClick: rehearse },
       {
         id: 'clear',
         label: 'Alles abnehmen',
-        disabled: (!slots.some((x) => x) && !held) || fair,
+        disabled: (!slots.some((x) => x) && !held) || fair || running,
         onClick: () => {
           slots = [0, 0, 0, 0, 0, 0];
           held = null;
@@ -220,15 +284,15 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
   }
 
   function helpText(stage: number): string {
-    if (stage === 1) return 'R-3MI sieht nur die Kopfbedeckung, V-TGM nur das Bauchzeichen. Jedes Bauchzeichen gibt es zweimal, jede Kopfbedeckung auch. Zusammen müssen sie für jeden Vogel genau einen finden.';
-    if (stage === 2) return 'Zwei Vögel mit gleichem Bauch dürfen nie dasselbe tragen. Fang bei den Federn an: Vogel 3 und Vogel 5 haben beide eine Feder, und die Sockel lassen dort nur bestimmte Teile zu.';
-    // A concrete next fitting towards a fair build (derived, never a stored answer).
-    for (let i = 0; i < 6; i++) {
-      const twin = BELLIES.findIndex((e, j) => j !== i && e === BELLIES[i]);
-      if (slots[i] && slots[twin] === slots[i]) return `Vogel ${i + 1} und Vogel ${twin + 1} tragen dasselbe und haben denselben Bauch. Gib einem von beiden etwas anderes.`;
-    }
-    return 'Prüfe jedes Paar mit gleichem Bauch: Glocke 1 und 4, Tasse 2 und 6, Feder 3 und 5. Jedes Paar braucht zwei verschiedene Kopfteile, und jedes Teil gibt es genau zweimal.';
+    if (stage === 1) return 'Überleg dir, wann die beiden ratlos wären: wenn zwei Vögel oben dasselbe tragen und unten dasselbe Zeichen haben. Dann hilft auch Zusammenlegen nicht.';
+    if (stage === 2) return 'Die zwei Vögel in einem Kasten haben denselben Bauch. Also müssen sie verschiedene Kopfteile tragen. Mach einen Kasten fertig und schau dann, was für die anderen übrig bleibt: Jedes Teil gibt es nur zweimal.';
+    // The fair build closest to what is already on the birds; the next piece that differs.
+    const best = fairArrangements().sort((x, y) => match(y) - match(x))[0];
+    const i = ORDER.find((k) => slots[k] !== best[k]);
+    if (i === undefined) return 'So passt alles. Mach den Probelauf.';
+    return `Setz ${oneAcc(best[i])} auf ${birdAcc(i)}${slots[i] ? ` (jetzt trägt er ${oneAcc(slots[i] as Head)})` : ''}. ${cap(birdNom(twin(i)))} bekommt dann ${oneAcc(best[twin(i)])}.`;
   }
+  const match = (f: Head[]) => f.filter((h, i) => h === slots[i]).length;
 
   const panel = pixelPanel({
     id: 'werkbank',
@@ -237,7 +301,12 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
     aria: 'Werkbank: einen fairen Test bauen',
     w: W,
     h: H,
-    rules: ['Setze jedem Vogel eine Kopfbedeckung auf.', 'R-3MI sieht nur den Kopf, V-TGM nur den Bauch. Zusammen müssen sie jeden Vogel eindeutig finden.', 'Der Sockel jedes Vogels verbietet eine Sorte.'],
+    goal: () => 'Setz jedem Vogel ein Kopfteil auf, und zwar so, dass R-3MI und V-TGM zusammen jeden Vogel sicher erkennen.',
+    steps: () => [
+      'Später wird heimlich ein Vogel gezogen. R-3MI sieht nur sein Kopfteil, V-TGM nur das Zeichen auf seinem Bauch.',
+      'Nimm unten ein Kopfteil und tippe auf einen Vogel. Unter jedem Vogel steht, was bei ihm passt.',
+      'Der Probelauf zieht jeden Vogel einmal und zeigt dir, ob die beiden ihn finden.',
+    ],
     draw,
     hits,
     readout,
@@ -251,9 +320,12 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
         o.sfx('beep');
       },
     },
-    onClose: o.onClose,
+    onClose: () => {
+      window.clearTimeout(timer);
+      o.onClose();
+    },
+    finishing: () => fair,
     reducedMotion: o.reducedMotion,
-    animated: () => !!held && !o.reducedMotion,
   });
   return panel;
 }

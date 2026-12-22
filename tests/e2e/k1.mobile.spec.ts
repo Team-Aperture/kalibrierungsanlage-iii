@@ -1,9 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors } from './helpers';
-import { act, afterPanel, hit, k1, use, waitReady } from './k1helpers';
-import { cellIndex, trueLayout } from '../../src/game/puzzles/doppelblick';
+import { act, afterPanel, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
-import { trayStatus, type End } from '../../src/game/puzzles/letzteReihe';
 import { decoys, fairArrangements, type Head } from '../../src/game/puzzles/versuch';
 import { START, solve } from '../../src/game/puzzles/wuerfel';
 
@@ -55,6 +53,28 @@ async function checkPanel(page: Page): Promise<{ pad: boolean }> {
   return { pad: r.pad };
 }
 
+/** Average R+G+B of what is on screen between two heights (CSS px), away from the edges. */
+async function brightness(page: Page, top: number, bottom: number): Promise<number> {
+  const png = (await page.screenshot({ scale: 'css' })).toString('base64');
+  return page.evaluate(
+    async ([data, y0, y1]) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${data}`;
+      await img.decode();
+      const cv = document.createElement('canvas');
+      cv.width = img.width;
+      cv.height = img.height;
+      const g = cv.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(60, y0, img.width - 120, y1 - y0).data;
+      let sum = 0;
+      for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2];
+      return sum / (d.length / 4);
+    },
+    [png, Math.round(top), Math.round(bottom)] as const,
+  );
+}
+
 /** Scrolls a panel control into view (the side column can scroll on small phones), then taps it. */
 async function tapAct(page: Page, id: string): Promise<void> {
   await page.locator(`#k1-act-${id}`).scrollIntoViewIfNeeded();
@@ -78,17 +98,12 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     await use(page, 'eyepiece', undefined, { touch: true, panel: true });
     const { pad } = await checkPanel(page);
     if (pad) {
-      // Move the probe with the pad: highlight a spot, then press it.
-      for (const b of ['Auswahl nach rechts', 'Auswahl nach rechts', 'Auswahl nach oben']) await page.getByRole('button', { name: b }).tap();
-      await page.getByRole('button', { name: 'Wählen' }).tap();
+      // The pad moves a highlight over the board; "Wählen" presses the highlighted spot.
+      await page.getByRole('button', { name: 'Auswahl nach rechts' }).tap();
+      await expect(page.getByRole('button', { name: 'Wählen' })).toBeVisible();
       expect((await k1(page)).doppel.rehearsed).toBe(false);
-      await expect(page.locator('.puzzle.k1 .tile-btn[aria-pressed="true"]')).toHaveCount(1);
     }
-    await tapHit(page, `c${cellIndex({ x: 3, d: 1 })}`);
-    await tapAct(page, 'done');
-    for (const c of trueLayout()) await tapHit(page, `c${cellIndex(c)}`);
-    await checkPanel(page);
-    await tapAct(page, 'pull');
+    await solveDoppelblick(page, true);
     await afterPanel(page, { touch: true });
     expect((await k1(page)).doppel.solved).toBe(true);
 
@@ -100,6 +115,8 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     const strip = await page.locator('#k1-sperrgut .puzzle').boundingBox();
     const vh = page.viewportSize()!.height;
     expect(strip!.y).toBeGreaterThan(vh * 0.2);
+    // … and the browser really draws it there (an opaque scrolling panel once left it black).
+    if (vh > page.viewportSize()!.width) expect(await brightness(page, 110, strip!.y - 10)).toBeGreaterThan(40);
     for (let n = 0; n < 40; n++) {
       const st = (await k1(page)).sperr as DeskState;
       const m = helpfulMove({ h: st.h, d: st.d });
@@ -119,9 +136,7 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     await seed(page, 'hauspost', { 'k1.call.post': true, 'k1.post.seen': true, 'k1.shutter.seen': true }, wings);
     await use(page, 'table', undefined, { touch: true, panel: true });
     await checkPanel(page);
-    const good = (['L', 'R'] as End[]).find((e) => trayStatus(e, 'L', null) !== 'lost' && trayStatus(e, 'R', null) !== 'lost')!;
-    await tapHit(page, `rail.${good}`);
-    for (const r of ['L', 'R'] as End[]) await tapHit(page, `tray.${r}.${(['L', 'R'] as End[]).find((e) => trayStatus(good, r, e) === 'proven')!}`);
+    await solveReihe(page, true);
     await afterPanel(page, { touch: true });
     expect((await k1(page)).reihe.solved).toBe(true);
 
@@ -160,7 +175,7 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     await use(page, 'stand', undefined, { touch: true, panel: true });
     await expect(page.locator('#k1-wuerfel')).toBeVisible();
     await checkPanel(page);
-    for (const m of solve(START)) await tapAct(page, m);
+    for (const m of solve(START)) await tapHit(page, `m.${m}`);
     await tapAct(page, 'shutter');
     await afterPanel(page, { touch: true });
     expect((await k1(page)).photo.taken).toBe(true);

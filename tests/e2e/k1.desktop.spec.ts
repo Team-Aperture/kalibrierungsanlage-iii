@@ -1,9 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors, continueGame, info } from './helpers';
-import { LEGACY_DONE, act, afterPanel, flag, go, hit, k1, play, use, waitReady } from './k1helpers';
-import { cellIndex, trueLayout } from '../../src/game/puzzles/doppelblick';
+import { LEGACY_DONE, act, afterPanel, flag, go, goodOpening, hit, k1, play, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
-import { trayStatus, type End } from '../../src/game/puzzles/letzteReihe';
 import { START, solve } from '../../src/game/puzzles/wuerfel';
 import { decoys, fairArrangements, fittingArrangements, isFair, type Head } from '../../src/game/puzzles/versuch';
 
@@ -32,7 +30,7 @@ async function opening(page: Page, reply = 'hiii'): Promise<string[]> {
   return lines;
 }
 
-/** West wing: evidence (optionally the rear one via the Rücksteg), rehearsal probe, four handles, pull. */
+/** West wing: evidence (optionally the rear one via the Rücksteg), two rehearsals, four handles, pull. */
 async function westWing(page: Page, o: { ruecksteg: boolean }): Promise<void> {
   await go(page, 'mag', 'magazin');
   await use(page, 'rack');
@@ -49,11 +47,7 @@ async function westWing(page: Page, o: { ruecksteg: boolean }): Promise<void> {
   }
   await use(page, 'eyepiece', undefined, { panel: true });
   await expect(page.locator('#k1-doppelblick')).toBeVisible();
-  // Rehearsal: move the probe once, then retract it.
-  await hit(page, `c${cellIndex({ x: 3, d: 1 })}`);
-  await act(page, 'done');
-  for (const c of trueLayout()) await hit(page, `c${cellIndex(c)}`);
-  await act(page, 'pull');
+  await solveDoppelblick(page);
   await afterPanel(page);
   expect((await k1(page)).doppel.solved).toBe(true);
 }
@@ -92,15 +86,11 @@ async function hauspost(page: Page, o: { early?: boolean } = {}): Promise<void> 
   }
   await use(page, 'table', undefined, { panel: true });
   await expect(page.locator('#k1-reihe')).toBeVisible();
-  const good = (['L', 'R'] as End[]).find((e) => trayStatus(e, 'L', null) !== 'lost' && trayStatus(e, 'R', null) !== 'lost')!;
-  const bad: End = good === 'L' ? 'R' : 'L';
-  await hit(page, `rail.${bad}`);
+  // The other first bird cannot work; put everything back and start again.
+  await hit(page, `rail.${goodOpening() === 'L' ? 'R' : 'L'}`);
   await expect(page.locator('.puzzle.k1 .readout')).not.toBeEmpty();
-  await hit(page, `rail.${good}`);
-  for (const r of ['L', 'R'] as End[]) {
-    const second = (['L', 'R'] as End[]).find((e) => trayStatus(good, r, e) === 'proven')!;
-    await hit(page, `tray.${r}.${second}`);
-  }
+  await act(page, 'restart');
+  await solveReihe(page);
   await afterPanel(page);
   expect((await k1(page)).reihe.solved).toBe(true);
 }
@@ -209,9 +199,9 @@ async function photo(page: Page): Promise<string[]> {
   await use(page, 'stand', undefined, { panel: true });
   await expect(page.locator('#k1-wuerfel')).toBeVisible();
   // One wrong move and its undo first.
-  await act(page, 'yawLeft');
+  await hit(page, 'm.yawLeft');
   await act(page, 'undo');
-  for (const m of solve(START)) await act(page, m);
+  for (const m of solve(START)) await hit(page, `m.${m}`);
   await act(page, 'shutter');
   const lines = await afterPanel(page);
   const p = (await k1(page)).photo;

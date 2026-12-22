@@ -21,8 +21,8 @@ export interface FocusInfo {
 
 export interface Modal {
   el: HTMLElement;
-  /** Escape / back closes it when true. */
-  closable: boolean;
+  /** Escape / back closes it when true (a function is asked each time). */
+  closable: boolean | (() => boolean);
   onClose?: () => void;
 }
 
@@ -50,6 +50,8 @@ export class UI {
   onItemTap: ((item: ItemId) => void) | null = null;
   private statusEl: HTMLElement;
   private statusBadge: HTMLElement;
+  private goalEl: HTMLElement;
+  private goal: string | null = null;
   private invBtn: HTMLButtonElement;
   private menuBtn: HTMLButtonElement;
   private markerBtn: HTMLButtonElement;
@@ -81,6 +83,7 @@ export class UI {
 
     // HUD (top bar).
     this.menuBtn = button('Menü', () => this.handlers.pause(), { key: 'Esc', aria: 'Pausenmenü öffnen' });
+    this.menuBtn.classList.add('menu-btn');
     this.statusEl = h('div', { class: 'status', role: 'status' });
     this.statusBadge = emblemMark('badge', { cls: 'hud-badge', label: '' });
     this.statusBadge.setAttribute('aria-hidden', 'true');
@@ -89,6 +92,8 @@ export class UI {
     this.markerBtn = button('◇', () => this.handlers.markers(), { key: 'Tab', aria: 'Interaktive Objekte hervorheben' });
     this.invBtn = button('Inventar', () => this.handlers.inventory(), { key: 'I', aria: 'Inventar öffnen' });
     this.hud = h('div', { id: 'hud' }, h('div', { class: 'hud-top' }, this.menuBtn, this.statusEl, this.markerBtn, this.invBtn));
+    this.goalEl = h('div', { class: 'hud-goal', role: 'status', 'aria-live': 'polite' });
+    this.hud.append(this.goalEl);
     this.toastEl = h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' });
     this.hoverEl = h('div', { class: 'hover-label', 'aria-hidden': 'true' });
     this.hintEl = h('div', { class: 'hint-line' });
@@ -166,6 +171,7 @@ export class UI {
     this.gameWrap.style.height = `${layout.cssH}px`;
     document.documentElement.style.setProperty('--px', `${layout.cssPx}px`);
     this.handlers.layout(layout);
+    this.placeGoal();
   }
 
   // ------------------------------------------------------------------ state
@@ -211,6 +217,24 @@ export class UI {
       if (/UNBEKANNT|UNTERBROCHEN|KURZSCHLUSS|\?/.test(p)) span.className = 'accent';
       this.statusEl.append(span);
     });
+  }
+
+  /** The line under the status bar: what to do next (null hides it). */
+  setGoal(text: string | null): void {
+    const goal = this.settings().goals ? text : null;
+    if (goal === this.goal) return;
+    this.goal = goal;
+    this.goalEl.replaceChildren(...(goal ? [h('b', { text: 'ALS NÄCHSTES' }), h('span', { text: goal })] : []));
+    this.goalEl.classList.remove('fresh');
+    void this.goalEl.offsetWidth;
+    if (goal) this.goalEl.classList.add('fresh');
+    this.placeGoal();
+  }
+
+  /** Messages below the goal line move down by its height. */
+  private placeGoal(): void {
+    const hh = this.goalEl.offsetHeight;
+    this.hud.style.setProperty('--goal-h', hh ? `${hh + 6}px` : '0px');
   }
 
   setItems(items: ItemId[]): void {
@@ -382,7 +406,7 @@ export class UI {
   closeTop(): boolean {
     const top = this.modals[this.modals.length - 1];
     if (!top) return false;
-    if (top.closable) this.closeModal(top.el);
+    if (typeof top.closable === 'function' ? top.closable() : top.closable) this.closeModal(top.el);
     return true;
   }
 

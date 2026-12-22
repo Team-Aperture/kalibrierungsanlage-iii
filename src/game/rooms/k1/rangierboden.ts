@@ -7,6 +7,8 @@
 
 import { gridCell, RB } from '../../../content/rooms/k1.layout';
 import { N, ZO } from '../../../content/k1/lines';
+import { ZOTTL_DESK_TOPICS, ZOTTL_TOPICS, zottlDesk } from '../../../content/k1/talks';
+import { talk } from '../../k1/talk';
 import { barrierBox, DESK_C, deskDir, deskLocalBox, deskOffset, HATCH_BOX, LIFT_BOX, LIFT_FRAMES, RB_CRATES, RB_LIGHTING, RBK, rangierJobs } from '../../../art/rooms/k1/rangierboden';
 import { middle, SPERRGUT, type DeskState } from '../../puzzles/sperrgut';
 import type { GameState } from '../../../state/gameState';
@@ -56,8 +58,8 @@ async function intro(c: ScriptCtx): Promise<void> {
     await c.say(N('Ein weiter Boden aus Stahlplatten, jede mit einem Induktionsring. Mitten darauf ein langes, helles Pult, drei Felder lang. Es steht schief zum Rest der Welt.'));
     if (c.actor('zottl')) {
       await c.say(
-        ZO('„Das ist das alte Hinweispult. Es soll hoch in die Regie. Mit dem Lift da hinten.“'),
-        ZO('„Ich hab die Enden markiert. Damit man weiß, wo vorne ist.“'),
+        ZO('„Darf ich vorstellen: das alte Hinweispult. Hier saß früher jemand und hat Leuten geholfen, die nicht weiterwussten.“'),
+        ZO('„Es soll wieder hoch in die Regie, mit dem Lift da hinten. Ich hab die beiden Enden markiert, damit man weiß, wo vorne ist.“'),
       );
       const pick = await c.choose([
         { id: 'front', label: 'Welches Ende ist vorne?' },
@@ -69,8 +71,8 @@ async function intro(c: ScriptCtx): Promise<void> {
         await c.say(ZO('„Das ist nicht leer.“', 'sorry'), ZO('„Das ist … das frische.“', 'grin'));
       }
       await c.say(
-        ZO('„Der Boden schiebt, wenn man ihm sagt, wohin. Die Steuerung ist links an den Ladekontakten.“'),
-        ZO('„Beim Drehen klappt ein Sicherheitsrahmen aus. Der braucht Platz. Viel Platz. Frag nicht, woher ich das weiß.“', 'sorry'),
+        ZO('„Zum Glück schiebt der Boden, nicht wir. Du sagst ihm nur, wohin. Die Steuerung ist links an den Ladekontakten.“'),
+        ZO('„Beim Drehen braucht das Pult viel Platz um sich herum. Frag nicht, woher ich das weiß.“', 'sorry'),
       );
     }
     await c.followPlayer(c.settings.reducedMotion ? 200 : 700);
@@ -89,13 +91,7 @@ async function zottlArrives(c: ScriptCtx): Promise<void> {
 
 async function talkZottl(c: ScriptCtx): Promise<void> {
   c.faceActor('zottl');
-  if (eastDone(c.state)) {
-    await c.say(ZO('„Das Pult ist oben. Ich hab ihm gewinkt.“'));
-    return;
-  }
-  const n = k1(c.state).sperr.moves;
-  if (n === 0) await c.say(ZO('„Die Steuerung ist links an den Ladekontakten. Ich halte hier die Stellung. Und den Daumen.“'));
-  else await c.say(ZO('„Volles Herz nach rechts, auf den Lift. Das frische Herz guckt dann zur Halle.“'), ZO('„Manchmal muss man erst ein Stück weg, damit man sich drehen kann.“'));
+  await talk(c, zottlDesk(c.state), [...ZOTTL_DESK_TOPICS, ...ZOTTL_TOPICS]);
 }
 
 const zottlInteract = { name: 'Z0TTL-77', verbs: () => [{ id: 'talk', label: 'Ansprechen', primary: true, run: talkZottl }] };
@@ -111,6 +107,15 @@ async function handle(c: ScriptCtx): Promise<void> {
   }
   const rm = c.settings.reducedMotion;
   await c.panTo({ x: DESK_C.x + 8, y: DESK_C.y + 20, z: 0 }, rm ? 200 : 700);
+  // Once the strip is up, move the loading floor into the part of the room that stays visible.
+  requestAnimationFrame(() => {
+    const strip = document.querySelector('.puzzle.dock')?.getBoundingClientRect();
+    const layout = c.app.ui.layout;
+    if (!strip || !layout || !c.alive) return;
+    const g = c.app.ui.gameWrap.getBoundingClientRect();
+    const hidden = g.top + g.height / 2 - (Math.max(g.top, 50) + strip.top) / 2;
+    if (hidden > 0) void c.panTo({ x: DESK_C.x + 8, y: DESK_C.y + 20, z: -hidden / layout.cssPx }, rm ? 0 : 400);
+  });
   const docked = await openSperrgut(c, {
     moved: (st, turn) => {
       placeDesk(c, st);

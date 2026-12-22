@@ -60,7 +60,9 @@ A curious playthrough (reading terminals, the logbook and the shift log, inspect
 
 **How to get there:** finish Chapter 0 (its ending offers *Weiter zu Kapitel 1*), or choose **Kapitel → Kapitel 1** in the main menu once Chapter 0 is complete. Old saves from before Chapter 1 are migrated automatically and the original is kept.
 
-Nine places behind Schleuse 0-2: a guest entrance, the huge Musterhalle with its booth and visitor button, two wings in either order (**Doppelblick**, parallax in a storage rack, and **Sperrgut**, steering a three-square desk with a partner), a postal room where you play **Die letzte Reihe** against both possible replies, and the Regie, where you build **Dein erster Versuch** for the two hosts, give them a hint and watch them play it. Lacknische 77 holds an optional fifth puzzle and a photograph.
+Nine places behind Schleuse 0-2: a guest entrance, the huge Musterhalle with its booth and visitor button, two wings in either order (**Doppelblick**, parallax in a storage rack, and **Sperrgut**, steering a three-square desk onto a lift), a postal room where you play **Die letzte Reihe** in two rounds against both possible replies, and the Regie, where you build **Dein erster Versuch** for the two hosts, give them a hint and watch them play it. Lacknische 77 holds an optional fifth puzzle and a photograph.
+
+Every puzzle opens with one sentence saying the goal, numbered steps and a status line that explains what is right or wrong at the moment; three help stages are always available. An *Als Nächstes* line under the status bar names the next step (it can be switched off in the settings). The four hosts and helpers have new scenes at every stage of the story and answer questions if you ask them.
 
 | | |
 | --- | --- |
@@ -68,7 +70,7 @@ Nine places behind Schleuse 0-2: a guest entrance, the huge Musterhalle with its
 | ![Doppelblick](docs/images/k1/doppelblick.png) | ![Die letzte Reihe](docs/images/k1/letzte-reihe.png) |
 | ![HINWEIS GEBEN](docs/images/k1/hinweis-geben.png) | ![The photo](docs/images/k1/photo.png) |
 
-**Length:** no one has played it yet, so there is no measured play time. The automated playthroughs, which know every solution and skip every line instantly, take 3.0 minutes (west wing first) and 3.8 minutes (east wing first, with the photo). The main path shows about 1,450 words of dialogue, roughly 7–10 minutes of reading on top of that. The full walkthrough, the comparison with earlier puzzles, the list of changes from the brief and the test record are in **[docs/KAPITEL1.md](docs/KAPITEL1.md)** (spoilers).
+**Length:** nobody has timed a real visit yet. The automated playthroughs, which know every solution and skip every line instantly, take about 3.5 minutes (west wing first) and 4.6 minutes (east wing first, with the photo). The main path shows about 1,870 words of dialogue, roughly 9–12 minutes of reading on top of that; the optional conversations come on top. The full walkthrough, the comparison with earlier puzzles, the list of changes from the brief and the test record are in **[docs/KAPITEL1.md](docs/KAPITEL1.md)** (spoilers).
 
 ## Branding
 

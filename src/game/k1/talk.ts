@@ -1,0 +1,62 @@
+/**
+ * Conversations in chapter 1. Everyone has something new to say more than once: each
+ * story stage holds a few short scenes that play in order, one per visit, and then a
+ * handful of small repeats. On top of that the player can ask questions; an answered
+ * question disappears from the list. What was heard is kept in ordinary save flags.
+ */
+
+import type { Line } from '../../ui/dialogue';
+import type { GameState } from '../../state/gameState';
+import type { ScriptCtx } from '../script';
+
+export interface Stage {
+  /** Save key, unique per speaker and story stage. */
+  id: string;
+  /** Small scenes, played in order, one per visit. */
+  scenes: Line[][];
+  /** Once all scenes were heard: these take turns. */
+  repeats: Line[][];
+}
+
+export interface Topic {
+  id: string;
+  /** What the player says. */
+  label: string;
+  when?: (s: GameState) => boolean;
+  lines: Line[] | ((s: GameState) => Line[]);
+}
+
+const heard = (id: string) => `talk.${id}`;
+const turn = new Map<string, number>();
+
+/** The next scene of a stage that the player has not heard yet (or null). */
+export function nextScene(s: GameState, stage: Stage): number | null {
+  const i = stage.scenes.findIndex((_, n) => !s.flag(heard(`${stage.id}.${n}`)));
+  return i < 0 ? null : i;
+}
+
+export function openTopics(s: GameState, topics: Topic[]): Topic[] {
+  return topics.filter((t) => !s.flag(heard(`ask.${t.id}`)) && (!t.when || t.when(s)));
+}
+
+export async function talk(c: ScriptCtx, stage: Stage, topics: Topic[] = []): Promise<void> {
+  const s = c.state;
+  const n = nextScene(s, stage);
+  if (n !== null) {
+    await c.say(...stage.scenes[n]);
+    c.setFlag(heard(`${stage.id}.${n}`));
+  } else if (!openTopics(s, topics).length || !turn.has(stage.id)) {
+    const k = turn.get(stage.id) ?? 0;
+    turn.set(stage.id, k + 1);
+    if (stage.repeats.length) await c.say(...stage.repeats[k % stage.repeats.length]);
+  }
+  for (;;) {
+    const open = openTopics(s, topics).slice(0, 3);
+    if (!open.length) return;
+    const pick = await c.choose([...open.map((t) => ({ id: t.id, label: t.label })), { id: 'bye', label: '„Bis später.“' }]);
+    const t = open.find((x) => x.id === pick);
+    if (!t) return;
+    await c.say(...(typeof t.lines === 'function' ? t.lines(s) : t.lines));
+    c.setFlag(heard(`ask.${t.id}`));
+  }
+}

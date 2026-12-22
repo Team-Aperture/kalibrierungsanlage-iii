@@ -13,31 +13,18 @@ import type { LightingState } from '../../../art/light';
 import type { Surface } from '../../../art/surface';
 import type { Ambience } from '../../../audio/audio';
 import type { GameState } from '../../../state/gameState';
-import type { K1Data, RoomId } from '../../../state/types';
+import type { RoomId } from '../../../state/types';
 import type { ScriptCtx } from '../../script';
 import type { AddActorOpts } from '../../scenes/WorldScene';
 import type { Arrival, ExitDef, PropDef, RoomDef, RoomHooks, Verb, Zone } from '../types';
+import { bothWings } from '../../k1/story';
+
+export * from '../../k1/story';
 
 export const box = (b: Box3) => ({ x0: b[0], y0: b[1], z0: b[2], x1: b[3], y1: b[4], z1: b[5] });
 export const rect = (b: Box3): Rect => ({ x0: b[0], y0: b[1], x1: b[3], y1: b[4] });
 export const look = (fn: (ctx: ScriptCtx) => Promise<void>, primary = true): Verb => ({ id: 'look', label: 'Untersuchen', primary, run: fn });
 export const say = (...lines: string[]) => look(async (c) => c.say(...lines));
-export const k1 = (s: GameState): K1Data => s.data.k1;
-
-// ---------------------------------------------------------------------------
-// Story stages (derived, never stored separately)
-// ---------------------------------------------------------------------------
-
-export const met = (s: GameState) => s.flag('k1.reunion');
-export const offered = (s: GameState) => s.flag('k1.offer');
-export const westDone = (s: GameState) => k1(s).doppel.solved;
-export const eastDone = (s: GameState) => k1(s).sperr.docked;
-export const bothWings = (s: GameState) => westDone(s) && eastDone(s);
-export const reiheDone = (s: GameState) => k1(s).reihe.solved;
-export const benchDone = (s: GameState) => !!k1(s).bench.plate;
-export const hintSent = (s: GameState) => k1(s).hint.sent;
-export const liveDone = (s: GameState) => k1(s).live.done;
-export const shiftDone = (s: GameState) => s.flag('k1.shift');
 
 // ---------------------------------------------------------------------------
 // Art
@@ -219,30 +206,6 @@ export function around(b: Box3, gap = 9): Vec2[] {
 export const front = (b: Box3, gap = 9): Vec2[] => [{ x: (b[0] + b[3]) / 2, y: b[4] + gap }];
 export const right = (b: Box3, gap = 9): Vec2[] => [{ x: b[3] + gap, y: (b[1] + b[4]) / 2 }];
 export const top = (b: Box3, dz = 4): Vec3 => ({ x: (b[0] + b[3]) / 2, y: (b[1] + b[4]) / 2, z: b[5] + dz });
-
-// ---------------------------------------------------------------------------
-// Where the guests are (derived from progress, so a reload never duplicates them)
-// ---------------------------------------------------------------------------
-
-export function gunAt(s: GameState): RoomId {
-  if (!met(s)) return 'vorraum';
-  if (!westDone(s)) return 'magazin';
-  if (!bothWings(s)) return 'musterhalle';
-  if (!reiheDone(s)) return 'hauspost';
-  return 'regie';
-}
-
-export function zottlAt(s: GameState): RoomId {
-  if (!met(s)) return 'vorraum';
-  if (!bothWings(s)) {
-    if (westDone(s)) return 'rangierboden';
-    if (eastDone(s)) return s.flag('k1.chalk') ? 'magazin' : 'ruecksteg';
-    if (s.flag('k1.zottl.east')) return 'rangierboden';
-    return s.flag('k1.chalk') ? 'magazin' : 'ruecksteg';
-  }
-  if (!reiheDone(s)) return 'hauspost';
-  return 'regie';
-}
 
 /** After the second wing: the whole team calls the player to the Hauspost. */
 export async function callToPost(c: ScriptCtx): Promise<void> {

@@ -5,6 +5,9 @@
 :root {
   --void: #07080d;
   --bg: #0c0f17;
+  /* Scrolling panels over the game: with a fully opaque background, Chromium stops drawing
+     part of the canvas behind them (a black area above the docked desk panel on phones). */
+  --bg-scroll: rgba(12, 15, 23, 0.99);
   --panel: #121723;
   --panel-2: #19202e;
   --line: #2b3549;
@@ -177,6 +180,43 @@ body.no-flicker #crt::after {
   color: var(--red);
 }
 
+.hud-goal {
+  width: fit-content;
+  max-width: min(780px, 100%);
+  margin: 6px auto 0;
+  padding: 5px 12px 6px;
+  background: rgba(8, 10, 16, 0.78);
+  border-left: 3px solid var(--amber);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-hi);
+  transition: opacity 0.4s;
+}
+
+.hud-goal:empty {
+  display: none;
+}
+
+.hud-goal b {
+  margin-right: 10px;
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  color: var(--amber);
+}
+
+.hud-goal.fresh {
+  animation: goal-fresh 2.4s ease-out;
+}
+
+@keyframes goal-fresh {
+  0%, 35% { background: rgba(92, 64, 18, 0.95); }
+}
+
+body.reduce-motion .hud-goal.fresh {
+  animation: none;
+}
+
 .btn {
   pointer-events: auto;
   min-height: var(--tap);
@@ -217,6 +257,34 @@ body.no-flicker #crt::after {
 
 .btn.ghost {
   background: transparent;
+}
+
+/* The one step that moves things forward, and anything that cannot be pressed yet. */
+.btn.primary:not(:disabled) {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--green-ink);
+}
+
+.btn.primary:not(:disabled):hover {
+  background: #6be0ae;
+}
+
+.btn.primary:not(:disabled) .key {
+  color: var(--green-ink);
+  border-color: rgba(13, 29, 24, 0.4);
+}
+
+.btn:disabled {
+  color: var(--text-dim);
+  border-color: var(--line);
+  border-style: dashed;
+  background: transparent;
+  cursor: default;
+}
+
+.btn:disabled .key {
+  opacity: 0.5;
 }
 
 .btn .key {
@@ -267,7 +335,7 @@ body.touch .btn .key {
 .toast {
   position: absolute;
   left: 50%;
-  top: calc(var(--safe-top) + 58px);
+  top: calc(var(--safe-top) + 58px + var(--goal-h, 0px));
   transform: translateX(-50%);
   background: rgba(7, 8, 13, 0.92);
   border: 1px solid var(--line);
@@ -292,7 +360,7 @@ body.touch .btn .key {
 .hint-line {
   position: absolute;
   left: 50%;
-  top: calc(var(--safe-top) + 92px);
+  top: calc(var(--safe-top) + 92px + var(--goal-h, 0px));
   transform: translateX(-50%);
   font-size: 11px;
   letter-spacing: 0.22em;
@@ -337,14 +405,21 @@ body.touch .btn .key {
   opacity: 1;
 }
 
-body.cinematic #hud .hud-top,
+body.cinematic #hud .hud-top > *,
+body.cinematic #hud .hud-goal,
 body.cinematic #dock .actions {
   opacity: 0;
   pointer-events: none;
 }
 
-#hud .hud-top {
+#hud .hud-top > * {
   transition: opacity 0.4s;
+}
+
+/* Without a keyboard there is no Escape: keep the menu button within reach in scenes. */
+body.touch.cinematic #hud .hud-top > .menu-btn {
+  opacity: 0.55;
+  pointer-events: auto;
 }
 
 /* ---------------------------------------------------------------- dock: dialogue + actions */
@@ -624,7 +699,7 @@ body.reduce-motion .btn.attention {
 }
 
 .panel {
-  background: var(--bg);
+  background: var(--bg-scroll);
   border: 1px solid var(--line);
   max-width: 640px;
   width: 100%;
@@ -1329,7 +1404,7 @@ body.reduce-motion .ka-btn {
   width: 100%;
   max-height: 100%;
   overflow-y: auto;
-  background: var(--bg);
+  background: var(--bg-scroll);
   border: 1px solid var(--line);
   padding: 14px 16px 16px;
   display: grid;
@@ -1456,7 +1531,127 @@ body.reduce-motion .ka-btn {
   margin-bottom: 2px;
 }
 
-/* Chapter-1 puzzle panels */
+/* Chapter-1 puzzle panels: head (title, goal), board, side column. */
+
+.puzzle.k1 {
+  max-width: 1040px;
+  grid-template-columns: auto minmax(290px, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'board head' 'board side';
+  column-gap: 20px;
+  row-gap: 10px;
+}
+
+.puzzle.k1 .head { grid-area: head; min-width: 0; width: 100%; }
+.puzzle.k1 .board-col { grid-area: board; }
+.puzzle.k1 .side { grid-area: side; }
+
+.puzzle.k1.stack {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto;
+  grid-template-areas: 'head' 'board' 'side';
+}
+
+/* On phones the buttons come right after the readout, the reading matter below them. */
+.puzzle.stack .side .rules { order: 2; }
+.puzzle.k1.stack .side .button-row { margin-top: 0; }
+
+.puzzle.k1:focus {
+  outline: none;
+}
+
+.puzzle.k1:not(.kbd) .tile-btn:focus-visible {
+  outline: none;
+}
+
+.puzzle .goal,
+#pause-menu .goal {
+  border-left: 3px solid var(--amber);
+  padding: 2px 0 2px 10px;
+  color: var(--text-hi);
+  font-size: 15px;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+}
+
+.puzzle .goal b,
+#pause-menu .goal b,
+.puzzle .rules b {
+  display: block;
+  color: var(--amber);
+  font-weight: normal;
+  letter-spacing: 0.2em;
+  font-size: 10px;
+}
+
+.puzzle .steps {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.puzzle .steps li {
+  counter-increment: step;
+  position: relative;
+  padding-left: 24px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-hi);
+}
+
+.puzzle .steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--amber);
+  border: 1px solid var(--line-hi);
+}
+
+.puzzle .legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 6px 14px;
+  margin-top: 10px;
+}
+
+.puzzle .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.puzzle .legend-item canvas {
+  flex: none;
+}
+
+.puzzle.k1 .readout {
+  min-height: 52px;
+}
+
+.puzzle.k1 .readout .err {
+  color: var(--salmon, #ff7a6b);
+}
+
+.puzzle.k1 .readout > div + div {
+  margin-top: 4px;
+}
+
+.puzzle.k1 .button-row {
+  margin-top: 2px;
+}
 
 /* Docked strip: the world stays visible above it (Sperrgut drives the room preview). */
 .overlay.dock {
@@ -1469,12 +1664,12 @@ body.reduce-motion .ka-btn {
   pointer-events: auto;
 }
 
-.puzzle.dock {
-  max-width: 980px;
-  max-height: 58vh;
-  grid-template-columns: auto minmax(240px, 1fr);
+.puzzle.k1.dock {
+  max-width: 1120px;
+  max-height: 62vh;
   padding: 10px 12px 12px;
-  gap: 12px;
+  column-gap: 16px;
+  row-gap: 8px;
 }
 
 .puzzle.dock .readout {
@@ -1482,28 +1677,63 @@ body.reduce-motion .ka-btn {
   font-size: 18px;
 }
 
-.puzzle.dock .rules {
-  font-size: 11px;
-  line-height: 1.45;
+.puzzle.dock .steps li {
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 @media (max-width: 759px), (orientation: portrait) {
-  .puzzle.dock {
+  .puzzle.k1.dock {
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    grid-template-areas: 'head' 'board' 'side';
     justify-items: center;
-    max-height: 64vh;
+    max-height: 62vh;
   }
-  .puzzle.dock .rules {
-    display: none;
+  .puzzle.k1.dock .goal {
+    font-size: 14px;
+  }
+  .puzzle.k1.dock .side .rules {
+    order: 2;
   }
 }
 
+/* The docked panel states the goal itself; the room above it is worth more than saying it twice. */
+body:has(.overlay.dock) .hud-goal {
+  display: none;
+}
+
 @media (max-height: 520px) and (orientation: landscape) {
-  .puzzle.dock {
-    max-height: 72vh;
+  /* Low phones: only as tall as the board, so a strip of the room stays in view. */
+  .puzzle.k1.dock {
+    max-height: max(66vh, 238px);
+    padding: 8px 12px;
+    row-gap: 5px;
   }
-  .puzzle.dock .rules {
+  .puzzle.k1.dock .goal {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .puzzle.k1.dock .goal > b {
     display: none;
+  }
+  .puzzle.k1.dock .side {
+    gap: 6px;
+  }
+  .puzzle.k1.dock .readout {
+    padding: 4px 10px;
+    font-size: 16px;
+    line-height: 1.15;
+  }
+  .puzzle.k1.dock .button-row {
+    gap: 6px;
+  }
+  .puzzle.k1.dock .button-row button {
+    padding: 0 10px;
+    letter-spacing: 0.08em;
+  }
+  .puzzle.k1 .side .rules {
+    order: 2;
   }
 }
 

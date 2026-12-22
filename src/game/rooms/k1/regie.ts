@@ -7,6 +7,9 @@
 
 import { hallToRegie, RG } from '../../../content/rooms/k1.layout';
 import { BEIDE, BRAD, L, ME, N, R, RM, SYS, VT, ZO } from '../../../content/k1/lines';
+import { GUN_TOPICS, gunRegie, ZOTTL_TOPICS, zottlRegie } from '../../../content/k1/talks';
+import { talk } from '../../k1/talk';
+import { frigo } from './hauspost';
 import { DOCCAM_BOX, FLAP_BOX, PIT_BUTTON_BOX, PIT_VIEWERS_BOX, RG_DESK_BOX, RG_LIGHTING, RGK, regieJobs, SILL_BOX, SILL_SLOT } from '../../../art/rooms/k1/regie';
 import type { HeadPiece } from '../../../art/actors/penguins';
 import { NAMEPLATES } from '../../../state/k1';
@@ -75,11 +78,11 @@ async function firstVisit(c: ScriptCtx): Promise<void> {
     await c.say(N('V-TGM klappt den kleinen Vorschaumonitor zu. Mit Absicht.'), VT('“No peeking.”', 'Nicht spicken.', 'deadpan'));
     await c.followPlayer(rm ? 200 : 600);
     await c.say(
-      L('„Das ist die Regie! Hier sitzt man, wenn man den Test macht.“'),
-      R('„Nicht den Test löst. Den Test macht.“'),
-      L('„R-3MI sieht oben im hohen Sichtgerät nur die Kopfbedeckung eines Vogels.“'),
-      R('„V-TGM unten im niedrigen nur den Bauch. Gleicher Hintergrund, keine Kratzer, nichts verrät die Position.“'),
-      BEIDE('„Zusammen müssen sie immer genau einen finden. Bei jedem Vogel, der gezogen werden kann.“'),
+      L('„Das ist die Regie! Hier sitzt man, wenn man einen Test baut.“'),
+      R('„Und hierhin kommt die Frage, wenn unten jemand nicht weiterweiß.“'),
+      L('„Also, so geht dein Test: Wir ziehen heimlich einen von den sechs Vögeln. R-3MI sieht davon nur den Kopf.“'),
+      R('„Und V-TGM nur den Bauch. Dann reden sie miteinander und sagen dir, welcher Vogel es ist.“'),
+      BEIDE('„Und das muss bei jedem der sechs klappen. Ohne Raten.“'),
     );
     await sampleGag(c);
   });
@@ -185,16 +188,17 @@ async function giveHint(c: ScriptCtx): Promise<void> {
     await c.say(N('Die Kamera surrt. Unten flackern auf den Sichtgeräten deine zwei Beispiele auf, eines nach dem anderen.'), SYS(hintLine(b, t), 'HINWEIS'));
     await c.panTo({ x: R3MI_PIT.x + 20, y: R3MI_PIT.y, z: R3MI_PIT.z }, rm ? 200 : 800);
     await c.say(
-      RM('„Ah. Bei dem stimmt meine Hälfte. Aber nicht seine.“'),
-      VT('“And on that one, mine. Not his.”', 'Und bei dem da meine. Nicht seine.'),
-      RM('„Also der, bei dem beides stimmt.“'),
+      RM('„Zwei Vögel. Aber es kann doch nur einer sein?“', 'nervous'),
+      VT('“Look again. The first one has your headpiece. The wrong belly, though.”', 'Schau noch mal. Der erste hat dein Kopfteil. Aber den falschen Bauch.'),
+      RM('„Ah! Und beim zweiten stimmt dein Bauch, aber der Kopf ist falsch.“'),
+      RM('„Dann suchen wir den, bei dem beides stimmt!“', 'happy'),
     );
     const bird = birds[t];
     await waddle(c.scene, bird, bird.x, bird.y - 2, bird.z, rm ? 0 : 300, rm);
     await c.say(VT('“Correct.”', 'Richtig.', 'soft'));
     await waddle(c.scene, bird, SILL_SLOT(t).x, SILL_SLOT(t).y, SILL_SLOT(t).z, rm ? 0 : 300, rm);
     await c.followPlayer(rm ? 200 : 600);
-    await c.say(L('„Dein erster Hinweis!“', 'beide_froh'), R('„Und er hat nichts verraten.“'), R('„Jetzt in echt. Ein anderer Vogel, und keiner von uns weiß, welcher.“'));
+    await c.say(L('„Dein erster Hinweis!“', 'beide_froh'), R('„Du hast nichts verraten, und sie sind trotzdem draufgekommen.“'), R('„Jetzt in echt. Ein anderer Vogel, und keiner von uns weiß, welcher.“'));
   });
 }
 
@@ -242,7 +246,7 @@ async function liveTest(c: ScriptCtx): Promise<void> {
     c.persist();
     c.refresh();
     await c.wait(rm ? 300 : 1200);
-    await c.say(R('„Geh ruhig runter.“'), L('„Sie warten.“'));
+    await c.say(L('„Es hat funktioniert! Dein Test hat funktioniert!“', 'beide_froh'), R('„Geh ruhig runter. Ich glaube, R-3MI möchte dir etwas sagen.“'), L('„Wir passen solange auf das Pult auf.“'));
   });
 }
 
@@ -252,7 +256,7 @@ async function closeShift(c: ScriptCtx): Promise<void> {
     if (!c.state.flag('k1.quiet')) {
       await c.panTo({ x: R3MI_PIT.x, y: R3MI_PIT.y, z: R3MI_PIT.z }, rm ? 200 : 800);
       await c.act('r3mi', 'hold', true);
-      await c.say(RM('„Weißt du, was ich gut fand?“', 'soft'), N('Unten dreht R-3MI den kleinen Pinguin in den Händen.'), RM('„Dass du mir nicht einfach den richtigen gezeigt hast.“', 'soft'));
+      await c.say(RM('„Weißt du, was ich gut fand?“', 'soft'), N('Unten dreht R-3MI den kleinen Pinguin in den Händen.'), RM('„Dass du mir nicht einfach den richtigen gezeigt hast.“', 'soft'), VT('“We figured it out ourselves. That was the good part.”', 'Wir sind selbst draufgekommen. Das war das Schöne daran.', 'soft'));
       c.setFlag('k1.quiet');
       await c.followPlayer(rm ? 200 : 600);
     }
@@ -442,14 +446,8 @@ export const regie = k1Room({
             primary: true,
             run: async (c) => {
               c.faceActor('gun');
-              if (c.state.flag('k1.frigo') && !c.state.flag('k1.frigo.told')) {
-                c.setFlag('k1.frigo.told');
-                await c.say(L('„Oh nein. Der Kühlschrank.“'), R('„Welcher Kühlschrank?“'), L('„Der mit den Höckern.“'), N('Der Lieferschein entfaltet sich. F — R — I — G — O.'), R('„Ich dachte, den hätten wir nach Italien zurückgeschickt.“'), ZO('„Kam zurück. Kühlkette unterbrochen.“'));
-                return;
-              }
-              if (!benchDone(c.state)) await c.say(L('„Ich würde einfach irgendwas aufsetzen und gucken.“'), R('„Und dann gucken wir, ob es zwei gleiche gibt. Mit gleichem Bauch.“'));
-              else if (!liveDone(c.state)) await c.say(R('„Ein Hinweis soll helfen, ohne zu verraten.“'), L('„Wie ein Zeigefinger, der nicht ganz hinzeigt.“'));
-              else await c.say(L('„Das war schön.“'), R('„Das war korrekt.“'), BEIDE('„Das war schön und korrekt.“', 'beide_froh'));
+              if (c.state.flag('k1.frigo') && !c.state.flag('k1.frigo.told')) return frigo(c);
+              await talk(c, gunRegie(c.state), GUN_TOPICS);
             },
           },
         ],
@@ -471,8 +469,7 @@ export const regie = k1Room({
             primary: true,
             run: async (c) => {
               c.faceActor('zottl');
-              if (!benchDone(c.state)) await c.say(ZO('„Jeder Sockel hat ein Teil, das eine Sorte nicht reinlässt. Ich hab es nicht bemalt. Fast nicht.“'));
-              else await c.say(ZO('„Ich hab dem Namensschild ein Herz gemalt. Auf die Rückseite. Damit es niemand merkt.“', 'grin'), ZO('„Jetzt merkst du es.“'));
+              await talk(c, zottlRegie(c.state), ZOTTL_TOPICS);
             },
           },
         ],

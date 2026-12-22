@@ -1,5 +1,8 @@
+import { appendFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { info } from './helpers';
+import { cellIndex, layouts, PROBES, trueLayout } from '../../src/game/puzzles/doppelblick';
+import { trayStatus, type End } from '../../src/game/puzzles/letzteReihe';
 
 /**
  * Helpers for driving chapter 1. Story scenes are long, so the tests answer dialogue
@@ -70,6 +73,13 @@ export interface PlayOpts {
  * no script running) – or until `until`/`panel` says stop. Returns every line seen.
  */
 export async function play(page: Page, o: PlayOpts = {}): Promise<string[]> {
+  const seen = await answer(page, o);
+  // KA3_SAID=<file> records every line a run shows (used for the reading-time figures in docs/KAPITEL1.md).
+  if (process.env.KA3_SAID && seen.length) appendFileSync(process.env.KA3_SAID, seen.join('\n') + '\n');
+  return seen;
+}
+
+async function answer(page: Page, o: PlayOpts): Promise<string[]> {
   const seen: string[] = [];
   const end = Date.now() + (o.timeout ?? 90_000);
   let quiet = 0;
@@ -195,6 +205,29 @@ export async function act(page: Page, id: string, touch = false): Promise<void> 
   if (touch) await el.tap();
   else await el.click();
   await page.waitForTimeout(80);
+}
+
+/** Doppelblick: both rehearsals, then the four real handles and the pull. */
+export async function solveDoppelblick(page: Page, touch = false): Promise<void> {
+  for (const probe of PROBES) {
+    for (const c of layouts(probe, { front: true })[0]) await hit(page, `c${cellIndex(c)}`, touch);
+    await act(page, 'next', touch);
+  }
+  expect((await k1(page)).doppel.rehearsed).toBe(true);
+  for (const c of trueLayout()) await hit(page, `c${cellIndex(c)}`, touch);
+  await act(page, 'pull', touch);
+}
+
+export const goodOpening = (): End => (['L', 'R'] as End[]).find((e) => trayStatus(e, 'L', null) !== 'lost' && trayStatus(e, 'R', null) !== 'lost')!;
+
+/** Die letzte Reihe: the good first bird, then both rounds against both replies. */
+export async function solveReihe(page: Page, touch = false): Promise<void> {
+  const good = goodOpening();
+  await hit(page, `rail.${good}`, touch);
+  for (const r of ['L', 'R'] as End[]) {
+    if (r === 'R') await act(page, 'next', touch);
+    await hit(page, `tray.${r}.${(['L', 'R'] as End[]).find((e) => trayStatus(good, r, e) === 'proven')!}`, touch);
+  }
 }
 
 export async function k1(page: Page): Promise<Record<string, any>> {

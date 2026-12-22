@@ -44,6 +44,16 @@ export const DOPPELBLICK: DoppelDef = {
   rearGuide: { x: 5, d: 2 },
 };
 
+/**
+ * Two short rehearsals before the real rack, each solvable from what it shows: first a
+ * single hook (where do the two beams cross?), then two hooks whose beams cross in four
+ * places, so that the missing front shoe decides. `rearGuide` is off the rack here.
+ */
+export const PROBES: DoppelDef[] = [
+  { left: [6], right: [5], frontShoe: { x: 0, d: 0 }, rearGuide: { x: 0, d: 0 } },
+  { left: [2, 4], right: [3, 5], frontShoe: { x: 2, d: 0 }, rearGuide: { x: 0, d: 0 } },
+];
+
 export const leftMark = (c: Cell): number => c.x + c.d;
 export const rightMark = (c: Cell): number => c.x + (DEPTHS - 1) - c.d;
 
@@ -63,6 +73,27 @@ export function meet(left: number, right: number): Cell | null {
   const d = twice / 2;
   const c = { x: left - d, d };
   return inRack(c) ? c : null;
+}
+
+/** Every bay on the beam of one mark, from the hood at the back to the front. */
+export function beam(side: 'left' | 'right', mark: number): Cell[] {
+  const out: Cell[] = [];
+  for (let d = DEPTHS - 1; d >= 0; d--) {
+    const c = { x: side === 'left' ? mark - d : mark - (DEPTHS - 1) + d, d };
+    if (inRack(c)) out.push(c);
+  }
+  return out;
+}
+
+/** The bays where a beam from the left crosses one from the right: only there can a hook be. */
+export function crossings(def: DoppelDef = DOPPELBLICK): Cell[] {
+  const out: Cell[] = [];
+  for (const l of def.left)
+    for (const r of def.right) {
+      const c = meet(l, r);
+      if (c) out.push(c);
+    }
+  return out;
 }
 
 /** Does a set of cells produce exactly the given views (distinct marks per view)? */

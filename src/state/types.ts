@@ -110,6 +110,8 @@ export interface Settings {
   volume: number; // 0…1
   muted: boolean;
   joystick: boolean;
+  /** Shows the current goal under the status bar. */
+  goals: boolean;
   textSpeed: number; // characters per second, 0 = instant
   /** Performance mode: no CRT overlay, fewer particles. */
   lite: boolean;
