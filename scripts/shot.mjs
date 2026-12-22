@@ -1,8 +1,8 @@
 // Dev helper: screenshot a URL with the preinstalled Chromium.
 // usage: node scripts/shot.mjs <url> <out.png> [width] [height] [fullPage] [waitMs]
-import { chromium } from '@playwright/test';
+import { launch } from './start.mjs';
 const [url, out, w = '1400', h = '900', full = '1', wait = '1500'] = process.argv.slice(2);
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width: +w, height: +h } });
 const logs = [];
 page.on('console', (m) => logs.push(`[${m.type()}] ${m.text()}`));

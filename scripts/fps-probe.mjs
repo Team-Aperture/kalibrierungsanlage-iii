@@ -1,11 +1,10 @@
 // Dev helper: compare frame rate with and without the CRT layer / game canvas.
-import { chromium } from '@playwright/test';
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+import { launch, newGame } from './start.mjs';
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 await page.goto('http://localhost:4173/kalibrierungsanlage-iii/?e2e=1');
 await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90000 });
-await page.click('#btn-new');
-await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && !window.__ka3.scene.inputLocked, null, { timeout: 60000 });
+await newGame(page);
 const fps = () => page.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; if (performance.now() - t < 2500) requestAnimationFrame(f); else r(Math.round((n * 1000) / (performance.now() - t))); }; requestAnimationFrame(f); }));
 console.log('normal', await fps());
 await page.evaluate(() => document.body.classList.add('no-flicker'));

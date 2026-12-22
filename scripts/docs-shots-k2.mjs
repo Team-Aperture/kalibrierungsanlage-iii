@@ -1,7 +1,8 @@
 // Captures the Kapitel 2 pictures (and one of the opening film) for README and docs
 // from a running preview server: npm run build && npm run preview, then node scripts/docs-shots-k2.mjs
 import { mkdirSync } from 'node:fs';
-import { chromium, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { launch } from './start.mjs';
 
 const BASE = process.env.URL || 'http://localhost:4173/kalibrierungsanlage-iii/?e2e=1';
 const OUT = process.env.OUT || 'docs/images/k2';
@@ -35,7 +36,7 @@ const SHOTS = {
   'film-teich': { ctx: WIDE, film: ['teich', 1], file: '../film-teich.png' },
 };
 
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 for (const [name, shot] of Object.entries(SHOTS)) {
   if (ONLY.length && !ONLY.includes(name)) continue;
   const context = await browser.newContext(shot.ctx);

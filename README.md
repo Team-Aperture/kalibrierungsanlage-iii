@@ -123,23 +123,25 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **The puzzle**: short circuit, undo, reset, welded tile, keyboard control and hints.
 - **Saving and reloading** mid-puzzle, after the door opens and after the room change.
 - **Ending and replay**.
-- **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, and the Canvas renderer fallback.
+- **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, the Canvas renderer fallback, and that the open window always gets the keys, even on a slow machine or after a click beside it.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
 - **Chapter 2**: the whole chapter in both orders with real moves on every board, all optional finds, reloads in the middle of a board and in the middle of the big scenes, a two-chapter save from the released version, and every board by touch in portrait and landscape.
 - **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
 
 The unit tests also re-check every reference number from the chapter-1 brief (puzzle state spaces, unique solutions, shortest routes, the 36 hint cases), prove uniqueness and shortest solutions of the chapter-2 boards by independent enumeration, and walk all 14 story steps of chapter 2 to make sure every usable object can be reached and every conversation has more than one line.
 
-In this container the browser binary is preinstalled; elsewhere run `npx playwright install chromium` first.
+Run `npx playwright install chromium` once before the first run. If a Chromium is already installed, set `PW_CHROMIUM_PATH` to its binary instead; the helper scripts in `scripts/` use it too.
 
 ## Performance
 
-Measured in this container's headless Chromium, which renders with software GL (SwiftShader), so real devices are faster:
+Measured in a headless Chromium on a cloud machine with four cores and no graphics card (software GL, SwiftShader):
 
-| | Boot (bake all textures) | Game logic per frame |
-| --- | --- | --- |
-| Desktop 1280×720 | ≈ 2.1 s | ≈ 0.03 ms |
-| Pixel 7 emulation, CPU throttled 4× | ≈ 5.3 s | ≈ 0.05 ms |
+| | Start to title screen | First visit to a room | Game logic per frame |
+| --- | --- | --- | --- |
+| Desktop 1280×720 | ≈ 1.8 s | 0.3–0.9 s | ≈ 0.03 ms |
+| Pixel 7 emulation, CPU throttled 4× | 2.8–4.0 s | 0.6–3.1 s | < 0.1 ms |
+
+A room paints its textures on the first visit. The table shows the five rooms of chapter 2 entered cold, as from the chapter list. During play, the neighbouring rooms are painted ahead of time.
 
 With software compositing, the full-screen CRT overlay costs about a third of the frame rate. So the game watches the first seconds of play and switches to **Leistungsmodus** (no CRT overlay, fewer particles) if it drops below 40 fps. The setting can be changed in *Einstellungen*. With GPU compositing the overlay should be cheap, but this has not been measured on physical devices.
 
@@ -165,6 +167,7 @@ src/state     save data, validation/normalisation, settings
 src/film      the short pixel-art films (opening, lift rides, sunrise) and their player
 src/ui        HTML/CSS interface (HUD, dialogue, menus, inventory, terminal, puzzle panels)
 src/audio     synthesized WebAudio sound
+scripts       helper scripts: pictures for the docs, timing, logo export
 tests/unit    Vitest
 tests/e2e     Playwright
 docs          architecture notes, chapter notes (KAPITEL1.md, KAPITEL2.md) and screenshots

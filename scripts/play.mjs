@@ -1,9 +1,10 @@
 // Dev helper: drive the game with a small script of steps and take screenshots.
 // usage: node scripts/play.mjs <out-prefix> [w] [h] [mobile] -- steps as JSON in STEPS env
-import { chromium, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { launch } from './start.mjs';
 const [prefix, w = '1280', h = '720', mobile = ''] = process.argv.slice(2);
 const steps = JSON.parse(process.env.STEPS || '[]');
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await launch('--autoplay-policy=no-user-gesture-required');
 const ctxOpts = mobile ? { ...devices[mobile] } : { viewport: { width: +w, height: +h } };
 const context = await browser.newContext(ctxOpts);
 const page = await context.newPage();

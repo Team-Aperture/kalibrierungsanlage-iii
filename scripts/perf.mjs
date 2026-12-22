@@ -1,8 +1,9 @@
 // Measures boot (bake) time and frame pacing, optionally with CPU throttling to
 // approximate a mid-range phone. usage: node scripts/perf.mjs [throttle=1]
-import { chromium, devices } from '@playwright/test';
+import { devices } from '@playwright/test';
+import { launch, newGame } from './start.mjs';
 const throttle = Number(process.argv[2] || 1);
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await launch();
 const ctx = await browser.newContext(throttle > 1 ? { ...devices['Pixel 7'] } : { viewport: { width: 1280, height: 720 } });
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
@@ -12,8 +13,7 @@ await page.goto(process.env.URL || 'http://localhost:4173/kalibrierungsanlage-ii
 await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 240000 });
 const boot = Date.now() - t0;
 const t1 = Date.now();
-await page.click('#btn-new');
-await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && !window.__ka3.scene.inputLocked, null, { timeout: 120000 });
+await newGame(page);
 const intro = Date.now() - t1;
 // CPU cost of one game update (sorting, lighting rules, overlays), measured in-page.
 const update = await page.evaluate(async () => {
