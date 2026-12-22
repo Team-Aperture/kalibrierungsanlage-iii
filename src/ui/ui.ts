@@ -209,15 +209,15 @@ export class UI {
   }
 
   setStatus(text: string): void {
-    this.statusEl.innerHTML = '';
-    this.statusEl.append(this.statusBadge);
+    const plate = h('span', { class: 'plate' }, this.statusBadge);
     const parts = text.split('·').map((s) => s.trim());
     parts.forEach((p, i) => {
-      if (i > 0) this.statusEl.append(' · ');
+      if (i > 0) plate.append(' · ');
       const span = h('span', { text: p });
       if (/UNBEKANNT|UNTERBROCHEN|KURZSCHLUSS|\?/.test(p)) span.className = 'accent';
-      this.statusEl.append(span);
+      plate.append(span);
     });
+    this.statusEl.replaceChildren(plate);
   }
 
   /** The line under the status bar: what to do next (null hides it). */
@@ -288,7 +288,7 @@ export class UI {
       return;
     }
     if (this.pendingItem) {
-      a.append(h('div', { class: 'name', text: `${ITEMS[this.pendingItem].name} → Ziel antippen` }));
+      a.append(h('div', { class: 'name' }, h('span', { text: `${ITEMS[this.pendingItem].name} → Ziel antippen` })));
       a.append(button('Abbrechen', () => this.handlers.cancelItem(), { key: 'Esc' }));
       return;
     }
@@ -304,7 +304,7 @@ export class UI {
       }
       return;
     }
-    a.append(h('div', { class: 'name', text: f.name }));
+    a.append(h('div', { class: 'name' }, h('span', { text: f.name })));
     const sorted = [...f.verbs].sort((x, y) => Number(y.primary) - Number(x.primary));
     for (const v of sorted) {
       const key = v.primary ? 'E' : v.id === 'look' ? 'Q' : undefined;
@@ -391,7 +391,7 @@ export class UI {
     this.modals.push({ ...m, release });
     this.hover(null);
     requestAnimationFrame(() => {
-      const first = m.el.querySelector<HTMLElement>('[data-autofocus], button, [tabindex="0"]');
+      const first = m.el.matches('[data-autofocus]') ? m.el : m.el.querySelector<HTMLElement>('[data-autofocus], button, [tabindex="0"]');
       first?.focus({ preventScroll: true });
     });
   }

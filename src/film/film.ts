@@ -77,6 +77,8 @@ export interface FilmOpts {
 const FADE_OUT = 0.55;
 const FADE_IN = 0.75;
 const FRAME = 1000 / 30;
+/** A key or tap still meant for the conversation before the film does not count (ms). */
+const GRACE = 350;
 
 const smooth = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
 
@@ -103,7 +105,7 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     skip.classList.add('film-skip');
     const touch = window.matchMedia?.('(pointer: coarse)').matches;
     const hint = h('div', { class: 'film-hint', text: touch ? 'Tippen: weiter' : 'Enter oder Klick: weiter' });
-    const el = h('div', { class: 'film', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title, tabindex: '-1' }, stage, cap, hint, skip);
+    const el = h('div', { class: 'film', role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title, tabindex: '-1', 'data-autofocus': '' }, stage, cap, hint, skip);
 
     let size: Size = { W: 0, H: 0, portrait: false, safe: 0 };
     let shot = o.at?.shot ?? 0;
@@ -115,7 +117,8 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     let fade: 'in' | 'none' | 'out' = 'in';
     let ft = 0;
     let draw: Draw = () => undefined;
-    let last = performance.now();
+    const opened = performance.now();
+    let last = opened;
     let acc = 0;
     let raf = 0;
     let done = false;
@@ -166,6 +169,11 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       fade = s.cutIn ? 'none' : 'in';
       ft = 0;
       startBeat();
+    };
+
+    /** The player moves on. */
+    const push = () => {
+      if (performance.now() - opened >= GRACE) next();
     };
 
     const next = () => {
@@ -254,21 +262,21 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
         if ((document.activeElement as HTMLElement | null) === skip && (e.code === 'Enter' || e.code === 'Space')) return;
         e.preventDefault();
         e.stopPropagation();
-        if (!e.repeat) next();
+        if (!e.repeat) push();
       }
     };
     el.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button')) return;
-      next();
+      push();
     });
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', layout);
 
     o.open({ el, closable: true, onClose: () => finish(false) });
+    // The film itself has the focus from the start, so Enter moves on instead of pressing "skip".
+    el.focus({ preventScroll: true });
     layout();
     startShot();
-    // The film itself has the focus, so Enter moves on instead of pressing "skip".
-    later(30, () => el.focus({ preventScroll: true }));
     raf = requestAnimationFrame((ts) => {
       last = ts;
       frame(ts);

@@ -178,6 +178,13 @@ body.no-flicker .crt-layer::after {
   overflow: hidden;
   text-overflow: ellipsis;
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+  line-height: 24px;
+}
+
+/* Readable over a bright wall or the roof in the morning, too. */
+.hud-top .status .plate {
+  padding: 5px 10px;
+  background: rgba(8, 10, 16, 0.78);
 }
 
 .hud-top .status .accent {
@@ -466,10 +473,14 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
   font-size: 11px;
   letter-spacing: 0.28em;
   color: var(--amber);
-  padding: 0 6px;
   text-shadow: 0 0 6px #000;
   width: 100%;
   text-align: center;
+}
+
+.actions .name span {
+  padding: 2px 8px 3px;
+  background: rgba(8, 10, 16, 0.78);
 }
 
 .actions:empty {
@@ -1986,15 +1997,18 @@ body.reduce-motion .ending .k1-record {
   transition: opacity 1s;
 }
 
+/* Hidden, not just transparent: nobody leaves the ending by a tap meant for the last line. */
 .ending .button-row {
   justify-content: center;
   opacity: 0;
+  visibility: hidden;
   transition: opacity 1s;
   margin-top: 28px;
 }
 
 .ending .show {
   opacity: 1;
+  visibility: visible;
 }
 
 .ending .line2 .brand-mark canvas {
@@ -2391,7 +2405,9 @@ body.reduce-motion .ending .k1-record {
   position: absolute;
   left: calc(var(--safe-left) + 18px);
   top: calc(var(--safe-top) + 24px);
-  color: var(--text-dim);
+  padding: 3px 9px;
+  color: var(--text);
+  background: rgba(8, 10, 16, 0.78);
   font-size: 13px;
   letter-spacing: 0.08em;
   pointer-events: none;

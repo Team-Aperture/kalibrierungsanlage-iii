@@ -8,7 +8,8 @@ import Phaser from 'phaser';
 import { AudioEngine, type Ambience } from '../audio/audio';
 import { GameState } from '../state/gameState';
 import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../state/save';
-import { MAENGEL } from '../state/k2';
+import { validateK1 } from '../state/k1';
+import { MAENGEL, validateK2 } from '../state/k2';
 import { loadSettings, saveSettings } from '../state/settings';
 import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
 import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
@@ -735,6 +736,9 @@ export class GameApp {
       const cur = k[key];
       k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
     }
+    // The same check a real save goes through, so no board is shown in a state it cannot have.
+    if (id === 1) d.k1 = validateK1(d.k1);
+    else d.k2 = validateK2(d.k2);
     d.room = room;
     this.ui.closeAll();
     this.state.load(defaultFile());

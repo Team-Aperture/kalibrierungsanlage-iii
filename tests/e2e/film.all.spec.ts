@@ -8,7 +8,7 @@ async function watchFilm(page: Page): Promise<string[]> {
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   await expect(page.locator('.film')).toBeVisible();
   const seen: string[] = [];
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 120; i++) {
     if (!(await page.locator('.film').count())) break;
     const cap = page.locator('.film-cap p');
     if (await cap.count()) {
@@ -66,6 +66,29 @@ test('opening film: can be skipped, and watched again from the chapter list', as
   await page.keyboard.press('Escape');
   await expect(page.locator('.film')).toHaveCount(0);
   await expect(page.locator('#chapters')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('a key meant for the line before never skips a film, however slowly it opens', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.evaluate(() => {
+    // Every frame comes late, as on a machine that is still busy painting the first picture.
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (cb) => window.setTimeout(() => frame(cb), 120);
+    window.__ka3.debugFilm('morgen', 0, false);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' }));
+  });
+  const focused = () => page.evaluate(() => document.activeElement?.classList.contains('film') ?? false);
+  expect(await focused()).toBe(true);
+  const first = await page.locator('.film-cap p').textContent();
+  await page.waitForTimeout(700);
+  expect(await focused()).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.film-cap p')).not.toHaveText(first!);
+  await expect(page.locator('.film')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.film')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

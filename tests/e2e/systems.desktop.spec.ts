@@ -32,6 +32,30 @@ test('pause menu freezes the world and Escape resumes', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the ending cannot be left by a key or tap meant for the last line', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await newGame(page);
+  await page.evaluate(() => void window.__ka3.chapterComplete({ stay: true }));
+  await expect(page.locator('#ending')).toBeVisible();
+  // The buttons fade in after the title. Until then they must not react to anything.
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Enter');
+    const at = await page.locator('#btn-next').evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(150);
+  }
+  expect((await info(page)).mode).toBe('ending');
+  await expect(page.locator('#ending')).toBeVisible();
+  await expect(page.locator('#btn-next')).toBeFocused();
+  await page.click('#btn-menu');
+  await expect(page.locator('#main-menu')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('settings apply immediately and persist', async ({ page }) => {
   await boot(page);
   await page.click('#btn-settings');
