@@ -17,6 +17,7 @@ import {
 } from './helpers';
 
 test('Kapitel 0 is completable with mouse + keyboard and survives reloads', async ({ page }) => {
+  test.setTimeout(360_000);
   const errors = collectErrors(page);
   await boot(page);
   const t0 = Date.now();

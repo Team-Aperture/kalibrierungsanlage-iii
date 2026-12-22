@@ -55,15 +55,27 @@ type BoardId = 'schrauben' | 'gleichschritt' | 'faecher' | 'leuchter' | 'stifte'
  * position and returns false when there is nothing to do right now (a round is changing).
  */
 async function playBoard(page: Page, id: BoardId, step: (d: K2Data) => Promise<boolean>, limit = 180_000): Promise<void> {
-  const el = page.locator(`#k1-${id}`);
-  await expect(el).toBeVisible();
+  await expect(page.locator(`#k1-${id}`)).toBeVisible();
   const end = Date.now() + limit;
   while (Date.now() < end) {
-    if (!(await el.count())) return;
-    if (!(await step(await k2(page)))) await page.waitForTimeout(100);
+    // Both in one look: a clamp that opens closes the board and saves the next round at once.
+    const now = await page.evaluate(
+      (sel) => (document.querySelector(sel) ? (JSON.parse(JSON.stringify(window.__ka3.state.data.k2)) as K2Data) : null),
+      `#k1-${id}`,
+    );
+    if (!now) return;
+    if (!(await step(now))) await page.waitForTimeout(100);
   }
   throw new Error(`the board ${id} is still open`);
 }
+
+/** Is there a button to press right now? Asks once: a board that has just closed is simply gone. */
+const ready = (page: Page, selector: string): Promise<boolean> =>
+  page.evaluate((s) => {
+    const el = document.querySelector<HTMLButtonElement>(s);
+    return !!el && !el.disabled;
+  }, selector);
+const spot = (id: string) => `.puzzle.k1 .tile-btn[data-hit="${id}"]`;
 
 export async function solveScrews(page: Page, touch = false): Promise<void> {
   await playBoard(page, 'schrauben', async ({ platte: d }) => {
@@ -101,14 +113,12 @@ export async function solveLockers(page: Page, touch = false): Promise<void> {
     const want = lockerSets(WALLS[d.round])[0];
     // Whatever was tried before goes back first.
     if (d.picks.length === want.length && want.every((n) => d.picks.includes(n))) {
-      const open = page.locator('#k1-act-open');
-      if (!(await open.count()) || !(await open.isEnabled())) return false;
+      if (!(await ready(page, '#k1-act-open'))) return false;
       await act(page, 'open', touch);
       return true;
     }
     if (d.picks.length) {
-      const reset = page.locator('#k1-act-reset');
-      if (!(await reset.isEnabled())) return false;
+      if (!(await ready(page, '#k1-act-reset'))) return false;
       await act(page, 'reset', touch);
       return true;
     }
@@ -149,14 +159,12 @@ export async function solvePlatform(page: Page, touch = false): Promise<void> {
   await playBoard(page, 'buehne', async ({ buehne: d }) => {
     const r = ROUNDS[d.round];
     const [next] = solveTrips(r, deckAfter(r, d.trips as never)!) ?? [];
-    const ride = page.locator('#k1-act-ride');
     if (!next || d.solved) return false;
     for (const w of next) {
-      const el = page.locator(`.puzzle.k1 .tile-btn[data-hit="p.${w}"]`);
-      if (!(await el.isEnabled())) return false;
-      if ((await el.getAttribute('aria-pressed')) !== 'true') await hit(page, `p.${w}`, touch);
+      if (!(await ready(page, spot(`p.${w}`)))) return false;
+      if (!(await page.locator(`${spot(`p.${w}`)}[aria-pressed="true"]`).count())) await hit(page, `p.${w}`, touch);
     }
-    if (!(await ride.isEnabled())) return false;
+    if (!(await ready(page, '#k1-act-ride'))) return false;
     await act(page, 'ride', touch);
     await expect.poll(async () => {
       const b = (await k2(page)).buehne;
@@ -169,9 +177,9 @@ export async function solvePlatform(page: Page, touch = false): Promise<void> {
 export async function solvePrints(page: Page, touch = false): Promise<void> {
   await playBoard(page, 'abdruck', async ({ abdruck: d }) => {
     if (d.solved) return false;
-    const el = page.locator(`.puzzle.k1 .tile-btn[data-hit="k.${answer(PRINTS[d.round])}"]`);
-    if (!(await el.isEnabled())) return false;
-    await hit(page, `k.${answer(PRINTS[d.round])}`, touch);
+    const key = `k.${answer(PRINTS[d.round])}`;
+    if (!(await ready(page, spot(key)))) return false;
+    await hit(page, key, touch);
     await expect.poll(async () => {
       const a = (await k2(page)).abdruck;
       return a.round > d.round || a.solved;

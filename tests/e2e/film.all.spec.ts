@@ -9,24 +9,30 @@ async function watchFilm(page: Page): Promise<string[]> {
   await expect(page.locator('.film')).toBeVisible();
   const seen: string[] = [];
   for (let i = 0; i < 120; i++) {
-    if (!(await page.locator('.film').count())) break;
-    const cap = page.locator('.film-cap p');
-    if (await cap.count()) {
-      const text = (await cap.textContent()) ?? '';
-      if (text && seen[seen.length - 1] !== text) {
-        seen.push(text);
-        const box = await cap.boundingBox();
-        const vp = page.viewportSize()!;
-        if (box) {
-          expect(box.x, text).toBeGreaterThanOrEqual(0);
-          expect(box.x + box.width, text).toBeLessThanOrEqual(vp.width + 1);
-          expect(box.y + box.height, text).toBeLessThanOrEqual(vp.height + 1);
-          // Never more than the lower part of the picture.
-          expect(box.y, text).toBeGreaterThanOrEqual(vp.height * 0.55);
-        }
-      }
+    // Read in one go: the caption (or the whole film) may be gone a moment later.
+    const now = await page.evaluate(() => {
+      const film = document.querySelector('.film');
+      const cap = film?.querySelector('.film-cap p');
+      const r = cap?.getBoundingClientRect();
+      const s = film?.querySelector('.film-stage')?.getBoundingClientRect();
+      return {
+        film: !!film,
+        cap: cap && r ? { text: cap.textContent ?? '', x: r.x, y: r.y, width: r.width, height: r.height } : null,
+        stage: s ? { x: s.x + s.width / 2, y: s.y + s.height / 2 } : null,
+      };
+    });
+    if (!now.film) break;
+    const cap = now.cap;
+    if (cap?.text && seen[seen.length - 1] !== cap.text) {
+      const vp = page.viewportSize()!;
+      seen.push(cap.text);
+      expect(cap.x, cap.text).toBeGreaterThanOrEqual(0);
+      expect(cap.x + cap.width, cap.text).toBeLessThanOrEqual(vp.width + 1);
+      expect(cap.y + cap.height, cap.text).toBeLessThanOrEqual(vp.height + 1);
+      // Never more than the lower part of the picture.
+      expect(cap.y, cap.text).toBeGreaterThanOrEqual(vp.height * 0.55);
     }
-    if (touch) await page.locator('.film-stage').tap();
+    if (touch) await page.touchscreen.tap(now.stage!.x, now.stage!.y);
     else await page.keyboard.press('Enter');
     await page.waitForTimeout(140);
     // Between two shots the picture dissolves for a moment.

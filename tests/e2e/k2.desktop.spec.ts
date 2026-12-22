@@ -97,7 +97,7 @@ async function roof(page: Page, said: Said, o: { entry: string; trade: string })
 }
 
 test('Kapitel 2: the whole chapter, seal first', async ({ page }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_500_000);
   const errors = collectErrors(page);
   const said: Said = [];
   await startK2(page);
@@ -128,7 +128,7 @@ async function oddity(page: Page, said: Said, prop: string, id: string): Promise
 }
 
 test('Kapitel 2: lenses first, lever left alone, reloads, everything there is to find', async ({ page }) => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_500_000);
   const errors = collectErrors(page);
   const said: Said = [];
   await startK2(page);

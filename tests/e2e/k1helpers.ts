@@ -246,11 +246,14 @@ export async function reloadAndContinue(page: Page): Promise<void> {
   await waitReady(page);
 }
 
+/** Long enough for a slow machine, short enough to say which button was missing. */
+const PRESS = { timeout: 30_000 };
+
 /** Clicks a hit area of the open puzzle panel. */
 export async function hit(page: Page, id: string, touch = false): Promise<void> {
   const el = page.locator(`.puzzle.k1 .tile-btn[data-hit="${id}"]`);
-  if (touch) await el.tap();
-  else await el.click();
+  if (touch) await el.tap(PRESS);
+  else await el.click(PRESS);
   await page.waitForTimeout(80);
 }
 
@@ -258,8 +261,8 @@ export async function hit(page: Page, id: string, touch = false): Promise<void> 
 export async function act(page: Page, id: string, touch = false): Promise<void> {
   const el = page.locator(`#k1-act-${id}`);
   await expect(el).toBeEnabled();
-  if (touch) await el.tap();
-  else await el.click();
+  if (touch) await el.tap(PRESS);
+  else await el.click(PRESS);
   await page.waitForTimeout(80);
 }
 
