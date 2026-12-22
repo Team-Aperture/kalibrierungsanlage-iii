@@ -32,9 +32,9 @@ jobs:
       matrix:
         include:
           - part: Kapitel 0 and 1
-            files: '(chapter|k1)\.desktop\.spec'
+            files: '(chapter|k1|systems|keys)\.desktop\.spec'
           - part: Kapitel 2
-            files: '^(?!.*(chapter|k1)\.desktop\.spec).*\.desktop\.spec'
+            files: '^(?!.*(chapter|k1|systems|keys)\.desktop\.spec).*\.desktop\.spec'
           - part: phones
             files: '\.mobile\.spec'
           - part: every size

@@ -19,6 +19,12 @@ function valid(data: Uint8Array): boolean {
   return data.every((v) => v === 255 || (v >= 0 && v < 28));
 }
 
+/** Pixels that are see-through in only one of two pictures of the same size: 0 means the same silhouette. */
+function reshaped(a: Uint8Array, b: Uint8Array): number {
+  expect(a.length).toBe(b.length);
+  return a.reduce((n, v, i) => n + Number((v === 255) !== (b[i] === 255)), 0);
+}
+
 describe('Team_Aperture emblem', () => {
   for (const [variant, lo, hi] of VARIANTS) {
     it(`${variant}: square ${lo}–${hi} px, palette-only, transparent corners`, () => {
@@ -63,12 +69,9 @@ describe('Team_Aperture emblem', () => {
     it(`${variant}: the light pulse changes pixels without changing the shape`, () => {
       const rest = emblemPixels(variant);
       const peak = emblemPixels(variant, { red: 1, green: 1, spark: 1 });
-      let changed = 0;
-      for (let i = 0; i < rest.data.length; i++) {
-        if (rest.data[i] !== peak.data[i]) changed++;
-        // Same silhouette: transparency never changes with the light state.
-        expect(peak.data[i] === 255).toBe(rest.data[i] === 255);
-      }
+      const changed = rest.data.filter((v, i) => v !== peak.data[i]).length;
+      // Same silhouette: transparency never changes with the light state.
+      expect(reshaped(peak.data, rest.data)).toBe(0);
       expect(changed).toBeGreaterThan(0);
       // Subtle: well under half of the emblem changes at the peak.
       expect(changed).toBeLessThan(rest.data.length * 0.35);
@@ -79,7 +82,7 @@ describe('Team_Aperture emblem', () => {
       for (let t = 0; t < PULSE_PERIOD; t += 130) {
         const px = emblemPixels(variant, brandPulse(t));
         expect(valid(px.data)).toBe(true);
-        for (let i = 0; i < px.data.length; i++) expect(px.data[i] === 255).toBe(rest.data[i] === 255);
+        expect(reshaped(px.data, rest.data), `at ${t} ms`).toBe(0);
       }
       // The still frame (reduced motion, wall paint) equals the resting look on the
       // narrow-feature variants (no dither speckle at the low levels).
