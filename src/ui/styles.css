@@ -588,6 +588,12 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
 .dialogue.who-zottl .speaker { color: var(--amber); }
 .dialogue.who-brad { border-left-color: #f3c623; }
 .dialogue.who-brad .speaker { color: #f3c623; }
+.dialogue.who-h1 { border-left-color: #ff9d3c; }
+.dialogue.who-h1 .speaker { color: #ffb163; }
+.dialogue.who-hatzz { border-left-color: #7df0d2; border-left-style: dashed; }
+.dialogue.who-hatzz .speaker { color: #7df0d2; }
+.dialogue.who-h1hatzz { border-left-color: #ffd9a0; border-left-style: double; border-left-width: 4px; }
+.dialogue.who-h1hatzz .speaker { color: #ffd9a0; }
 .dialogue.who-player { border-left-color: var(--cyan); }
 .dialogue.who-player .speaker { color: var(--cyan); }
 
