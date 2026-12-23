@@ -85,6 +85,10 @@ test('pressing on through a scene never closes a paper or the photo unread', asy
   const errors = collectErrors(page);
   await seedK2(page, 'vorablauf', ['k2.intro', 'k2.h1wach', 'k2.hatzzwach', 'k2.hebel', 'k2.lever', 'k2.vl'], { platte: { solved: true, round: 2 }, hebel: 'ja' });
   const paper = page.locator('.terminal-view');
+  /** The very moment something is there: the hasty key press after it has to come at once, also on a slow machine. */
+  const soon = (sel: string) => page.waitForFunction((x) => !!document.querySelector(x), sel, { polling: 16, timeout: 60_000 });
+  /** What follows from scrolling (the arrow at the bottom) is there one picture later. */
+  const nextFrame = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   const open = (lines: number) =>
     page.evaluate((n) => {
       const a = window.__ka3;
@@ -95,7 +99,7 @@ test('pressing on through a scene never closes a paper or the photo unread', asy
   // Short: the first press shows everything, a hasty second one and a key that is held down do nothing.
   await open(8);
   await page.keyboard.press('Space');
-  await expect(page.locator('.terminal-view.done')).toBeVisible();
+  await soon('.terminal-view.done');
   await page.keyboard.press('Space');
   await expect(paper).toBeVisible();
   await page.waitForTimeout(700);
@@ -126,7 +130,7 @@ test('pressing on through a scene never closes a paper or the photo unread', asy
     await page.keyboard.press('Space');
     await expect.poll(top).toBeGreaterThan(last);
     last = await top();
-    await page.waitForTimeout(60);
+    await nextFrame();
   }
   await expect(page.locator('.terminal-view.below')).toHaveCount(0);
   await expect(paper).toBeVisible();
@@ -144,7 +148,7 @@ test('pressing on through a scene never closes a paper or the photo unread', asy
   await play(page);
   await page.evaluate(() => void window.__ka3.scene.interact('desk', 'photo'));
   const photo = page.locator('#k1-photo');
-  await expect(photo).toBeVisible({ timeout: 20_000 });
+  await soon('#k1-photo');
   await page.keyboard.press('Space');
   await page.waitForTimeout(100);
   await expect(photo).toBeVisible();
