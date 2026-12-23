@@ -329,6 +329,7 @@ export class GameApp {
       shots,
       audio: this.audio,
       reducedMotion: this.settings.reducedMotion,
+      flicker: this.settings.flicker,
       textSpeed: this.settings.textSpeed,
       open: (m) => this.ui.openModal(m),
       close: (el) => this.ui.closeModal(el),
@@ -711,12 +712,13 @@ export class GameApp {
   }
 
   /** And for chapter 4. */
-  debugK4(room: RoomId, patch: { flags?: Record<string, boolean>; k4?: Record<string, unknown>; arrival?: string } = {}): void {
-    this.debugChapter(4, room, patch.flags, patch.k4, patch.arrival);
+  debugK4(room: RoomId, patch: { flags?: Record<string, boolean>; k4?: Record<string, unknown>; arrival?: string; inventory?: ItemId[] } = {}): void {
+    this.debugChapter(4, room, patch.flags, patch.k4, patch.arrival, patch.inventory);
   }
 
-  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
+  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string, inventory: ItemId[] = []): void {
     const d = defaultSave(id);
+    d.inventory.push(...inventory);
     Object.assign(d.flags, flags);
     const k = [d.k0, d.k1, d.k2, d.k3, d.k4][id] as unknown as Record<string, unknown>;
     for (const [key, v] of Object.entries(data)) {

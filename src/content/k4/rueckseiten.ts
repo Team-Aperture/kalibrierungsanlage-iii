@@ -14,7 +14,7 @@ export const RUECK: Record<RueckId, Line[]> = {
   ],
   palme: [N('Hinten am Topf hängt ein Schildchen. Darauf steht: ECHT.'), N('Und darunter, in einer anderen Handschrift: „Sagt sie.“')],
   plakat: [
-    N('Auf der Rückseite steht die erste Fassung: HEUTE: PRÜFUNG! HILFE!'),
+    N('Auf der Rückseite steht die erste Fassung: BALD OFFEN! HILFE!'),
     N('Das HILFE ist ordentlich durchgestrichen. Daneben klebt ein Zettel: „Klingt zu ehrlich. Ich mal es noch mal. Z.“'),
   ],
   hinweisschild: [N('Du schaust hinter das Schild, auf dem KEIN SCHILD steht. Hinten steht: SCHILD.'), N('Und ganz klein in der Ecke: „Irgendwo muss es ja hin.“')],

@@ -97,3 +97,38 @@ export function fotoAnsicht(o: FotoOpts): Modal {
   });
   return { el, closable: () => !weiter.hidden };
 }
+
+export interface PaarOpts {
+  /** The old print with its worn corners, and the new one with sharp ones. */
+  alt: FotoBlatt;
+  neu: FotoBlatt;
+  onClose: () => void;
+}
+
+/** Two prints next to each other (one above the other on an upright phone), to compare them. */
+export function fotoPaar(o: PaarOpts): Modal {
+  const dpr = window.devicePixelRatio || 1;
+  const hoch = window.innerHeight > window.innerWidth;
+  const bw = FW + RAND * 2;
+  const bh = FH + RAND * 3 + 13;
+  const platz = Math.min((window.innerWidth - (hoch ? 56 : 76)) / (hoch ? bw : bw * 2), (window.innerHeight - 160) / (hoch ? bh * 2 : bh), 4);
+  const k = Math.max(1, Math.floor(Math.max(1, platz) * dpr) / dpr);
+  const blatt = (b: FotoBlatt, titel: string): HTMLElement => {
+    const e = h('div', { class: `foto4${b.alt ? ' alt' : ''}` }, seite(b.vorn, 'vorn', b.altVorn, !!b.alt), h('div', { class: 'rand', text: b.rand }));
+    return h('div', { class: 'foto4-halb' }, h('div', { class: 'foto4-titel', text: titel }), e);
+  };
+  const raum = h('div', { class: `foto4-paar${hoch ? ' hoch' : ''}` }, blatt(o.alt, 'ALT'), blatt(o.neu, 'NEU'));
+  raum.style.setProperty('--fw', `${FW * k}px`);
+  raum.style.setProperty('--fh', `${FH * k}px`);
+  raum.style.setProperty('--fr', `${Math.round(RAND * k)}px`);
+  const seit = performance.now();
+  const el = h(
+    'div',
+    { class: 'overlay', id: 'k4-paar' },
+    h('div', { class: 'panel foto4-panel', role: 'dialog', 'aria-label': 'Zwei Fotos im Vergleich', tabindex: '-1', 'data-autofocus': '' }, raum, h('div', { class: 'button-row' }, button('Weiter', () => o.onClose(), { key: 'Esc' }))),
+  );
+  onGoKey(el, () => {
+    if (performance.now() - seit >= READ_MS) o.onClose();
+  });
+  return { el, closable: true };
+}

@@ -112,7 +112,7 @@ const props: PropDef[] = [
           run: async (c) => {
             c.sfx('switch');
             c.scene.overrideLight = 'negativ';
-            c.scene.zeigt('LICHT!', 2600);
+            c.scene.zeigt('LICHT!', 2.6);
             await c.wait(c.settings.reducedMotion ? 900 : 1300);
             c.scene.overrideLight = null;
             c.sfx('switch', { rate: 0.8 });

@@ -59,12 +59,12 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
   schild: {
     zottl: [p('schilder', 150, 44, 'sw')],
     r3mi: [p('rueckgang', 83, 28, 'se')],
-    gun: [p('rueckgang', 126, 46, 'sw')],
+    gun: [p('rueckgang', 146, 40, 'sw')],
     h1: [p('rueckgang', 196, 96, 'se')],
     hatzz: [p('rueckgang', 266, 100, 'sw')],
     vtgm: [p('foyer', 200, 66, 'sw')],
     crow: [p('foyer', 80, 172, 'nw')],
-    pruefer: [p('rueckgang', 172, 74, 'se'), p('schilder', 108, 98, 'nw')],
+    pruefer: [p('rueckgang', 150, 84, 'se'), p('schilder', 62, 118, 'se')],
   },
   leiter: {
     r3mi: [p('sektor', 214, 58, 'sw')],
@@ -74,7 +74,7 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
     h1: [p('kammer', 150, 104, 'sw')],
     hatzz: [p('kammer', 84, 112, 'se')],
     gun: [p('foyer', 140, 88, 'se')],
-    pruefer: [p('rueckgang', 172, 74, 'se'), p('sektor', 126, 166, 'ne'), p('buehne', 212, 130, 'sw')],
+    pruefer: [p('rueckgang', 150, 84, 'se'), p('sektor', 126, 166, 'ne'), p('buehne', 212, 130, 'sw')],
   },
   buehne: {
     r3mi: [p('buehne', 170, 86, 'sw')],
@@ -100,15 +100,22 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
     pruefer: [p('foyer', 168, 114, 'sw')],
     r3mi: [p('foyer', 194, 104, 'sw')],
     vtgm: [p('foyer', 212, 124, 'sw')],
-    h1: [p('foyer', 146, 98, 'se')],
-    hatzz: [p('foyer', 124, 104, 'se')],
-    gun: [p('foyer', 112, 130, 'ne')],
-    zottl: [p('foyer', 88, 112, 'se')],
-    crow: [p('foyer', 82, 158, 'ne')],
+    h1: [p('foyer', 146, 92, 'se')],
+    hatzz: [p('foyer', 122, 98, 'se')],
+    gun: [p('foyer', 130, 142, 'se')],
+    zottl: [p('foyer', 88, 110, 'se')],
+    crow: [p('foyer', 102, 178, 'se')],
   },
 };
 
 /** Every place somebody can be found at right now. */
-export const plaetze = (s: K.S, wer: Wer4): Platz[] => PLAN[phase(s)][wer] ?? [];
+export const plaetze = (s: K.S, wer: Wer4): Platz[] =>
+  // R-3MI has carried the ladder over before the wall is ready.
+  wer === 'r3mi' && phase(s) === 'leiter' && s.flag('k4.leiter')
+    ? [p('buehne', 170, 86, 'sw')]
+    : // He has left by the front door. And come back in by the other one.
+      wer === 'pruefer' && K.vorbei(s)
+      ? [p('schilder', 120, 26, 'sw')]
+      : (PLAN[phase(s)][wer] ?? []);
 /** Where somebody stands in this room, if they do. */
 export const platz = (s: K.S, wer: Wer4, room: RoomId): Platz | null => plaetze(s, wer).find((q) => q.room === room) ?? null;

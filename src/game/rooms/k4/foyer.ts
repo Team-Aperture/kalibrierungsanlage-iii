@@ -4,10 +4,11 @@
  */
 
 import { AUSST, blendeBox, FO_LIGHTING, FOK, FOK_LINTEL, FOK_POSTA, FOK_POSTB, FOK_VORHANG, FPALME_BOX, foyerJobs, FTV_BOX, GIRL_BOX, lampeBox, TRESEN_BOX } from '../../../art/rooms/k4/foyer';
-import { ANTRAG_TITEL, antrag } from '../../../content/k4/antrag';
+import { ANTRAG_TITEL, antrag, OFFEN } from '../../../content/k4/antrag';
 import { ME, N } from '../../../content/k1/lines';
 import { blendeVorn, FO } from '../../../content/rooms/k4.layout';
 import { openGirlande, openVersteck } from '../../k4/panels';
+import { abschluss } from '../../k4/rekord';
 import { ankunft, ENTTARNT, enttarnt, urteil } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
@@ -117,7 +118,7 @@ const props: PropDef[] = [
       points: [{ x: 14, y: 60 }],
       hotspot: { x: 0, y: 58, z: 60 },
       reach: 14,
-      verbs: (c) => [look(async (x) => x.say('HEUTE: PRÜFUNG! LÄCHELN!', N('Das Ausrufezeichen hinter PRÜFUNG zittert ein bisschen. Das hinter LÄCHELN auch.'))), ...dahinter(c, 'plakat')],
+      verbs: (c) => [look(async (x) => x.say('BALD OFFEN! LÄCHELN!', N('Das Ausrufezeichen hinter OFFEN zittert ein bisschen. Das hinter LÄCHELN auch.'))), ...dahinter(c, 'plakat')],
     },
   },
   {
@@ -133,11 +134,14 @@ const props: PropDef[] = [
       verbs: ({ state }) => [
         look(async (c) =>
           c.say(
-            ...(alleDa(state)
+            ...(vorbei(state)
+              ? [`Draußen ist es dunkel. Am Türgriff hängt das Schild, und die richtige Seite ist vorn: ${OFFEN[state.k4.fuerWen ?? 'naechste']}`, 'Auf der Rückseite ist jetzt ein Fisch. Man sieht ihn nur, wenn man geht. Er lächelt.']
+              : alleDa(state)
               ? ['Draußen wird es Abend. Man sieht den Weg, die Hecke und ganz hinten die Haltestelle.', 'Am Türgriff hängt ein Schild. Auf der einen Seite steht GESCHLOSSEN. Auf der anderen steht noch gar nichts.']
               : ['Die große Glastür. Neulich hing hier noch ein Zettel: WEGEN RENOVIERUNG GESCHLOSSEN. Jetzt sieht man den Weg, die Hecke und ganz hinten die Haltestelle.', 'An der Haltestelle steht genau ein Schild. Irgendwie hättest du schwören können, dass es gestern zwei waren.']),
           ),
         ),
+        ...(vorbei(state) ? [{ id: 'ende', label: 'Den Tag gut sein lassen', run: abschluss }] : []),
       ],
     },
   },
@@ -294,5 +298,7 @@ export const foyer = k1Room({
     if (!versteckt(s)) return ankunft(c);
     if (namenDone(s) && !s.flag(ENTTARNT)) return enttarnt(c);
     if (ringDone(s) && !vorbei(s)) return urteil(c);
+    // Whoever closed the game during the last film still gets the card.
+    if (vorbei(s) && !s.data.chapterComplete) return abschluss(c);
   },
 });

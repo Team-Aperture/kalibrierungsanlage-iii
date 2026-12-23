@@ -119,7 +119,7 @@ const KNOEPFE = (['senden', 'zurueck', 'route'] as const).map((k): PropDef => {
 
 const props: PropDef[] = [
   { id: 'titel', box: box(titelBox(KM.titel)), texture: (s) => KMK.titel(wandDone(s)), embedded: true },
-  { id: 'bild', box: box(BILD_BOX), texture: (s) => (strahlt(s) ? KMK.bild(0) : null), embedded: true },
+  { id: 'bild', box: box(BILD_BOX), texture: (s) => (strahlt(s) ? KMK.bild(2) : null), embedded: true },
   { id: 'auge', box: box(AUGE_BOX), texture: (s) => (alleDa(s) && !fotografiert(s) ? KMK.auge(true) : null), embedded: true },
   {
     id: 'ueberschrift',
@@ -155,7 +155,7 @@ const props: PropDef[] = [
       verbs: () => [
         look(async (c) => {
           const s = c.state;
-          if (strahlt(s)) return c.say('Auf dem Feld steht ein großes schwarzes Zeichen, das leise wackelt: eine Dampferschraube mit Krone, oder ein sehr stolzer Käfer. Es sieht unglaublich wichtig aus.', 'Du weißt genau, dass es eine Banane, ein Kamm und eine Rolle Klebeband sind. Es hilft überhaupt nichts. Es sieht trotzdem wichtig aus.');
+          if (strahlt(s)) return c.say('Auf dem Feld ist ein riesiges schwarzes Auge mit Wimpern. Es wackelt ein kleines bisschen, und es sieht unglaublich wichtig aus.', 'Du weißt genau, dass es eine Banane, eine Gabel und eine Rolle Klebeband sind. Es hilft überhaupt nichts. Es schaut trotzdem zurück.');
           await c.say('Ein leeres Feld mit grünem Rand. Darunter steht: „Strahlsystem bereit.“', 'Links daneben ist ein kleines rundes Loch in der Wand. Es ist genau auf Augenhöhe, wenn man auf einer Trittleiter steht.');
         }),
       ],

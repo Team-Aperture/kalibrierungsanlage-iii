@@ -12,9 +12,9 @@ import { television, type Picture } from '../../archiv';
 import { textPixel, textWidth } from '../../font';
 import { M } from '../../materials';
 import { C } from '../../palette';
-import { bevel, darkPaint } from '../../shaders';
+import { bevel, darkPaint, stencil } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
-import { BH, BW, blende, girlande, goldTor, haenge, male, tapete } from './teile';
+import { BH, BW, blende, girlande, goldTor, haenge, leuchte, male, tapete } from './teile';
 
 const { L, W, H } = FO;
 const base = [
@@ -75,7 +75,7 @@ const leftShader: Shader = (f) => {
   const u = f.u - (W - 78);
   if (u > 0 && u < 40 && f.z > 40 && f.z < 78) {
     male(f, u < 1 || u > 39 || f.z < 41 || f.z > 77 ? C.S6 : C.WHITE);
-    if (sign(f, 'HEUTE:', W - 78 + 4, 73, 0.2, M.STEEL_FLAT) || sign(f, 'PRÜFUNG!', W - 78 + 4, 63, 1.1, M.RED_FLAT) || sign(f, 'LÄCHELN!', W - 78 + 4, 53, 0.2, M.STEEL_FLAT)) return true;
+    if (sign(f, 'BALD', W - 78 + 4, 73, 0.2, M.STEEL_FLAT) || sign(f, 'OFFEN!', W - 78 + 4, 63, 1.1, M.RED_FLAT) || sign(f, 'LÄCHELN!', W - 78 + 4, 53, 0.2, M.STEEL_FLAT)) return true;
   }
   return true;
 };
@@ -300,13 +300,21 @@ export function buildAusst(k: number, geprueft: boolean): Surface {
     s.box(cx - 3, cy - 2, z + 8, cx + 3, cy + 2, z + 11, (f) => male(f, Math.abs(f.u - 3) < 0.8 ? C.AMBER : C.RED));
   }
   if (id === 'heft') s.box(cx - 4, cy - 3, z, cx + 4, cy + 3, z + 1.4, (f) => male(f, f.tag === FACE.TOP ? (f.u < 1.4 ? C.RED_D : C.PEACH) : C.WHITE));
-  if (id === 'karten') for (let i = 0; i < 5; i++) s.box(cx - 5, cy - 4 + i * 2, z, cx + 5, cy - 3.2 + i * 2, z + 7 - (i % 2), (f) => male(f, f.tag === FACE.LEFT && f.v > 5 ? C.OCHRE : C.WHITE));
-  if (id === 'griff') for (let i = 0; i < 4; i++) s.box(cx - 6 + i * 3.2, cy - 1, z, cx - 4.4 + i * 3.2, cy + 1, z + 9, (f) => male(f, C.AMBER));
+  if (id === 'karten') {
+    s.box(cx - 4, cy - 1.5, z, cx + 4, cy + 1.5, z + 1.4, (f) => male(f, C.BR3));
+    s.box(cx - 6, cy - 0.6, z + 1.4, cx + 6, cy + 0.4, z + 10, (f) => male(f, f.tag !== FACE.LEFT ? C.S8 : f.v > 6.4 && f.v < 7.4 ? C.RED : f.u > 1.4 && f.u < 10.4 && Math.floor(f.v) % 2 && f.v < 6 ? C.S6 : C.WHITE));
+  }
+  if (id === 'griff') {
+    s.box(cx - 5.5, cy - 4, z, cx + 5.5, cy + 4, z + 3, (f) => male(f, f.tag === FACE.TOP ? C.RED : C.RED_D));
+    s.box(cx - 5, cy - 1, z + 3, cx - 3.4, cy + 1, z + 5.4, (f) => male(f, C.OCHRE));
+    s.box(cx + 3.4, cy - 1, z + 3, cx + 5, cy + 1, z + 5.4, (f) => male(f, C.OCHRE));
+    s.box(cx - 5, cy - 1, z + 5.4, cx + 5, cy + 1, z + 7.4, (f) => male(f, f.u > 2.6 && f.u < 3.8 && f.tag !== FACE.RIGHT ? C.BR2 : C.AMBER));
+  }
   if (id === 'schild') {
     s.box(cx - 0.8, cy - 1, z, cx + 0.8, cy + 1, z + 6, (f) => male(f, C.BR3));
-    s.box(cx - 12, cy - 1, z + 6, cx + 12, cy + 1, z + 18, (f) => {
-      male(f, C.OCHRE);
-      if (f.tag === FACE.LEFT && (sign(f, 'BITTE', 3, 10.4, 0.1, M.STEEL_FLAT) || sign(f, 'BITTR', 3, 5.2, 0.1, M.STEEL_FLAT))) return true;
+    s.box(cx - 13, cy - 1, z + 6, cx + 13, cy + 1, z + 17, (f) => {
+      male(f, C.RED);
+      if (f.tag === FACE.LEFT && stencil(f, 'LINGS', 3.4, 8)) return leuchte(f, C.WHITE);
       bevel(f, 0.2);
       return true;
     });

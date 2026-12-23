@@ -4,7 +4,7 @@ import { NAME } from '../../content/k4/name';
 import { C } from '../palette';
 import { flaps } from './klappen';
 import { each, img, mirrorX, outline, over, put, T, type Img } from './pix';
-import { line, R, sign } from './pruefer';
+import { backLabel, line, R, sign } from './pruefer';
 
 type P2 = readonly [number, number];
 const WR = 9;
@@ -174,6 +174,7 @@ export function drawRide(w: number, h: number, x: number, y: number, r: Ride, mi
     over(a, sign(sx, sy, R, r.hinten, w, h));
   }
   const out = mirrored ? mirrorX(a) : a;
+  if (!r.empty && r.hinten) backLabel(out, mirrored ? w - 1 - Math.round(sx) : Math.round(sx), Math.round(sy));
   if (!r.empty && !r.hinten) {
     const cx = mirrored ? w - 1 - Math.round(sx) : Math.round(sx);
     flaps(out, cx - 11, Math.round(sy) - 2, r.word, false, r.flip, mirrored ? -r.tilt : r.tilt);

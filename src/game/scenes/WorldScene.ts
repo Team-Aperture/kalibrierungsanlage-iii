@@ -872,8 +872,7 @@ export class WorldScene extends Phaser.Scene {
     if (!this.showAllMarkers) return;
     for (const e of this.entries) {
       if (!this.isInteractive(e)) continue;
-      const h = e.prop!.interact!.hotspot;
-      const s = toScreen(h.x, h.y, h.z);
+      const s = this.markerAt(e);
       this.allMarkers.push(this.add.image(Math.round(s.sx), Math.round(s.sy), 'ui.marker.small').setOrigin(0.5, 1).setDepth(9400));
     }
   }
@@ -991,14 +990,24 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
+  /** Over a thing at its hotspot, over a person above the head: nobody wears the marker on the nose. */
+  private markerAt(e: Entry): { sx: number; sy: number } {
+    const a = e.actor;
+    if (a) {
+      const s = toScreen(a.x, a.y, a.z);
+      return { sx: s.sx, sy: s.sy - a.top };
+    }
+    const h = e.prop!.interact!.hotspot;
+    return toScreen(h.x, h.y, h.z);
+  }
+
   private updateFocusMarker(time: number): void {
     const show = this.focusId && !this.inputLocked && !this.busy;
     if (!show) {
       this.focusMarker.setVisible(false);
       return;
     }
-    const h = this.propEntries.get(this.focusId!)!.prop!.interact!.hotspot;
-    const s = toScreen(h.x, h.y, h.z);
+    const s = this.markerAt(this.propEntries.get(this.focusId!)!);
     const bob = this.app.settings.reducedMotion ? 0 : Math.round(Math.sin(time / 260) * 1.2);
     this.focusMarker.setVisible(true).setPosition(Math.round(s.sx), Math.round(s.sy) - 2 + bob);
   }
@@ -1197,6 +1206,8 @@ export class WorldScene extends Phaser.Scene {
     for (const { actor } of this.actors.values()) {
       if (actor.walking) continue;
       if (kinds?.includes(actor.kind)) {
+        // His face is a display: whoever reads out what he thinks has to see it.
+        if (l.who === 'pruefer' && !actor.keepsBack && actor.facing[0] === 'n') actor.face(actor.facing === 'ne' ? 'se' : 'sw');
         const act = actor.kind === 'gun' ? (l.side === 'rechts' ? 'talkR' : 'talkL') : 'talk';
         if (actor.hasAction(act)) actor.play(act);
       } else if (actor.currentAction.startsWith('talk')) actor.play('idle');

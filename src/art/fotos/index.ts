@@ -8,6 +8,7 @@ import { DAVOR, type Bild } from '../../game/puzzles/k4/leine';
 import { hash2, layer, type Pix } from '../../film/raster';
 import { C, PALETTE_RGB, PALETTE_U32 } from '../palette';
 import { fundbuero } from './fundbuero';
+import { gruppe } from './gruppe';
 import { halle } from './halle';
 import { haltestelle } from './haltestelle';
 import { FH, FW, type G } from './hilfe';
@@ -103,10 +104,10 @@ export const foto = once((b: Bild): HTMLCanvasElement => {
   return c;
 });
 
-/** What the player saw back then, from the front (KA-I), and who was behind it (KA-II). */
-export const andere = once((w: 'kammerVorn' | 'sektorHinten'): HTMLCanvasElement => {
+/** What the player saw back then, from the front (KA-I), who was behind it (KA-II), and the last one of the evening. */
+export const andere = once((w: 'kammerVorn' | 'sektorHinten' | 'gruppe'): HTMLCanvasElement => {
   const [c, g] = canvas();
-  (w === 'kammerVorn' ? kammerVorn : sektorHinten)(g);
+  ({ kammerVorn, sektorHinten, gruppe })[w](g);
   return c;
 });
 
@@ -126,7 +127,7 @@ export const alsBild = (px: Uint8Array, w: number): HTMLCanvasElement => {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = px.length / w;
-  const g = c.getContext('2d')!;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
   const im = g.createImageData(c.width, c.height);
   const u = new Uint32Array(im.data.buffer);
   px.forEach((v, k) => (u[k] = PALETTE_U32[v]));

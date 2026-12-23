@@ -196,14 +196,7 @@ function drawFigure(p: Pose): Drawn {
   }
   over(a, sign(cx, cy, R, p.back));
   if (p.back) {
-    // The works of the display, four screws, and a label that says what every back says.
-    const k = img(FW, FH);
-    for (let j = -5; j <= 5; j++) for (let i = -9; i <= 9; i++) put(k, cx + i, cy + j, j === -5 ? C.S7 : j === 5 || i === 9 ? C.S4 : C.S6);
-    for (let j = -4; j <= 4; j++) for (let i = -7; i <= 7; i++) put(k, cx + i, cy + j, C.WHITE);
-    over(a, k);
-    const t = ['1000000000000', '1000000000000', '1100001000100', '1010001010100', '1010001010100', '1100100101001'];
-    t.forEach((r, y) => [...r].forEach((c, x) => c === '1' && put(a, cx - 6 + x, cy - 3 + y, C.G1)));
-    for (const [sx, sy] of [[-7, -8], [7, -8], [-7, 8], [7, 8]] as const) put(a, cx + sx, cy + sy, C.S4);
+    backLabel(a, cx, cy);
   } else {
     // A glint on the enamel.
     for (const [x, y] of [[-7, -7], [-6, -8], [-5, -9], [-8, -6]] as const) put(a, cx + x, cy + y, C.WHITE);
@@ -215,6 +208,17 @@ function drawFigure(p: Pose): Drawn {
     }
   }
   return { a, sx: cx, sy: cy };
+}
+
+/** The works of the display, four screws, and a label that says what every back says. */
+export function backLabel(a: Img, cx: number, cy: number): void {
+  const k = img(a.w, a.h);
+  for (let j = -5; j <= 5; j++) for (let i = -9; i <= 9; i++) put(k, cx + i, cy + j, j === -5 ? C.S7 : j === 5 || i === 9 ? C.S4 : C.S6);
+  for (let j = -4; j <= 4; j++) for (let i = -7; i <= 7; i++) put(k, cx + i, cy + j, C.WHITE);
+  over(a, k);
+  const t = ['1000000000000', '1000000000000', '1100001000100', '1010001010100', '1010001010100', '1100100101001'];
+  t.forEach((r, y) => [...r].forEach((c, x) => c === '1' && put(a, cx - 6 + x, cy - 3 + y, C.G1)));
+  for (const [sx, sy] of [[-7, -8], [7, -8], [-7, 8], [7, 8]] as const) put(a, cx + sx, cy + sy, C.S4);
 }
 
 const STAND: Pose = { dx: 0, dy: 0, tilt: 0, nod: 0, step: 0, near: 0.18, far: 0.5, mirror: true, rod: 10, rodA: 0.42, back: false, sticker: false };

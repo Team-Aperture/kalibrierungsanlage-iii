@@ -1,32 +1,5 @@
-/** The scenes of Kapitel 4. Still being written: the chapter is not in the chapter list yet. */
+/** The scenes of Kapitel 4 in the order in which they happen. */
 
-import type { ScriptCtx } from '../script';
-
-export const ENTTARNT = 'k4.hinten';
-const folgt = async (_c: ScriptCtx): Promise<void> => {};
-export const ankunft = folgt;
-export const enttarnt = folgt;
-export const urteil = folgt;
-export const kennenlernen = folgt;
-export const vorZollstock = folgt;
-export const zollstock = folgt;
-export const halbzeit = folgt;
-export const vorSchilder = folgt;
-export const stichprobe = folgt;
-export const schildGemalt = folgt;
-export const sektorAnkunft = folgt;
-export const standpunkt = folgt;
-export const leiterMit = folgt;
-export const kammerAnkunft = folgt;
-export const buehneAnkunft = folgt;
-export const bretter = folgt;
-export const wandSteht = folgt;
-export const alle = folgt;
-export const schattenbilder = folgt;
-export const geprobtJetzt = folgt;
-export const kreuzWo = folgt;
-export const werWar = folgt;
-export const premiere = folgt;
-export const dunkel = folgt;
-export const leine = folgt;
-export const ringSchluss = folgt;
+export { ankunft, ENTTARNT, enttarnt, griffe, halbzeit, kennenlernen, schildGemalt, stichprobe, vorSchilder, vorZollstock, zollstock } from './szenen1';
+export { alle, bretter, buehneAnkunft, geprobtJetzt, kammerAnkunft, kreuzWo, leiterMit, premiere, schattenbilder, sektorAnkunft, standpunkt, wandSteht, werWar } from './szenen2';
+export { dunkel, leine, ringSchluss, urteil } from './szenen3';

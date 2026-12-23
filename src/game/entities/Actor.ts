@@ -38,6 +38,18 @@ export interface ActorOpts {
   z?: number;
 }
 
+/** How far a figure reaches above its feet in the picture, so that a bubble sits on the head and not on the face. */
+const tops = new WeakMap<ActorFrames, number>();
+function headroom(a: ActorFrames): number {
+  let top = tops.get(a);
+  if (top === undefined) {
+    const f = a.frames[a.anims.idle_sw?.frames[0] ?? 0];
+    top = a.ay - Math.floor(f.findIndex((c) => c !== 255) / a.w) + 3;
+    tops.set(a, top);
+  }
+  return top;
+}
+
 /** The texture of a tiny pixel-text bubble, built once per text. */
 export function calloutTexture(scene: Phaser.Scene, line: string): string {
   // The pixel font has no ellipsis of its own.
@@ -376,10 +388,18 @@ export class Actor {
     }
   }
 
+  /** Stays with the back to us even while speaking. Only for somebody who was asked to turn round. */
+  keepsBack = false;
+
+  /** Where the top of the figure is, for everything that should float above it. */
+  get top(): number {
+    return headroom(this.frames);
+  }
+
   private placeCallout(): void {
     if (!this.calloutObj) return;
-    const s = toScreen(this.x, this.y, this.z + this.height + 4);
-    this.calloutObj.setPosition(Math.round(s.sx), Math.round(s.sy));
+    const s = toScreen(this.x, this.y, this.z);
+    this.calloutObj.setPosition(Math.round(s.sx), Math.round(s.sy - this.top));
   }
 
   private applyFrame(): void {

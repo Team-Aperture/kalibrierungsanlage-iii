@@ -27,6 +27,8 @@ const KOPF = [
   '9. FÜR WEN?',
 ];
 export const FUER_WEN_TEXT: Record<FuerWen, string> = { spieler3: 'Für SPIELER 3.', naechste: 'Für den Nächsten.', uns: 'Für uns.' };
+/** What Z0TTL-77 paints on the empty side of the sign at the front door. */
+export const OFFEN: Record<FuerWen, string> = { spieler3: 'OFFEN. AUCH FÜR SPIELER 3.', naechste: 'OFFEN. FÜR DEN NÄCHSTEN.', uns: 'OFFEN. FÜR UNS. UND FÜR DICH.' };
 
 /** The copy on the counter; `antwort` once somebody has filled in field nine. */
 export const antrag = (antwort: FuerWen | null): string[] =>

@@ -7,7 +7,7 @@ import { HAUFEN, LEHNT_BOX, RAD_BOX, RG_LIGHTING, RGK, RGK_LINTEL, RGK_POSTA, RG
 import { HZ, H1, L, ME, N, PR, R, RM } from '../../../content/k1/lines';
 import { blendeHinten, RG } from '../../../content/rooms/k4.layout';
 import type { GameState } from '../../../state/gameState';
-import { halbzeit, kennenlernen, vorZollstock, zollstock } from '../../k4/szenen';
+import { griffe, halbzeit, kennenlernen, vorZollstock, zollstock } from '../../k4/szenen';
 import type { PropDef, Verb } from '../types';
 import { alleDa, beides, besetzung, box, fotografiert, getroffen, hintenOffen, k1Room, look, rect, ringDone, stockDone, versteckt, zweiteHaelfte } from './common';
 
@@ -273,6 +273,7 @@ export const rueckgang = k1Room({
     const s = c.state;
     c.app.audio.music('rueckgang');
     if (versteckt(s) && hintenOffen(s) && !getroffen(s)) return kennenlernen(c);
+    if (stockDone(s) && !s.flag('k4.griffe')) return griffe(c);
     if (beides(s) && !zweiteHaelfte(s)) return halbzeit(c);
   },
 });

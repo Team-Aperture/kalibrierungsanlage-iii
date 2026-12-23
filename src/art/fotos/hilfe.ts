@@ -11,7 +11,7 @@ export type G = CanvasRenderingContext2D;
 
 export function cv(px: Uint8Array, w: number, h: number): HTMLCanvasElement {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d')!; const im = g.createImageData(w, h); const u = new Uint32Array(im.data.buffer);
+  const g = c.getContext('2d', { willReadFrequently: true })!; const im = g.createImageData(w, h); const u = new Uint32Array(im.data.buffer);
   for (let k = 0; k < px.length; k++) u[k] = px[k] === 255 ? 0 : PALETTE_U32[px[k]];
   g.putImageData(im, 0, 0); return c;
 }

@@ -654,7 +654,7 @@ body.reduce-motion .dialogue .portrait canvas.hut.pop {
 .dialogue.who-crow { border-left-color: #9fb4c9; }
 .dialogue.who-crow .speaker { color: #c3d4e6; }
 .dialogue.who-pruefer { border-left-color: #f3f1ea; }
-.dialogue.who-pruefer .speaker { align-self: flex-start; padding: 0 7px; border-radius: 8px; background: #f3f1ea; color: #14634a; }
+.dialogue.who-pruefer .speaker { width: fit-content; padding: 0 7px; border-radius: 8px; background: #f3f1ea; color: #14634a; }
 .dialogue.who-anlage { border-left-color: var(--mint); }
 .dialogue.who-anlage .speaker { color: var(--mint); }
 .dialogue.who-zettel { border-left-color: var(--amber); border-left-style: dashed; }
@@ -2163,6 +2163,30 @@ body.reduce-motion .foto4 {
   transition: none;
 }
 
+.foto4-paar {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.foto4-paar.hoch {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.foto4-paar .foto4 {
+  cursor: default;
+}
+
+.foto4-titel {
+  font-family: var(--font-crt);
+  font-size: 17px;
+  line-height: 20px;
+  letter-spacing: 0.18em;
+  color: #d8c79c;
+}
+
 /* Chapter-1 ending: the first hint the player gave, kept like an entry in a logbook. */
 
 .ending .k1-record {
@@ -2206,6 +2230,97 @@ body.reduce-motion .foto4 {
   letter-spacing: 0.12em;
   color: var(--text-dim);
   margin-top: 6px;
+}
+
+/* Kapitel 4: the card has a back, and the corner turns it round. */
+
+.ending .k4-karte {
+  position: relative;
+  display: grid;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.k4-karte .seite {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 58px 14px;
+  border: 1px solid #1a3d30;
+  background: #0b1512;
+  transition:
+    transform 0.16s ease-out 0.16s,
+    visibility 0s 0.16s;
+}
+
+.k4-karte .seite.hinten {
+  background: #cfc6ae;
+  border-color: #8d8468;
+  color: #2c281d;
+}
+
+.k4-karte .seite .k1-record-build {
+  color: #8fa7a0;
+}
+
+.k4-karte .seite.hinten .k1-record-label,
+.k4-karte .seite.hinten .k1-record-build {
+  color: #5d543c;
+}
+
+.k4-karte .seite.hinten .k1-record-plate {
+  color: #1d1a12;
+}
+
+.k4-karte .seite.hinten,
+.k4-karte.gewendet .seite:not(.hinten) {
+  transform: scaleX(0);
+  visibility: hidden;
+  transition:
+    transform 0.16s ease-in,
+    visibility 0s 0.16s;
+}
+
+.k4-karte.gewendet .seite.hinten {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.16s ease-out 0.16s;
+}
+
+.k4-karte .ecke {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  z-index: 1;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 8px 6px 14px;
+  border: 0;
+  background: none;
+  color: var(--amber);
+  font-family: var(--font-crt);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.k4-karte .ecke span {
+  border-bottom: 1px dotted currentColor;
+}
+
+.k4-karte.gewendet .ecke {
+  color: #6b2f1c;
+}
+
+.k4-karte .ecke:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -4px;
+}
+
+body.reduce-motion .k4-karte .seite,
+body.reduce-motion .k4-karte.gewendet .seite.hinten {
+  transition: none;
 }
 
 @media (max-height: 520px) {

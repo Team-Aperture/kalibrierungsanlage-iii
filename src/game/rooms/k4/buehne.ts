@@ -32,7 +32,7 @@ const TEILE: Record<(typeof BU_TEILE)[number], { name: string; text: string }> =
 
 const props: PropDef[] = [
   { id: 'titel', box: box(titelBox(BU.titel)), texture: (s) => BUK.titel(wandDone(s)), embedded: true },
-  { id: 'tuch', box: box(TUCH_BOX), texture: (s) => BUK.tuch(strahlt(s) ? 0 : null), embedded: true },
+  { id: 'tuch', box: box(TUCH_BOX), texture: (s) => BUK.tuch(strahlt(s) ? 2 : null), embedded: true },
   { id: 'mini', box: box(MINI_BOX), texture: (s) => (s.flag('k4.kreuz') ? BUK.mini : null), embedded: true },
   {
     id: 'rueckwand',
@@ -69,7 +69,7 @@ const props: PropDef[] = [
         look(async (c) =>
           c.say(
             ...(strahlt(c.state)
-              ? ['Der Schatten liegt riesengroß auf dem Tuch. Von hier sieht man den Klebestreifen an der Banane.', 'Von vorn sieht man nur den Teststrahl.']
+              ? ['Der Schatten liegt riesengroß auf dem Tuch. Von hier sieht man den Klebestreifen an der Banane.', 'Von vorn sieht man nur das Auge.']
               : ['Ein Bettlaken in einem Rahmen. Unten links ist ein Monogramm eingestickt: R3.', ...(c.actor('r3mi') ? [RM('„Das war mein GUTES!“', 'happy')] : [])]),
           ),
         ),
@@ -153,7 +153,7 @@ const props: PropDef[] = [
       reach: 12,
       verbs: ({ state }) => {
         const l = lampeAn(state);
-        return [...l, look(async (c) => c.say(strahlt(c.state) ? 'Die Lampe brennt. Davor liegen eine Banane, ein Kamm und eine Rolle Klebeband. Es ist die wichtigste Banane des Hauses.' : 'Eine Lampe auf einer Holzkiste. Sie zeigt genau auf das Tuch. Was man davorhält, wird groß.'), !l.length)];
+        return [...l, look(async (c) => c.say(strahlt(c.state) ? 'Die Lampe brennt. Davor liegen eine Banane, eine Gabel und eine Rolle Klebeband. Es ist die wichtigste Banane des Hauses.' : 'Eine Lampe auf einer Holzkiste. Sie zeigt genau auf das Tuch. Was man davorhält, wird groß.'), !l.length)];
       },
     },
   },
