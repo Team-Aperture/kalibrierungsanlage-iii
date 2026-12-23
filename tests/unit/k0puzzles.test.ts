@@ -192,6 +192,24 @@ describe('Rätsel 4: Zug um Zug', () => {
       expect(Kiste.plan({ ...v, turns: v.turns - 1 }, Kiste.anfang())).toBeNull();
     }
   });
+  it('allows several plans for the practice, but only one for the real swap', () => {
+    // A plan is what lies where after each turn. The player's own padlock is left out: it may
+    // go back into the pocket or stay on the table once it has done its job.
+    const plans = (both: boolean): Set<string> => {
+      const found = new Set<string>();
+      const go = (from: S, n: number, path: string): void => {
+        for (const e of ends(from, n % 2 ? 'D' : 'A', both)) {
+          if ((e.w === 'k' || e.s === 'k') && e.d !== 2 && e.a !== 2) continue;
+          if (e.w === 'A' && (!both || e.s === 'D')) found.add(path);
+          else if (n < 4) go(e, n + 1, `${path} ${e.a}${e.w}${e.s}`);
+        }
+      };
+      go({ d: 0, a: 0, w: 'D', s: 'A' }, 1, '');
+      return found;
+    };
+    expect(plans(false).size).toBeGreaterThan(1);
+    expect(plans(true).size).toBe(1);
+  });
   it('explains why something is not possible instead of losing anything', () => {
     const v = Kiste.VORGAENGE[0];
     const drin = Kiste.replay(v, ['ausweis'])!;

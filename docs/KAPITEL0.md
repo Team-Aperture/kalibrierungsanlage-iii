@@ -154,6 +154,7 @@ Spielcode unabhängigen Regeln (`tests/unit/k0puzzles.test.ts`).
 | Nr. 112 | 4 und 25 | DER SCHLÜSSEL / DER LIEGT / IN DER KISTE |
 
 **4 · Zug um Zug.** Man legt sein Schloss *offen* auf den Tisch. Zuschnappen lassen kann es jeder, aufschließen nur, wem es gehört.
+Die Übung geht auf mehrere Arten, eine davon steht hier. Für die Rückgabe gibt es nur diesen einen Plan.
 
 | Vorgang | Zug für Zug |
 | --- | --- |
@@ -187,7 +188,7 @@ Gemessen hat das noch niemand an einem Menschen, sondern nur am automatischen Du
 
 | Was | Wo |
 | --- | --- |
-| Jedes Rätsel hat genau eine Lösung, nichts sperrt einen ein, kaputte Spielstände werden erkannt | `tests/unit/k0puzzles.test.ts` |
+| Jedes Rätsel hat genau eine Lösung (nur die Übung von „Zug um Zug“ geht auf mehrere Arten), nichts sperrt einen ein, kaputte Spielstände werden erkannt | `tests/unit/k0puzzles.test.ts` |
 | Schritt für Schritt: Jeder Gegenstand ist erreichbar, jede Tür zur richtigen Zeit offen, „Als Nächstes“ stimmt | `tests/unit/rooms.test.ts` |
 | Texte: Länge, Anführungszeichen, Mitteilungen nur in Großbuchstaben, und niemand spricht außer dem Haus und dir | `tests/unit/story.test.ts` |
 | Alte Spielstände der ersten Fassung | `tests/unit/save.test.ts`, `tests/e2e/chapter.desktop.spec.ts` |

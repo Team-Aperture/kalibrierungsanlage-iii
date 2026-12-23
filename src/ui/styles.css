@@ -1743,23 +1743,31 @@ body.reduce-motion .ka-btn {
 
 /* Low screens: whole sentences stay in sight, in a bar at the bottom edge, while the rest scrolls. */
 @media (max-height: 500px) {
-  .puzzle.has-saetze:not(.stack) {
-    grid-template-rows: auto 1fr 52px;
-    grid-template-areas: 'board head' 'board side' '. .';
+  .puzzle.has-saetze {
     padding-bottom: 0;
   }
 
-  .puzzle.has-saetze:not(.stack) .board-col {
+  .puzzle.has-saetze:not(.stack) {
+    grid-template-rows: auto 1fr 52px;
+    grid-template-areas: 'board head' 'board side' '. .';
+  }
+
+  .puzzle.has-saetze.stack {
+    grid-template-rows: auto auto auto 62px;
+    grid-template-areas: 'head' 'board' 'side' '.';
+  }
+
+  .puzzle.has-saetze .board-col {
     display: contents;
   }
 
-  .puzzle.has-saetze:not(.stack) .board-wrap {
+  .puzzle.has-saetze .board-wrap {
     grid-area: board;
   }
 
-  .puzzle.has-saetze:not(.stack) .board-actions.saetze {
+  .puzzle.has-saetze .board-actions.saetze {
     grid-area: 1 / 1 / -1 / -1;
-    align-self: end;
+    place-self: end stretch;
     position: sticky;
     bottom: 0;
     z-index: 3;
