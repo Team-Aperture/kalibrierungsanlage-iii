@@ -18,7 +18,7 @@ export const KAMERA_9: Shot[] = [
       { who: K9, text: 'BUSHALTESTELLE. 27. JUNI. LETZTER BUS.', ms: 5200, sfx: [['hiss', 2700]] },
       { text: 'Da kommst du. Du siehst müde aus und ziemlich zufrieden.', ms: 6000 },
       { text: 'Vor der Tür drehst du dich noch einmal um und winkst. Ein kleines Stück an Kamera 9 vorbei.', ms: 7000 },
-      { who: K9, text: 'FAHRGÄSTE EINGESTIEGEN: 1.', ms: 5200, sfx: [['hiss', 900], ['klack', 200, { volume: 0.5 }]] },
+      { who: K9, text: 'FAHRGÄSTE EINGESTIEGEN: 1.', ms: 5200, sfx: [['hiss', 1250], ['klack', 200, { volume: 0.5 }]] },
     ],
   },
   {
