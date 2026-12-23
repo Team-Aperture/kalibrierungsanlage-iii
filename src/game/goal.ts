@@ -37,7 +37,10 @@ function prologue(s: GameState): string | null {
 function nachDir(s: GameState): string | null {
   const room = s.room;
   if (!met(s)) {
-    if (room === 'schleuse') return s.door('schleuse02') === 'OPEN' ? 'Die Schleuse 0-2 ist offen. Geh hindurch.' : null;
+    const open = s.door('schleuse02') === 'OPEN';
+    if (room === 'schleuse') return open ? 'Die Schleuse 0-2 ist offen. Geh hindurch.' : null;
+    // Whoever strolls back to the rooms of Kapitel 0 first still learns where it goes on.
+    if (room === 'wartungszelle' || room === 'pausenraum') return open ? 'Die Schleuse 0-2 am Ende des Gangs ist offen.' : null;
     return room === 'vorraum' ? 'Geh durch das große Tor in die Halle.' : null;
   }
   if (!offered(s)) return null;

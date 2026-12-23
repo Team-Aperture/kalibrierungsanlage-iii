@@ -123,6 +123,14 @@ describe('the goal line', () => {
     expect(goalFor(s)).toBeNull();
     s.setDoor('schleuse02', 'OPEN');
     expect(goalFor(s)).toContain('Schleuse 0-2 ist offen');
+    // Also for whoever walks back to where it all began.
+    for (const r of ['wartungszelle', 'pausenraum'] as RoomId[]) {
+      s.data.room = r;
+      expect(goalFor(s), r).toContain('Schleuse 0-2');
+      s.setDoor('schleuse02', 'UNLOCKED');
+      expect(goalFor(s), r).toBeNull();
+      s.setDoor('schleuse02', 'OPEN');
+    }
     const seen = new Set<string>();
     for (const [name, room, step] of FLOW) {
       step(s);

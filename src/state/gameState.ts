@@ -74,6 +74,9 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Switches "Fortsetzen" to another chapter's slot (creating it fresh if needed). */
   useChapter(ch: ChapterId, fresh = false): void {
+    // Whoever has finished a chapter can go on to the next one, even while playing this one again.
+    const next = CHAPTER_IDS.find((c) => c === ch + 1);
+    if (fresh && next && this.file.slots[ch]?.chapterComplete) this.file.slots[next] ??= defaultSave(next);
     if (fresh || !this.file.slots[ch]) this.file.slots[ch] = defaultSave(ch);
     this.file.current = ch;
     this.emit('change', { kind: 'room', key: this.data.room });

@@ -212,6 +212,31 @@ describe('save file v2 and migration', () => {
     expect(g.k1.doppel.solved).toBe(true);
   });
 
+  it('playing a finished chapter again keeps the next one open, and an unfinished one opens nothing', () => {
+    for (const ch of [0, 1, 2] as const) {
+      const g = new GameState();
+      const d = defaultSave(ch);
+      g.reset(d);
+      g.useChapter(ch, true);
+      expect(chapterUnlocked(g.file, (ch + 1) as 1 | 2 | 3), `Kapitel ${ch} was never finished`).toBe(false);
+      g.data.chapterComplete = true;
+      g.useChapter(ch, true);
+      expect(g.data.chapterComplete).toBe(false);
+      // Also after closing the game: the next chapter is there, and has not been started.
+      const back = validateFile(JSON.parse(JSON.stringify(g.file)))!;
+      expect(back.current).toBe(ch);
+      expect(chapterUnlocked(back, (ch + 1) as 1 | 2 | 3)).toBe(true);
+      expect(back.slots[(ch + 1) as 1 | 2 | 3]).toMatchObject({ playTime: 0, chapterComplete: false });
+      expect(back.slots[ch]!.chapterComplete).toBe(false);
+    }
+    // There is nothing after the last one yet.
+    const g = new GameState();
+    g.reset(defaultSave(3));
+    g.data.chapterComplete = true;
+    g.useChapter(3, true);
+    expect(Object.keys(g.file.slots)).toEqual(['0', '3']);
+  });
+
   it('chapter 1 starts on the walkway with the prologue already done', () => {
     const d = defaultSave(1);
     expect(d.chapter).toBe(1);
