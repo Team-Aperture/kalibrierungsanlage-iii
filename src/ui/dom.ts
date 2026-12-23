@@ -41,6 +41,24 @@ export function keyHome(el: HTMLElement): HTMLElement {
   return el;
 }
 
+/** So long after a page is there, nobody closes it by pressing on (ms). */
+export const READ_MS = 600;
+
+/**
+ * Space, Enter and E carry a conversation on, and a window that opens in the middle of one goes on with
+ * the same keys. A key still held down from the line before does not count, and neither the
+ * conversation nor the room behind the window hears it as well.
+ */
+export function onGoKey(el: HTMLElement, go: () => void): void {
+  el.addEventListener('keydown', (e) => {
+    // A button that was picked with Tab is pressed as usual.
+    if (!['Space', 'Enter', 'NumpadEnter', 'KeyE'].includes(e.code) || (e.target as HTMLElement).closest('button')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat) go();
+  });
+}
+
 /** Keeps keyboard focus inside a modal while it is open. */
 export function trapFocus(root: HTMLElement): () => void {
   const prev = document.activeElement as HTMLElement | null;

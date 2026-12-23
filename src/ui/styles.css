@@ -762,8 +762,16 @@ body.reduce-motion .btn.attention {
 }
 
 /* A window can hold the keyboard itself; only its controls show where the focus is. */
-.overlay:focus {
+.overlay:focus,
+.panel.photo:focus,
+.terminal-view:not(.kbd) .screen:focus {
   outline: none;
+}
+
+/* Whoever walks through a paper with Tab sees when the text itself has the keyboard. */
+.terminal-view.kbd .screen:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -4px;
 }
 
 .panel {
@@ -1443,6 +1451,25 @@ body.reduce-motion .ka-btn {
 
 .terminal-view .cursor {
   animation: blink 1s steps(1) infinite;
+}
+
+/* Who wrote the lines above: set in, with a dash, so it never reads like the start of the next entry. */
+.terminal-view .screen .sign {
+  padding-left: 1.6em;
+  color: var(--ochre);
+}
+
+.terminal-view .screen .sign.frueh {
+  color: var(--amber);
+}
+
+.terminal-view .screen .sign.nacht {
+  color: #b9cbe2;
+}
+
+.terminal-view .screen .own,
+.terminal-view .screen .sign.spaet {
+  color: var(--mint);
 }
 
 /* Not typed yet: takes its room, but cannot be seen. */

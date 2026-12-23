@@ -191,5 +191,6 @@ Gemessen hat das noch niemand an einem Menschen, sondern nur am automatischen Du
 | Die ganze Spätschicht nur mit dem Finger, hochkant und quer, jedes Brett auf dem Handy | `tests/e2e/chapter.mobile.spec.ts` |
 | Der Film auf jeder Bildschirmgröße | `tests/e2e/film.all.spec.ts` |
 | Terminals und Papiere: Das Fenster hat sofort seine volle Größe, „Schließen“ rutscht nicht weg, während getippt wird | `tests/e2e/layout.all.spec.ts` |
+| Wer mit der Leertaste durch ein Gespräch geht, schließt kein Papier, bevor es zu lesen war | `tests/e2e/keys.desktop.spec.ts` |
 
 Gehört hat die Töne noch niemand, und kein Mensch hat das Kapitel bisher von Anfang bis Ende gespielt.

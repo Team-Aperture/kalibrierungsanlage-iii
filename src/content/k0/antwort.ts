@@ -43,6 +43,6 @@ export const antwort = (s: GameState): Line[] => [...ANTWORT_KOMMT, ...(ANTWORT[
 export const ANTWORTEN = { ANTWORT, ANTWORT_ALLE, BESCHWERDE };
 
 export function antwortStreifen(s: GameState): string[] {
-  const words = (l: Line): string[] => [(l.text ?? '').replace(/[„“]/g, ''), `~${l.who === 'frueh' ? 'Früh' : 'Nacht'}`];
+  const words = (l: Line): string[] => [(l.text ?? '').replace(/[„“]/g, ''), `@${l.who === 'frueh' ? 'Früh' : 'Nacht'}`];
   return ['~ANTWORT AUF IHREN EINTRAG · FORMULAR 113', '', ...[...(ANTWORT[s.dienst.eintrag ?? 0] ?? []), ...ANTWORT_ALLE].flatMap(words)];
 }

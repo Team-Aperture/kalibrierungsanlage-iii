@@ -7,7 +7,7 @@
 import { actorFrames, type ActorKind } from '../../art/actors';
 import { C, PALETTE_U32 } from '../../art/palette';
 import { replay, solve, START } from '../../game/puzzles/wuerfel';
-import { button, h } from '../dom';
+import { button, h, onGoKey, READ_MS } from '../dom';
 import type { Modal } from '../ui';
 import { drawCube } from './wuerfel';
 import { dither, rect, text, type Buf } from './panel';
@@ -78,7 +78,12 @@ export function photoModal(caption: string, onClose: () => void): Modal {
   const el = h(
     'div',
     { class: 'overlay', id: 'k1-photo' },
-    h('div', { class: 'panel photo', role: 'dialog', 'aria-label': 'Foto aus der Lacknische' }, h('div', { class: 'photo-wrap' }, cv), h('p', { class: 'photo-caption', text: caption }), h('div', { class: 'button-row' }, button('Schließen', onClose, { key: 'Esc' }))),
+    h('div', { class: 'panel photo', role: 'dialog', 'aria-label': 'Foto aus der Lacknische', tabindex: '-1', 'data-autofocus': '' }, h('div', { class: 'photo-wrap' }, cv), h('p', { class: 'photo-caption', text: caption }), h('div', { class: 'button-row' }, button('Schließen', onClose, { key: 'Esc' }))),
   );
+  // It comes up in the middle of a conversation: whoever is just pressing on still gets to see it.
+  const from = performance.now() + READ_MS;
+  onGoKey(el, () => {
+    if (performance.now() >= from) onClose();
+  });
   return { el, closable: true };
 }

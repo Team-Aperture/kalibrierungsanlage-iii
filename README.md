@@ -44,6 +44,7 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 | Highlight objects | **Tab** | ◇ button |
 | Pause | **Esc** | *Menü* button |
 | Puzzle tiles | Click, right click = back; arrows + Enter, Shift+Enter / R = back; **H** hint, **U** undo | Tap, long press = back; on dense boards a ◀ ▲ ▼ ▶ + *Wählen* pad |
+| Papers and terminals | **E** / Enter / Space: show everything, scroll on, close at the end; Esc closes | Tap: show everything; swipe; *Schließen* |
 
 ## Chapter 0 · NULLSIGNAL
 
