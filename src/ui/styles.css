@@ -1314,7 +1314,12 @@ body.reduce-motion .ka-btn {
   color: var(--text-dim);
 }
 
-@media (max-width: 480px) {
+.about-version {
+  margin-top: 4px;
+  color: var(--mint);
+}
+
+@media (max-width: 480px), (max-height: 760px) {
   .about-emblem canvas {
     width: 48px;
     height: 48px;
@@ -1763,7 +1768,8 @@ body.reduce-motion .ka-btn {
     grid-auto-columns: minmax(0, 1fr);
     width: auto;
     padding: 8px 0;
-    background: var(--bg);
+    /* Twice, so that nothing shines through from below (see --bg-scroll). */
+    background: linear-gradient(var(--bg-scroll), var(--bg-scroll)) var(--bg-scroll);
     border-top: 1px solid var(--line);
   }
 }
@@ -2140,8 +2146,9 @@ body.reduce-motion .ending .k1-record {
   color: var(--text-hi);
   max-height: 100%;
   overflow-y: auto;
+  /* Room for the focus frame around the outer buttons, which the scroll box would cut off. */
+  padding: 8px;
 }
-
 
 .ending .line1 {
   font-family: var(--font-crt);

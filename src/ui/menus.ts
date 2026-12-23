@@ -267,7 +267,7 @@ export function aboutPanel(onClose: () => void): Modal {
   const panel = h(
     'div',
     { class: 'panel about', role: 'dialog', 'aria-label': 'Über das Spiel' },
-    h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'DIE ÜBERGABE' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · DER DRITTE TEIL' }))),
+    h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'DIE ÜBERGABE' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · DER DRITTE TEIL' }), h('div', { class: 'about-studio about-version', text: `ALPHA ${VERSION}` }))),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0 · NULLSIGNAL' }), h('p', { text: 'Ein altes Küchenradio, der letzte Bus und eine Anlage, die dich nicht hereinlassen kann. Laut Akte bist du nämlich nie gegangen.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 1 · NACH DIR' }), h('p', { text: 'Hinter Schleuse 0-2 liegt die Werkstatt, in der früher Tests gebaut wurden. Zwei alte Bekannte, drei neue – und ein Knopf, der auf einmal auf der anderen Seite klingelt.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 2 · VIER AUGEN' }), h('p', { text: 'Zwei Schlüssel, die festklemmen, ein Aufzug, der nie anhält, und ganz oben etwas, das schon lange darauf wartet, dass es jemand findet.' })),
