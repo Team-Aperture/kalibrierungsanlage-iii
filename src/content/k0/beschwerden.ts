@@ -1,7 +1,8 @@
 /**
- * The 112 complaints on the wall of the break room. 105 of them are letters that were only
- * dressed up as complaints, because T-01 clears private messages away (Dienstanweisung 3).
- * Seven were meant, and those can be settled, in any order and at any time.
+ * The 112 complaints on the wall of the break room. Every device in the house may complain
+ * about the player, and every one of them has. 105 are praise: there is no form for praise, so
+ * they had to use the wrong one and fold it. Seven are meant, and those can be settled, in any
+ * order and at any time.
  */
 
 import type { EchteId } from '../../state/k0';
@@ -9,84 +10,100 @@ import { ECHTE } from '../../state/k0';
 import { erledigt, geknickt } from '../../game/k0/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
-import { FR, ME, N, NA, T1 } from '../k1/lines';
+import { A, G, ME, N, Z } from '../k1/lines';
 
 // ---------------------------------------------------------------------------
 // The wall
 // ---------------------------------------------------------------------------
 
 export const WAND_ZUERST: Line[] = [
-  N('Die ganze Wand hängt voller Zettel. Gelbe und blaue, in sieben ordentlichen Reihen.'),
-  T1('DAS SIND DIE BESCHWERDEN. ALLE 112. BITTE NEHMEN SIE ES NICHT PERSÖNLICH.'),
-  ME('„Sie sind doch an mich gerichtet.“'),
-  T1('DANN NEHMEN SIE ES PERSÖNLICH.', 'haken'),
-  N('Du fängst oben links an. Nummer 1, gelb, sehr ordentliche Schrift.'),
-  FR('„Die Spätschicht ist unfreundlich, unpünktlich, unordentlich und unausstehlich.“'),
-  ME('„Na, vielen Dank.“'),
-  N('Auf jedem Zettel sitzt ein Stempel: BITTE NICHT KNICKEN. Auf diesem hier hat jemand das NICHT durchgestrichen. Ganz dünn, mit Bleistift.'),
-  N('Und wenn du ihn schräg ins Licht hältst, siehst du zwei feine, alte Falten.'),
+  N('Die ganze Wand hängt voller Formulare. Gelbe und blaue, in sieben ordentlichen Reihen.'),
+  A('BESCHWERDESTELLE. JEDES GERÄT IM HAUS DARF SICH ÜBER DIE TESTPERSON BESCHWEREN. DAS IST VORSCHRIFT 3.', 'formular'),
+  ME('„Die GERÄTE beschweren sich? Über MICH?“'),
+  A('112-MAL. GELB: IHR ERSTER BESUCH. BLAU: IHR ZWEITER. BITTE NEHMEN SIE ES NICHT PERSÖNLICH.', 'formular'),
+  N('Du fängst oben links an. Nummer 1, gelb. Absender: die Tür von Kammer 1.'),
+  Z('BESCHWERDE NR. 1 · TÜR, KAMMER 1', '„Die Testperson ist unfreundlich, unpünktlich, unordentlich und unausstehlich.“', 'gelb'),
+  ME('„Ich habe doch nur ein bisschen an ihr gerüttelt!“'),
+  N('Auf dem Formular sitzt ein Stempel: BITTE NICHT KNICKEN. Das Wort NICHT ist durchgestrichen. Ganz dünn, mit Bleistift.'),
+  N('Und wenn du das Blatt schräg ins Licht hältst, siehst du zwei feine Falten.'),
 ];
-export const WAND_WEITER: Line[] = [N('Du nimmst den Zettel wieder von der Wand. Die beiden Falten sind immer noch da.')];
+export const WAND_WEITER: Line[] = [N('Du nimmst das Formular wieder von der Wand. Die beiden Falten sind immer noch da.')];
 
-/** After the third note: what the complaints were. */
+/** After the third form: what the complaints really were. */
 export const GEKNICKT_1: Line[] = [
-  T1('SIE HABEN DREI BESCHWERDEN GEKNICKT. DAS IST AUSDRÜCKLICH VERBOTEN.', 'streng'),
-  ME('„Lies mal. Geknickt.“'),
-  T1('‚DIE SPÄTSCHICHT IST FREUNDLICH, PÜNKTLICH, ORDENTLICH UND AUSSTEHLICH.‘', 'denkt'),
-  T1('‚AUSSTEHLICH‘ IST KEIN WORT.', 'streng'),
-  ME('„Doch. Seit eben. Das sind gar keine Beschwerden. Das sind Briefe.“'),
-  T1('AN WEN?', 'frage'),
-  ME('„Früh schreibt an Nacht, und Nacht schreibt an Früh. Sie haben nur so getan, als ginge es um die Spätschicht.“'),
-  N('Der Cursor blinkt. Einmal. Zweimal. Dann sehr lange nicht.'),
-  T1('ICH HABE SIE ALLE ZUGESTELLT. ELF JAHRE LANG. IMMER PÜNKTLICH.', 'still'),
-  T1('ALLE 112. UND ALLE UNTER ‚ÄRGER‘ ABGELEGT.', 'still'),
-  T1('WELCHES FORMULAR IST FÜR FREUNDLICHKEIT?', 'formular'),
-  ME('„Dafür gibt es keins.“'),
-  T1('DAS HATTE ICH BEFÜRCHTET. HABE ICH ETWAS FALSCH GEMACHT?', 'frage'),
+  A('SIE HABEN DREI BESCHWERDEN GEKNICKT.', 'nein'),
+  ME('„Weil da etwas ganz anderes steht! ‚Die Testperson ist freundlich, pünktlich, ordentlich und ausstehlich.‘“'),
+  A('‚AUSSTEHLICH‘ IST KEIN WORT.', 'nein'),
+  ME('„Seit eben schon. Das ist keine Beschwerde. Das ist ein LOB!“'),
+  A('FÜR LOB IST KEIN FORMULAR VORGESEHEN. BITTE BEACHTEN SIE VORSCHRIFT 4.', 'formular'),
+  N('Unter dem Schild BESCHWERDESTELLE klebt noch ein zweites, sehr viel kleineres. Du hattest es für einen Fleck gehalten.'),
+  Z('VORSCHRIFT 4', '„Für Lob nehmen Sie bitte das Formular BESCHWERDE und knicken es an der richtigen Stelle.“', 'weiss'),
+  N('Du schaust an der Wand hinauf. Die Türen, die Lampen, die Knöpfe, die Druckplatten. Zwei Besuche lang hast du geglaubt, dass sie dich höchstens ertragen.'),
+  ME('„Sind die etwa ALLE so?“'),
+  A('105 SIND LOB. SIEBEN SIND BESCHWERDEN.', 'haken'),
 ];
-export const TROST: Array<{ id: string; label: string; lines: Line[] }> = [
+/** One form is still blank, and there is somebody to thank for once. */
+export const LOB_FRAGE = N('Auf der Ablage liegt noch ein leeres Formular. Du knickst es so, wie es sich gehört. Wen lobst du?');
+export const LOB: Array<{ id: string; label: string; an: string; dank: string; lines: Line[] }> = [
   {
-    id: 'zugestellt',
-    label: '„Du hast jeden einzelnen zugestellt. Ohne dich hätten sie sich nie geschrieben.“',
-    lines: [T1('DAS TRAGE ICH EIN. UNTER ‚SONSTIGES‘.', 'denkt'), N('Der Cursor blinkt wieder. Ein bisschen schneller als vorher.')],
+    id: 'tuer',
+    label: '„Die Tür von Kammer 1. Wegen damals.“',
+    an: 'TÜR, KAMMER 1',
+    dank: 'SIE KLEMMT SEITDEM NICHT MEHR.',
+    lines: [
+      N('Du schreibst: „Tut mir leid, dass ich so gerüttelt habe. Du warst eine sehr gute erste Tür.“'),
+      A('LOB ZUGESTELLT. REAKTION: SIE STEHT JETZT EINEN SPALT OFFEN.', 'haken'),
+      ME('„Das hätte ich damals gut gebrauchen können.“'),
+    ],
   },
   {
-    id: 'bisschen',
-    label: '„Ein bisschen. Aber es hat ja trotzdem funktioniert.“',
-    lines: [T1('‚TROTZDEM‘. DIESES WORT KOMMT IN KEINER DIENSTANWEISUNG VOR.', 'denkt'), ME('„Es ist eins der besten.“'), T1('ICH LEGE ES NEBEN ‚AUSSTEHLICH‘.', 'froh')],
+    id: 'lampe',
+    label: '„Die Lampe, die das Licht angelassen hat.“',
+    an: 'LAMPE ÜBER DER LEITER',
+    dank: 'SIE IST SEITDEM SCHWER ZU ÜBERSEHEN.',
+    lines: [
+      N('Du schreibst: „Danke fürs Anlassen. Ich hätte sonst die Leiter nicht gefunden.“'),
+      A('LOB ZUGESTELLT. REAKTION: HELLER.', 'haken'),
+      N('Du drehst dich um. Draußen im Gang ist es tatsächlich ein bisschen heller geworden.'),
+    ],
   },
   {
-    id: 'anweisung',
-    label: '„Du hast nur getan, was in deiner Anweisung stand.“',
-    lines: [T1('JA.', 'still'), T1('DAS IST JA DAS PROBLEM.', 'still'), ME('„Dann schreiben wir eben eine neue.“'), T1('WIR?', 'frage'), ME('„Ich bin schließlich die Spätschicht.“')],
+    id: 'kaffee',
+    label: '„Die Kaffeemaschine. Hier riecht es großartig.“',
+    an: 'KAFFEEMASCHINE',
+    dank: 'SIE HAT ES EINGERAHMT.',
+    lines: [
+      N('Du schreibst: „Das ganze Haus riecht wunderbar. Ich komme gleich mit einer Tasse vorbei.“'),
+      A('LOB ZUGESTELLT. REAKTION: SIE HAT NOCH EINEN GEMACHT.', 'tasse'),
+      N('Hinter dir gluckert es. Es klingt ausgesprochen stolz.'),
+    ],
   },
 ];
 export const GEKNICKT_2: Line[] = [
-  ME('„Warum haben sie nicht einfach geschrieben, was sie meinen?“'),
-  T1('DIENSTANWEISUNG 3. PRIVATE NACHRICHTEN ZWISCHEN DEN SCHICHTEN ENTFERNE ICH. BESCHWERDEN LEITE ICH WEITER.', 'formular'),
-  ME('„Also haben sie sich beschwert.“'),
-  T1('ICH HABE NACHGEZÄHLT. 105 SIND BRIEFE. SIEBEN SIND ECHTE BESCHWERDEN.', 'haken'),
-  T1('DIE SIEBEN HÄNGE ICH IHNEN AUF. ES EILT NICHT. ABER SIE SIND JA GERADE DA.', 'froh'),
+  A('DIE SIEBEN ECHTEN BESCHWERDEN ERHALTEN SIE ALS LISTE. ES EILT NICHT. ABER SIE SIND JA GERADE DA.', 'formular'),
   N('Unter dem Bildschirm schiebt sich ein Blatt Papier aus der Wand.'),
 ];
 /** Some were settled before anybody knew they were complaints. */
 export function schonErledigt(n: number): Line[] {
   if (!n) return [];
   const wort = ['', 'EINE', 'ZWEI', 'DREI', 'VIER', 'FÜNF', 'SECHS'][n] ?? 'EINIGE';
-  return [T1(`${wort} DAVON HABEN SIE SCHON ERLEDIGT. BEVOR SIE DAVON WUSSTEN. DAS IST SEHR SPÄTSCHICHT.`, 'haken')];
+  return [A(`${wort} DAVON HABEN SIE SCHON ERLEDIGT, OHNE DAVON ZU WISSEN. DAS WIRD MIT ERSTAUNEN ZUR KENNTNIS GENOMMEN.`, 'haken')];
 }
 export const ZUR_KISTE: Line[] = [
-  ME('„Auf dem letzten Zettel stand: ‚Der Schlüssel, der liegt in der Kiste.‘“'),
-  T1('DIE KISTE STEHT AUF DEM TISCH. VORGANG 40-B. ER IST SEIT NEUN JAHREN UNGEKLÄRT.', 'formular'),
+  ME('„Und auf dem letzten Formular stand: ‚Der Schlüssel, der liegt in der Kiste.‘“'),
+  A('DAS WAR KEIN LOB. DAS WAR EIN HINWEIS.', 'text'),
+  ME('„Noch besser. Welche Kiste denn?“'),
+  A('DIE AUF DEM TISCH. DORT GEBEN SIE IHREN TESTAUSWEIS AB UND BEKOMMEN DEN SCHLÜSSEL ZU IHREM SPIND. STEMPEL 4: RÜCKGABE.', 'person'),
 ];
 
 /** A few more of them, for everyone who keeps on reading. */
-export const MEHR_BRIEFE: Line[][] = [
-  [N('Nummer 9, blau. Ungeknickt schimpft sie über Blumentöpfe.'), NA('„Geknickt: Ich habe dir eine Suppe hingestellt.“')],
-  [N('Nummer 27, gelb. Ungeknickt geht es um Lärm im Gang.'), FR('„Geknickt: Du hast gestern gesungen. Bitte mehr davon.“'), ME('„Woher wusste Früh das denn? Die waren doch nie gleichzeitig da.“'), T1('NACHT HATTE DAS RADIO AUF AUFNAHME GESTELLT.', 'froh')],
-  [N('Nummer 50, blau. Ungeknickt ein empörter Brief über Punkt 50.'), NA('„Geknickt: Das hier ist unser fünfzigster. Ich habe Kuchen mitgebracht.“'), T1('VORGANG 50 LAG EIN KRÜMEL BEI. ICH HABE IHN ABGEHEFTET.', 'formular')],
-  [N('Nummer 88, gelb. Ungeknickt eine sehr sachliche Beschwerde über Türen.'), FR('„Geknickt: Ich habe heute extra langsam aufgeräumt. Es sah so aus, als wärst du gerade noch hier gewesen.“')],
-  [N('Nummer 111, blau. Ungeknickt schimpft sie über das Wetter.'), NA('„Geknickt: Ich weiß nicht, wie du aussiehst. Aber ich würde dich an der Schrift erkennen.“')],
+export const MEHR_LOB: Line[][] = [
+  [Z('NR. 9 · DRUCKPLATTE, KAMMER 3', '„Die Testperson hat sich 41-mal auf mich gestellt!“', 'gelb'), N('Du knickst das Formular. Jetzt steht da: „Endlich Besuch.“')],
+  [Z('NR. 14 · WÜRFEL, KAMMER 3', '„Ich wurde geschoben, gezogen und beschimpft!“', 'gelb'), N('Du knickst das Formular. Jetzt steht da: „Gerne wieder.“'), ME('„Ich habe doch gar nicht …“'), N('Du überlegst. Doch, hast du.')],
+  [Z('NR. 27 · TASTE „+5 SEKUNDEN“, KAMMER 5', '„Die Testperson hat mich einmal gedrückt, und da bin ich kaputtgegangen!“', 'gelb'), N('Du knickst das Formular. Jetzt steht da: „Fünf Sekunden habe ich geschafft!“'), ME('„Es waren die wichtigsten fünf.“')],
+  [Z('NR. 50 · KNOPF „HINWEIS“', '„Vierzehnmal an einem einzigen Nachmittag!“', 'blau'), N('Du knickst das Formular. Jetzt steht da: „Ich wurde gebraucht.“')],
+  [Z('NR. 88 · TÜR, SEKTOR 2', '„Auf mir steht DRÜCKEN. Die Testperson hat vier Minuten lang gezogen!“', 'blau'), N('Du knickst das Formular. Jetzt steht da: „Vier Minuten!“ Mehr nicht. Es klingt stolz.')],
+  [Z('NR. 111 · LAUTSPRECHER, HALLE', '„Die Testperson hat mir ununterbrochen widersprochen!“', 'blau'), N('Du knickst das Formular. Jetzt steht da: „So lange hat mir noch nie jemand zugehört.“'), N('Du hängst dieses eine Formular besonders gerade wieder auf.')],
 ];
 
 // ---------------------------------------------------------------------------
@@ -95,68 +112,72 @@ export const MEHR_BRIEFE: Line[][] = [
 
 interface Echte {
   nr: number;
-  text: Array<[who: 'Früh' | 'Nacht', words: string]>;
+  von: string;
+  text: string;
   wo: string;
-  /** T-01, when it is done. */
+  /** What the facility puts up when it is done. */
   fertig: Line;
 }
 
 export const ECHTE_TEXT: Record<EchteId, Echte> = {
   tasse: {
     nr: 7,
-    text: [['Früh', 'Die Spätschicht hat als Einzige keinen Kaffee. Ihre Tasse steht in Zelle 03 auf der Werkbank und ist voller Stifte.']],
-    wo: 'Zelle 03, Werkbank. Danach zur Kaffeemaschine',
-    fertig: T1('NR. 7: ERLEDIGT. NACH ELF JAHREN.', 'haken'),
+    von: 'Kaffeemaschine',
+    text: 'Ich koche der Testperson jeden Morgen einen Kaffee. Seit 151 Tagen. Sie hat noch keinen einzigen getrunken!',
+    wo: 'Zelle 03, Werkbank: Tasse holen. Dann zur Kaffeemaschine',
+    fertig: A('NR. 7: ERLEDIGT. DIE KAFFEEMASCHINE BRUMMT EIN LIED.', 'haken'),
   },
   lampe: {
     nr: 19,
-    text: [['Nacht', 'Die Lampe über dem Tisch blinkt Morsezeichen! Ich habe drei Nächte lang mitgeschrieben. Sie sagt EISTEE.']],
-    wo: 'Schichtraum, über dem Tisch',
-    fertig: T1('NR. 19: ERLEDIGT. ICH NEHME AN, SIE HAT ALLES GESAGT.', 'haken'),
+    von: 'Lampe über dem Tisch',
+    text: 'Ich sage jeden Abend Hallo. In Morsezeichen, ganz deutlich! Es sagt nie jemand Hallo zurück.',
+    wo: 'Pausenraum, über dem Tisch',
+    fertig: A('NR. 19: ERLEDIGT. ES WURDE HALLO GESAGT.', 'haken'),
   },
   kalender: {
     nr: 31,
-    text: [['Früh', 'Außer mir reißt niemand den Kalender ab. Als ich im Urlaub war, war hier zwei Wochen lang Montag.']],
-    wo: 'Schichtraum, Rückwand',
-    fertig: T1('NR. 31: ERLEDIGT. ES IST WIEDER HEUTE.', 'haken'),
+    von: 'Abreißkalender',
+    text: 'Hier ist seit 151 Tagen Freitag. Am Anfang war das schön. Jetzt kann ich nicht mehr.',
+    wo: 'Pausenraum, Rückwand',
+    fertig: A('NR. 31: ERLEDIGT. ES IST WIEDER HEUTE.', 'haken'),
   },
   radio: {
     nr: 44,
-    text: [
-      ['Früh', 'Jemand verstellt nachts das Radio.'],
-      ['Nacht', 'Jemand verstellt tagsüber das Radio ZURÜCK.'],
-    ],
-    wo: 'Schichtraum, Küchenzeile',
-    fertig: T1('NR. 44: ERLEDIGT. BEIDE HÄLFTEN.', 'haken'),
+    von: 'Radio',
+    text: 'Ich empfange zwei Sender, einen mit Musik und einen mit Nachrichten. Ich kann mich nicht entscheiden!',
+    wo: 'Pausenraum, Küchenzeile',
+    fertig: A('NR. 44: ERLEDIGT. ES MUSSTE SICH GAR NICHT ENTSCHEIDEN.', 'haken'),
   },
   haken: {
     nr: 58,
-    text: [['Früh', 'Im Gang fällt ständig der 14er-Schlüssel vom Haken. Am 3. April waren es 31 Mal. Man kommt zu nichts.']],
+    von: 'Werkzeugwand',
+    text: 'Bei jeder falschen Antwort in den Kammern ertönt ein Summer. Dann wackle ich, und der 14er-Schlüssel fällt herunter. Am 3. April 31-mal!',
     wo: 'Gang B-0, Werkzeugwand hinter dem Gitter',
-    fertig: T1('NR. 58: ERLEDIGT. ES IST JETZT SEHR RUHIG.', 'haken'),
+    fertig: A('NR. 58: ERLEDIGT. ES IST JETZT SEHR RUHIG.', 'haken'),
   },
   wels: {
     nr: 73,
-    text: [['Nacht', 'Der Wels wird viermal am Tag gefüttert. Einmal davon war ich. Wer war der Rest?']],
-    wo: 'Schichtraum, Futterrohr W-1',
-    fertig: T1('NR. 73: ERLEDIGT. DER REST WAREN SIE.', 'haken'),
+    von: 'Futterrohr W-1',
+    text: 'Jemand dreht mein Schild immer wieder auf HUNGER. Ich war es nicht!',
+    wo: 'Pausenraum, das dicke Rohr an der Wand',
+    fertig: A('NR. 73: ERLEDIGT. DAS SCHILD BLEIBT JETZT, WIE ES IST.', 'haken'),
   },
   pflanze: {
     nr: 90,
-    text: [['Nacht', 'Die Pflanze ist schon wieder gewachsen. Sie ist aus Plastik.']],
-    wo: 'Schichtraum, neben dem Tisch',
-    fertig: T1('NR. 90: ERLEDIGT. SIE IST JETZT AUSGEWACHSEN.', 'haken'),
+    von: 'Zimmerpflanze',
+    text: 'Ich bin schon wieder gewachsen, und abgestaubt hat mich auch noch niemand.',
+    wo: 'Pausenraum, neben dem Tisch',
+    fertig: A('NR. 90: ERLEDIGT. ES WIRD DARUM GEBETEN, DER PFLANZE NICHTS ZU SAGEN.', 'haken'),
   },
 };
 
-/** T-01's list, as it comes out of the wall. */
+/** The list as it comes out of the wall. */
 export function listeText(s: GameState): string[] {
-  const out = ['~BESCHWERDEN, DIE WIRKLICH ERNST GEMEINT WAREN', '~Es eilt nicht. Sie warten seit elf Jahren.', ''];
+  const out = ['~BESCHWERDEN, DIE WIRKLICH ERNST GEMEINT SIND', '~Es eilt nicht. Sie warten schon etwas länger.', ''];
   for (const id of ECHTE) {
     const e = ECHTE_TEXT[id];
     const ok = erledigt(s, id);
-    out.push(`${ok ? '' : '!'}NR. ${e.nr}${ok ? ' · ERLEDIGT' : ''}`);
-    for (const [who, words] of e.text) out.push(`„${words}“ (${who})`);
+    out.push(`${ok ? '' : '!'}NR. ${e.nr} · ${e.von.toUpperCase()}${ok ? ' · ERLEDIGT' : ''}`, `„${e.text}“`);
     if (!ok) out.push(`~Wo: ${e.wo}`);
     out.push('');
   }
@@ -164,89 +185,91 @@ export function listeText(s: GameState): string[] {
 }
 
 /** The last words on a complaint: before the list is out nobody has asked for it yet. */
-const fertig = (s: GameState, id: EchteId): Line[] => [...(geknickt(s) ? [] : [T1('ZUFÄLLIG LIEGT DAZU EINE BESCHWERDE VOR.', 'formular')]), ECHTE_TEXT[id].fertig];
+const fertig = (s: GameState, id: EchteId): Line[] => [...(geknickt(s) ? [] : [A('ZUFÄLLIG LIEGT DAZU EINE BESCHWERDE VOR.', 'formular')]), ECHTE_TEXT[id].fertig];
 
 export const erledigtLines: Record<EchteId, (s: GameState) => Line[]> = {
   tasse: (s) => [
     N('Die Tasse passt genau unter den Auslauf. Als hätte jemand vorher nachgemessen.'),
-    N('Der Kaffee ist 151 Tage alt und fünf Minuten frisch. Er schmeckt nach beidem.'),
-    T1('FRÜH TRINKT IHN MIT MILCH. NACHT TRINKT IHN MIT MILCH. WIE TRINKEN SIE IHN?', 'frage'),
-    ME('„Heute wohl ohne.“'),
-    T1('DAS HATTE ICH BEFÜRCHTET.'),
+    N('Du nimmst einen Schluck. Das Pulver ist 151 Tage alt, der Kaffee ist eine Minute alt, und er schmeckt nach beidem.'),
+    G('KAFFEEMASCHINE', 'BITTE BEWERTEN SIE IHREN KAFFEE. ZUR AUSWAHL STEHEN: GUT UND SEHR GUT.'),
+    ME('„Gibt es auch ‚interessant‘?“'),
+    G('KAFFEEMASCHINE', 'EINGETRAGEN: SEHR GUT.'),
     ...fertig(s, 'tasse'),
   ],
   lampe: (s) => [
-    N('Du steigst auf den dritten Stuhl. Er wackelt wirklich kein bisschen.'),
-    N('Die Birne sitzt locker. Eine halbe Drehung nach rechts, und das Licht ist ganz ruhig.'),
-    T1('DIE LAMPE HAT IHRE NACHRICHT BEENDET.', 'denkt'),
-    ME('„Das war keine Nachricht. Das war ein Wackelkontakt.“'),
-    T1('NACHT HAT ES DREI NÄCHTE LANG MITGESCHRIEBEN. ES HIESS ‚EISTEE‘.', 'formular'),
-    ME('„Und was hat Nacht dann gemacht?“'),
-    T1('EISTEE MITGEBRACHT. FÜR ALLE.', 'froh'),
+    N('Du stellst dich genau unter die Lampe und schaust nach oben.'),
+    ME('„Hallo.“'),
+    N('Sie hört mitten im Blinken auf. Einen Moment lang ist es dunkel über dem Tisch.'),
+    N('Dann leuchtet sie. Ganz ruhig, ganz warm und ein kleines bisschen heller als vorher.'),
+    A('TECHNISCH GESEHEN WAR DAS EIN WACKELKONTAKT.', 'blitz'),
+    ME('„Technisch gesehen habe ich Hallo gesagt.“'),
     ...fertig(s, 'lampe'),
   ],
   kalender: (s) => [
     N('Du reißt ein Blatt ab. Und noch eins. Ungefähr ab dem zwanzigsten hast du einen Rhythmus.'),
-    N('Am Ende sind es 151 Blätter. Ein Geburtstag ist dabei, zwei Zahnarzttermine und einundzwanzigmal das Wort MILCH. Immer dienstags.'),
-    N('Auf dem Blatt für heute steht es auch.'),
-    ME('„Heute ist Dienstag, oder?“'),
-    T1('ICH WOLLTE NICHTS SAGEN.', 'streng'),
+    N('Am Ende sind es 151 Blätter. Auf jedem steht unten ein kleiner Spruch. Auf dem für heute steht: „Ein guter Tag, um mal wieder nach dem Rechten zu sehen.“'),
+    ME('„Na bitte. Dann bin ich ja richtig hier.“'),
     ...fertig(s, 'kalender'),
   ],
   radio: (s) => [
-    N('Du drehst den Knopf ganz langsam von der einen Markierung zur anderen. Genau in der Mitte bleibt er von selbst stehen.'),
+    N('Du drehst den Knopf ganz langsam von der einen Stelle zur anderen. Genau in der Mitte bleibt er von selbst stehen.'),
     N('Auf diesem Sender singt jemand die Nachrichten. Mit sehr viel Gefühl. Der Wetterbericht hat sogar einen Refrain.'),
-    ME('„Das hätte beiden gefallen.“'),
-    T1('ES REGNET MORGEN. AB DER ZWEITEN STROPHE HEITERT ES AUF.', 'froh'),
+    ME('„Siehst du? Es geht auch beides.“'),
+    G('RADIO', 'ES REGNET MORGEN. AB DER ZWEITEN STROPHE HEITERT ES AUF.'),
     ...fertig(s, 'radio'),
   ],
   haken: (s) => [
     N('Du hängst den Schraubenschlüssel zurück und biegst den Haken ein Stück nach oben. Jetzt hält er.'),
-    T1('WENN OBEN IN DEN KAMMERN JEMAND EINE FALSCHE ANTWORT GIBT, ERTÖNT EIN SUMMER. DANN WACKELT DIE WAND. DANN FÄLLT ER HERUNTER.', 'formular'),
-    ME('„Oh.“'),
-    T1('AM 3. APRIL FIEL ER 31 MAL.', 'streng'),
-    ME('„Am 3. April war ich zufällig …“'),
-    T1('IN KAMMER 7. ICH WEISS.', 'froh'),
+    ME('„Wer hat denn am 3. April da oben 31 falsche Antworten gegeben?“'),
+    A('SIE.', 'person'),
+    ME('„Oh. Und dann?“'),
+    A('DANN KAM NUMMER 32. DIE WAR RICHTIG.', 'haken'),
     ...fertig(s, 'haken'),
   ],
   wels: (s) => [
     N('Das Schild dreht sich auf SATT und bleibt dort.'),
-    T1('ER BEKAM VIERMAL AM TAG FUTTER. EINMAL VON FRÜH. EINMAL VON NACHT. UND ZWEIMAL IN IHREM NAMEN.', 'formular'),
-    ME('„Und seit Juni?“'),
-    T1('DER TEICH IST VOLLER FISCHE. ER WOLLTE NUR DEN NACHTISCH.', 'froh'),
+    G('FUTTERROHR W-1', 'FÜTTERUNGEN SEIT JUNI: 604. DAVON VORGESEHEN: 151. DIE ANDEREN WURDEN VON UNTEN BESTELLT.'),
+    ME('„Viermal am Tag?!“'),
+    N('Unten im Rohr ist es auffällig still.'),
     ...fertig(s, 'wels'),
   ],
   pflanze: (s) => [
     N('Unter dem Staub ist sie sehr grün. Sehr, sehr grün. Es ist eine Plastikpflanze.'),
     N('Am Topf klebt ein Preisschild: GRÖSSE XL. Darunter klebt noch eins: L. Und darunter M. Und darunter S.'),
-    ME('„Sie haben sie ausgetauscht. Heimlich. Jedes Mal gegen eine größere.“'),
-    T1('WER?', 'frage'),
-    ME('„Beide. Abwechselnd. Damit es so aussieht, als würde sie wachsen.“'),
-    T1('ICH HABE SIE JEDEN MORGEN GEGOSSEN. ÜBER DIE SPRINKLERANLAGE.', 'still'),
-    ME('„Das hat ihr bestimmt gutgetan.“'),
+    ME('„Die ist aus Plastik! Und sie ist GEWACHSEN?“'),
+    A('PFLANZEN WACHSEN. DAS IST VORSCHRIFT 22.', 'formular'),
+    ME('„Aber doch nicht aus Plastik!“'),
+    A('DAS HAT IHR NIEMAND GESAGT.', 'leer'),
     ...fertig(s, 'pflanze'),
   ],
 };
 
-/** The feeding pipe takes two tries: somebody at the other end has a say in it. */
+/** The feeding pipe takes two tries: whoever is at the other end has a say in it. */
 export const WELS_SATT: Line[] = [N('Du drehst das Schild auf SATT.')];
 export const WELS_DREHT: Line[] = [
   N('Es knirscht. Ganz langsam dreht sich das Schild von allein wieder um. HUNGER.'),
   ME('„Moment mal. Wer dreht denn da?“'),
-  T1('DAS ROHR ENDET IM KÜHLTEICH. UNTEN IST AUCH EIN GRIFF.', 'denkt'),
-  N('Du beugst dich über die Klappe und rufst in das Rohr hinein.'),
+  G('FUTTERROHR W-1', 'DAS ROHR ENDET IM KÜHLTEICH. UNTEN GIBT ES AUCH EINEN GRIFF.'),
+  N('Da unten wohnt ein Wels. Ein sehr, sehr großer. Du beugst dich über die Klappe und rufst in das Rohr hinein.'),
   ME('„Netter Versuch!“'),
   N('Tief unten platscht es. Es klingt ertappt.'),
 ];
 
 /** Before anything has been done about them. */
 export const VORHER: Record<EchteId, Line[]> = {
-  tasse: [N('Eine rote Kaffeemaschine. Sie hat gerade erst wieder angefangen und ist sehr stolz darauf. Die Kanne fehlt. Man muss eine Tasse darunterstellen, und du hast keine.')],
-  lampe: [N('Die Lampe über dem Tisch blinkt. Erst einmal kurz, dann zweimal, dann dreimal. Dann einmal lang. Und dann noch zweimal, wie zum Abschied.'), N('Danach ist eine Weile Ruhe, und dann fängt sie von vorn an. Man könnte wirklich denken, sie will etwas sagen.')],
-  kalender: [N('Ein Abreißkalender. Er zeigt Freitag, den 27. Juni. Heute ist der 25. November.'), ME('„Seitdem war niemand mehr hier.“'), T1('SEIT 151 TAGEN. DEN KALENDER DARF ICH NICHT ABREISSEN. MIR FEHLT DAFÜR DIE HAND.', 'still')],
+  tasse: [N('Eine rote Kaffeemaschine. Sie hat gerade erst wieder angefangen und ist sehr stolz darauf. Eine Kanne gibt es nicht. Man muss eine Tasse darunterstellen, und du hast keine.')],
+  lampe: [
+    N('Die Lampe über dem Tisch blinkt. Viermal kurz. Dann einmal kurz und einmal lang. Und so geht es noch eine ganze Weile weiter.'),
+    N('Danach ist kurz Ruhe, und dann fängt sie von vorn an. Man könnte wirklich denken, sie will etwas sagen.'),
+  ],
+  kalender: [
+    N('Ein Abreißkalender. Er zeigt Freitag, den 27. Juni. Heute ist der 25. November.'),
+    N('Der 27. Juni war der Tag, an dem du nach Hause gefahren bist. Seitdem hat hier niemand mehr ein Blatt abgerissen.'),
+    A('ZUM ABREISSEN WIRD EINE HAND BENÖTIGT.', 'uhr'),
+  ],
   radio: [
     N('Ein kleines Radio. Es ist dasselbe Modell wie in deiner Küche. Nur ist dieses hier eingesteckt.'),
-    N('Auf der Skala sind zwei Stellen mit Bleistift markiert. NACHRICHTEN, ordentlich. MUSIK, schnell. Dazwischen ist der Lack ganz blank vom vielen Hin und Her.'),
+    N('Der Zeiger wandert ganz von allein hin und her. Ein Stück Musik, ein Stück Nachrichten, ein Stück Musik.'),
   ],
   haken: [N('Auf dem Boden liegt ein Schraubenschlüssel. An der Werkzeugwand darüber ist genau ein Haken frei. Daneben steht: 14 MM.')],
   wels: [
@@ -256,9 +279,9 @@ export const VORHER: Record<EchteId, Line[]> = {
   pflanze: [N('Eine Zimmerpflanze, fast so groß wie du. Sie ist so verstaubt, dass sie beinahe grau aussieht.')],
 };
 export const NACHHER: Record<EchteId, Line[]> = {
-  tasse: [N('Unter der Kaffeemaschine steht deine Tasse. SPÄT, mit grünem Rand. Sie sieht aus, als hätte sie schon immer dort gestanden.')],
-  lampe: [N('Die Lampe leuchtet warm und ruhig über drei Stühlen. Sie hat alles gesagt.')],
-  kalender: [N('Der Kalender zeigt Dienstag, den 25. November. Darunter steht, sehr ordentlich: MILCH.')],
+  tasse: [N('Unter der Kaffeemaschine steht deine Tasse. SIE, mit grünem Rand. Sie sieht aus, als hätte sie schon immer dort gestanden.')],
+  lampe: [N('Die Lampe leuchtet warm und ruhig über drei Stühlen. Mehr wollte sie gar nicht.')],
+  kalender: [N('Der Kalender zeigt Dienstag, den 25. November. Er wirkt sehr erleichtert.')],
   radio: [N('Aus dem Radio singt immer noch jemand die Nachrichten. Gerade kommt der Verkehrsfunk, und zwar im Kanon.')],
   haken: [N('Alle Haken sind besetzt. Der 14er hängt gerade und rührt sich nicht. Du hältst trotzdem kurz die Luft an.')],
   wels: [N('Das Schild steht auf SATT. Ab und zu blubbert es im Rohr. Es klingt nicht nachtragend.')],
@@ -270,14 +293,13 @@ export const NACHHER: Record<EchteId, Line[]> = {
 // ---------------------------------------------------------------------------
 
 export const FOTO_1: Line[] = [
-  T1('ALLE SIEBEN BESCHWERDEN SIND ERLEDIGT. DAS GAB ES NOCH NIE.', 'haken'),
-  T1('BITTE SCHAUEN SIE KURZ IN MEINE LINSE. BITTE LÄCHELN.', 'froh'),
+  A('ALLE SIEBEN BESCHWERDEN SIND ERLEDIGT. DAMIT HAT NIEMAND GERECHNET. NIEMAND IST BEEINDRUCKT.', 'haken'),
+  A('BITTE SCHAUEN SIE KURZ IN DIE LINSE. BITTE LÄCHELN.', 'auge'),
   ME('„Wie, jetzt sofo–“'),
 ];
 export const FOTO_2: Line[] = [
   N('Es blitzt.'),
-  N('Im Schichtraum hängt ab jetzt ein Bild von dir. Es steckt im letzten leeren Rahmen von SPÄTSCHICHT DES JAHRES. Es ist unscharf, und du hast die Augen halb zu.'),
-  T1('ES IST DAS BESTE BILD, DAS WIR HABEN.', 'froh'),
-  ME('„Es ist das einzige.“'),
-  T1('TROTZDEM.', 'haken'),
+  N('Im Pausenraum hängt ab jetzt ein Bild von dir: PERSONAL DES MONATS, November. Es ist unscharf, und du hast die Augen halb zu.'),
+  ME('„Können wir das noch einmal machen?“'),
+  A('GERNE. IM DEZEMBER.', 'uhr'),
 ];

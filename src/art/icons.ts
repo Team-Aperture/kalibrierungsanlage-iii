@@ -3,6 +3,27 @@
 import { PALETTE_U32 } from './palette';
 
 const MAPS: Record<string, { rows: string[]; colors: Record<string, number> }> = {
+  ausweis: {
+    rows: [
+      '................',
+      '................',
+      '.......kk.......',
+      '.kkkkkkkkkkkkkk.',
+      '.kggggggggggggk.',
+      '.kwwwwwwwwwwwwk.',
+      '.kwsssswwwwwwwk.',
+      '.kwshhswmmmmmwk.',
+      '.kwshhswwwwwwwk.',
+      '.kwsssswmmmmwwk.',
+      '.kwhhhhwwwwwwwk.',
+      '.kwhhhhwmmmwkkk.',
+      '.kwwwwwwwwwwksk.',
+      '.kkkkkkkkkkkkk..',
+      '................',
+      '................',
+    ],
+    colors: { k: 1, g: 22, w: 10, s: 8, h: 13, m: 7 },
+  },
   sicherung: {
     rows: [
       '................',

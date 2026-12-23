@@ -88,10 +88,10 @@ export class GameState extends Emitter<StateEvents> {
   }
 
   /**
-   * What the player did as the late shift, also when it is looked up from Kapitel 1: the
-   * settled complaints and the line in the handover book belong to Kapitel 0's own slot.
+   * What the facility has on file from Kapitel 0, also when it is looked up from Kapitel 1:
+   * the settled complaints and how the player has signed in belong to Kapitel 0's own slot.
    */
-  get dienst(): K0Data {
+  get akte(): K0Data {
     return this.file.slots[0]?.k0 ?? this.data.k0;
   }
 

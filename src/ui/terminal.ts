@@ -3,16 +3,14 @@
  * Lines are typed out one by one; tapping or pressing a key shows everything. Space, Enter or E
  * then go on: further down as long as there is more, and out at the end.
  * Line prefixes: "!" warning (amber), "x" error (red), "~" dim, "+" written by the player (green),
- * "@" whoever wrote the lines above, " " normal.
+ * " " normal.
  */
 
 import { emblemMark } from './brand';
 import { button, h, onGoKey, READ_MS } from './dom';
 import type { Modal } from './ui';
 
-const LOOK: Record<string, string> = { '!': 'warn', x: 'err', '~': 'dim', '+': 'own', '@': 'sign' };
-/** Früh writes on yellow paper, Nacht on blue, and the late shift with the green pen. */
-const HAND: Record<string, string> = { Früh: 'frueh', Nacht: 'nacht', Spät: 'spaet' };
+const LOOK: Record<string, string> = { '!': 'warn', x: 'err', '~': 'dim', '+': 'own' };
 
 export interface ReaderOpts {
   title: string;
@@ -59,11 +57,10 @@ export function reader(o: ReaderOpts): Modal & { done: Promise<void> } {
   // once: words never jump to the next line, and the close button stays under the finger.
   const rows = o.lines.map((line) => {
     const cls = LOOK[line[0]] ?? '';
-    const words = (cls || line[0] === ' ' ? line.slice(1) : line) || ' ';
-    const text = cls === 'sign' ? `– ${words}` : words;
+    const text = (cls || line[0] === ' ' ? line.slice(1) : line) || ' ';
     const shown = h('span');
     const rest = h('span', { class: 'rest', text, 'aria-hidden': 'true' });
-    const el = h('div', { class: cls === 'sign' ? `sign ${HAND[words] ?? ''}`.trim() : cls }, shown, rest);
+    const el = h('div', { class: cls }, shown, rest);
     screen.append(el);
     return { el, shown, rest, text, blank: line.length === 0 };
   });

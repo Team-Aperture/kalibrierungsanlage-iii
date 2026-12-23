@@ -260,7 +260,7 @@ describe('save file v2 and migration', () => {
 describe('the slot of Kapitel 0 after its revision', () => {
   type Slot = Record<string, unknown> & { flags: Record<string, boolean> };
   const FRESH = { schleuse01: 'LOCKED', schott02: 'LOCKED', schleuse02: 'LOCKED' };
-  /** Kapitel 0 as the released game writes it: a board of pipes, and nothing about a late shift. */
+  /** Kapitel 0 as the released game writes it: a board of pipes, and nothing about a Laufzettel. */
   const released = (room: string, flags: string[], inventory: string[], pipes: boolean, doors: Record<string, string> = FRESH, done = false): Slot => ({
     v: 1,
     chapter: 0,
@@ -283,10 +283,10 @@ describe('the slot of Kapitel 0 after its revision', () => {
     ['with the fuse in the bag', released('wartungszelle', ['fuse.taken'], ['sicherung'], false), /piept ein Bildschirm/],
     ['with half of the pipes connected', released('wartungszelle', ['fuse.taken', 'fuse.inserted'], [], false), /piept ein Bildschirm/],
     ['with power, still in the cell', released('wartungszelle', ['fuse.taken', 'fuse.inserted'], [], true, OPEN1), /piept ein Bildschirm/],
-    ['in the gallery', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen'], [], true, OPEN1), /steht eine Tür offen/],
+    ['in the gallery', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen'], [], true, OPEN1), /Tür gleich neben der Schleuse steht offen/],
     ['with the crank in the bag', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen', 'locker.open', 'crank.taken'], ['kurbel'], true, OPEN1), /Kurbel in den Kasten/],
-    ['behind the gate', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen', 'locker.open', 'crank.taken', 'crank.used'], [], true, OPEN2), /Übergabebuch/],
-    ['closed in the middle of the signal', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen', 'locker.open', 'crank.taken', 'crank.used', 'signal.started', 'signal.active'], [], true, OPEN2), /Übergabebuch/],
+    ['behind the gate', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen', 'locker.open', 'crank.taken', 'crank.used'], [], true, OPEN2), /lies am Pult deine Akte/],
+    ['closed in the middle of the signal', released('schleuse', ['fuse.taken', 'fuse.inserted', 'schleuse.seen', 'locker.open', 'crank.taken', 'crank.used', 'signal.started', 'signal.active'], [], true, OPEN2), /lies am Pult deine Akte/],
   ];
   const load = (slot: Slot): GameState => {
     const st = new MemStorage();
@@ -306,10 +306,10 @@ describe('the slot of Kapitel 0 after its revision', () => {
     if ((slot.puzzles as { energiepfad: { solved: boolean } }).energiepfad.solved) expect(K0.strom(g)).toBe(true);
     if (slot.flags['locker.open']) expect(K0.kisteAuf(g) && K0.geknickt(g)).toBe(true);
     if (slot.flags['crank.used']) expect(g.door('schott02')).toBe('OPEN');
-    // … and there is always something that comes next, also once T-01 has been met.
-    if (!K0.imDienst(g) && g.room === 'schleuse') g.setFlag('k0.dienst');
+    // … and there is always something that comes next, also once the first screen has spoken.
+    if (!K0.hatLaufzettel(g) && g.room === 'schleuse') g.setFlag('k0.laufzettel');
     expect(goalFor(g)).toMatch(goal!);
-    g.setFlag('k0.dienst');
+    g.setFlag('k0.laufzettel');
     expect(goalFor(g)).toBeTruthy();
   });
 
@@ -320,7 +320,7 @@ describe('the slot of Kapitel 0 after its revision', () => {
     expect(chapterUnlocked(g.file, 1)).toBe(true);
     expect(g.data.inventory).toEqual([]);
     for (const b of ['regal', 'kaffee', 'knick', 'kiste', 'welle'] as const) expect(g.k0[b].solved, b).toBe(true);
-    // Nobody has signed the book in that one, so there is nothing to answer yet.
+    // Nobody has signed anything in that one, so there is nothing to confirm yet.
     expect(K0.eingetragen(g)).toBe(false);
     g.useChapter(1);
     expect(K0.eingetragen(g)).toBe(false);
@@ -343,7 +343,7 @@ describe('the slot of Kapitel 0 after its revision', () => {
   });
 
   it('half a board survives a reload, and an impossible one starts again', () => {
-    const g = atK0(k0Step('letters'));
+    const g = atK0(k0Step('praise'));
     g.k0.kiste = { round: 1, acts: ['leg', 'ende'], solved: false, help: 0 };
     g.k0.knick.solved = true;
     const st = new MemStorage();
@@ -362,24 +362,25 @@ describe('the slot of Kapitel 0 after its revision', () => {
   });
 
   it('what is in the bag follows from the story', () => {
-    expect(atK0(k0Step('fuse')).data.inventory).toEqual(['sicherung']);
-    expect(atK0(k0Step('fuse is in')).data.inventory).toEqual([]);
+    expect(atK0(k0Step('awake')).data.inventory).toEqual([]);
+    expect(atK0(k0Step('fuse')).data.inventory).toEqual(['ausweis', 'sicherung']);
+    expect(atK0(k0Step('fuse is in')).data.inventory).toEqual(['ausweis']);
     const cup = atK0(k0Step('power'), (d) => void (d.flags['k0.tasse'] = true));
-    expect(cup.data.inventory).toEqual(['tasse']);
+    expect(cup.data.inventory).toEqual(['ausweis', 'tasse']);
     K0.vermerke(cup, 'tasse');
-    expect(normalize(cup.data).inventory).toEqual([]);
+    expect(normalize(cup.data).inventory).toEqual(['ausweis']);
     expect(atK0(k0Step('box')).data.inventory).toEqual(['spindschluessel']);
     expect(atK0(k0Step('locker')).data.inventory).toEqual([]);
     expect(atK0(k0Step('crank')).data.inventory).toEqual(['kurbel']);
     expect(atK0(k0Step('crank is in')).data.inventory).toEqual([]);
   });
 
-  it('what the late shift did is known in Kapitel 1, and can still be done there', () => {
+  it('what was done in Kapitel 0 is known in Kapitel 1, and can still be done there', () => {
     const g = atK0(k0Step('signal'));
     K0.vermerke(g, 'wels');
     g.useChapter(1, true);
     expect(K0.eingetragen(g)).toBe(true);
-    expect(g.dienst.eintrag).toBe(1);
+    expect(g.akte.eintrag).toBe(1);
     expect(K0.erledigt(g, 'wels')).toBe(true);
     for (const id of ECHTE) K0.vermerke(g, id);
     expect(K0.alleErledigt(g)).toBe(true);

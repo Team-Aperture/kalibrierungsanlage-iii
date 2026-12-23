@@ -88,9 +88,8 @@ export const PROLOGUE: Shot[] = [
     make: busfahrt,
     beats: [
       { text: 'Der letzte Bus fährt um 20:40 Uhr. Außer dir sitzt niemand drin.', ms: 5600 },
-      { text: 'An der Endhaltestelle dreht sich der Fahrer um. „Zur Anlage? Da ist doch seit Monaten alles dunkel.“', sfx: [['hiss', 2500]] },
+      { text: 'An der Endhaltestelle dreht sich der Fahrer um. „Zur Anlage? Da ist doch seit Monaten alles dunkel. Hier ist seit Juni niemand mehr ausgestiegen.“', sfx: [['hiss', 2500]] },
       { text: '„Ich weiß“, sagst du. „Ich schaue auch nur kurz nach.“', ambience: 'rain' },
-      { text: '„Früher hatte ich hier jeden Morgen zwei Leute“, sagt er. „Einmal raus, einmal rein. ‚Nach Ihnen.‘ ‚Nein, nach Ihnen.‘ Jeden Morgen drei Minuten Verspätung.“' },
       { text: '„Na dann“, sagt er. „Grüßen Sie den Fisch.“', ms: 6200, sfx: [['hiss', 300]], music: 'none' },
     ],
   },

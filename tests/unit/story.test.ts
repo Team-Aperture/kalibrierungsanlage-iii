@@ -7,13 +7,14 @@ import * as T2 from '../../src/content/k2/talks';
 import { MANGEL_NAME, MANGEL_PLACE, MANGEL_TEXT } from '../../src/content/k2/maengel';
 import { ENTRIES, pageFor, TRADE_LABEL, TRADE_NAME } from '../../src/content/k2/logbuch';
 import { LOG_ENTRIES, MAENGEL, TRADES } from '../../src/state/k2';
-import * as ANTWORT0 from '../../src/content/k0/antwort';
-import * as ZETTELWAND from '../../src/content/k0/beschwerden';
-import * as BUCH0 from '../../src/content/k0/buch';
+import * as ANLAGE0 from '../../src/content/k0/anlage';
+import * as WAND0 from '../../src/content/k0/beschwerden';
+import * as STREIFEN0 from '../../src/content/k0/bestaetigung';
 import * as KISTE0 from '../../src/content/k0/kiste';
-import * as T01 from '../../src/content/k0/t01';
+import * as PULT0 from '../../src/content/k0/pult';
 import * as ZETTEL0 from '../../src/content/k0/zettel';
-import { NACH_IHNEN } from '../../src/film/haltestelle';
+import { KAMERA_9 } from '../../src/film/haltestelle';
+import { stempel, STEMPEL } from '../../src/game/k0/story';
 import { ECHTE, EINTRAEGE } from '../../src/state/k0';
 import { atK0, K0_STEPS, k0Step } from './k0steps';
 import { atK2, K2_STEPS } from './k2steps';
@@ -58,8 +59,8 @@ function check(lines: Line[], where: string): void {
     if (l.who === 'vtgm') {
       expect(l.text, where).toMatch(/^“.*”$/);
       expect(l.sub, `${where}: German subtitle`).toBeTruthy();
-    } else if (l.who === 't01') {
-      // A screen: capitals only, so no ß, and whatever it quotes is in single quotes.
+    } else if (l.who === 'anlage') {
+      // A display: capitals only, so no ß, and whatever it quotes is in single quotes.
       expect(l.text, where).not.toMatch(/[„“ßa-zäöü]/);
     } else if (l.who) expect(l.text, where).toMatch(/^„.*“$/);
     else expect(l.text, `${where}: a sentence`).toMatch(/[.!?…:“–]$/);
@@ -140,28 +141,33 @@ describe('the goal line', () => {
     expect(goalFor(fresh(0))).toBeNull();
     const words: Array<[string, string]> = [
       ['awake', 'piept ein Bildschirm'],
-      ['on duty', 'Regal'],
+      ['signing off', 'Regal'],
       ['tidy shelf', 'Sicherung'],
       ['fuse', 'Verteiler'],
       ['fuse is in', 'Geräte'],
       ['power', 'Schleuse 0-1'],
-      ['gallery', 'Gitter'],
+      ['gallery', 'Pausenraum'],
       ['break room', 'Beschwerden'],
-      ['letters', 'Kiste'],
+      ['praise', 'Kiste'],
       ['box', 'Spind'],
       ['locker', 'Kurbel'],
       ['crank', 'Kasten'],
       ['crank is in', 'Scheiben'],
-      ['gate', 'Übergabebuch'],
-      ['handover book', 'Trag dich'],
+      ['gate', 'Akte'],
+      ['file', 'Unterschreib'],
     ];
     for (const [step, word] of words) expect(goalFor(atK0(k0Step(step))), step).toContain(word);
-    for (const step of ['signed', 'signal']) expect(goalFor(atK0(k0Step(step))), step).toBeNull();
+    for (const step of ['signed in again', 'signal']) expect(goalFor(atK0(k0Step(step))), step).toBeNull();
   });
 });
 
 describe('what there is to read and hear in Kapitel 0', () => {
   const isLine = (v: unknown): v is Line => typeof v === 'object' && v !== null && 'text' in v && !('lines' in v) && !('nr' in v);
+  /** The two functions that want a number instead of a state. */
+  const byNumber = new Map<unknown, number[]>([
+    [WAND0.schonErledigt, [0, 1, 2, 3, 4, 5, 6, 7]],
+    [PULT0.eingetragenAls, [0, 1, 2, 3]],
+  ]);
   /** Every array of lines in a module, also those a function makes out of a state. */
   function* scenes(name: string, mod: Record<string, unknown>, states: GameState[]): Generator<[string, Line[]]> {
     function* walk(where: string, v: unknown): Generator<[string, Line[]]> {
@@ -170,16 +176,17 @@ describe('what there is to read and hear in Kapitel 0', () => {
         else for (const [i, x] of v.entries()) yield* walk(`${where}[${i}]`, x);
       } else if (isLine(v)) yield [where, [v]];
       else if (typeof v === 'object' && v !== null && !(v instanceof GameState)) for (const [k, x] of Object.entries(v)) yield* walk(`${where}.${k}`, x);
-      else if (typeof v === 'function' && v.length === 1) for (const s of states) yield* walk(where, v(v === ZETTELWAND.schonErledigt ? s.k0.erledigt.length : s));
+      else if (typeof v === 'function' && v.length === 1) for (const x of byNumber.get(v) ?? states) yield* walk(where, v(x));
     }
     for (const [k, v] of Object.entries(mod)) yield* walk(`${name}.${k}`, v);
   }
-  const states = (): GameState[] => K0_STEPS.flatMap((_, i) => [atK0(i), atK0(i, (d) => ((d.k0.erledigt = ['tasse', 'wels', 'lampe']), (d.k0.eintrag = i % EINTRAEGE), void (d.flags['talk.ask.t01.allein'] = true)))]);
+  const MODS = { ANLAGE0, WAND0, STREIFEN0, KISTE0, PULT0, ZETTEL0 };
+  const states = (): GameState[] =>
+    K0_STEPS.flatMap((_, i) => [atK0(i), atK0(i, (d) => ((d.k0.erledigt = ['tasse', 'wels', 'lampe']), (d.k0.eintrag = i % EINTRAEGE), void (d.flags[`k0.lob.${WAND0.LOB[i % WAND0.LOB.length].id}`] = true)))]);
 
   it('every line fits its box and its voice', () => {
     let n = 0;
-    const mods = { ANTWORT0, ZETTELWAND, BUCH0, KISTE0, T01, ZETTEL0 };
-    for (const [name, mod] of Object.entries(mods))
+    for (const [name, mod] of Object.entries(MODS))
       for (const [where, lines] of scenes(name, mod, states())) {
         check(lines, where);
         n += lines.length;
@@ -187,74 +194,112 @@ describe('what there is to read and hear in Kapitel 0', () => {
     expect(n).toBeGreaterThan(400);
   });
 
-  it('T-01 has a real scene and a repeat at every step, and never just one line', () => {
+  it('nobody is there but the player and the building', () => {
+    const who = new Set<string>();
+    // (The strip of paper at the desk is a scene of Kapitel 1, where two heads look on.)
+    for (const [name, mod] of Object.entries(MODS)) if (mod !== STREIFEN0) for (const [, lines] of scenes(name, mod, states())) for (const l of lines) who.add(l.who ?? '–');
+    expect([...who].sort()).toEqual(['anlage', 'player', 'zettel', '–'].sort());
+    const texts = readdirSync('src/content/k0').map((f) => readFileSync(`src/content/k0/${f}`, 'utf8'));
+    for (const shot of KAMERA_9)
+      for (const b of shot.beats) {
+        if (b.who) expect(b.who, shot.id).toBe('KAMERA 9');
+        if (b.text) texts.push(b.text);
+      }
+    const all = texts.join('\n');
+    // No guests: they come later. And nobody who was made up.
+    expect(all).not.toMatch(/HATZZ|H1\b|N3-CR0W|R-3MI|V-TGM|B-RADF1SH|GUN1|Z0TTL/);
+    expect(all.match(/\b(Herr|Frau|Kollege|Kollegin|Hausmeister|Hausmeisterin|Schichtleiter)\b.*/g) ?? []).toEqual([]);
+  });
+
+  it('the screens have a real scene and a repeat at every step, and never just one line', () => {
     const seen = new Set<string>();
-    for (let i = k0Step('on duty'); i < K0_STEPS.length; i++) seen.add(T01.t01Stage(atK0(i)).id);
+    for (let i = k0Step('signing off'); i < K0_STEPS.length; i++) seen.add(ANLAGE0.anlageStage(atK0(i)).id);
     const one = fresh(1);
-    seen.add(T01.t01Stage(one).id);
-    one.dienst.eintrag = 0;
-    seen.add(T01.t01Stage(one).id);
+    seen.add(ANLAGE0.anlageStage(one).id);
+    one.akte.eintrag = 0;
+    seen.add(ANLAGE0.anlageStage(one).id);
     // Nobody walks past a stage that has been written.
-    expect([...seen].sort()).toEqual(T01.T01_STAGES.map((s) => s.id).sort());
-    for (const st of T01.T01_STAGES) {
+    expect([...seen].sort()).toEqual(ANLAGE0.ANLAGE_STAGES.map((s) => s.id).sort());
+    for (const st of ANLAGE0.ANLAGE_STAGES) {
       for (const scene of st.scenes) expect(scene.length, st.id).toBeGreaterThanOrEqual(3);
       expect(st.repeats.length, st.id).toBeGreaterThan(0);
     }
   });
 
-  it('there is always something to ask, and every question can be asked at some point', () => {
+  it('every question can be asked at some point, and there are never too many at once', () => {
     const asked = new Set<string>();
-    for (let i = k0Step('on duty'); i < K0_STEPS.length; i++) {
-      const s = atK0(i);
-      const open = openTopics(s, T01.T01_TOPICS);
-      expect(open.length, K0_STEPS[i].name).toBeGreaterThanOrEqual(3);
-      // They have to fit on a phone next to the way out.
+    for (let i = k0Step('signing off'); i < K0_STEPS.length; i++) {
+      const open = openTopics(atK0(i), ANLAGE0.ANLAGE_TOPICS);
+      // Until the signature there is always something to ask, and it fits on a phone next to the way out.
+      if (i < k0Step('signed in again')) expect(open.length, K0_STEPS[i].name).toBeGreaterThanOrEqual(3);
       expect(open.length, K0_STEPS[i].name).toBeLessThanOrEqual(5);
       for (const t of open) asked.add(t.id);
     }
-    expect([...asked].sort()).toEqual(T01.T01_TOPICS.map((t) => t.id).sort());
-    expect(new Set(T01.T01_TOPICS.map((t) => t.id)).size).toBe(T01.T01_TOPICS.length);
-    for (const t of [...T01.T01_TOPICS, ...ZETTELWAND.TROST]) {
+    expect([...asked].sort()).toEqual(ANLAGE0.ANLAGE_TOPICS.map((t) => t.id).sort());
+    expect(new Set(ANLAGE0.ANLAGE_TOPICS.map((t) => t.id)).size).toBe(ANLAGE0.ANLAGE_TOPICS.length);
+    for (const t of ANLAGE0.ANLAGE_TOPICS) {
       expect(t.label, t.id).toMatch(/^„.*“$/);
-      expect((t.lines as Line[]).length, t.id).toBeGreaterThanOrEqual(2);
+      expect((t.lines as Line[]).length, t.id).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it('the form fills up stamp by stamp, always in the same order', () => {
+    const steps = ['tidy shelf', 'power', 'praise', 'box', 'locker', 'gate'];
+    expect(stempel(atK0(k0Step('signing off')))).toEqual([]);
+    steps.forEach((name, n) => {
+      const s = atK0(k0Step(name));
+      expect(stempel(s), name).toEqual(STEMPEL.slice(0, n + 1));
+      const rows = ANLAGE0.laufzettel(s);
+      expect(rows.filter((r) => r.endsWith(' GESTEMPELT')), name).toHaveLength(n + 1);
+      // Exactly one line stands out: the next one.
+      expect(rows.filter((r) => r.startsWith('!')), name).toHaveLength(1);
+      expect(Math.max(...rows.map((r) => r.length - 1)), name).toBeLessThanOrEqual(54);
+      expect(ANLAGE0.STEMPELN[STEMPEL[n]].length, name).toBeGreaterThanOrEqual(2);
+    });
+    expect(ANLAGE0.laufzettel(atK0(k0Step('signed in again'))).join()).toContain('GELEISTET');
+  });
+
+  it('whatever the player praises is remembered by name', () => {
+    expect(WAND0.LOB.length).toBeGreaterThanOrEqual(3);
+    for (const l of WAND0.LOB) {
+      expect(l.label, l.id).toMatch(/^„.*“$/);
+      expect(l.lines.length, l.id).toBeGreaterThanOrEqual(3);
+      const s = atK0(k0Step('signal'), (d) => void (d.flags[`k0.lob.${l.id}`] = true));
+      s.useChapter(1, true);
+      expect(STREIFEN0.bestaetigung(s).map((x) => x.text).join('\n'), l.id).toContain(l.an);
+      expect(STREIFEN0.streifenText(s).join('\n'), l.id).toContain(l.an);
     }
   });
 
   it('all seven real complaints are on the list, with where to go until they are settled', () => {
-    const s = atK0(k0Step('letters'), (d) => void (d.k0.erledigt = ['wels']));
-    const text = ZETTELWAND.listeText(s).join('\n');
+    const s = atK0(k0Step('praise'), (d) => void (d.k0.erledigt = ['wels']));
+    const text = WAND0.listeText(s).join('\n');
     for (const id of ECHTE) {
-      const e = ZETTELWAND.ECHTE_TEXT[id];
+      const e = WAND0.ECHTE_TEXT[id];
       expect(text, id).toContain(`NR. ${e.nr}`);
       expect(text.includes(e.wo), id).toBe(id !== 'wels');
-      expect(ZETTELWAND.VORHER[id].length + ZETTELWAND.NACHHER[id].length, id).toBeGreaterThanOrEqual(2);
-      expect(ZETTELWAND.erledigtLines[id](s).length, id).toBeGreaterThanOrEqual(3);
+      expect(WAND0.VORHER[id].length + WAND0.NACHHER[id].length, id).toBeGreaterThanOrEqual(2);
+      expect(WAND0.erledigtLines[id](s).length, id).toBeGreaterThanOrEqual(3);
     }
-    expect(text).toContain('NR. 73 · ERLEDIGT');
+    expect(text).toMatch(/NR\. 73 · .* · ERLEDIGT/);
+    expect(text.match(/ERLEDIGT/g)).toHaveLength(1);
   });
 
-  it('every line in the handover book gets its own answer', () => {
-    expect(BUCH0.EINTRAG_LABEL).toHaveLength(EINTRAEGE);
-    expect(ANTWORT0.ANTWORTEN.ANTWORT).toHaveLength(EINTRAEGE);
+  it('every way to sign in again gets its own answer', () => {
+    expect(PULT0.EINTRAG_LABEL).toHaveLength(EINTRAEGE);
+    expect(PULT0.EINTRAG_ALS).toHaveLength(EINTRAEGE);
+    expect(PULT0.PULT_TEXTE.ANTWORT).toHaveLength(EINTRAEGE);
+    expect(STREIFEN0.BESTAETIGUNGEN.ALS).toHaveLength(EINTRAEGE);
     const seen = new Set<string>();
     for (let n = 0; n < EINTRAEGE; n++) {
       const s = atK0(k0Step('signal'), (d) => void (d.k0.eintrag = n));
-      expect(BUCH0.EINTRAG_LABEL[n]).toMatch(/^„.*“$/);
-      seen.add(ANTWORT0.antwort(s).map((l) => l.text).join());
-      expect(BUCH0.buchSpaeter(s).join()).toContain(BUCH0.EINTRAG_LABEL[n].replace(/[„“]/g, ''));
-      expect(ANTWORT0.antwortStreifen(s).length).toBeGreaterThan(8);
+      expect(PULT0.EINTRAG_LABEL[n]).toMatch(/^„.*“$/);
+      expect(PULT0.eingetragenAls(n).length).toBeGreaterThanOrEqual(2);
+      expect(PULT0.akteSpaeter(s).join()).toContain(`Ich bin hier als: ${PULT0.EINTRAG_LABEL[n].slice(1, -2)}`);
+      seen.add(STREIFEN0.bestaetigung(s).map((l) => l.text).join());
+      expect(STREIFEN0.streifenText(s).join()).toContain(PULT0.EINTRAG_ALS[n]);
     }
     expect(seen.size).toBe(EINTRAEGE);
-  });
-
-  it('nobody in Kapitel 0 is a he or a she, and nobody says who was at the button', () => {
-    const texts: string[] = [];
-    for (const f of readdirSync('src/content/k0')) texts.push(readFileSync(`src/content/k0/${f}`, 'utf8'));
-    for (const shot of NACH_IHNEN) for (const b of shot.beats) if (b.text) texts.push(b.text);
-    const all = texts.join('\n');
-    // Früh and Nacht are a person each, and nothing more is known about them.
-    expect(all.match(/\b(Früh|Nacht)(,)? (der|die) (hat|ist|war)\b|\b(Kollegin|Herr|Frau) /g) ?? []).toEqual([]);
-    expect(all).not.toMatch(/HATZZ|H1\b|N3-CR0W|R-3MI|V-TGM|B-RADF1SH/);
   });
 });
 

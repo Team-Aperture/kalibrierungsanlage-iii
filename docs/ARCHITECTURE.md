@@ -63,7 +63,7 @@ src/
   core/        projection, depth sort, collision, nav grid (A*), rng, events — pure, unit-tested
   art/         palette, dithering, G-buffer rasteriser, lighting, overlays, font, player, icons
     rooms/     per-room geometry + materials + lighting (no gameplay knowledge)
-    rooms/k0/  the break room, and everything Früh and Nacht have glued to the two old rooms
+    rooms/k0/  the break room, and the signs, tins and forms that hang in the two older rooms
     rooms/k1/  the seven chapter-1 rooms beyond Schleuse 0-2 (shared room kit in musterhalle.ts)
     rooms/k2/  Werkstatt, Prüfstrecke, Fundbüro, Lichthof and the roof (night and morning)
     rooms/k3/  the corridor of Flügel C, the archive hall and the five game rooms
@@ -83,7 +83,7 @@ src/
     puzzles/   pure puzzle logic: Doppelblick, Sperrgut, Die letzte Reihe, Dein erster Versuch,
                Würfel (ch. 1); puzzles/k0: the five boards of ch. 0; puzzles/k2: the seven boards
                of ch. 2; puzzles/k3: the eight boards of ch. 3
-    k0/        chapter-0 story conditions, T-01 and the handover, puzzle panels
+    k0/        chapter-0 story conditions, the six stamps and the signature, puzzle panels
     k1/        chapter-1 glue between scripts and puzzle panels (panels.ts), conversations (talk.ts)
     k2/        chapter-2 story conditions, the lift, the two companions, puzzle panels
     k3/        chapter-3 story conditions, the big scenes, high scores, puzzle panels
@@ -116,9 +116,9 @@ Verbs and scripts are `async` functions using `ScriptCtx`. They can show German 
 
 ### Chapter-0 rooms (`src/game/k0/`)
 
-The cell, the gallery and the break room. Nobody else is ever in them, so everything is told by things one can look at: `tell(lines)` turns a list of lines into a verb, and `einmal(flag, first, later)` picks the long version the first time and a short one after that. The conditions live in `game/k0/story.ts` and are derived from saved data like in the other chapters, the scenes with T-01 in `game/k0/szenen.ts`.
+The cell, the gallery and the break room. Nobody else is ever in them, so everything is told by things one can look at: `tell(lines)` turns a list of lines into a verb, and `einmal(flag, first, later)` picks the long version the first time and a short one after that. The conditions live in `game/k0/story.ts` and are derived from saved data like in the other chapters. What happens in more than one room (the screens, the arm that gives the stamps, the seven complaints, the signature) is in `game/k0/szenen.ts`. The building is no character: its notices use the speaker `anlage`, which has a pictogram instead of a portrait.
 
-The gallery belongs to chapter 1 as well. Its props read `state.dienst`, which always looks into chapter 0's own slot, so the desk, the book and the break room look the way you left them. Every room starts with its own normal lighting: the signal at the end turns the hall dark, and that must never leak into the next chapter.
+The gallery belongs to chapter 1 as well. Its props read `state.akte`, which always looks into chapter 0's own slot, so the desk, the file and the break room look the way you left them. Every room starts with its own normal lighting: the signal at the end turns the hall dark, and that must never leak into the next chapter.
 
 ### Chapter-1 rooms (`src/game/rooms/k1/common.ts`)
 

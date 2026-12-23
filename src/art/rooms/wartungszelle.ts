@@ -417,7 +417,7 @@ function surfaceFor(box: Box3, extra: Box3[] = [], pad = 2): Surface {
   return Surface.forBoxes([box, ...extra], pad);
 }
 
-/** Terminal T-01: console desk with keyboard and a CRT monitor. */
+/** The old screen: console desk with keyboard and a CRT monitor. */
 export function buildTerminal(): Surface {
   const s = surfaceFor(WZ.terminal);
   const body: Shader = (f) => {
@@ -427,7 +427,7 @@ export function buildTerminal(): Surface {
       if (inRect(f, 18, 7, 8, 5)) {
         f.mat = M.STEEL;
         f.alb = 0.68;
-        if (stencil(f, 'T01', 18.5, 11.5)) f.alb = 0.2;
+        if (stencil(f, '03', 18.5, 11.5)) f.alb = 0.2;
         return true;
       }
       if (inRect(f, 26.5, 9, 1, 1)) {
@@ -808,7 +808,7 @@ export function buildTransformer(): Surface {
         if (stencil(f, '10 KV', 5.5, 45.5)) f.alb = 0.12;
         return true;
       }
-      if (note(f, 22, 41.4, 'N', 5, 5)) return true;
+      if (note(f, 22, 41.4, 'gelb', 5, 5)) return true;
     }
     if (f.tag === FACE.RIGHT) {
       if (stencil(f, 'TR-1', 3, 47)) {
@@ -917,8 +917,8 @@ export function buildBench(): Surface {
 /** Stacked transport crates by the door. */
 export function buildCrates(): Surface {
   const s = surfaceFor(WZ.crates);
-  const crate = (seed: number, label: string | null, who: 'F' | 'N', sticker = false): Shader => (f) => {
-    if (CRATE_NOTE(f, who)) return true;
+  const crate = (seed: number, label: string | null, farbe: 'gelb' | 'blau', sticker = false): Shader => (f) => {
+    if (CRATE_NOTE(f, farbe)) return true;
     // Team_Aperture sticker on the side of the spare-parts crate.
     if (sticker && f.tag === FACE.RIGHT && emblemDecal(f, { variant: 'badge', u0: 5, vTop: 15.5, wear: 0.08, seed })) return true;
     f.mat = M.WOOD;
@@ -935,8 +935,8 @@ export function buildCrates(): Surface {
     bevel(f, 0.2);
     return true;
   };
-  s.box(166, 6, 0, 190, 32, 16, crate(101, 'ERSATZ', 'F', true));
-  s.box(170, 10, 16, 186, 27, 28, crate(102, null, 'N'));
+  s.box(166, 6, 0, 190, 32, 16, crate(101, 'ERSATZ', 'gelb', true));
+  s.box(170, 10, 16, 186, 27, 28, crate(102, null, 'blau'));
   return s;
 }
 

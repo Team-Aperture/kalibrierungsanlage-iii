@@ -21,22 +21,22 @@ export const SAVE_KEY = 'ka3.save.v2';
 export const LEGACY_SAVE_KEY = 'ka3.save.v1';
 
 const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
-  0: ['wartungszelle', 'schleuse', 'schichtraum'],
-  1: ['schleuse', 'wartungszelle', 'schichtraum', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
+  0: ['wartungszelle', 'schleuse', 'pausenraum'],
+  1: ['schleuse', 'wartungszelle', 'pausenraum', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
   2: ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'],
   3: ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'],
 };
-const ITEMS: ItemId[] = ['sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken'];
+const ITEMS: ItemId[] = ['ausweis', 'sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 
-/** Kapitel 0 seen from Kapitel 1: every board is done, only the late shift's own notes vary. */
+/** Kapitel 0 seen from Kapitel 1: every board is done, only what the player has left behind varies. */
 const afterK0 = (k: K0Data): K0Data => ({ ...doneK0(), erledigt: k.erledigt, eintrag: k.eintrag });
 
 /** Everything chapter 0 leaves behind, as the world chapter 1 starts in. */
 const CHAPTER0_DONE_FLAGS = [
   'intro.done',
-  'k0.dienst',
+  'k0.laufzettel',
   'fuse.taken',
   'fuse.inserted',
   'schleuse.seen',

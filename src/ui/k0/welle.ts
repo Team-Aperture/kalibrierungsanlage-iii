@@ -4,16 +4,20 @@
  */
 
 import { C } from '../../art/palette';
-import { clicks, flip, isSolved, lifts, SHAFTS, solutions, turn, type Seat } from '../../game/puzzles/k0/welle';
+import { clicks, flip, isSolved, lifts, SHAFTS, solutions, turn, type Disc, type Seat } from '../../game/puzzles/k0/welle';
 import { bevel, frame, glyph, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { disc, helpOf, type BoardOpts } from '../k2/draw';
-import { SCHICHT, zeichen, type Schicht } from './draw';
+import { FARBE, zeichen, type Farbe, type Zeichen } from './draw';
 
 const W = 206;
 const H = 162;
 const X0 = 30;
-const ID: Record<'frueh' | 'spaet' | 'nacht', Schicht> = { frueh: 'F', spaet: 'S', nacht: 'N' };
-const DIE: Record<Schicht, string> = { F: 'gelbe', S: 'grüne', N: 'blaue' };
+/** Every disc has a colour, a sign, a short name on the board and a name in a sentence. */
+const SCHEIBE: Record<Disc['id'], { farbe: Farbe; zeichen: Zeichen; kurz: string; die: string }> = {
+  motorA: { farbe: 'gelb', zeichen: 'a', kurz: 'GELB', die: 'gelbe' },
+  motorB: { farbe: 'blau', zeichen: 'b', kurz: 'BLAU', die: 'blaue' },
+  hand: { farbe: 'gruen', zeichen: 'hand', kurz: 'GRÜN', die: 'grüne' },
+};
 const TITLE = ['ÜBUNGSWELLE', 'WELLE G-1'];
 const STEP = 190;
 
@@ -35,8 +39,8 @@ export function wellePanel(o: WelleOpts): PixelPanel {
 
   const s = () => SHAFTS[round];
   const cw = () => Math.floor(146 / s().n);
-  const who = (d: number): Schicht => ID[s().discs[d].id];
-  const name = (d: number) => SCHICHT[who(d)].name;
+  const who = (d: number) => SCHEIBE[s().discs[d].id];
+  const Die = (d: number) => `${who(d).die[0].toUpperCase()}${who(d).die.slice(1)} Scheibe`;
   const rowY = (d: number) => (round === 0 ? 54 + d * 34 : 47 + d * 30);
   const sumY = () => (round === 0 ? 126 : 138);
   const at = (): number => {
@@ -77,12 +81,12 @@ export function wellePanel(o: WelleOpts): PixelPanel {
   function row(b: Buf, d: number, now: number): void {
     const y = rowY(d);
     const w = who(d);
-    const c = SCHICHT[w];
+    const c = FARBE[w.farbe];
     const fixed = !!s().discs[d].fixed;
     const on = d === sel && !done && !run;
     if (on) rect(b, 0, y - 2, W, 25, C.S3);
-    zeichen(b, w, 3, y + 10, c.hell);
-    text(b, name(d).toUpperCase(), 3, y, c.hell);
+    zeichen(b, w.zeichen, 3, y + 10, c.hell);
+    text(b, w.kurz, 3, y, c.hell);
     if (fixed) text(b, 'FESTGEROSTET', X0, y, C.BR4);
     else text(b, `${seats[d].flip ? 'UMGEDREHT · ' : ''}DREHBAR`, X0, y, on ? C.WHITE : C.S8);
     rect(b, X0 - 1, y + 7, s().n * cw() + 1, 14, C.VOID);
@@ -118,7 +122,7 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     rect(b, 8, 25, 140, 1, C.S9);
     s().discs.forEach((_d, d) => {
       const cx = round === 0 ? 46 + d * 50 : 30 + d * 44;
-      const c = SCHICHT[who(d)];
+      const c = FARBE[who(d).farbe];
       const up = lifts(s(), d, seats[d]);
       // Bumps stand out from the rim; the one that is due is on top, under the roller.
       disc(b, cx, 26, 15, (x, y, r) => {
@@ -160,7 +164,7 @@ export function wellePanel(o: WelleOpts): PixelPanel {
         y: y - 2,
         w,
         h: 25,
-        label: `${name(i)}: ${dir < 0 ? 'einen Klick nach links' : 'einen Klick nach rechts'} drehen. Hebt bei Klick ${up}.`,
+        label: `${Die(i)}: ${dir < 0 ? 'einen Klick nach links' : 'einen Klick nach rechts'} drehen. Hebt bei Klick ${up}.`,
         onClick: () => rotate(i, dir),
       }));
     });
@@ -187,7 +191,8 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     change(flip(s(), seats, d));
   }
 
-  const fault = (c: number, k: number[]): string => (k.length ? `Bei Klick ${c + 1} heben ${k.map(name).join(' und ')} gleichzeitig. Das klemmt.` : `Bei Klick ${c + 1} hebt niemand. Das Gitter rutscht wieder herunter.`);
+  const farben = (k: number[]): string => k.map((d) => who(d).kurz[0] + who(d).kurz.slice(1).toLowerCase()).join(' und ');
+  const fault = (c: number, k: number[]): string => (k.length ? `Bei Klick ${c + 1} heben ${farben(k)} gleichzeitig. Das klemmt.` : `Bei Klick ${c + 1} hebt keine Scheibe. Das Gitter rutscht wieder herunter.`);
 
   function crank(): void {
     if (done || run) return;
@@ -244,26 +249,26 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     const two = per.flatMap((k, c) => (k.length > 1 ? [c + 1] : []));
     const none = per.flatMap((k, c) => (k.length ? [] : [c + 1]));
     const out: Array<string | [string, 'ok' | 'err']> = [`${good} von ${s().n} Klicks stimmen.`];
-    if (two.length) out.push([`Zwei oder mehr auf einmal: Klick ${two.join(', ')}.`, 'err']);
-    if (none.length) out.push([`Niemand: Klick ${none.join(', ')}.`, 'err']);
+    if (two.length) out.push([`Hier heben zwei oder mehr: Klick ${two.join(', ')}.`, 'err']);
+    if (none.length) out.push([`Hier hebt keine: Klick ${none.join(', ')}.`, 'err']);
     if (told) out.push(told);
     return out;
   }
 
   function helpText(stage: number): string {
     const free = clicks(s(), [seats[0]]).flatMap((k, c) => (k.length ? [] : [c + 1])).slice(0, s().n);
-    if (stage === 1) return `Früh ist festgerostet und hebt immer an denselben Stellen. Übrig bleiben die Klicks ${free.filter((c) => !lifts(s(), 0, seats[0]).includes(c - 1)).join(', ')}. Genau dort ${round === 0 ? 'muss Nacht heben' : 'müssen Nacht und Spät heben, und zwar nie beide zugleich'}.`;
+    if (stage === 1) return `Die gelbe Scheibe ist festgerostet und hebt immer an denselben Stellen. Übrig bleiben die Klicks ${free.filter((c) => !lifts(s(), 0, seats[0]).includes(c - 1)).join(', ')}. Genau dort ${round === 0 ? 'muss Blau heben' : 'müssen Blau und Grün heben, und zwar nie beide zugleich'}.`;
     if (stage === 2)
       return round === 0
-        ? 'Achte auf Paare: Früh lässt zweimal zwei Klicks hintereinander frei. Auch Nacht hat zwei Paare nebeneinander. Dreh, bis sie in den Lücken sitzen.'
-        : 'Spät hebt nur viermal und macht dann eine lange Pause. Probier zuerst Spät, bis alle vier in den Lücken von Früh sitzen. Wenn sich etwas partout nicht ausgeht, sitzt eine Scheibe falsch herum: Dreh sie um.';
+        ? 'Achte auf Paare: Gelb lässt zweimal zwei Klicks hintereinander frei. Und Blau hat zwei Paare nebeneinander. Dreh, bis sie in den Lücken sitzen.'
+        : 'Grün hebt nur viermal und macht dann eine lange Pause. Probier zuerst Grün, bis alle vier in den Lücken von Gelb sitzen. Wenn es partout nicht passt, sitzt eine Scheibe falsch herum: Dreh sie um.';
     const goal = solutions(s())[0];
     const d = seats.findIndex((x, i) => x.turn !== goal[i].turn || x.flip !== goal[i].flip);
     if (d < 0) return 'Alles sitzt richtig. Jetzt kurbeln.';
-    if (seats[d].flip !== goal[d].flip) return `Dreh die ${DIE[who(d)]} Scheibe (${name(d)}) um.`;
+    if (seats[d].flip !== goal[d].flip) return `Dreh die ${who(d).die} Scheibe um.`;
     const right = (((goal[d].turn - seats[d].turn) % s().n) + s().n) % s().n;
     const [k, dir] = right <= s().n / 2 ? [right, 'rechts'] : [s().n - right, 'links'];
-    return `Dreh die ${DIE[who(d)]} Scheibe (${name(d)}) noch ${k} ${k === 1 ? 'Klick' : 'Klicks'} nach ${dir}.`;
+    return `Dreh die ${who(d).die} Scheibe noch ${k} ${k === 1 ? 'Klick' : 'Klicks'} nach ${dir}.`;
   }
 
   const movable = () => s().discs.flatMap((d, i) => (d.fixed ? [] : [i]));
@@ -291,7 +296,7 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     hits,
     readout,
     actions: () => [
-      ...(s().canFlip ? movable().map((d) => ({ id: `flip.${d}`, label: `${name(d)} umdrehen`, group: 'board' as const, disabled: done || !!run, onClick: () => flipOver(d) })) : []),
+      ...(s().canFlip ? movable().map((d) => ({ id: `flip.${d}`, label: `${who(d).kurz} umdrehen`, group: 'board' as const, disabled: done || !!run, onClick: () => flipOver(d) })) : []),
       { id: 'crank', label: 'Kurbeln', group: 'board' as const, primary: isSolved(s(), seats), disabled: done || !!run, onClick: crank },
     ],
     help,

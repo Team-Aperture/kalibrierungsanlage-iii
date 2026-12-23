@@ -1,11 +1,11 @@
 /**
- * RÄTSEL 5 „Nie zwei, nie keiner“: a hand-cranked shaft with one disc per shift. At every
- * click exactly one disc has to lift the gate. Two at once jam, none lets it drop again. A
+ * RÄTSEL 5 „Nie zwei, nie keiner“: a hand-cranked shaft with a disc for each of the two dead
+ * motors and one for the player. At every click exactly one disc has to lift the gate. Two at once jam, none lets it drop again. A
  * disc can be turned on the shaft, and on the big shaft also put on the other way round.
  */
 
 export interface Disc {
-  id: 'frueh' | 'spaet' | 'nacht';
+  id: 'motorA' | 'motorB' | 'hand';
   /** Clicks at which the disc lifts, as it was made. */
   bumps: number[];
   /** Rusted onto the shaft. */
@@ -29,8 +29,8 @@ export const SHAFTS: Shaft[] = [
   {
     n: 8,
     discs: [
-      { id: 'frueh', bumps: [0, 1, 2, 5], fixed: true },
-      { id: 'nacht', bumps: [3, 4, 6, 7] },
+      { id: 'motorA', bumps: [0, 1, 2, 5], fixed: true },
+      { id: 'motorB', bumps: [3, 4, 6, 7] },
     ],
     start: [
       { turn: 0, flip: false },
@@ -41,9 +41,9 @@ export const SHAFTS: Shaft[] = [
   {
     n: 16,
     discs: [
-      { id: 'frueh', bumps: [0, 2, 5, 9, 11, 14], fixed: true },
-      { id: 'nacht', bumps: [1, 3, 6, 8, 13, 15] },
-      { id: 'spaet', bumps: [4, 7, 10, 12] },
+      { id: 'motorA', bumps: [0, 2, 5, 9, 11, 14], fixed: true },
+      { id: 'motorB', bumps: [1, 3, 6, 8, 13, 15] },
+      { id: 'hand', bumps: [4, 7, 10, 12] },
     ],
     start: [
       { turn: 0, flip: false },

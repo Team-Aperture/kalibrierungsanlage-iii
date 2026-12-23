@@ -1,6 +1,6 @@
 /**
- * What Früh, Nacht and the late shift leave behind in every room of Kapitel 0: sticky notes
- * (yellow and pale blue), their three signs (sun, moon, setting sun) and the figures on M-3.
+ * What the facility has written on every room of Kapitel 0: regulations on yellow and on pale
+ * blue sheets, white name plates, and the figures on M-3.
  */
 
 import { bayer } from '../../dither';
@@ -8,44 +8,23 @@ import { M } from '../../materials';
 import { C } from '../../palette';
 import type { Frag } from '../../surface';
 
-export type Schicht = 'F' | 'N' | 'S';
+export type Blatt = 'gelb' | 'blau' | 'weiss';
 
-/** Sun for the early shift, moon for the night shift, the sun going down for the late one. */
-export function badge(f: Frag, u: number, v: number, who: Schicht, r = 2.6): boolean {
-  const d = Math.hypot(u, v);
-  if (who === 'F') {
-    const a = Math.atan2(v, u);
-    if (d < r * 0.62 || (d < r && Math.abs(Math.sin(a * 4)) > 0.72)) {
-      f.mat = M.AMBER_FLAT;
-      f.alb = 0.75;
-      f.emi = C.AMBER;
-      return true;
-    }
-  } else if (who === 'N') {
-    if (d < r * 0.9 && Math.hypot(u - r * 0.42, v - r * 0.2) > r * 0.72) {
-      f.mat = M.STEEL_FLAT;
-      f.alb = 1;
-      f.emi = C.WHITE;
-      return true;
-    }
-  } else if ((d < r * 0.8 && v > 0) || (v <= 0 && v > -0.9 && Math.abs(u) < r * 1.2)) {
-    f.mat = M.GREEN_FLAT;
-    f.alb = 0.75;
-    f.emi = C.MINT;
-    return true;
-  }
-  return false;
-}
-
-/** A sticky note with a few lines of writing. (u0, v0) is its lower left corner. */
-export function note(f: Frag, u0: number, v0: number, who: 'F' | 'N', w = 6, h = 6): boolean {
+/** A sheet with a few lines of writing. (u0, v0) is its lower left corner. */
+export function note(f: Frag, u0: number, v0: number, farbe: Blatt, w = 6, h = 6): boolean {
   const u = f.u - u0;
   const v = f.v - v0;
   if (u < 0 || v < 0 || u >= w || v >= h) return false;
   const line = v < h - 1.2 && Math.floor(h - 1 - v) % 2 === 1 && u > 0.8 && u < w - 0.8 - (Math.floor(v) % 3);
-  f.mat = who === 'F' ? M.AMBER_FLAT : M.STEEL_FLAT;
-  f.alb = who === 'F' ? 0.66 : 1;
-  f.emi = who === 'F' ? (line ? C.BR3 : C.AMBER) : line ? C.S7 : C.S10;
+  if (farbe === 'gelb') {
+    f.mat = M.AMBER_FLAT;
+    f.alb = 0.66;
+    f.emi = line ? C.BR3 : C.AMBER;
+  } else {
+    f.mat = M.STEEL_FLAT;
+    f.alb = 1;
+    f.emi = line ? C.S7 : farbe === 'blau' ? C.S10 : C.WHITE;
+  }
   return true;
 }
 

@@ -16,7 +16,7 @@ import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../cor
 import { bakedInfo, hasBaked, type BakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
 import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
-import { stimmePortrait } from '../../art/stimmen';
+import { schildPortrait } from '../../art/schilder';
 import type { Line } from '../../ui/dialogue';
 import { Actor, type ActorOpts } from '../entities/Actor';
 import { hasHat, hatsOn, portraitHats, wearHats } from '../../art/actors/hut';
@@ -283,7 +283,7 @@ export class WorldScene extends Phaser.Scene {
     dlg.onLine = (l) => this.actOnLine(l);
     dlg.onTyped = (l) => this.stopTalking(l);
     dlg.portraitFor = (l) => {
-      const voice = stimmePortrait(l.who, l.mood);
+      const voice = schildPortrait(l.who, l.mood);
       if (voice) return voice;
       const kinds = l.who ? WHO_KIND[l.who] : undefined;
       if (!kinds || (this.app.state.chapter < 2 && BY_PHONE.includes(kinds[0]))) return null;

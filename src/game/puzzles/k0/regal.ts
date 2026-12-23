@@ -1,8 +1,8 @@
 /**
- * RÄTSEL 1 „Das Regal, mit dem beide leben können“: tins on a shelf. Früh wants every row
- * in alphabetical order, Nacht wants the sizes to grow from top to bottom. Both rules are
+ * RÄTSEL 1 „Zwei Vorschriften, ein Regal“: tins on a shelf. Regulation 12 wants every row in
+ * alphabetical order, regulation 13 wants the sizes to grow from top to bottom. Both are
  * approved, so both have to hold. On the big shelf there is also one pair of tins that must
- * never stand side by side or on top of each other again.
+ * not stand side by side or on top of each other, because it hisses.
  */
 
 export interface Tin {
@@ -54,7 +54,7 @@ export const SHELVES: Shelf[] = [
   },
 ];
 
-/** Early order is by letter, late order by size: 'abc' looks to the right, 'size' looks down. */
+/** Regulation 12 is the alphabet and looks to the right, regulation 13 is the size and looks down. */
 export interface Link {
   rule: 'abc' | 'size';
   a: number;

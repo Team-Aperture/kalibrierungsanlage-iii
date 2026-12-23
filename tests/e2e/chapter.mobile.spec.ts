@@ -32,15 +32,15 @@ test('Kapitel 0 is completable with touch only', async ({ page }) => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: p.x, y: p.y }] });
     await page.waitForTimeout(650);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    // Looking is allowed before one has reported for duty.
+    // Looking is allowed before one has reported at the screen.
     const lines = said(await play(page, { touch }));
     expect(lines).toMatch(/Dosen/);
-    expect(lines).not.toContain('BITTE MELDEN');
+    expect(lines).not.toContain('BITTE ZUERST');
   });
 
-  await test.step('the whole late shift with taps', async () => {
+  await test.step('all six stamps with taps', async () => {
     const lines = said(await playK0(page, { touch, entry: 1 }));
-    expect(lines).toContain('WILLKOMMEN, SPÄTSCHICHT');
+    expect(lines).toContain('WILLKOMMEN ZURÜCK');
     expect((await k0(page)).eintrag).toBe(1);
   });
 
@@ -60,13 +60,13 @@ test('Kapitel 0: every board fits a phone', async ({ page }) => {
   test.setTimeout(240_000);
   const errors = collectErrors(page);
   const done = { solved: true };
-  const DUTY = ['intro.done', 'k0.dienst', 'k0.regal'];
-  const POWER = [...DUTY, 'fuse.taken', 'fuse.inserted', 'schleuse.seen', 'k0.linse', 'k0.raum', 'k0.wand', 'k0.kiste'];
+  const START = ['intro.done', 'k0.laufzettel', 'k0.regal'];
+  const POWER = [...START, 'fuse.taken', 'fuse.inserted', 'schleuse.seen', 'k0.linse', 'k0.raum', 'k0.wand', 'k0.kiste'];
   const CASES: Array<[board: string, room: string, prop: string, flags: string[], k: Record<string, unknown>]> = [
-    ['regal', 'wartungszelle', 'shelf', DUTY, { regal: { round: 1 } }],
-    ['kaffee', 'wartungszelle', 'panel', [...DUTY, 'fuse.taken', 'fuse.inserted'], { regal: done, kaffee: { round: 1 } }],
-    ['knick', 'schichtraum', 'wand', POWER, { regal: done, kaffee: done, knick: { round: 1 } }],
-    ['kiste', 'schichtraum', 'kiste', POWER, { regal: done, kaffee: done, knick: done, kiste: { round: 1 } }],
+    ['regal', 'wartungszelle', 'shelf', START, { regal: { round: 1 } }],
+    ['kaffee', 'wartungszelle', 'panel', [...START, 'fuse.taken', 'fuse.inserted'], { regal: done, kaffee: { round: 1 } }],
+    ['knick', 'pausenraum', 'wand', POWER, { regal: done, kaffee: done, knick: { round: 1 } }],
+    ['kiste', 'pausenraum', 'kiste', POWER, { regal: done, kaffee: done, knick: done, kiste: { round: 1 } }],
     ['welle', 'schleuse', 'gateBox', [...POWER, 'locker.open', 'crank.taken', 'crank.in'], { regal: done, kaffee: done, knick: done, kiste: done, welle: { round: 1 } }],
   ];
   for (const [board, room, prop, flags, k] of CASES)
@@ -76,6 +76,8 @@ test('Kapitel 0: every board fits a phone', async ({ page }) => {
       await use(page, prop, undefined, { touch, panel: true });
       await expect(page.locator(`#k1-${board}`)).toBeVisible();
       expect((await k0(page))[board as 'regal'].round).toBe(1);
+      // Every move of the box is in sight without scrolling, above all the one that ends the turn.
+      if (board === 'kiste') for (const b of await page.locator('.board-actions .btn').all()) await expect(b).toBeInViewport({ ratio: 1 });
       await checkPanel(page);
       await page.getByRole('button', { name: /Schließen/ }).tap();
       await expect(page.locator('.puzzle.k1')).toHaveCount(0);
@@ -94,7 +96,7 @@ test('Kapitel 0 into Kapitel 1: the lights are back on and Schleuse 0-2 really o
   await seedK0(
     page,
     'schleuse',
-    ['intro.done', 'k0.dienst', 'k0.regal', 'fuse.taken', 'fuse.inserted', 'schleuse.seen', 'k0.linse', 'k0.raum', 'k0.wand', 'k0.kiste', 'k0.spind', 'locker.open', 'crank.taken', 'crank.in', 'crank.used', 'k0.buch'],
+    ['intro.done', 'k0.laufzettel', 'k0.regal', 'fuse.taken', 'fuse.inserted', 'schleuse.seen', 'k0.linse', 'k0.raum', 'k0.wand', 'k0.kiste', 'k0.spind', 'locker.open', 'crank.taken', 'crank.in', 'crank.used', 'k0.akte'],
     { regal: done, kaffee: done, knick: done, kiste: done, welle: done },
     'fromZelle',
   );

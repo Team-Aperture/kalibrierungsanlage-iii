@@ -55,13 +55,13 @@ const K2_ROOMS: RoomId[] = ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', '
 const openK3 = () => atK3(K3_STEPS.length - 1);
 const K3_ROOMS: RoomId[] = ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'];
 
-const CH0 = new Set(['wartungszelle', 'schichtraum']);
+const CH0 = new Set(['wartungszelle', 'pausenraum']);
 const CH3 = new Set<string>(K3_ROOMS);
 const CH2 = new Set<string>(K2_ROOMS);
 
 describe('room layouts', () => {
   for (const [id, room] of Object.entries(ROOMS)) {
-    const st = CH0.has(id) ? state(id === 'schichtraum' ? solved : undefined) : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
+    const st = CH0.has(id) ? state(id === 'pausenraum' ? solved : undefined) : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
     describe(id, () => {
       it('arrival points are free', () => {
         const world = { bounds: room.bounds, solids: room.solids(st) };
@@ -168,7 +168,7 @@ describe('whatever can be used can also be looked at', () => {
         }
     return [...out];
   };
-  it('in Kapitel 0', () => expect(silent(['wartungszelle', 'schleuse', 'schichtraum'], K0_STEPS.map((step, i) => [step.name, atK0(i)]))).toEqual([]));
+  it('in Kapitel 0', () => expect(silent(['wartungszelle', 'schleuse', 'pausenraum'], K0_STEPS.map((step, i) => [step.name, atK0(i)]))).toEqual([]));
   it('in Kapitel 1', () => {
     const K1: RoomId[] = ['schleuse', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'];
     const later = (d: ReturnType<typeof defaultSave>) => ['schleuse02', 'vorraum', 'hall', 'chalk', 'wing', 'reihe', 'regie'].forEach((f) => void (d.flags[`k1.${f}`] = true));
@@ -182,7 +182,7 @@ describe('Kapitel 0, step by step', () => {
   const entry = (id: RoomId): string => (id === 'schleuse' ? 'fromZelle' : 'start');
   const GATE_X = 176;
   /** The gallery and the break room are behind the first door; nothing else is locked away. */
-  const openRooms = (i: number): RoomId[] => (i >= k0Step('power') ? ['wartungszelle', 'schleuse', 'schichtraum'] : ['wartungszelle']);
+  const openRooms = (i: number): RoomId[] => (i >= k0Step('power') ? ['wartungszelle', 'schleuse', 'pausenraum'] : ['wartungszelle']);
 
   for (const [i, step] of K0_STEPS.entries()) {
     it(`${step.name}: everything that can be used can be reached, and what is behind the gate cannot`, () => {
@@ -208,8 +208,8 @@ describe('Kapitel 0, step by step', () => {
         s.data.room = id;
         const goal = goalFor(s);
         // The signal comes by itself, and afterwards the chapter is over.
-        if (i >= k0Step('signal') || (i >= k0Step('signed') && id !== 'wartungszelle')) expect(goal, id).toBeNull();
-        // Before one is on duty the gallery has a scene of its own.
+        if (i >= k0Step('signal') || (i >= k0Step('signed in again') && id !== 'wartungszelle')) expect(goal, id).toBeNull();
+        // Before the first screen the gallery has a scene of its own.
         else if (step.name === 'awake' && id !== 'wartungszelle') expect(goal, id).toBeNull();
         else {
           expect(goal, `${step.name} in ${id}`).toBeTruthy();
@@ -220,17 +220,17 @@ describe('Kapitel 0, step by step', () => {
   }
 
   it('the break room can be left from every chair of the table', () => {
-    const room = ROOMS.schichtraum;
+    const room = ROOMS.pausenraum;
     const s = atK0(k0Step('break room'));
-    for (const id of ['stuhlF', 'stuhlN', 'stuhlS', 'pflanze', 'wand']) {
+    for (const id of ['stuhl1', 'stuhl2', 'stuhlSie', 'pflanze', 'wand']) {
       const pt = room.props.find((p) => p.id === id)!.interact!.points[0];
       expect(reachable(room, s, pt, room.exits![0].approach, 0), id).toBe(true);
     }
   });
 
-  it('from Kapitel 1 the late shift can still go back to its rooms, and the desk is in reach', () => {
+  it('from Kapitel 1 one can still go back to all three rooms, and the desk is in reach', () => {
     const s = state(() => undefined, 1);
-    for (const id of ['wartungszelle', 'schleuse', 'schichtraum'] as const) {
+    for (const id of ['wartungszelle', 'schleuse', 'pausenraum'] as const) {
       const room = ROOMS[id];
       s.data.room = id;
       const from = id === 'schleuse' ? room.arrivals.k1start : room.arrivals[id === 'wartungszelle' ? 'fromSchleuse' : 'start'];

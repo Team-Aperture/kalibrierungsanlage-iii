@@ -5,7 +5,9 @@
 
 export interface Beschwerde {
   nr: number;
-  by: 'frueh' | 'nacht';
+  /** Which device has handed it in, and on which paper: yellow for the player's first visit, blue for the second. */
+  von: string;
+  farbe: 'gelb' | 'blau';
   /** Typed lines, all of the same width. */
   rows: string[];
   /** What each line says once it is folded in the right place (single blanks). */
@@ -22,21 +24,24 @@ const pad = (rows: string[]): string[] => {
 export const BESCHWERDEN: Beschwerde[] = [
   {
     nr: 1,
-    by: 'frueh',
-    rows: pad(['DIE SPÄTSCHICHT IST UNFREUNDLICH', '                    UNPÜNKTLICH', '                    UNORDENTLICH', '                UND UNAUSSTEHLICH']),
-    reads: ['DIE SPÄTSCHICHT IST FREUNDLICH', 'PÜNKTLICH', 'ORDENTLICH', 'UND AUSSTEHLICH'],
-    start: [12, 17],
+    von: 'TÜR, KAMMER 1',
+    farbe: 'gelb',
+    rows: pad(['DIE TESTPERSON IST UNFREUNDLICH', '                   UNPÜNKTLICH', '                   UNORDENTLICH', '               UND UNAUSSTEHLICH']),
+    reads: ['DIE TESTPERSON IST FREUNDLICH', 'PÜNKTLICH', 'ORDENTLICH', 'UND AUSSTEHLICH'],
+    start: [11, 16],
   },
   {
     nr: 64,
-    by: 'nacht',
-    rows: pad(['ICH FINDE  DAS  NICHT KLASSE', 'DAS IST  DEINE DIENSTPFLICHT', 'FÜR SO ETWAS BRÜLL ICH DICH AN']),
+    von: 'LAMPE ÜBER DER LEITER',
+    farbe: 'blau',
+    rows: pad(['ICH FINDE  DAS  NICHT KLASSE', 'DAS WAR  DEINE  MELDEPFLICHT', 'FÜR SO ETWAS BRÜLL ICH DICH AN']),
     reads: ['ICH LASSE', 'DAS LICHT', 'FÜR DICH AN'],
     start: [9, 16],
   },
   {
     nr: 112,
-    by: 'frueh',
+    von: 'SPIND 3',
+    farbe: 'blau',
     rows: pad(['DER VIERZEHNTE  SCHRAUBENSCHLÜSSEL', 'DER STÄNDIG DURCHS HAUS FLIEGT', 'IN  ZUKUNFT BLEIBT ER IN DER KISTE']),
     reads: ['DER SCHLÜSSEL', 'DER LIEGT', 'IN DER KISTE'],
     start: [11, 19],

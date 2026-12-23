@@ -4,6 +4,7 @@
  * subtitle on every line.
  */
 
+import type { Bild } from '../../art/schilder';
 import type { Line } from '../../ui/dialogue';
 
 export const L = (text: string, mood?: string): Line => ({ who: 'gun', side: 'links', text, mood: mood ?? 'links' });
@@ -15,11 +16,27 @@ export const ZO = (text: string, mood?: string): Line => ({ who: 'zottl', text, 
 export const ME = (text: string): Line => ({ who: 'player', text });
 export const N = (text: string): Line => ({ style: 'narration', text });
 export const SYS = (text: string, speaker = 'ANLAGE'): Line => ({ style: 'terminal', speaker, text });
-/** T-01, the terminal that runs the place: capitals only, and it always means exactly what it says. */
-export const T1 = (text: string, mood?: string): Line => ({ who: 't01', style: 'terminal', text, mood });
-/** What the early (yellow) and the night shift (blue) have left written down. */
-export const FR = (text: string): Line => ({ who: 'frueh', text });
-export const NA = (text: string): Line => ({ who: 'nacht', text });
+/**
+ * Kapitel 0 is spent alone with the facility: notices on a screen, capitals only, always correct
+ * and never quite helpful. `bild` picks the pictogram next to them (see art/schilder.ts).
+ */
+export const A = (text: string, bild: Bild = 'text'): Line => ({ who: 'anlage', style: 'terminal', speaker: 'ANLAGE', text, mood: bild });
+/** The same from a single device, which shows its own pictogram. */
+const GERAETE = {
+  'REGAL R-2': 'dose',
+  'VERTEILER V-2': 'blitz',
+  KAFFEEMASCHINE: 'tasse',
+  'M-3': 'person',
+  LINSE: 'auge',
+  GITTER: 'gitter',
+  'T-07': 'funk',
+  RADIO: 'note',
+  'FUTTERROHR W-1': 'fisch',
+} as const satisfies Record<string, Bild>;
+export type Geraet = keyof typeof GERAETE;
+export const G = (speaker: Geraet, text: string): Line => ({ who: 'anlage', style: 'terminal', speaker, text, mood: GERAETE[speaker] });
+/** Something printed: a regulation, a form or a label, read out in full. */
+export const Z = (speaker: string, text: string, paper: 'gelb' | 'blau' | 'weiss' = 'gelb'): Line => ({ who: 'zettel', speaker, text, mood: paper });
 /** B-RADF1SH on the phone line (chapter 1) … */
 export const BRAD = (text: string): Line => ({ who: 'brad', speaker: 'B-RADF1SH · FERNLEITUNG', text });
 /** … and in person. */

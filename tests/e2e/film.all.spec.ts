@@ -102,9 +102,9 @@ test('the film of Kapitel 0: every beat fits the screen', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = collectErrors(page);
   await boot(page);
-  await page.evaluate(() => window.__ka3.debugFilm('halt', 0, false));
+  await page.evaluate(() => window.__ka3.debugFilm('k9-juni', 0, false));
   const text = (await watchFilm(page)).join(' ');
-  for (const part of ['Nein, nach Ihnen', 'DREI MINUTEN VERSPÄTUNG', 'eine Masche heruntergefallen', 'PÜNKTLICH', 'NICHT MEHR MITSPRECHEN']) expect(text).toContain(part);
+  for (const part of ['LETZTER BUS', 'an Kamera 9 vorbei', 'AUSGESTIEGEN: 0.', 'nur wegen der Fahrräder', 'Nur noch die Bustür', 'Und dann steigst du aus', 'vierzehnmal abgeschickt']) expect(text).toContain(part);
   await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
   expect(errors).toEqual([]);
 });

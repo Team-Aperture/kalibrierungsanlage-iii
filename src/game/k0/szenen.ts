@@ -1,22 +1,23 @@
 /**
- * What T-01 and the late shift do together in more than one room: reporting for duty, talking
- * at any of its screens, ticking off the complaints that were really meant, and the handover
- * at the desk, which can also still be done from Kapitel 1.
+ * What happens in more than one room of Kapitel 0: reporting at a screen, the arm that gives the
+ * stamps, settling the complaints that were really meant, and the signature at the desk, which
+ * can also still be done from Kapitel 1.
  */
 
-import { antwort, antwortStreifen } from '../../content/k0/antwort';
+import { anlageStage, anmeldung, ANLAGE_TOPICS, BUERO_ZEIT, ERST_MELDEN, laufzettel, LOS_GEHTS, STEMPELN } from '../../content/k0/anlage';
 import { erledigtLines, FOTO_1, FOTO_2, listeText, NACHHER, VORHER } from '../../content/k0/beschwerden';
-import * as B from '../../content/k0/buch';
-import { AN_DIE_ARBEIT, aufgaben, dienstantritt, ERST_MELDEN, NACH_151_TAGEN, T01_TOPICS, t01Stage } from '../../content/k0/t01';
+import { bestaetigung, streifenText } from '../../content/k0/bestaetigung';
+import * as P from '../../content/k0/pult';
 import { ME } from '../../content/k1/lines';
-import { NACH_IHNEN } from '../../film/haltestelle';
+import { KAMERA_9 } from '../../film/haltestelle';
 import { ECHTE, type EchteId } from '../../state/k0';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
+import { stempelBild } from '../../ui/k0/stempel';
 import { ask, talk } from '../k1/talk';
 import type { Verb } from '../rooms/types';
 import type { ScriptCtx } from '../script';
-import { alleErledigt, anzahlErledigt, buchGelesen, eingetragen, erledigt, geknickt, imDienst, vermerke } from './story';
+import { akteGelesen, alleErledigt, anzahlErledigt, eingetragen, erledigt, geknickt, hatLaufzettel, STEMPEL, stempel, vermerke, type StempelId } from './story';
 
 // ---------------------------------------------------------------------------
 // Looking at things
@@ -27,7 +28,7 @@ const text = (l: Lines, s: GameState): Line[] => (typeof l === 'function' ? l(s)
 
 export const tell = (lines: Lines, primary = true): Verb => ({ id: 'look', label: 'Untersuchen', primary, run: (c) => c.say(...text(lines, c.state)) });
 
-/** Notes are read once in full; after that a short look is enough. */
+/** Signs are read once in full; after that a short look is enough. */
 export const einmal = (flag: string, first: Lines, later: Lines): Verb => ({
   id: 'look',
   label: 'Untersuchen',
@@ -71,39 +72,64 @@ export function sache(id: EchteId, label: string, vorher?: (c: ScriptCtx) => Pro
 }
 
 // ---------------------------------------------------------------------------
-// T-01
+// The screens
 // ---------------------------------------------------------------------------
 
-/** Nobody touches anything here without having reported for duty. True if T-01 had to say so. */
+/** Nobody touches anything here without having reported. True if the facility had to say so. */
 export async function erstMelden(c: ScriptCtx): Promise<boolean> {
-  if (imDienst(c.state)) return false;
+  if (hatLaufzettel(c.state)) return false;
   c.sfx('beep', { volume: 0.6 });
   await c.say(...ERST_MELDEN);
   return true;
 }
 
-export async function dienstAntreten(c: ScriptCtx): Promise<void> {
-  await c.say(...dienstantritt(c.state));
-  c.setFlag('k0.dienst');
+/** Already there, and therefore not to be let in: the form with six empty boxes. */
+export async function anmelden(c: ScriptCtx): Promise<void> {
+  const s = c.state;
+  await c.say(...anmeldung(s));
+  c.setFlag('k0.laufzettel');
+  // Whoever has long since got the key has also handed in the badge.
+  if (!s.k0.kiste.solved) c.give('ausweis');
   // Whoever has asked everything still has to say that sentence.
-  if (!(await ask(c, T01_TOPICS, AN_DIE_ARBEIT))) await c.say(ME(AN_DIE_ARBEIT));
-  await c.say(...NACH_151_TAGEN);
+  if (!(await ask(c, ANLAGE_TOPICS, LOS_GEHTS))) await c.say(ME(LOS_GEHTS));
+  await c.say(...BUERO_ZEIT);
 }
 
-export async function anT01(c: ScriptCtx): Promise<void> {
+export async function amBildschirm(c: ScriptCtx): Promise<void> {
   c.sfx('beep', { volume: 0.5 });
-  if (!imDienst(c.state)) await dienstAntreten(c);
-  else await talk(c, t01Stage(c.state), T01_TOPICS);
+  if (!hatLaufzettel(c.state)) await anmelden(c);
+  else await talk(c, anlageStage(c.state), ANLAGE_TOPICS);
 }
 
-export async function aufgabenLesen(c: ScriptCtx): Promise<void> {
+export async function laufzettelLesen(c: ScriptCtx): Promise<void> {
   c.sfx('beep');
-  await c.app.openReader('T-01 · KA-WART 4.1', aufgaben(c.state));
+  await c.app.openReader('LAUFZETTEL', laufzettel(c.state));
 }
 
 export async function listeLesen(c: ScriptCtx): Promise<void> {
   c.sfx('paper', { volume: 0.6 });
-  await c.app.openReader(`LISTE · ${anzahlErledigt(c.state)} VON ${ECHTE.length} ERLEDIGT`, listeText(c.state), true);
+  await c.app.openReader(`BESCHWERDEN · ${anzahlErledigt(c.state)} VON ${ECHTE.length} ERLEDIGT`, listeText(c.state), true);
+}
+
+// ---------------------------------------------------------------------------
+// Six stamps
+// ---------------------------------------------------------------------------
+
+/** The little arm folds out of the wall. Nothing moves on before it has hit something. */
+export async function stempeln(c: ScriptCtx, id: StempelId): Promise<void> {
+  const { ui } = c.app;
+  const lines = STEMPELN[id];
+  const bild = stempelBild({ id, schon: stempel(c.state), reducedMotion: c.settings.reducedMotion, stage: ui.stage, onHit: () => c.sfx('thud', { volume: 0.7, rate: 1.5 }) });
+  ui.showPicture(bild.el, bild.stop);
+  c.sfx('whir', { volume: 0.3, rate: 1.7 });
+  // Number four waits for some applause first.
+  const weg = id === 'rueckgabe' ? 2 : 1;
+  await Promise.all([c.say(...lines.slice(0, weg)), c.hold(bild.hit)]);
+  bild.away();
+  await c.say(...lines.slice(weg));
+  ui.dropPicture();
+  c.refresh();
+  c.toast(`Stempel ${STEMPEL.indexOf(id) + 1} von ${STEMPEL.length}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -136,52 +162,66 @@ async function foto(c: ScriptCtx): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// The handover
+// The signature
 // ---------------------------------------------------------------------------
 
-/** The last pages, the bus stop, and the empty line. Resolves with true once it has been filled in. */
-export async function uebergabe(c: ScriptCtx): Promise<boolean> {
+/**
+ * The file, camera 9, and then: signed off, nobody there, signed in again as something else.
+ * `zaehler` sets the display of M-3. Resolves with true once the player is back.
+ */
+export async function unterschreiben(c: ScriptCtx, zaehler: (n: 0 | 1) => void): Promise<boolean> {
   const s = c.state;
-  if (!buchGelesen(s)) {
-    await c.say(...B.PULT_ZUERST);
+  if (!akteGelesen(s)) {
+    await c.say(...P.PULT_ZUERST);
     c.sfx('paper');
-    await c.app.openReader(B.BUCH_TITEL, B.BUCH, true);
-    await c.say(...B.KAMMER_7, ...B.VOR_DEM_FILM);
+    await c.app.openReader(P.AKTE_TITEL, P.AKTE, true);
+    await c.say(...P.VOR_DEM_FILM);
     await kamera9(c);
-    c.setFlag('k0.buch');
-    await c.say(...B.NACH_DEM_FILM);
+    c.setFlag('k0.akte');
+    await c.say(...P.NACH_DEM_FILM);
   }
-  const pick = await c.choose(
-    B.EINTRAG_LABEL.map((label, i) => ({ id: `eintrag${i}`, label })),
-    B.EINTRAG_FRAGE,
-  );
-  const n = Math.max(0, B.EINTRAG_LABEL.findIndex((_l, i) => pick === `eintrag${i}`));
+  // In Kapitel 1 somebody else is there as well, so M-3 has other things to count.
+  const hier = (l: Line[]) => (s.chapter === 0 ? l : l.filter((x) => x.speaker !== 'M-3'));
   c.sfx('paper', { volume: 0.7 });
+  await c.say(...P.ABMELDEN);
+  zaehler(0);
+  c.sfx('relay', { volume: 0.5 });
+  await c.say(...hier(P.NULL_DA));
+  const pick = await c.choose(
+    P.EINTRAG_LABEL.map((label, i) => ({ id: `eintrag${i}`, label })),
+    P.EINTRAG_FRAGE,
+  );
+  const n = Math.max(0, P.EINTRAG_LABEL.findIndex((_l, i) => pick === `eintrag${i}`));
+  c.sfx('paper', { volume: 0.7 });
+  await c.say(...P.eingetragenAls(n));
+  // Only now is it done: whoever leaves in between has simply not signed yet.
   s.k0.eintrag = n;
-  s.dienst.eintrag = n;
+  s.akte.eintrag = n;
   s.k0Changed('eintrag');
   c.persist();
-  await c.say(...B.nachDemEintrag(s));
-  if (s.flag('talk.ask.t01.allein')) c.setFlag('k0.t02');
+  zaehler(1);
+  c.sfx('relay', { volume: 0.5, rate: 1.2 });
+  await c.say(...hier(P.WIEDER_DA));
+  c.refresh();
   return eingetragen(s);
 }
 
 export async function kamera9(c: ScriptCtx): Promise<void> {
-  await c.app.film('Kamera 9', NACH_IHNEN);
+  await c.app.film('Kamera 9', KAMERA_9);
 }
 
-export async function buchLesen(c: ScriptCtx): Promise<void> {
+export async function akteLesen(c: ScriptCtx): Promise<void> {
   c.sfx('paper');
-  await c.app.openReader(B.BUCH_TITEL, B.buchSpaeter(c.state), true);
+  await c.app.openReader(P.AKTE_TITEL, P.akteSpaeter(c.state), true);
 }
 
-/** Kapitel 1: both of them have written back. */
-export async function antwortLesen(c: ScriptCtx): Promise<void> {
-  if (!c.state.flag('k0.antwort')) {
-    await c.say(...antwort(c.state));
-    c.setFlag('k0.antwort');
+/** Kapitel 1: the facility has confirmed it in writing. */
+export async function bestaetigungLesen(c: ScriptCtx): Promise<void> {
+  if (!c.state.flag('k0.bestaetigung')) {
+    await c.say(...bestaetigung(c.state));
+    c.setFlag('k0.bestaetigung');
     return;
   }
   c.sfx('paper', { volume: 0.7 });
-  await c.app.openReader('FORMULAR 113', antwortStreifen(c.state), true);
+  await c.app.openReader('BESTÄTIGUNG', streifenText(c.state), true);
 }

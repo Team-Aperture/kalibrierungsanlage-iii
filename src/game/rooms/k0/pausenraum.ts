@@ -1,6 +1,6 @@
 /**
- * KAPITEL 0 · PLACE 3 – SCHICHTRAUM. Two worn chairs and one that nobody has ever sat on, a
- * wall that is nothing but complaints, and a box with two padlocks. T-01 watches over it.
+ * KAPITEL 0 · PLACE 3 – PAUSENRAUM. Three chairs that nobody has ever sat on, a wall that is
+ * nothing but complaints about the player, and a box with two padlocks.
  */
 
 import Phaser from 'phaser';
@@ -8,10 +8,11 @@ import { SR } from '../../../content/rooms/k0.layout';
 import {
   GEKNICKT_1,
   GEKNICKT_2,
-  MEHR_BRIEFE,
+  LOB,
+  LOB_FRAGE,
+  MEHR_LOB,
   NACHHER,
   schonErledigt,
-  TROST,
   VORHER,
   WAND_WEITER,
   WAND_ZUERST,
@@ -19,68 +20,75 @@ import {
   WELS_SATT,
   ZUR_KISTE,
 } from '../../../content/k0/beschwerden';
-import { KISTE_ANSEHEN, KISTE_GELOEST, KISTE_INHALT, KISTE_OFFEN, KISTE_WARTET, KISTE_WEITER, KISTE_ZUERST } from '../../../content/k0/kiste';
+import { KISTE_ANSEHEN, KISTE_GELOEST, KISTE_OFFEN, KISTE_WARTET, KISTE_WEITER, KISTE_ZUERST } from '../../../content/k0/kiste';
 import * as Z from '../../../content/k0/zettel';
 import { addCanvasTexture, bakedInfo } from '../../../art/bake';
 import { drawText } from '../../../art/font';
 import { M } from '../../../art/materials';
 import { FaceMapper, lightCone } from '../../../art/overlay';
 import { C } from '../../../art/palette';
-import { FOTO_BOX, GATE_BOXES, NEBEN_SCREEN, schichtraumJobs, SR_LIGHTING, SRK } from '../../../art/rooms/k0/schichtraum';
+import { FOTO_BOX, GATE_BOXES, NEBEN_SCREEN, pausenraumJobs, SR_LIGHTING, SRK } from '../../../art/rooms/k0/pausenraum';
 import type { GameState } from '../../../state/gameState';
-import { alleErledigt, anzahlErledigt, erledigt, geknickt, kisteAuf, spindAuf } from '../../k0/story';
+import { alleErledigt, anzahlErledigt, erledigt, geknickt, kisteAuf } from '../../k0/story';
 import { openKiste, openKnick } from '../../k0/panels';
-import { anT01, aufgabenLesen, erledige, listeLesen, sache, tell } from '../../k0/szenen';
+import { amBildschirm, einmal, erledige, laufzettelLesen, listeLesen, sache, stempeln, tell } from '../../k0/szenen';
 import { talk, type Stage } from '../../k1/talk';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
 import { box, k1Art, k1Room, look, rect } from '../k1/common';
 
 const exits: ExitDef[] = [
-  { id: 'gang', rect: { x0: SR.door.x0 + 2, y0: SR.W - 8, x1: SR.door.x1 - 2, y1: SR.W }, approach: { x: 32, y: SR.W - 5.5 }, to: 'schleuse', arrival: 'fromSchichtraum' },
+  { id: 'gang', rect: { x0: SR.door.x0 + 2, y0: SR.W - 8, x1: SR.door.x1 - 2, y1: SR.W }, approach: { x: 32, y: SR.W - 5.5 }, to: 'schleuse', arrival: 'fromPausenraum' },
 ];
 
 // ---------------------------------------------------------------------------
 // The complaints
 // ---------------------------------------------------------------------------
 
-const BRIEFE: Stage = { id: 'k0.briefe', scenes: MEHR_BRIEFE, repeats: [Z.WAND_FERTIG] };
+const LOB_WAND: Stage = { id: 'k0.lob', scenes: MEHR_LOB, repeats: [Z.WAND_FERTIG] };
 
 async function wand(c: ScriptCtx): Promise<void> {
   const s = c.state;
-  if (geknickt(s)) return talk(c, BRIEFE);
+  if (geknickt(s)) return talk(c, LOB_WAND);
   c.sfx('paper', { volume: 0.6 });
   if (!s.flag('k0.wand')) {
     await c.say(...WAND_ZUERST);
     c.setFlag('k0.wand');
   } else await c.say(...WAND_WEITER);
-  if (await openKnick(c)) await nachDenBriefen(c);
+  if (await openKnick(c)) await nachDemKnicken(c);
 }
 
-const T01_AT = { x: 62, y: 8, z: 30 };
+const SCHIRM_AT = { x: 62, y: 8, z: 30 };
 
-async function nachDenBriefen(c: ScriptCtx): Promise<void> {
+/** Three folded, 105 found to be praise: one more is written, and the seven real ones come out of the wall. */
+async function nachDemKnicken(c: ScriptCtx): Promise<void> {
   const s = c.state;
   const rm = c.settings.reducedMotion;
   const vorab = anzahlErledigt(s);
   await c.cutscene(async () => {
     c.refresh();
-    await c.panTo(T01_AT, rm ? 200 : 900);
+    await c.panTo(SCHIRM_AT, rm ? 200 : 900);
     await c.say(...GEKNICKT_1);
-    const pick = await c.choose(TROST.map(({ id, label }) => ({ id, label })));
-    await c.say(...TROST.find((t) => t.id === pick)!.lines);
+    const pick = await c.choose(LOB.map(({ id, label }) => ({ id, label })), LOB_FRAGE);
+    const lob = LOB.find((l) => l.id === pick) ?? LOB[0];
+    c.sfx('paper', { volume: 0.7 });
+    await c.say(...lob.lines);
+    c.setFlag(`k0.lob.${lob.id}`);
     await c.say(...GEKNICKT_2);
     c.sfx('ratchet', { volume: 0.4 });
     c.sfx('paper');
     c.toast('Neu: Liste der echten Beschwerden');
     await c.wait(rm ? 200 : 700);
-    await c.say(...schonErledigt(vorab), ...ZUR_KISTE);
+    const schon = schonErledigt(vorab);
+    if (schon.length) await c.say(...schon);
+    await stempeln(c, 'beschwerden');
+    await c.say(...ZUR_KISTE);
     await c.followPlayer(rm ? 200 : 800);
   });
 }
 
 // ---------------------------------------------------------------------------
-// Vorgang 40-B
+// The box for giving things back
 // ---------------------------------------------------------------------------
 
 async function kiste(c: ScriptCtx): Promise<void> {
@@ -96,12 +104,13 @@ async function kiste(c: ScriptCtx): Promise<void> {
   } else await c.say(...KISTE_WEITER);
   if (!(await openKiste(c))) return;
   await c.cutscene(async () => {
-    await c.say(...KISTE_GELOEST);
+    c.take('ausweis');
     c.sfx('clank', { volume: 0.7 });
     c.refresh();
     await c.wait(c.settings.reducedMotion ? 100 : 500);
-    await c.say(...KISTE_INHALT);
+    await c.say(...KISTE_GELOEST);
     c.give('spindschluessel');
+    await stempeln(c, 'rueckgabe');
   });
 }
 
@@ -149,23 +158,24 @@ const props: PropDef[] = [
     box: box(SR.lockers),
     texture: () => SRK.lockers,
     interact: {
-      name: 'Spind 1 und 2',
+      name: 'Zwei Spinde',
       points: [{ x: 26, y: 22 }],
       hotspot: { x: 24, y: 8, z: 66 },
-      verbs: () => [tell((s) => [...Z.SPINDE, ...Z.spindeFilm(s)])],
+      verbs: () => [einmal('k0.spinde', Z.SPINDE, Z.SPINDE_KURZ)],
     },
   },
   {
-    id: 't01',
-    box: box(SR.t01),
+    id: 'schirm',
+    box: box(SR.schirm),
     texture: () => SRK.neben,
     interact: {
-      name: 'T-01, Nebenstelle',
+      name: 'Bildschirm',
       points: [{ x: 62, y: 18 }],
       hotspot: { x: 62, y: 8, z: 56 },
       verbs: (ctx) => [
-        { id: 'use', label: 'Ansprechen', primary: true, run: anT01 },
-        geknickt(ctx.state) ? { id: 'list', label: 'Liste lesen', run: listeLesen } : { id: 'list', label: 'Aufgaben lesen', run: aufgabenLesen },
+        { id: 'use', label: 'Nachfragen', primary: true, run: amBildschirm },
+        { id: 'list', label: 'Laufzettel ansehen', run: laufzettelLesen },
+        ...(geknickt(ctx.state) ? [{ id: 'beschwerden', label: 'Beschwerden ansehen', run: listeLesen }] : []),
         tell(Z.NEBENSTELLE, false),
       ],
     },
@@ -281,37 +291,40 @@ const props: PropDef[] = [
     box: box(SR.kiste),
     texture: (s) => (kisteAuf(s) ? SRK.kiste1 : SRK.kiste0),
     interact: {
-      name: 'Kiste 40-B',
+      name: 'Kiste „Rückgabe“',
       points: [{ x: 105, y: 53 }, { x: 88, y: 103 }],
       hotspot: { x: 104, y: 77, z: 34 },
       reach: 12,
-      verbs: (ctx) => [{ id: 'use', label: geknickt(ctx.state) && !kisteAuf(ctx.state) ? 'Vorgang nachspielen' : 'Öffnen', primary: true, run: kiste }, tell(kisteAuf(ctx.state) ? KISTE_OFFEN : KISTE_ANSEHEN, false)],
+      verbs: (ctx) => [{ id: 'use', label: geknickt(ctx.state) && !kisteAuf(ctx.state) ? 'Ablaufplan schreiben' : 'Öffnen', primary: true, run: kiste }, tell(kisteAuf(ctx.state) ? KISTE_OFFEN : KISTE_ANSEHEN, false)],
     },
   },
   {
     id: 'tisch',
     box: box(SR.table),
-    texture: () => SRK.table,
+    texture: (s) => (s.flag('k0.karten') ? SRK.table1 : SRK.table0),
     interact: {
-      name: 'Kartenspiel',
+      name: 'Patience',
       points: [{ x: 126, y: 102 }],
       pick: box([99, 86, 16, 115, 94, 19]),
       hotspot: { x: 108, y: 90, z: 21 },
       verbs: () => [
         look(async (c) => {
           if (c.state.flag('k0.karten')) return c.say(...Z.TISCH_KURZ);
-          await c.say(...Z.TISCH);
+          await c.say(...Z.TISCH.slice(0, 2));
+          c.sfx('paper', { volume: 0.5 });
           c.setFlag('k0.karten');
+          c.refresh();
+          await c.say(...Z.TISCH.slice(2));
         }),
       ],
     },
   },
-  { id: 'stuhlF', box: box(SR.chairF), texture: () => SRK.chairF, interact: { name: 'Stuhl mit Sonne', points: [{ x: 58, y: 79 }], hotspot: { x: 72, y: 79, z: 28 }, verbs: () => [tell(Z.STUHL_F)] } },
-  { id: 'stuhlN', box: box(SR.chairN), texture: () => SRK.chairN, interact: { name: 'Stuhl mit Mond', points: [{ x: 153, y: 79 }], hotspot: { x: 138, y: 79, z: 28 }, verbs: () => [tell(Z.STUHL_N)] } },
+  { id: 'stuhl1', box: box(SR.chair1), texture: () => SRK.chair1, interact: { name: 'Stuhl 1', points: [{ x: 58, y: 79 }], hotspot: { x: 72, y: 79, z: 28 }, verbs: () => [tell(Z.STUHL_1)] } },
+  { id: 'stuhl2', box: box(SR.chair2), texture: () => SRK.chair2, interact: { name: 'Stuhl 2', points: [{ x: 153, y: 79 }], hotspot: { x: 138, y: 79, z: 28 }, verbs: () => [tell(Z.STUHL_2)] } },
   {
-    id: 'stuhlS',
-    box: box(SR.chairS),
-    texture: () => SRK.chairS,
+    id: 'stuhlSie',
+    box: box(SR.chairSie),
+    texture: () => SRK.chairSie,
     interact: {
       name: 'Grüner Stuhl',
       points: [{ x: 105, y: 119 }],
@@ -321,9 +334,9 @@ const props: PropDef[] = [
           id: 'use',
           label: 'Hinsetzen',
           primary: true,
-          run: async (c) => c.say(...(spindAuf(c.state) ? Z.STUHL_S_BRIEF : Z.STUHL_S_SITZEN)),
+          run: async (c) => c.say(...Z.STUHL_SIE_SITZEN),
         },
-        tell(Z.STUHL_S, false),
+        tell(Z.STUHL_SIE, false),
       ],
     },
   },
@@ -336,7 +349,7 @@ const props: PropDef[] = [
       points: [{ x: 121, y: 114 }],
       pick: box([SR.lamp.x - 8, SR.lamp.y - 8, SR.lamp.z - 2, SR.lamp.x + 8, SR.lamp.y + 8, SR.lamp.z + 9]),
       hotspot: { x: SR.lamp.x, y: SR.lamp.y, z: SR.lamp.z + 12 },
-      verbs: sache('lampe', 'Birne festdrehen'),
+      verbs: sache('lampe', 'Hallo sagen'),
     },
   },
   { id: 'schein', box: box([SR.lamp.x - 1, SR.lamp.y - 1, 17, SR.lamp.x + 1, SR.lamp.y + 1, SR.lamp.z]), texture: null },
@@ -371,15 +384,15 @@ async function welsSchild(c: ScriptCtx): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// The lamp has a loose contact. In Morse code it says exactly what Nacht has written down.
+// The lamp has a loose contact. In Morse code it says HALLO, every few seconds, all evening.
 // ---------------------------------------------------------------------------
 
-const EISTEE = ['.', '..', '...', '-', '.', '.'];
+const HALLO = ['....', '.-', '.-..', '.-..', '---'];
 const DOT = 200;
 /** Moments at which the lamp is off, in ms from the start of the message. */
 const AUS: Array<[number, number]> = [];
 let t = 0;
-for (const letter of EISTEE) {
+for (const letter of HALLO) {
   for (const sign of letter) {
     const len = sign === '.' ? DOT : DOT * 3;
     AUS.push([t, t + len]);
@@ -394,7 +407,7 @@ const lampeAus = (time: number): boolean => {
 };
 
 // ---------------------------------------------------------------------------
-// T-01's second screen
+// The small screen, for reminding people that the break is over
 // ---------------------------------------------------------------------------
 
 function screenRaster(s: GameState, time: number, calm: boolean): Uint8Array {
@@ -402,32 +415,32 @@ function screenRaster(s: GameState, time: number, calm: boolean): Uint8Array {
   const r = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) r[y * w + x] = y % 2 === 0 ? C.G0 : C.G1;
   if (alleErledigt(s)) {
-    // It has no form for this either.
+    // There is no form for this either.
     for (const x of [6, 7, 12, 13]) for (const y of [4, 5]) r[y * w + x] = C.CYAN;
     for (const [x, y] of [[5, 9], [6, 10], [7, 11], [8, 11], [9, 11], [10, 11], [11, 11], [12, 11], [13, 10], [14, 9]]) r[y * w + x] = C.MINT;
     return r;
   }
-  drawText(r, w, h, s.chapter === 1 ? 'NOCH' : 'PAUSE', s.chapter === 1 ? 2 : 1, 1, C.MINT);
-  if (s.chapter === 1) drawText(r, w, h, 'DA', 6, 8, C.CYAN);
+  drawText(r, w, h, 'PAUSE', 1, 1, C.MINT);
+  if (s.chapter === 1) drawText(r, w, h, 'IMMER', 1, 8, C.CYAN);
   else drawText(r, w, h, calm || Math.floor(time / 800) % 2 === 0 ? '21:40' : '21 40', 1, 8, C.CYAN);
   return r;
 }
 
-export const schichtraum = k1Room({
-  id: 'schichtraum',
-  title: 'Schichtraum',
+export const pausenraum = k1Room({
+  id: 'pausenraum',
+  title: 'Pausenraum',
   L: SR.L,
   W: SR.W,
   bg: SRK.bg,
   lighting: SR_LIGHTING,
-  jobs: schichtraumJobs,
+  jobs: pausenraumJobs,
   props,
-  solids: () => [rect(SR.lockers), rect(SR.counter), rect(SR.pipe), rect(SR.plant), rect(SR.table), rect(SR.chairF), rect(SR.chairN), rect(SR.chairS), rect(GATE_BOXES.a), rect(GATE_BOXES.b)],
+  solids: () => [rect(SR.lockers), rect(SR.counter), rect(SR.pipe), rect(SR.plant), rect(SR.table), rect(SR.chair1), rect(SR.chair2), rect(SR.chairSie), rect(GATE_BOXES.a), rect(GATE_BOXES.b)],
   arrivals: SR.arrivals,
   exits,
-  doors: [{ exit: 'gang', name: 'Tür zum Gang', box: [SR.door.x0, SR.W - 3, 0, SR.door.x1, SR.W, SR.door.h], hotspot: { x: 32, y: SR.W - 4, z: 30 }, look: 'Die Tür zum Gang. Sie steht einen Spalt offen, und zwar vermutlich seit elf Jahren.' }],
+  doors: [{ exit: 'gang', name: 'Tür zum Gang', box: [SR.door.x0, SR.W - 3, 0, SR.door.x1, SR.W, SR.door.h], hotspot: { x: 32, y: SR.W - 4, z: 30 }, look: 'Die Tür zum Gang. Sie steht einen Spalt offen, damit der Kaffeeduft hinausfindet.' }],
   ambience: () => 'humLit',
-  status: (s) => `SEKTOR 0 · SCHICHTRAUM · BESCHWERDEN: ${geknickt(s) ? `${7 - anzahlErledigt(s)} VON 7` : '112'}`,
+  status: (s) => `SEKTOR 0 · PAUSENRAUM · ${geknickt(s) ? `ERLEDIGT: ${anzahlErledigt(s)} VON 7` : 'BESCHWERDEN: 112'}`,
   lightingKey: (s, time, settings) => (erledigt(s, 'lampe') || !settings.flicker || settings.reducedMotion || !lampeAus(time) ? 'an' : 'aus'),
   onEnter: async (c) => {
     const s = c.state;
@@ -438,7 +451,7 @@ export const schichtraum = k1Room({
       const [a, b, ...rest] = Z.RAUM_ZUERST;
       void c.panTo({ x: 105, y: 78, z: 26 }, rm ? 200 : 1800);
       await c.say(a, b);
-      await c.panTo(T01_AT, rm ? 200 : 900);
+      await c.panTo(SCHIRM_AT, rm ? 200 : 900);
       c.sfx('beep', { volume: 0.5 });
       await c.say(...rest);
       c.setFlag('k0.raum');
@@ -447,14 +460,14 @@ export const schichtraum = k1Room({
   },
   setup: (c) => {
     const scene = c.scene;
-    const art = k1Art('schichtraum');
-    // T-01's second screen.
+    const art = k1Art('pausenraum');
+    // The small screen.
     const info = bakedInfo(`${SRK.neben}@an`);
     const S = NEBEN_SCREEN;
     const face = new FaceMapper(art.surfaces.get(SRK.neben)!, S.O, S.U, S.V, S.w, S.h, (m) => m === M.GLASS);
     const key = `sr.screen.${Phaser.Math.RND.uuid()}`;
     const tex = scene.textures.createCanvas(key, info.w, info.h)!;
-    scene.attach('t01', scene.addOverlay(key, info.ox, info.oy), 1);
+    scene.attach('schirm', scene.addOverlay(key, info.ox, info.oy), 1);
     let last = '';
     const draw = (time: number) => {
       const s = c.state;

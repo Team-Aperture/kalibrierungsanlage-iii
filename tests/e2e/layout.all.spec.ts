@@ -57,10 +57,10 @@ test('layout, crisp scaling, touch-sized controls and first interaction', async 
   await clickObject(page, 'terminal', { touch });
   await waitDialogue(page);
   await noHorizontalScroll(page);
-  expect((await play(page, { touch })).join(' ')).toContain('SPÄTSCHICHT');
+  expect((await play(page, { touch })).join(' ')).toContain('LAUFZETTEL ZUR ABMELDUNG');
   // Standing in front of it, the dock offers to read as well.
   await targetsAreLarge(page, '#dock');
-  const read = page.locator('#dock').getByRole('button', { name: /Aufgaben lesen/ });
+  const read = page.locator('#dock').getByRole('button', { name: /Laufzettel ansehen/ });
   if (touch) await read.tap();
   else await read.click();
   await expect(page.locator('.terminal-view')).toBeVisible({ timeout: 20_000 });

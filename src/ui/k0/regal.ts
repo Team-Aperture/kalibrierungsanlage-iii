@@ -1,6 +1,6 @@
 /**
- * RÄTSEL 1 „Das Regal, mit dem beide leben können“: the shelf from the front. Yellow marks
- * between neighbours are Früh's (alphabet, to the right), blue ones Nacht's (size, downwards).
+ * RÄTSEL 1 „Zwei Vorschriften, ein Regal“: the shelf from the front. Yellow marks between
+ * neighbours belong to regulation 12 (alphabet, to the right), blue ones to 13 (size, downwards).
  */
 
 import { C } from '../../art/palette';
@@ -9,7 +9,7 @@ import { TIN_LOOK } from '../../art/rooms/k0/zelle';
 import { textWidth } from '../../art/font';
 import { arrowHead, frame, pixelPanel, px, rect, text, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { bigC, helpOf, type BoardOpts } from '../k2/draw';
-import { SCHICHT, urteil, zeichen } from './draw';
+import { FARBE, urteil, zeichen } from './draw';
 
 const W = 204;
 const H = 160;
@@ -88,14 +88,14 @@ export function regalPanel(o: RegalOpts): PixelPanel {
       if (target) frame(b, c.x + 1, c.y, cw() - 2, ch() - PLANK, C.S6);
     }
     // Which way the two orders run.
-    const f = SCHICHT.F;
-    zeichen(b, 'F', LEFT, 3);
+    const f = FARBE.gelb;
+    zeichen(b, 'v12', LEFT, 3, f.hell);
     text(b, 'A', LEFT + 11, 4, f.hell);
     rect(b, LEFT + 17, 6, w - 30, 1, f.mitte);
     arrowHead(b, LEFT + w - 11, 6, 1, 0, f.hell, 3);
     text(b, 'Z', LEFT + w - 6, 4, f.hell);
-    const n = SCHICHT.N;
-    zeichen(b, 'N', 4, TOP);
+    const n = FARBE.blau;
+    zeichen(b, 'v13', 4, TOP, n.hell);
     rect(b, 6, TOP + 12, 3, 3, n.hell);
     rect(b, 7, TOP + 18, 1, h - 40, n.mitte);
     arrowHead(b, 7, TOP + h - 19, 0, 1, n.hell, 3);
@@ -124,7 +124,7 @@ export function regalPanel(o: RegalOpts): PixelPanel {
       const zx = a.x + cw() / 2 + z.w / 2 + 3;
       text(b, String(tins[tinId].size), Math.min(zx, a.x + cw() - 5), a.y + ch() - PLANK - 7 - hop, n.hell);
     }
-    // What each of the two thinks of every pair of neighbours.
+    // What each of the two regulations says about every pair of neighbours.
     for (const l of links(s(), order)) badge(b, l);
     if (tooClose(s(), order)) zisch(b, t);
     if (focus?.startsWith('p.')) {
@@ -137,14 +137,14 @@ export function regalPanel(o: RegalOpts): PixelPanel {
   function badge(b: Buf, l: Link): void {
     const a = cell(l.a);
     if (l.rule === 'abc') {
-      urteil(b, 'F', a.x + cw(), a.y + 9, l.ok);
+      urteil(b, 'gelb', a.x + cw(), a.y + 9, l.ok);
       return;
     }
     // A bracket from this tin down to the one below.
     const x = a.x + 6;
     const y = a.y + ch() - PLANK + 4;
-    rect(b, x, y - 12, 1, 24, SCHICHT.N.mitte);
-    urteil(b, 'N', x, y, l.ok);
+    rect(b, x, y - 12, 1, 24, FARBE.blau.mitte);
+    urteil(b, 'blau', x, y, l.ok);
   }
 
   /** ENTKALKER and TEE have met again: both tins hiss, and neither name is covered. */
@@ -221,7 +221,7 @@ export function regalPanel(o: RegalOpts): PixelPanel {
   const gross = (p: number) => s().tins[order[p]].size;
 
   function readout(): Array<string | [string, 'ok' | 'err']> {
-    if (done) return [['Früh: „Alphabetisch. Genau genommen sogar sehr.“', 'ok'], ['Nacht: „Klein nach groß. Da kippt nichts.“', 'ok']];
+    if (done) return [['Vorschrift 12: eingehalten. Alphabetischer geht es nicht.', 'ok'], ['Vorschrift 13: eingehalten. Da kippt nichts um.', 'ok']];
     const all = links(s(), order);
     const line = (rule: Link['rule'], name: string): [string, 'ok' | 'err'] => {
       const mine = all.filter((l) => l.rule === rule);
@@ -236,8 +236,8 @@ export function regalPanel(o: RegalOpts): PixelPanel {
     };
     const out: Array<string | [string, 'ok' | 'err']> = [];
     if (sel !== null) out.push(`${label(sel)} ist ausgewählt. Mit welcher Dose soll sie tauschen?`);
-    out.push(line('abc', '☀ Früh'), line('size', '☾ Nacht'));
-    if (tooClose(s(), order)) out.push(['ENTKALKER und TEE stehen direkt beieinander. Das hatten wir schon einmal.', 'err']);
+    out.push(line('abc', 'Vorschrift 12 (Alphabet)'), line('size', 'Vorschrift 13 (Größe)'));
+    if (tooClose(s(), order)) out.push(['ENTKALKER und TEE stehen direkt beieinander. Die beiden zischen sich an.', 'err']);
     return out;
   }
 
@@ -260,19 +260,19 @@ export function regalPanel(o: RegalOpts): PixelPanel {
     id: 'regal',
     tag: '◤ REGAL',
     title: () => TITLE[round],
-    aria: 'Regal: Dosen so einräumen, dass beide Ordnungen stimmen',
+    aria: 'Regal: Dosen so einräumen, dass beide Vorschriften stimmen',
     w: W,
     h: H,
-    goal: () => (round === 0 ? 'Übung: Räum die vier Dosen so ein, dass Früh und Nacht gleichzeitig zufrieden sind.' : 'Räum alle neun Dosen so ein, dass Früh und Nacht gleichzeitig zufrieden sind.'),
+    goal: () => (round === 0 ? 'Übung: Räum die vier Dosen so ein, dass beide Vorschriften gleichzeitig stimmen.' : 'Räum alle neun Dosen so ein, dass beide Vorschriften gleichzeitig stimmen.'),
     steps: () => [
       'Tipp auf eine Dose und dann auf eine zweite. Die beiden tauschen den Platz.',
-      '☀ Früh will jede Reihe alphabetisch, von links nach rechts.',
-      '☾ Nacht will in jeder Spalte Klein über Groß. Die Größe steht als Zahl neben der Dose.',
-      ...(round === 0 ? [] : ['ENTKALKER und TEE dürfen nie wieder direkt neben- oder übereinander stehen.']),
+      'Gelb ist Vorschrift 12: In jeder Reihe stehen die Dosen alphabetisch, von links nach rechts.',
+      'Blau ist Vorschrift 13: In jeder Spalte steht Klein über Groß. Die Größe steht als Zahl neben der Dose.',
+      ...(round === 0 ? [] : ['ENTKALKER und TEE dürfen nicht direkt neben- oder übereinander stehen. Sonst zischt es.']),
     ],
     legend: () => [
-      { icon: (b) => urteil(b, 'F', 7, 6, true), w: 14, h: 12, text: 'Für Früh stimmt dieses Paar.' },
-      { icon: (b) => urteil(b, 'N', 7, 6, false), w: 14, h: 12, text: 'Für Nacht stimmt es noch nicht.' },
+      { icon: (b) => urteil(b, 'gelb', 7, 6, true), w: 14, h: 12, text: 'Bei diesem Paar stimmt das Alphabet.' },
+      { icon: (b) => urteil(b, 'blau', 7, 6, false), w: 14, h: 12, text: 'Bei diesem Paar stimmt die Größe noch nicht.' },
     ],
     draw,
     hits,

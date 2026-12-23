@@ -2,8 +2,8 @@
  * KAPITEL 0 · PLACE 2 – HINTER DER SCHLEUSE
  *
  * The observation walkway above the machine hall. Next to the entrance the door of the break
- * room stands open; a lattice gate blocks the way until all three shifts have their disc on
- * its shaft. Behind it: the handover book, and T-07 with the signal that ends the chapter.
+ * room stands open; a lattice gate blocks the way until its shaft has three discs that get
+ * along. Behind it: the desk for the signature, and T-07 with the signal that ends the chapter.
  * Kapitel 1 begins at the far end, when somebody opens Schleuse 0-2 from the other side.
  */
 
@@ -12,8 +12,8 @@ import type { Rect } from '../../core/collision';
 import { toScreen } from '../../core/projection';
 import { SL } from '../../content/rooms/schleuse.layout';
 import type { Box3 } from '../../content/rooms/wartungszelle.layout';
-import { ANZEIGE, ANZEIGE_T01 } from '../../content/k0/antwort';
-import { BRIEF, BRIEF_TITEL, LICHT_AN, M3_HALB, M3_STEIGT, MESSWERT, PULT_ANSEHEN, STILLE, T07_ZUERST_UEBERGABE } from '../../content/k0/buch';
+import { ANZEIGE, ANZEIGE_M3 } from '../../content/k0/bestaetigung';
+import { LICHT_AN, M3_HALB, M3_STEIGT, MESSWERT, PULT_ANSEHEN, STILLE, T07_ZUERST_PULT, ZEUGNIS, ZEUGNIS_TITEL } from '../../content/k0/pult';
 import * as Z from '../../content/k0/zettel';
 import { bakedInfo } from '../../art/bake';
 import { drawText } from '../../art/font';
@@ -22,11 +22,11 @@ import { C } from '../../art/palette';
 import { drawMesswert, type Messwert } from '../../art/rooms/k0/zettel';
 import { LIGHTING, M3_FACE, PENDANTS, PISTON_FRAMES, SENSOR_EYE, T07_SCREEN, WALKWAY_BOX } from '../../art/rooms/schleuse';
 import { bakeSchleuse, DOOR2_FRAMES, GATE_FRAMES, SLK, slArt } from '../../art/rooms/schleuseBake';
-import { BEIDE, L, N, R, SYS } from '../../content/k1/lines';
+import { BEIDE, G, L, N, R } from '../../content/k1/lines';
 import type { GameState } from '../../state/gameState';
 import { openWelle } from '../k0/panels';
-import { buchGelesen, eingetragen, erledigt, imDienst, signalDa, spindAuf } from '../k0/story';
-import { antwortLesen, anT01, buchLesen, dienstAntreten, einmal, kamera9, sache, tell, uebergabe } from '../k0/szenen';
+import { akteGelesen, eingetragen, erledigt, hatLaufzettel, signalDa, spindAuf, stempel } from '../k0/story';
+import { akteLesen, amBildschirm, anmelden, bestaetigungLesen, einmal, kamera9, laufzettelLesen, sache, stempeln, tell, unterschreiben } from '../k0/szenen';
 import type { ScriptCtx } from '../script';
 import type { PropDef, RoomDef, Verb } from './types';
 
@@ -57,7 +57,7 @@ const gateOpen = (s: GameState) => s.door('schott02') === 'OPEN';
 const still = (s: GameState) => signalDa(s) || !anim.pistons;
 /** Whoever is here, in persons. Two heads on one body make one and a half. */
 const messwert = (s: GameState): Messwert => anim.messwert ?? (signalDa(s) ? 2.5 : 1);
-/** The answer to the line in the handover book hangs out of the desk. */
+/** The confirmation hangs out of the desk. */
 const streifen = (s: GameState) => ch1(s) && eingetragen(s) && !s.flag('k0.unterwegs');
 
 function gateFrame(s: GameState): number {
@@ -80,7 +80,7 @@ function t07Lines(s: GameState): string[] {
       '~T-07 · KANALÜBERWACHUNG',
       '~----------------------------------',
       ' KANAL 0 ............ LAUSCHT',
-      eingetragen(s) ? ' SCHICHT ............ SPÄT' : 'xSCHICHT ............ NICHT ANGEMELDET',
+      eingetragen(s) ? ' AUSKÜNFTE .......... FREIGEGEBEN' : 'xAUSKÜNFTE .......... NICHT FÜR TESTPERSONEN',
       ...(eingetragen(s) ? [] : ['!WER DA?']),
       '_',
     ];
@@ -196,7 +196,7 @@ const props: PropDef[] = [
     texture: null,
     embedded: true,
     interact: {
-      name: 'Tür zum Schichtraum',
+      name: 'Tür zum Pausenraum',
       points: [{ x: 18, y: 13 }],
       hotspot: { x: 16, y: 0, z: SL.pause.h + 14 },
       reach: 12,
@@ -218,9 +218,9 @@ const props: PropDef[] = [
         const s = ctx.state;
         const st = lockerState(s);
         if (st === 'closed') return [{ id: 'use', label: s.has('spindschluessel') ? 'Aufschließen' : 'Öffnen', primary: true, run: spind }, tell(Z.SPIND_ANSEHEN, false)];
-        const brief: Verb = { id: 'brief', label: 'Brief lesen', run: briefLesen };
-        if (st === 'crank') return [{ id: 'take', label: 'Kurbel nehmen', primary: true, run: kurbelNehmen }, brief, tell(Z.SPIND_KURBEL, false)];
-        return [tell(Z.SPIND_LEER), brief];
+        const zeugnis: Verb = { id: 'zeugnis', label: 'Zeugnis lesen', run: zeugnisLesen };
+        if (st === 'crank') return [{ id: 'take', label: 'Kurbel nehmen', primary: true, run: kurbelNehmen }, zeugnis, tell(Z.SPIND_KURBEL, false)];
+        return [tell(Z.SPIND_LEER), zeugnis];
       },
       accepts: (s, item) => item === 'spindschluessel' && !spindAuf(s),
       onItem: async (ctx, item) => {
@@ -258,21 +258,23 @@ const props: PropDef[] = [
     box: box(SL.sensor),
     texture: () => SLK.sensor,
     interact: {
-      name: 'T-01, Linse',
+      name: 'Rote Linse',
       points: [{ x: 108, y: 20 }],
       hotspot: { x: 108, y: 3, z: 68 },
       reach: 14,
       verbs: () => [
-        { id: 'use', label: 'Ansprechen', primary: true, run: anT01 },
+        { id: 'use', label: 'Nachfragen', primary: true, run: amBildschirm },
         {
           id: 'winken',
           label: 'Winken',
           run: async (c) => {
-            await c.say(Z.LINSE_WINKEN[0]);
+            const [zuerst, ...dann] = Z.linseWinken(c.state);
+            await c.say(zuerst);
             c.sfx('beep', { volume: 0.4 });
-            await c.say(...Z.LINSE_WINKEN.slice(1));
+            await c.say(...dann);
           },
         },
+        { id: 'list', label: 'Laufzettel ansehen', run: laufzettelLesen },
         tell(Z.LINSE, false),
       ],
     },
@@ -370,16 +372,16 @@ const props: PropDef[] = [
     box: box(SL.desk),
     texture: (s) => SLK.desk(streifen(s)),
     interact: {
-      name: 'Übergabepult',
+      name: 'Pult',
       points: [{ x: 237, y: 23 }],
       hotspot: { x: 237, y: 6, z: 28 },
       verbs: (ctx) => {
         const s = ctx.state;
         const ansehen = tell(PULT_ANSEHEN, false);
-        if (!eingetragen(s)) return [{ id: 'use', label: buchGelesen(s) ? 'Ins Übergabebuch eintragen' : 'Übergabebuch lesen', primary: true, run: pult }, ansehen];
-        const buch: Verb = { id: 'book', label: 'Übergabebuch lesen', primary: !streifen(s), run: buchLesen };
+        if (!eingetragen(s)) return [{ id: 'use', label: akteGelesen(s) ? 'Unterschreiben' : 'Akte lesen', primary: true, run: pult }, ansehen];
+        const akte: Verb = { id: 'akte', label: 'Akte lesen', primary: !streifen(s), run: akteLesen };
         const film: Verb = { id: 'film', label: 'Kamera 9 noch einmal ansehen', run: kamera9 };
-        return streifen(s) ? [{ id: 'use', label: s.flag('k0.antwort') ? 'Antwort noch einmal lesen' : 'Papierstreifen lesen', primary: true, run: antwortLesen }, buch, film, ansehen] : [buch, film, ansehen];
+        return streifen(s) ? [{ id: 'use', label: s.flag('k0.bestaetigung') ? 'Bestätigung noch einmal lesen' : 'Papierstreifen lesen', primary: true, run: bestaetigungLesen }, akte, film, ansehen] : [akte, film, ansehen];
       },
     },
   },
@@ -392,7 +394,7 @@ const props: PropDef[] = [
       points: [{ x: 246, y: 24 }],
       hotspot: { x: 238, y: 2, z: 60 },
       aside: true,
-      verbs: () => [tell((s) => (messwert(s) === 2.5 ? Z.ANZEIGE_M3_SPAETER : Z.ANZEIGE_M3))],
+      verbs: () => [tell((s) => (messwert(s) === 2.5 ? Z.anzeigeM3Spaeter(s) : Z.ANZEIGE_M3))],
     },
   },
   {
@@ -412,7 +414,7 @@ const props: PropDef[] = [
             const s = c.state;
             c.sfx('beep');
             if (!signalDa(s) && !eingetragen(s) && !s.flag('k0.t07')) {
-              await c.say(...T07_ZUERST_UEBERGABE);
+              await c.say(...T07_ZUERST_PULT);
               return c.setFlag('k0.t07');
             }
             await c.app.openReader('T-07 · KANALÜBERWACHUNG', t07Lines(s));
@@ -479,12 +481,12 @@ function lightOn(s: GameState, id: string): boolean {
 // Scripts
 // ---------------------------------------------------------------------------
 
-async function briefLesen(ctx: ScriptCtx): Promise<void> {
+async function zeugnisLesen(ctx: ScriptCtx): Promise<void> {
   ctx.sfx('paper');
-  await ctx.app.openReader(BRIEF_TITEL, BRIEF, true);
+  await ctx.app.openReader(ZEUGNIS_TITEL, ZEUGNIS, true);
 }
 
-/** Spind 3: decorated every year for somebody who never came. */
+/** Spind 3: whoever signs off has to clear it out, and the facility has decorated it for that. */
 async function spind(ctx: ScriptCtx): Promise<void> {
   const s = ctx.state;
   if (!s.has('spindschluessel')) {
@@ -500,9 +502,10 @@ async function spind(ctx: ScriptCtx): Promise<void> {
     ctx.sfx('clank', { volume: 0.7 });
     ctx.setFlag('locker.open');
     await ctx.say(...Z.SPIND_OFFEN);
-    await briefLesen(ctx);
-    await ctx.say(...Z.NACH_DEM_BRIEF);
+    await zeugnisLesen(ctx);
+    await ctx.say(...Z.NACH_DEM_ZEUGNIS);
     await kurbelNehmen(ctx);
+    await stempeln(ctx, 'spind');
   });
 }
 
@@ -520,7 +523,7 @@ async function kurbelEinsetzen(ctx: ScriptCtx): Promise<void> {
   await welle(ctx);
 }
 
-/** Three discs on one shaft; then the gate goes up for the first time without a complaint. */
+/** Three discs on one shaft; then the gate goes up by hand, which was never intended. */
 async function welle(ctx: ScriptCtx): Promise<void> {
   if (!(await openWelle(ctx))) return;
   await ctx.cutscene(async () => {
@@ -541,15 +544,20 @@ async function welle(ctx: ScriptCtx): Promise<void> {
     ctx.refresh();
     await ctx.say(...Z.GITTER_OFFEN);
     await ctx.followPlayer(rm ? 200 : 700);
+    await stempeln(ctx, 'ausgang');
   });
 }
 
-/** Every shift ends at this desk. In Kapitel 0 the signal comes in as soon as somebody is on duty. */
+/** Signed off and in again. In Kapitel 0 the signal comes in as soon as T-07 may talk to the player. */
 async function pult(ctx: ScriptCtx): Promise<void> {
   const s = ctx.state;
-  await uebergabe(ctx);
+  // A save from before the revision can get here without ever having heard of the form.
+  if (!hatLaufzettel(s)) await anmelden(ctx);
+  await unterschreiben(ctx, (n) => {
+    if (s.chapter === 0) anim.messwert = n;
+  });
   if (s.chapter === 0 && !signalDa(s)) return signalEvent(ctx);
-  // Signed as late as Kapitel 1: the answer takes a moment to arrive.
+  // Signed as late as Kapitel 1: the confirmation takes a moment to arrive.
   if (ch1(s)) ctx.setFlag('k0.unterwegs');
 }
 
@@ -590,11 +598,10 @@ async function signalEvent(ctx: ScriptCtx): Promise<void> {
     ctx.sfx('signal');
     await ctx.wait(rm ? 600 : 1800);
     await ctx.say(
-      SYS('EINGEHENDES SIGNAL', 'T-07'),
-      SYS('KANAL 0 · QUELLE: NICHT ZUORDENBAR', 'T-07'),
-      SYS('KENNUNG: —', 'T-07'),
-      SYS('INHALT: #.##. .#..# ##.#. ..###', 'T-07'),
-      SYS('SIGNAL GESPEICHERT.', 'T-07'),
+      G('T-07', 'EINGEHENDES SIGNAL.'),
+      G('T-07', 'KANAL 0. QUELLE: NICHT ZUORDENBAR. KENNUNG: KEINE.'),
+      G('T-07', 'INHALT: #.##. .#..# ##.#. ..###'),
+      G('T-07', 'SIGNAL GESPEICHERT.'),
     );
     anim.pattern = false;
     t07.mode = 'saved';
@@ -604,7 +611,7 @@ async function signalEvent(ctx: ScriptCtx): Promise<void> {
     await ctx.panTo({ x: 24, y: 10, z: 24 }, slow(2400));
     await ctx.wait(slow(500));
     await ctx.say(...LICHT_AN);
-    // And M-3 has something to say after eleven years of saying 1.
+    // And M-3, which has only just learned to say 0, goes on counting.
     await ctx.panTo({ x: 238, y: 4, z: 40 }, slow(2400));
     await ctx.wait(slow(900));
     await zaehlt(ctx, 2);
@@ -627,7 +634,7 @@ async function zaehlt(ctx: ScriptCtx, n: Messwert): Promise<void> {
   await ctx.wait(ctx.settings.reducedMotion ? 200 : 900);
 }
 
-/** The hall, the open door next to the entrance, and a lens that has been expecting somebody. */
+/** The hall, the open door next to the entrance, and a lens that has had nothing to look at for a while. */
 async function ankommen(ctx: ScriptCtx): Promise<void> {
   const s = ctx.state;
   const rm = ctx.settings.reducedMotion;
@@ -639,11 +646,12 @@ async function ankommen(ctx: ScriptCtx): Promise<void> {
     }
     await ctx.panTo({ x: 108, y: 6, z: 50 }, rm ? 200 : 1100);
     ctx.sfx('beep', { volume: 0.5 });
-    // A save from before the revision may get here without ever having met T-01.
-    if (!imDienst(s)) {
-      await dienstAntreten(ctx);
-      await ctx.say(...Z.GANG_LINSE.slice(4));
-    } else await ctx.say(...Z.GANG_LINSE);
+    // A save from before the revision may get here without the form, or with more than two stamps.
+    const linse = stempel(s).length === 2 ? Z.GANG_LINSE : Z.GANG_LINSE.slice(0, 4);
+    if (!hatLaufzettel(s)) {
+      await anmelden(ctx);
+      await ctx.say(...linse.slice(2));
+    } else await ctx.say(...linse);
     ctx.setFlag('k0.linse');
     await ctx.followPlayer(rm ? 200 : 900);
   });
@@ -683,11 +691,11 @@ async function openingK1(ctx: ScriptCtx): Promise<void> {
     await ctx.wait(rm ? 100 : 400);
     await ctx.say(BEIDE('„Nach dir.“', 'beide_froh'));
     await ctx.say(...ANZEIGE);
+    await ctx.say(...ANZEIGE_M3.slice(0, 2));
     if (streifen(s)) {
-      await ctx.say(...ANZEIGE_T01.slice(0, 2));
       ctx.sfx('ratchet', { volume: 0.4 });
       ctx.sfx('paper', { volume: 0.7 });
-      await ctx.say(...ANZEIGE_T01.slice(2));
+      await ctx.say(...ANZEIGE_M3.slice(2));
     }
     ctx.app.ui.setStatus(schleuse.status(s));
     await ctx.followPlayer(rm ? 200 : 700);
@@ -728,7 +736,7 @@ export const schleuse: RoomDef = {
   arrivals: {
     start: { x: SL.spawn.x, y: SL.spawn.y, facing: 'SE' },
     fromZelle: { x: SL.spawn.x, y: SL.spawn.y, facing: 'SE' },
-    fromSchichtraum: { x: 16, y: 16, facing: 'SE' },
+    fromPausenraum: { x: 16, y: 16, facing: 'SE' },
     k1start: { x: 276, y: 26, facing: 'E' },
     fromVorraum: { x: 305, y: 18, facing: 'S' },
   },
@@ -742,7 +750,7 @@ export const schleuse: RoomDef = {
     // 8 wu in so it can actually be entered (the old 5 wu strip was unreachable by
     // click or by the door's action – only the keyboard could squeeze in).
     { id: 'back', rect: { x0: 0, y0: SL.entrance.y0 + 1, x1: 8, y1: SL.entrance.y1 - 1 }, approach: { x: 5.5, y: 21 }, to: 'wartungszelle', arrival: 'fromSchleuse' },
-    { id: 'pause', rect: { x0: SL.pause.x0 + 4, y0: 0, x1: SL.pause.x1 - 3, y1: 8 }, approach: { x: 17, y: 5.5 }, to: 'schichtraum', arrival: 'start' },
+    { id: 'pause', rect: { x0: SL.pause.x0 + 4, y0: 0, x1: SL.pause.x1 - 3, y1: 8 }, approach: { x: 17, y: 5.5 }, to: 'pausenraum', arrival: 'start' },
     { id: 'door2', rect: { x0: SL.door2.open0 + 1, y0: 0, x1: SL.door2.open1 - 1, y1: 9 }, approach: { x: 305, y: 6 }, to: 'vorraum', arrival: 'fromCatwalk', active: (s) => door2Open(s) },
   ],
   bake: async (scene, progress) => {

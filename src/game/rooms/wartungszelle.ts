@@ -1,8 +1,8 @@
 /**
  * KAPITEL 0 · PLACE 1 – DIE WARTUNGSZELLE
  *
- * A dark cell, an old terminal that takes the player for the late shift, a shelf that has to
- * be in two orders at once and a distribution board that wants everything one after another.
+ * A dark cell, an old screen that says the player is already in the building, a shelf that has
+ * to be in two orders at once and a distribution board that wants everything one after another.
  * Props, collision, overlays, the opening and the room's response when power is back.
  */
 
@@ -10,7 +10,7 @@ import Phaser from 'phaser';
 import type { Rect } from '../../core/collision';
 import { toScreen } from '../../core/projection';
 import { WZ, type Box3 } from '../../content/rooms/wartungszelle.layout';
-import { ANFANG } from '../../content/k0/t01';
+import { ANFANG } from '../../content/k0/anlage';
 import * as Z from '../../content/k0/zettel';
 import { N } from '../../content/k1/lines';
 import { bakedInfo } from '../../art/bake';
@@ -22,8 +22,8 @@ import { bakeWartungszelle, WZK, wzArt } from '../../art/rooms/wartungszelleBake
 import { drawMesswert, type Messwert } from '../../art/rooms/k0/zettel';
 import type { ShelfState } from '../../art/rooms/k0/zelle';
 import { openKaffee, openRegal } from '../k0/panels';
-import { erledigt, imDienst, signalDa, strom } from '../k0/story';
-import { anT01, aufgabenLesen, einmal, erstMelden, tell } from '../k0/szenen';
+import { erledigt, hatLaufzettel, signalDa, strom } from '../k0/story';
+import { amBildschirm, einmal, erstMelden, laufzettelLesen, stempeln, tell } from '../k0/szenen';
 import type { GameState } from '../../state/gameState';
 import type { ScriptCtx } from '../script';
 import type { PropDef, RoomDef } from './types';
@@ -74,13 +74,13 @@ const props: PropDef[] = [
     box: box(WZ.terminal),
     texture: () => WZK.terminal,
     interact: {
-      name: 'T-01',
+      name: 'Bildschirm',
       points: [{ x: 41, y: 28 }],
       hotspot: { x: 41, y: 8, z: 44 },
-      verbs: () => [
-        { id: 'use', label: 'Ansprechen', primary: true, run: anT01 },
-        { id: 'list', label: 'Aufgaben lesen', run: aufgabenLesen },
-        tell((s) => [N(powered(s) ? 'Der Bildschirm von T-01. Er leuchtet ein bisschen heller als vorhin. Vielleicht liegt das am Strom.' : 'Ein Wartungsterminal mit gewölbter Bildröhre. Das Glas ist warm, als wäre es nie ausgeschaltet gewesen.')], false),
+      verbs: ({ state }) => [
+        { id: 'use', label: hatLaufzettel(state) ? 'Nachfragen' : 'Melden', primary: true, run: amBildschirm },
+        { id: 'list', label: 'Laufzettel ansehen', run: laufzettelLesen },
+        tell((s) => [N(powered(s) ? 'Der alte Bildschirm. Er leuchtet ein bisschen heller als vorhin. Vielleicht liegt das am Strom.' : 'Ein alter Bildschirm mit gewölbtem Glas. Er ist warm, als wäre er nie ausgeschaltet gewesen.')], false),
       ],
     },
   },
@@ -147,7 +147,7 @@ const props: PropDef[] = [
           return [
             {
               id: 'use',
-              label: 'Zettel umdrehen',
+              label: 'Vorschriften umdrehen',
               primary: true,
               run: async (c) => {
                 c.sfx('paper', { volume: 0.6 });
@@ -365,6 +365,7 @@ async function regal(ctx: ScriptCtx): Promise<void> {
     ctx.sfx('switch');
     await ctx.say(...Z.REGAL_FERTIG);
     await sicherungNehmen(ctx);
+    await stempeln(ctx, 'lager');
   });
 }
 
@@ -434,6 +435,7 @@ async function powerUp(ctx: ScriptCtx): Promise<void> {
     ctx.refresh();
     await ctx.wait(rm ? 100 : 500);
     await ctx.say(...Z.M3_LAEUFT);
+    await stempeln(ctx, 'strom');
     // Door: LOCKED → POWERED → UNLOCKED → OPEN, each step persisted.
     await ctx.panTo({ x: 142, y: 20, z: 24 }, rm ? 200 : 1000);
     ctx.state.setDoor('schleuse01', 'POWERED');
@@ -498,7 +500,7 @@ async function intro(ctx: ScriptCtx): Promise<void> {
       await ctx.wait(90);
     }
     await ctx.wait(rm ? 300 : 900);
-    // The old terminal flickers to life.
+    // The old screen flickers to life.
     const th = veil.hole({ x: 41, y: 22, z: 26 }, 40, 0);
     ctx.sfx('terminal');
     for (const [v, ms] of [
@@ -540,12 +542,12 @@ async function intro(ctx: ScriptCtx): Promise<void> {
 
 const screen: { mode: 'off' | 'logo' | 'boot' | 'unknown' | 'rufen' | 'idle' | 'ok'; t: number } = { mode: 'idle', t: 0 };
 
-/** After power returns, T-01 alternates between its status and the emblem (ms). */
+/** After power returns, the screen alternates between its status and the emblem (ms). */
 const OK_CYCLE = 9000;
 const OK_LOGO_AT = 5600;
 
 /**
- * The emblem phases of T-01: the manufacturer splash in the intro and, once powered, a
+ * The emblem phases of the screen: the manufacturer splash in the intro and, once powered, a
  * re-synced emblem every OK_CYCLE. `calm` (reduced motion or no flicker) shows the
  * settled emblem without the CRT boot flash and without the light pulse.
  */
@@ -584,9 +586,9 @@ function screenRaster(mode: typeof screen.mode, t: number, calm = false): Uint8A
     return r;
   }
   if (mode === 'rufen') {
-    // It has been waiting for this for eleven years and tries not to let it show.
-    drawText(r, w, hh, 'SPÄT', 3, 3, C.MINT);
-    if (frame % 6 < 3) for (let x = 3; x < 18; x++) r[12 * w + x] = C.AMBER;
+    // There is only one person it can mean.
+    drawText(r, w, hh, 'SIE', Math.floor((w - 14) / 2), 3, C.MINT);
+    if (frame % 6 < 3) for (let x = 3; x < w - 3; x++) r[12 * w + x] = C.AMBER;
     return r;
   }
   if (mode === 'ok') {
@@ -718,7 +720,7 @@ function setupOverlays(ctx: ScriptCtx) {
   scene.attach('terminal', scene.addOverlay(screenKey, termInfo.ox, termInfo.oy), 1);
   let lastScreen = '';
   const drawScreen = (time: number) => {
-    const mode = screen.mode !== 'idle' ? screen.mode : powered(s) ? 'ok' : imDienst(s) || scene.attract ? 'idle' : 'rufen';
+    const mode = screen.mode !== 'idle' ? screen.mode : powered(s) ? 'ok' : hatLaufzettel(s) || scene.attract ? 'idle' : 'rufen';
     if (mode === 'logo' && screen.t < 0) screen.t = time;
     const calm = ctx.settings.reducedMotion || !ctx.settings.flicker;
     const emblemOpts = screenEmblemOpts(mode, time, calm);
@@ -853,8 +855,8 @@ function setupOverlays(ctx: ScriptCtx) {
       lampBlink += dt;
       if (doorLamp(s) === 'red') doorLampImg.setAlpha(ctx.settings.reducedMotion ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(lampBlink * 1.6)));
       else doorLampImg.setAlpha(1);
-      // T-01 clears its throat until somebody reports for duty.
-      if (!imDienst(s) && s.flag('intro.done') && !scene.attract && !ctx.app.ui.blocking) {
+      // It clears its throat until somebody reports.
+      if (!hatLaufzettel(s) && s.flag('intro.done') && !scene.attract && !ctx.app.ui.blocking) {
         pieps -= dt;
         if (pieps <= 0) {
           pieps = 4.5;

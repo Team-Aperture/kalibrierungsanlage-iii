@@ -8,7 +8,7 @@ import * as Welle from '../../src/game/puzzles/k0/welle';
 
 const perms = (n: number): number[][] => (n ? perms(n - 1).flatMap((p) => Array.from({ length: n }, (_, i) => [...p.slice(0, i), n - 1, ...p.slice(i)])) : [[]]);
 
-describe('Rätsel 1: Das Regal, mit dem beide leben können', () => {
+describe('Rätsel 1: Zwei Vorschriften, ein Regal', () => {
   it('lists the tins alphabetically, each with its own letter and size', () => {
     for (const s of Regal.SHELVES) {
       const names = s.tins.map((t) => t.label);
@@ -39,7 +39,7 @@ describe('Rätsel 1: Das Regal, mit dem beide leben können', () => {
       expect(all.filter((o) => size(o) && apart(o)).length).toBeGreaterThan(1);
       expect(all.filter((o) => abc(o) && apart(o)).length).toBeGreaterThan(1);
       if (s.apart) expect(all.filter((o) => abc(o) && size(o)).length).toBe(7);
-      // Neither of the two former colleagues gets away with their own rule alone.
+      // Following only one of the two regulations is not enough.
       const bySize = s.tins.map((_t, i) => i).sort((a, b) => s.tins[a].size - s.tins[b].size);
       expect(Regal.isSolved(s, bySize)).toBe(false);
     }
@@ -137,25 +137,25 @@ describe('Rätsel 3: Der Knick', () => {
   });
 });
 
-describe('Rätsel 4: Zwei Schlösser, eine Kiste', () => {
-  /** The same rules written down a second time, as one flat table of shift ends. */
-  type S = { f: 0 | 1 | 2; n: 0 | 1 | 2; c: 'F' | 'N' | 'k'; m: 'F' | 'N' | 'k' };
-  const ends = (s: S, me: 'F' | 'N', both: boolean): S[] => {
+describe('Rätsel 4: Zug um Zug', () => {
+  /** The same rules written down a second time, as one flat table of turn ends. */
+  type S = { d: 0 | 1 | 2; a: 0 | 1 | 2; w: 'D' | 'A' | 'k'; s: 'D' | 'A' | 'k' };
+  const ends = (from: S, me: 'D' | 'A', both: boolean): S[] => {
     const seen = new Map<string, S>();
-    const todo = [s];
+    const todo = [from];
     while (todo.length) {
       const x = todo.pop()!;
       const id = JSON.stringify(x);
       if (seen.has(id)) continue;
       seen.set(id, x);
-      const mine = me === 'F' ? 'f' : 'n';
-      const theirs = me === 'F' ? 'n' : 'f';
+      const mine = me === 'D' ? 'd' : 'a';
+      const theirs = me === 'D' ? 'a' : 'd';
       // 0 = with its owner, 1 = open on the table, 2 = shut on the box
       if (x[mine] === 2) todo.push({ ...x, [mine]: 0 });
       else todo.push({ ...x, [mine]: 2 }, { ...x, [mine]: x[mine] === 1 ? 0 : 1 });
       if (x[theirs] === 1) todo.push({ ...x, [theirs]: 2 });
-      if (x.f !== 2 && x.n !== 2)
-        for (const t of both ? (['c', 'm'] as const) : (['c'] as const)) {
+      if (x.d !== 2 && x.a !== 2)
+        for (const t of both ? (['w', 's'] as const) : (['w'] as const)) {
           if (x[t] === me) todo.push({ ...x, [t]: 'k' });
           if (x[t] === 'k') todo.push({ ...x, [t]: me });
         }
@@ -163,52 +163,53 @@ describe('Rätsel 4: Zwei Schlösser, eine Kiste', () => {
     return [...seen.values()];
   };
   const fewest = (both: boolean, tableAllowed = true): number => {
-    let layer: S[] = [{ f: 0, n: 0, c: 'F', m: 'N' }];
-    for (let d = 1; d < 12; d++) {
+    let layer: S[] = [{ d: 0, a: 0, w: 'D', s: 'A' }];
+    for (let n = 1; n < 12; n++) {
       const next = new Map<string, S>();
-      for (const s of layer)
-        for (const e of ends(s, d % 2 ? 'F' : 'N', both)) {
-          // Between the shifts T-01 clears an open box.
-          if ((e.c === 'k' || e.m === 'k') && e.f !== 2 && e.n !== 2) continue;
-          if (!tableAllowed && (e.f === 1 || e.n === 1)) continue;
-          if (e.c === 'N' && (!both || e.m === 'F')) return d;
+      for (const from of layer)
+        for (const e of ends(from, n % 2 ? 'D' : 'A', both)) {
+          // The inspection empties a box that nobody has locked.
+          if ((e.w === 'k' || e.s === 'k') && e.d !== 2 && e.a !== 2) continue;
+          if (!tableAllowed && (e.d === 1 || e.a === 1)) continue;
+          if (e.w === 'A' && (!both || e.s === 'D')) return n;
           next.set(JSON.stringify(e), e);
         }
       layer = [...next.values()];
     }
     return 99;
   };
-  it('needs exactly as many shifts as T-01 has on record', () => {
-    expect(fewest(false)).toBe(4);
+  it('needs exactly as many turns as the form has lines', () => {
+    expect(Kiste.VORGAENGE.map((v) => v.things.length)).toEqual([1, 2]);
+    expect(Kiste.VORGAENGE.map((v) => v.turns)).toEqual([fewest(false), fewest(true)]);
     expect(fewest(true)).toBe(4);
-    // Without the open padlock on the table the second one would take seven: that is the riddle.
+    // Without an open padlock on the table the swap would take seven turns: that is the riddle.
     expect(fewest(true, false)).toBe(7);
     for (const v of Kiste.VORGAENGE) {
       const p = Kiste.plan(v, Kiste.anfang());
       expect(p).not.toBeNull();
       expect(Kiste.isSolved(v, p!)).toBe(true);
-      expect(Kiste.replay(v, p!)!.shift).toBe(v.shifts - 1);
-      expect(Kiste.plan({ ...v, shifts: v.shifts - 1 }, Kiste.anfang())).toBeNull();
+      expect(Kiste.replay(v, p!)!.turn).toBe(v.turns - 1);
+      expect(Kiste.plan({ ...v, turns: v.turns - 1 }, Kiste.anfang())).toBeNull();
     }
   });
   it('explains why something is not possible instead of losing anything', () => {
     const v = Kiste.VORGAENGE[0];
-    const drin = Kiste.replay(v, ['schoko'])!;
+    const drin = Kiste.replay(v, ['ausweis'])!;
     expect(Kiste.refuse(v, drin, 'ende')).toBe('ungesichert');
     expect(Kiste.step(v, drin, 'ende')).toBeNull();
-    const zu = Kiste.replay(v, ['schoko', 'schliess', 'ende'])!;
-    expect(Kiste.onDuty(zu)).toBe('N');
-    expect(Kiste.refuse(v, zu, 'schoko')).toBe('zu');
+    const zu = Kiste.replay(v, ['ausweis', 'schliess', 'ende'])!;
+    expect(Kiste.amZug(zu)).toBe('A');
+    expect(Kiste.refuse(v, zu, 'ausweis')).toBe('zu');
     expect(Kiste.refuse(v, zu, 'oeffne')).toBe('geht nicht');
-    expect(Kiste.refuse(v, zu, 'muetze')).toBe('geht nicht');
+    // The key only takes part in the real thing.
+    expect(Kiste.refuse(v, zu, 'schluessel')).toBe('geht nicht');
   });
   it('replays saved actions and rejects impossible ones', () => {
     const v = Kiste.VORGAENGE[1];
-    expect(Kiste.validActs(v, ['leg', 'ende', 'leg', 'muetze', 'fremd', 'ende'])).toBe(true);
+    expect(Kiste.validActs(v, ['leg', 'ende', 'leg', 'schluessel', 'fremd', 'ende'])).toBe(true);
     expect(Kiste.validActs(v, ['oeffne'])).toBe(false);
     expect(Kiste.validActs(v, ['tanzen'])).toBe(false);
     expect(Kiste.validActs(v, {})).toBe(false);
-    expect(Kiste.today(['leg', 'ende', 'leg', 'muetze'])).toEqual(['leg', 'muetze']);
   });
 });
 
@@ -244,7 +245,7 @@ describe('Rätsel 5: Nie zwei, nie keiner', () => {
     const s = Welle.SHAFTS[1];
     const [a, b] = s.discs;
     expect(a.bumps.length + b.bumps.length).toBeLessThan(s.n);
-    expect(s.discs[2].id).toBe('spaet');
+    expect(s.discs[2].id).toBe('hand');
   });
   it('turns, flips and leaves the rusted disc alone', () => {
     const s = Welle.SHAFTS[1];

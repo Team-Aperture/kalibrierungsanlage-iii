@@ -8,7 +8,7 @@ export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2, 3];
 export type RoomId =
   | 'wartungszelle'
   | 'schleuse'
-  | 'schichtraum'
+  | 'pausenraum'
   // Kapitel 1
   | 'vorraum'
   | 'musterhalle'
@@ -36,7 +36,7 @@ export type RoomId =
 /** Persistent door progression: LOCKED → POWERED → UNLOCKED → OPEN. */
 export type DoorState = 'LOCKED' | 'POWERED' | 'UNLOCKED' | 'OPEN';
 
-export type ItemId = 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken';
+export type ItemId = 'ausweis' | 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken';
 
 /** One chapter's world: everything the rooms of that chapter read and write. */
 export interface SaveData {
@@ -71,7 +71,7 @@ export interface SaveFile {
   savedAt: number;
 }
 
-/** Kapitel 0: five boards and what the late shift took care of. */
+/** Kapitel 0: five boards, the complaints that were settled, and how the player signed in. */
 export interface K0Data {
   /** Rätsel 1 – the shelf: which one, and the tin on every place. */
   regal: { round: number; order: number[]; solved: boolean; help: number };
@@ -79,13 +79,13 @@ export interface K0Data {
   kaffee: { round: number; on: number[]; solved: boolean; help: number };
   /** Rätsel 3 – the complaints: which one, and where its two folds are. */
   knick: { round: number; a: number; b: number; solved: boolean; help: number };
-  /** Rätsel 4 – the box with two padlocks: everything done so far. */
+  /** Rätsel 4 – the box with two padlocks: the plan written so far. */
   kiste: { round: number; acts: Act[]; solved: boolean; help: number };
   /** Rätsel 5 – the shaft at the gate: how the discs sit. */
   welle: { round: number; seats: Seat[]; solved: boolean; help: number };
   /** Real complaints that were settled (ids). */
   erledigt: string[];
-  /** The player's own line in the handover book. */
+  /** „Ich bin hier als …“: which of the four answers the player has signed in with. */
   eintrag: number | null;
 }
 

@@ -1,7 +1,7 @@
 {
   "name": "kalibrierungsanlage-iii",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.6.0",
   "description": "Die Kalibrierungsanlage III \u2013 Die \u00dcbergabe. Browserbasiertes 2.5D-Pixel-Art-Adventure von Team_Aperture (Kapitel 0 bis 3).",
   "type": "module",
   "scripts": {

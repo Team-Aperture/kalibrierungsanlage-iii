@@ -6,25 +6,30 @@ export interface ItemInfo {
 }
 
 export const ITEMS: Record<ItemId, ItemInfo> = {
+  ausweis: {
+    name: 'Testausweis',
+    description:
+      'Eine Plastikkarte, an einer Ecke verbogen. TESTPERSON, gültig bis auf Weiteres. Auf dem Foto musst du gerade niesen. Es war das beste von dreien.',
+  },
   sicherung: {
     name: 'Sicherung F3',
     description:
       'Ein Keramikzylinder mit Messingkappen, etwa so lang wie ein Finger. Auf dem Körper ist „F3“ eingeprägt. Er ist kühl und überraschend schwer.',
   },
   tasse: {
-    name: 'Tasse „SPÄT“',
+    name: 'Tasse „SIE“',
     description:
-      'Eine Emailletasse mit grünem Rand. Früh und Nacht haben ihre jeden Tag benutzt. In dieser hier standen elf Jahre lang Bleistifte. Die Kaffeemaschine wartet vermutlich schon.',
+      'Eine Emailletasse mit grünem Rand. Vorn steht SIE darauf, und damit bist du gemeint. Bis eben steckten Bleistifte darin. Irgendwo im Haus muss es eine Kaffeemaschine geben.',
   },
   spindschluessel: {
     name: 'Schlüssel zu Spind 3',
     description:
-      'Ein kleiner Schlüssel mit einem Papieranhänger: „Für die Spätschicht. (Falls du doch kommst.)“ Die Schrift ist zur Hälfte ordentlich und zur Hälfte Nacht.',
+      'Ein kleiner Schlüssel mit einem Papieranhänger. Auf der einen Seite steht SPIND 3, auf der anderen SIE. Er glänzt, als hätte ihn noch nie jemand benutzt.',
   },
   kurbel: {
     name: 'Kurbel mit grüner Scheibe',
     description:
-      'Eine Handkurbel aus Stahl mit rotem Griff. Der Vierkant ist blank gescheuert. Daran steckt eine grüne Nockenscheibe, noch in Papier gewickelt. Die hat noch nie jemand eingebaut.',
+      'Eine Handkurbel aus Stahl mit rotem Griff. Daran steckt eine grüne Nockenscheibe, noch in Papier gewickelt. Sie gehört in den Kasten neben dem Gitter. Eingebaut hat sie noch nie jemand.',
   },
   kappe: {
     name: 'Markerkappe',

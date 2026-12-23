@@ -1,74 +1,59 @@
 /**
- * "Nach Ihnen": what camera 9 has recorded every morning for eleven years. Played at the
- * handover book, because the handover of the last day did not take place in the book.
+ * "Kamera 9": proof that the player really left on 27 June. Played at the desk, before the
+ * signature. The camera hangs at the bus stop because of the bicycles, and only because of the
+ * bicycles.
  */
 
 import type { Shot } from './film';
-import { aufDerBank, jahre, jedenMorgen, letzterMorgen, masche, notizen } from './shots/haltestelle';
+import { heute, jedenAbend, letzterBus, wochen } from './shots/haltestelle';
 
-export const NACH_IHNEN: Shot[] = [
+const K9 = 'KAMERA 9';
+
+export const KAMERA_9: Shot[] = [
   {
-    id: 'halt',
+    id: 'k9-juni',
     ambience: 'wind',
-    make: jedenMorgen,
+    make: letzterBus,
     beats: [
-      { who: 'T-01', text: 'KAMERA 9. BUSHALTESTELLE. JEDEN MORGEN UM 6 UHR.', ms: 5200, sfx: [['hiss', 2300]] },
-      { text: 'Nacht hat Feierabend und will in den Bus hinein. Früh fängt gleich an und will aus dem Bus heraus.' },
-      { who: 'T-01', text: 'KAMERA 9 HAT KEINEN TON. ABER MAN KANN ES INZWISCHEN MITSPRECHEN.' },
-      { text: '„Nach Ihnen.“ „Nein, nach Ihnen.“ „Ich bitte Sie.“ „Ich bestehe darauf.“', ms: 7200 },
-      { who: 'T-01', text: 'DER BUS HATTE JEDEN MORGEN DREI MINUTEN VERSPÄTUNG. ELF JAHRE LANG.', sfx: [['hiss', 3400, { volume: 0.6 }]] },
+      { who: K9, text: 'BUSHALTESTELLE. 27. JUNI. LETZTER BUS.', ms: 5200, sfx: [['hiss', 2700]] },
+      { text: 'Da kommst du. Du siehst müde aus und ziemlich zufrieden.', ms: 6000 },
+      { text: 'Vor der Tür drehst du dich noch einmal um und winkst. Ein kleines Stück an Kamera 9 vorbei.', ms: 7000 },
+      { who: K9, text: 'FAHRGÄSTE EINGESTIEGEN: 1.', ms: 5200, sfx: [['hiss', 900], ['klack', 200, { volume: 0.5 }]] },
     ],
   },
   {
-    id: 'jahre',
+    id: 'k9-abends',
     ambience: 'wind',
-    make: jahre,
+    make: jedenAbend,
     beats: [
-      { text: 'Im Herbst: „Nach Ihnen.“', ms: 3800, sfx: 'chirpL' },
-      { text: 'Im Winter: „Nein, bitte. Nach Ihnen.“', ms: 4000 },
-      { text: 'Im Frühling: „Aber Sie waren doch zuerst da!“', ms: 4200, sfx: 'chirpR' },
-      { text: 'Im Sommer haben sie es ein einziges Mal gleichzeitig versucht.', ms: 5200, sfx: [['thud', 300, { volume: 0.5 }]] },
-      { who: 'T-01', text: 'DAS WAREN ELF MINUTEN VERSPÄTUNG. ES IST BIS HEUTE DER REKORD.', ms: 5600 },
+      { who: K9, text: '28. JUNI. LETZTER BUS.', ms: 4600, sfx: [['hiss', 2700]] },
+      { text: 'Der Bus hält. Die Tür geht auf. Der Fahrer wartet einen Moment.', ms: 5600 },
+      { who: K9, text: 'FAHRGÄSTE AUSGESTIEGEN: 0.', ms: 4600, sfx: [['hiss', 1300, { volume: 0.7 }]] },
+      { who: K9, text: '29. JUNI: 0. 30. JUNI: 0. 1. JULI: 0. 2. JULI: 0.', ms: 6400, sfx: [['klack', 0, { volume: 0.4 }], ['klack', 1300, { volume: 0.4 }], ['klack', 2600, { volume: 0.4 }], ['klack', 3900, { volume: 0.4 }]] },
     ],
   },
   {
-    id: 'notizen',
-    ambience: 'hum',
-    make: notizen,
-    beats: [
-      { who: 'FRÜH', text: '„An der Haltestelle lässt mich jeden Morgen jemand vor. Eine sehr angenehme Person.“', sfx: [['paper', 400]] },
-      { who: 'NACHT', text: '„Mich auch! So jemanden bräuchten wir hier mal.“', sfx: 'paper' },
-      { text: 'Das steht so im Übergabebuch. Direkt untereinander.', ms: 5200 },
-    ],
-  },
-  {
-    id: 'letzter',
+    id: 'k9-wochen',
     ambience: 'wind',
     music: 'erinnerung',
-    make: letzterMorgen,
+    make: wochen,
     beats: [
-      { who: 'T-01', text: '27. JUNI. DER LETZTE ARBEITSTAG.', ms: 4800, sfx: [['hiss', 2000]] },
-      { text: 'Es ist schon morgens um sechs warm. Früh trägt trotzdem eine Wollmütze. Sie war einmal ein Geschenk, und heute ist ja der letzte Tag.' },
-      { text: 'Nacht hebt den Arm, um „Nach Ihnen“ zu sagen. Und lässt ihn wieder sinken.', ms: 6200 },
+      { text: 'Eigentlich hängt Kamera 9 hier nur wegen der Fahrräder.', ms: 5400 },
+      { text: 'Im August ist sie ein Stück nach rechts gerutscht. Das lag bestimmt am Wind.', ms: 6200, sfx: [['ratchet', 700, { volume: 0.3 }]] },
+      { text: 'Im September war es wohl wieder der Wind.', ms: 5400, sfx: [['ratchet', 700, { volume: 0.3 }]] },
+      { text: 'Im Oktober ist kein einziges Fahrrad mehr im Bild. Nur noch die Bustür.', ms: 7200, sfx: [['ratchet', 700, { volume: 0.3 }]] },
     ],
   },
   {
-    id: 'masche',
-    ambience: 'wind',
-    make: masche,
+    id: 'k9-heute',
+    ambience: 'rain',
+    make: heute,
     beats: [
-      { text: 'In der dritten Reihe ist eine Masche heruntergefallen. So etwas sieht eigentlich niemand.', ms: 6600, sfx: [['beep', 1100, { volume: 0.4 }]] },
-      { text: 'Außer der Person, die sie gestrickt hat.', ms: 5200 },
-    ],
-  },
-  {
-    id: 'bank',
-    ambience: 'wind',
-    make: aufDerBank,
-    beats: [
-      { text: 'Zum ersten Mal seit elf Jahren sagt an dieser Bustür niemand ein Wort.', ms: 6400 },
-      { who: 'T-01', text: '06:00 UHR. BUS ABGEFAHREN. PÜNKTLICH. FAHRGÄSTE: 0.', ms: 6200, sfx: [['hiss', 500]] },
-      { who: 'T-01', text: 'AB HIER KANN ICH NICHT MEHR MITSPRECHEN.', ms: 7000 },
+      { who: K9, text: '25. NOVEMBER. LETZTER BUS.', ms: 5000, sfx: [['hiss', 2700]] },
+      { text: 'Der Bus hält. Die Tür geht auf. Der Fahrer wartet einen Moment.', ms: 5600 },
+      { text: 'Und dann steigst du aus.', ms: 5600 },
+      { who: K9, text: 'FAHRGÄSTE AUSGESTIEGEN: 1.', ms: 5600, sfx: [['beep', 300, { volume: 0.5 }]] },
+      { text: 'Diese Meldung hat Kamera 9 vierzehnmal abgeschickt. Innerhalb einer Minute.', ms: 8200, sfx: Array.from({ length: 14 }, (_, i): ['tink', number, { volume: number }] => ['tink', i * 240, { volume: 0.25 }]) },
     ],
   },
 ];

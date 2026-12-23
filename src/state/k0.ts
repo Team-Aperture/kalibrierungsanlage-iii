@@ -11,10 +11,10 @@ import { validActs, VORGAENGE, type Act } from '../game/puzzles/k0/kiste';
 import { SHAFTS, validSeats, type Seat } from '../game/puzzles/k0/welle';
 import type { K0Data, SaveData } from './types';
 
-/** The seven complaints that were meant. Everything else was a letter. */
+/** The seven complaints that were meant. Everything else was praise. */
 export const ECHTE = ['tasse', 'lampe', 'kalender', 'radio', 'haken', 'wels', 'pflanze'] as const;
 export type EchteId = (typeof ECHTE)[number];
-/** What can be written into the handover book. */
+/** What the player can sign in as. */
 export const EINTRAEGE = 4;
 
 export function defaultK0(): K0Data {
@@ -74,13 +74,13 @@ export function validateK0(raw: unknown): K0Data {
 export function normalizeChapter0(d: SaveData): void {
   const f = d.flags;
   const k = d.k0;
-  const carry = (item: 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel', has: boolean): void => {
+  const carry = (item: 'ausweis' | 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel', has: boolean): void => {
     d.inventory = d.inventory.filter((i) => i !== item);
     if (has) d.inventory.push(item);
   };
   const had = (item: 'sicherung' | 'kurbel') => d.inventory.includes(item);
   // From the far end of the chapter back to its beginning.
-  if (f['signal.started'] || f['signal.done'] || f['k0.buch'] || k.eintrag !== null || k.welle.solved) f['crank.used'] = true;
+  if (f['signal.started'] || f['signal.done'] || f['k0.akte'] || k.eintrag !== null || k.welle.solved) f['crank.used'] = true;
   if (f['crank.used']) {
     k.welle.solved = true;
     f['crank.in'] = true;
@@ -97,6 +97,7 @@ export function normalizeChapter0(d: SaveData): void {
   }
   if (f['fuse.inserted'] || had('sicherung')) f['fuse.taken'] = true;
   if (f['fuse.taken']) k.regal.solved = true;
+  carry('ausweis', !!f['k0.laufzettel'] && !k.kiste.solved);
   carry('sicherung', !!f['fuse.taken'] && !f['fuse.inserted']);
   carry('tasse', !!f['k0.tasse'] && !k.erledigt.includes('tasse'));
   carry('spindschluessel', k.kiste.solved && !f['locker.open']);

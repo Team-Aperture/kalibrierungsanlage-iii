@@ -11,8 +11,8 @@ mkdirSync(`${OUT}/k0`, { recursive: true });
 
 const flags = (...ids) => Object.fromEntries(ids.map((id) => [id, true]));
 const done = { solved: true };
-const DUTY = flags('intro.done', 'k0.dienst', 'k0.regal');
-const POWER = { ...DUTY, ...flags('fuse.taken', 'fuse.inserted') };
+const START = flags('intro.done', 'k0.laufzettel', 'k0.regal');
+const POWER = { ...START, ...flags('fuse.taken', 'fuse.inserted') };
 const OUT_THERE = { ...POWER, ...flags('schleuse.seen', 'k0.linse', 'k0.raum') };
 const SHAFT = { ...OUT_THERE, ...flags('k0.wand', 'k0.kiste', 'k0.spind', 'locker.open', 'crank.taken', 'crank.in') };
 const lit = { regal: done, kaffee: done };
@@ -23,15 +23,16 @@ const PHONE = devices['Pixel 7'];
 /** name → where to look and what to do there before the picture is taken. */
 const SHOTS = {
   'wartungszelle-dark': { ctx: WIDE, start: true, keys: ['KeyW', 500] },
-  'wartungszelle-lit': { ctx: WIDE, room: ['wartungszelle', { arrival: 'saved', flags: POWER, k0: lit }], walk: [120, 60] },
+  'wartungszelle-lit': { ctx: WIDE, room: ['wartungszelle', { arrival: 'saved', flags: POWER, k0: lit }], walk: [36, 96] },
   schleuse: { ctx: WIDE, room: ['schleuse', { arrival: 'saved', flags: OUT_THERE, k0: lit }], walk: [150, 22] },
-  'k0/schichtraum': { ctx: WIDE, room: ['schichtraum', { arrival: 'start', flags: OUT_THERE, k0: lit }], walk: [40, 62] },
-  'k0/regal': { ctx: WIDE, room: ['wartungszelle', { arrival: 'saved', flags: DUTY, k0: { regal: { round: 1 } } }], use: 'shelf' },
-  'k0/knick': { ctx: WIDE, room: ['schichtraum', { arrival: 'start', flags: { ...OUT_THERE, 'k0.wand': true }, k0: { ...lit, knick: { round: 1 } } }], use: 'wand' },
-  'k0/kiste': { ctx: WIDE, room: ['schichtraum', { arrival: 'start', flags: { ...OUT_THERE, ...flags('k0.wand', 'k0.kiste') }, k0: { ...lit, knick: done, kiste: { round: 1, acts: ['leg', 'schliess'] } } }], use: 'kiste' },
+  'k0/pausenraum': { ctx: WIDE, room: ['pausenraum', { arrival: 'start', flags: OUT_THERE, k0: lit }], walk: [40, 62] },
+  'k0/regal': { ctx: WIDE, room: ['wartungszelle', { arrival: 'saved', flags: START, k0: { regal: { round: 1 } } }], use: 'shelf' },
+  'k0/knick': { ctx: WIDE, room: ['pausenraum', { arrival: 'start', flags: { ...OUT_THERE, 'k0.wand': true }, k0: { ...lit, knick: { round: 1 } } }], use: 'wand' },
+  'k0/kiste': { ctx: WIDE, room: ['pausenraum', { arrival: 'start', flags: { ...OUT_THERE, ...flags('k0.wand', 'k0.kiste') }, k0: { ...lit, knick: done, kiste: { round: 1, acts: ['ausweis'] } } }], use: 'kiste' },
   'k0/welle': { ctx: WIDE, room: ['schleuse', { arrival: 'fromZelle', flags: SHAFT, k0: { ...lit, knick: done, kiste: done, welle: { round: 1 } } }], use: 'gateBox' },
+  'k0/stempel': { ctx: WIDE, room: ['schleuse', { arrival: 'fromPausenraum', flags: { ...OUT_THERE, ...flags('k0.wand', 'k0.kiste', 'k0.spind') }, k0: { ...lit, knick: done, kiste: done } }], item: 'spindschluessel', use: 'locker', stamp: true },
   'k0/phone-kaffee': { ctx: PHONE, room: ['wartungszelle', { arrival: 'saved', flags: POWER, k0: { regal: done, kaffee: { round: 1, on: [4, 2] } } }], use: 'panel' },
-  'k0/haltestelle': { ctx: WIDE, film: ['bank', 0] },
+  'k0/kamera9': { ctx: WIDE, film: ['k9-juni', 2] },
   'film-teich': { ctx: WIDE, film: ['teich', 1] },
   'phone-portrait': { ctx: PHONE, start: true, use: 'terminal', talk: 2 },
 };
@@ -59,6 +60,7 @@ for (const [name, shot] of Object.entries(SHOTS)) {
       await page.waitForTimeout(shot.keys[1]);
       await page.keyboard.up(shot.keys[0]);
     }
+    if (shot.item) await page.evaluate((id) => window.__ka3.state.give(id), shot.item);
     if (shot.walk) await page.evaluate(([x, y]) => window.__ka3.scene.walkTo(x, y), shot.walk);
     await page.waitForTimeout(2500);
     if (shot.use) {
@@ -70,6 +72,14 @@ for (const [name, shot] of Object.entries(SHOTS)) {
           await page.keyboard.press('Enter');
         }
         await page.waitForTimeout(2500);
+      } else if (shot.stamp) {
+        // Whatever is said or handed over before the arm comes out is skipped.
+        for (let i = 0; i < 200 && !(await page.locator('.stempel-bild').count()); i++) {
+          if (await page.locator('.terminal-view').count()) await page.keyboard.press('Escape');
+          else if (await page.evaluate(() => window.__ka3.ui.dialogue.open)) await page.keyboard.press('Enter');
+          await page.waitForTimeout(200);
+        }
+        await page.waitForTimeout(2600);
       } else {
         // Whatever is said on the way to the board is skipped.
         for (let i = 0; i < 80 && !(await page.locator('.puzzle.k1').count()); i++) {

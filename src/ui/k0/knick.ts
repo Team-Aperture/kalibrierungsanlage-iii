@@ -37,7 +37,7 @@ export function knickPanel(o: KnickOpts): PixelPanel {
   const x0 = () => Math.floor((W - width(n()) * CW) / 2);
   const paperH = () => 20 + n().rows.length * ROW();
   const lowY = () => PAPER_Y + paperH() + 14;
-  const paper = () => (n().by === 'frueh' ? { hell: C.AMBER, mitte: C.OCHRE, tief: C.BR4, ink: C.BR0, blass: C.BR2 } : { hell: C.S10, mitte: C.S9, tief: C.S7, ink: C.S2, blass: C.S5 });
+  const paper = () => (n().farbe === 'gelb' ? { hell: C.AMBER, mitte: C.OCHRE, tief: C.BR4, ink: C.BR0, blass: C.BR2 } : { hell: C.S10, mitte: C.S9, tief: C.S7, ink: C.S2, blass: C.S5 });
   const colX = (c: number) => x0() + c * CW - 1;
 
   const typed = (b: Buf, s: string, x: number, y: number, c: number | ((i: number) => number)): void => {
@@ -51,8 +51,8 @@ export function knickPanel(o: KnickOpts): PixelPanel {
     const x = x0() - 5;
     // The page as it was handed in.
     sheet(b, x, PAPER_Y, w, paperH());
-    zeichen(b, n().by === 'frueh' ? 'F' : 'N', x + 4, PAPER_Y + 4, p.ink);
-    text(b, `BESCHWERDE NR. ${n().nr}`, x + 15, PAPER_Y + 5, p.tief);
+    zeichen(b, 'brief', x + 4, PAPER_Y + 4, p.tief);
+    text(b, `NR. ${n().nr} · ${n().von}`, x + 15, PAPER_Y + 5, p.tief);
     const [a, z] = f;
     // The strip that will vanish.
     for (let yy = PAPER_Y; yy < PAPER_Y + paperH(); yy++)
@@ -196,7 +196,7 @@ export function knickPanel(o: KnickOpts): PixelPanel {
     if (stage === 1)
       return [
         'Zwischen den beiden Falzen verschwindet in jeder Zeile derselbe Streifen. Such dir ein einziges Wort, das ohne ein paar Buchstaben etwas ganz anderes heißt. Hier gibt es vier davon, und sie stehen alle untereinander.',
-        'Such dir zuerst eine Zeile aus. In der zweiten steckt ganz hinten ein Wort, das Nacht wichtig war. Du musst nur alles davor loswerden, bis auf DAS.',
+        'Such dir zuerst eine Zeile aus. In der zweiten steckt ganz hinten ein kurzes Wort, das zu einer Lampe passt. Du musst nur alles davor loswerden, bis auf DAS.',
         'Diesmal ist der Zettel eine Auskunft: Wo ist etwas? Ganz vorn steht jedes Mal schon der Anfang des Satzes. Ganz hinten steht das Ende.',
       ][round];
     if (stage === 2)

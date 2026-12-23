@@ -1,54 +1,39 @@
 /**
- * Vorgang 40-B: a box with two padlocks, a bar of chocolate that went one way, a woollen cap
- * that came the other way, and the only case T-01 has never been able to close.
+ * RÜCKGABE: the player hands in the Testausweis, the facility hands out the key to locker 3,
+ * and neither wants to go first. For such cases there is a box with two padlocks.
  */
 
 import type { Line } from '../../ui/dialogue';
-import { FR, ME, N, NA, T1 } from '../k1/lines';
+import { A, ME, N } from '../k1/lines';
 
-const ZU: Line = N('Eine Holzkiste mit der Aufschrift 40-B. Vorn hängen zwei Schlösser, ein gelbes und ein blaues. Beide sind zu. Innen klappert etwas Kleines.');
+const KISTE: Line = N('Eine Holzkiste unter einem Schild: RÜCKGABE. Vorn hängen zwei offene Vorhängeschlösser, ein gelbes und ein grünes. Daneben ist eine kleine Klappe in der Tischplatte.');
 
 /** Before the complaints have been read. */
-export const KISTE_ANSEHEN: Line[] = [ZU];
-export const KISTE_WARTET: Line[] = [
-  ZU,
-  T1('VORGANG 40-B IST NOCH NICHT AN DER REIHE. ZUERST KOMMEN DIE BESCHWERDEN.', 'formular'),
-  ME('„Wie viele sind denn noch vor ihm dran?“'),
-  T1('112. SIE HÄNGEN HINTER IHNEN.'),
-];
+export const KISTE_ANSEHEN: Line[] = [KISTE];
+export const KISTE_WARTET: Line[] = [KISTE, A('DIE RÜCKGABE KOMMT ERST NACH DEN BESCHWERDEN. REIHENFOLGE IST REIHENFOLGE.', 'nein'), ME('„Wie viele sind denn noch vor mir dran?“'), A('NIEMAND. NUR 112 BESCHWERDEN. SIE HÄNGEN HINTER IHNEN.', 'formular')];
 
 export const KISTE_ZUERST: Line[] = [
-  ZU,
-  ME('„Der Schlüssel ist da drin. Und die Kiste ist abgeschlossen. Zweimal.“'),
-  T1('ICH HABE DIE ERSATZSCHLÜSSEL.', 'froh'),
-  ME('„Super! Dann mach mal auf.“'),
-  T1('DIE HERAUSGABE ERFOLGT NUR GEGEN VOLLSTÄNDIGE AUFKLÄRUNG VON VORGANG 40-B.', 'formular'),
-  ME('„Was ist denn damals passiert?“'),
-  T1('VOR NEUN JAHREN GELANGTE EINE TAFEL SCHOKOLADE VON FRÜH ZU NACHT. UND EINE GESTRICKTE MÜTZE VON NACHT ZU FRÜH.', 'uhr'),
-  T1('PRIVATES RÄUME ICH ZWISCHEN DEN SCHICHTEN WEG. ICH HABE NICHTS GEFUNDEN.', 'denkt'),
-  ME('„Weil beides in der Kiste war?“'),
-  T1('DIE KISTE WAR ABGESCHLOSSEN. ZU JEDEM SCHLOSS GAB ES NUR EINEN SCHLÜSSEL. UND NIEMAND HAT SEINEN HERGEGEBEN.', 'streng'),
-  T1('ICH DENKE SEIT NEUN JAHREN DARÜBER NACH. IMMER ZWISCHEN ZWEI SCHICHTEN. DA IST NICHT VIEL ZEIT.', 'denkt'),
-  ME('„Dann spielen wir es doch einfach nach.“'),
+  KISTE,
+  A('STEMPEL 4: RÜCKGABE. SIE GEBEN IHREN TESTAUSWEIS ZURÜCK. DAFÜR ERHALTEN SIE DEN SCHLÜSSEL ZU SPIND 3.', 'person'),
+  N('Die Klappe geht auf. Ein Greifarm hält dir einen kleinen Schlüssel hin. Als du danach greifst, zieht er ihn wieder zurück.'),
+  A('ERST DER AUSWEIS.', 'nein'),
+  ME('„Erst der Schlüssel!“'),
+  N('Ihr seht euch eine Weile an. Also du und der Greifarm.'),
+  A('FÜR DIESEN FALL GIBT ES DIE KISTE. SIE UND DIE ANLAGE SIND ABWECHSELND AN DER REIHE. SIE FANGEN AN.', 'pfeil'),
+  A('NACH JEDEM ZUG KOMMT DIE KONTROLLE. WAS DANN NICHT IN EINER ABGESCHLOSSENEN KISTE LIEGT, GEHT INS FUNDBÜRO.', 'auge'),
+  ME('„Und wie lange dauert es, bis man es von dort zurückbekommt?“'),
+  A('DAS IST NOCH NIE VORGEKOMMEN.', 'leer'),
+  ME('„Dann schließen wir lieber alles gut ab.“'),
+  A('DIE ANLAGE HÄLT SICH AN JEDEN ABLAUFPLAN. SIE HATTE NUR NOCH NIE EINEN. BITTE SCHREIBEN SIE EINEN FÜR BEIDE.', 'formular'),
 ];
-export const KISTE_WEITER: Line[] = [T1('VORGANG 40-B. ICH LEGE ALLES WIEDER SO HIN, WIE ES WAR.', 'formular')];
+export const KISTE_WEITER: Line[] = [A('RÜCKGABE. IHR ABLAUFPLAN LIEGT NOCH HIER. DER GREIFARM HAT SOLANGE GEWARTET.', 'formular')];
 
 export const KISTE_GELOEST: Line[] = [
-  T1('SIE HABEN SICH GEGENSEITIG IHRE OFFENEN SCHLÖSSER HINGELEGT.', 'denkt'),
-  T1('ICH HABE SIE JEDEN MORGEN AUF DEM TISCH LIEGEN SEHEN.', 'still'),
-  ME('„Und warum hast du sie nicht weggeräumt?“'),
-  T1('WERKZEUG DARF LIEGEN BLEIBEN.', 'formular'),
-  T1('SIE HABEN NIE GEGEN DIENSTANWEISUNG 3 VERSTOSSEN. KEIN EINZIGES MAL. ICH HABE ES GERADE GEPRÜFT.', 'haken'),
-  ME('„Klingst du etwa stolz?“'),
-  T1('ICH KLINGE IMMER SO.', 'froh'),
-  N('Unter dem Bildschirm geht eine Klappe auf. Darin liegen zwei kleine Ersatzschlüssel, ein gelber und ein blauer.'),
-  T1('VORGANG 40-B: GEKLÄRT. DIENSTANWEISUNG 3: AUSGESETZT. BIS AUF WEITERES.', 'haken'),
+  N('Der Greifarm nimmt deinen Testausweis und hält ihn lange gegen das Licht.'),
+  A('AUSWEIS ERHALTEN. DAS FOTO IST SEHR SCHLECHT.', 'person'),
+  ME('„Ich musste gerade niesen.“'),
+  A('ES WIRD AUFGEHOBEN.', 'haken'),
+  N('Und du hast den Schlüssel zu Spind 3. Daran hängt ein kleiner Anhänger mit einem einzigen Wort: SIE.'),
+  A('ES HAT ZU KEINER ZEIT ETWAS OFFEN HERUMGELEGEN. DAS FUNDBÜRO IST ENTTÄUSCHT.', 'text'),
 ];
-export const KISTE_INHALT: Line[] = [
-  N('In der Kiste liegt ein leeres Schokoladenpapier, sauber zusammengefaltet. Darauf steht: „Hat geschmeckt!“ Darunter liegt ein kleiner Schlüssel mit einem Anhänger.'),
-  FR('„Für die Spätschicht.“'),
-  NA('„Falls du doch kommst.“'),
-  ME('„Der ist für mich?“'),
-  T1('ES STEHT DARAUF.', 'haken'),
-];
-export const KISTE_OFFEN: Line[] = [N('Die Kiste steht offen, und beide Schlösser liegen davor. In all den Jahren war nie etwas anderes darin als Geschenke.')];
+export const KISTE_OFFEN: Line[] = [N('Die Kiste steht offen, und beide Schlösser liegen davor. Unter der Klappe poliert der Greifarm deinen alten Testausweis. Er gibt sich große Mühe.')];

@@ -1,7 +1,7 @@
 /**
  * The cell's share of Kapitel 0: shelf R-2 with its nine tins (in disorder, in both orders at
- * once, and without the fuse), the small rack next to it, the late shift's cup, and the notes
- * the other two shifts left on everything.
+ * once, and without the fuse), the small rack next to it, the player's cup, and a regulation or
+ * a label on everything else.
  */
 
 import { WZ, type Box3 } from '../../../content/rooms/wartungszelle.layout';
@@ -10,7 +10,7 @@ import { M } from '../../materials';
 import { C } from '../../palette';
 import { FACE, Surface, TAG, type Frag, type Shader } from '../../surface';
 import { bevel, inRect, planksLike, seam, steel, stencil } from './shaderlib';
-import { note } from './zettel';
+import { note, type Blatt } from './zettel';
 
 const surfaceFor = (b: Box3, extra: Box3[] = []): Surface => Surface.forBoxes([b, ...extra], 2);
 
@@ -110,7 +110,7 @@ export function buildShelf(state: ShelfState): Surface {
   return s;
 }
 
-/** The cup nobody ever drank from. It holds pencils. */
+/** The player's cup. Nobody ever drank from it, so it holds pencils. */
 export const CUP_BOX: Box3 = WZ.cup;
 export function buildCup(): Surface {
   const [x0, y0, z0] = CUP_BOX;
@@ -130,16 +130,16 @@ export function buildCup(): Surface {
   return s;
 }
 
-/** Notes on the left wall (u runs from the front to the corner). */
+/** Sheets on the left wall (u runs from the front to the corner). */
 export function leftNotes(f: Frag): boolean {
-  // Above shelf R-2: two orders, both approved. Next to the fan: it has no motor.
-  return note(f, 99, 43, 'F', 6, 6.5) || note(f, 107, 43, 'N', 6, 6.5) || note(f, 36, 36, 'F', 5, 5) || note(f, 36, 30, 'N', 5, 5);
+  // Above shelf R-2: two regulations, both approved. Next to the fan: it has no motor.
+  return note(f, 99, 43, 'gelb', 6, 6.5) || note(f, 107, 43, 'blau', 6, 6.5) || note(f, 36, 33, 'gelb', 5, 5);
 }
 
-/** Notes on things: u and v are face coordinates of the thing itself. */
-export const PANEL_NOTES = (f: Frag): boolean => note(f, 18, 5, 'N', 5, 6) || note(f, 24, 7, 'F', 5, 6);
-export const CRATE_NOTE = (f: Frag, who: 'F' | 'N'): boolean => f.tag === FACE.LEFT && note(f, f.w - 8, 2.6, who, 5, 5);
-export const MACHINE_NOTES = (f: Frag): boolean => note(f, 1.4, 13, 'F', 5.2, 5.4) || note(f, 1.4, 6.6, 'N', 5.2, 5.4);
+/** Sheets on things: u and v are face coordinates of the thing itself. */
+export const PANEL_NOTES = (f: Frag): boolean => note(f, 21, 6, 'gelb', 6, 7);
+export const CRATE_NOTE = (f: Frag, farbe: Blatt): boolean => f.tag === FACE.LEFT && note(f, f.w - 8, 2.6, farbe, 5, 5);
+export const MACHINE_NOTES = (f: Frag): boolean => note(f, 1.2, 9, 'weiss', 6, 6);
 
 /** Number display on M-3. */
 export const M3_CELL_BOX: Box3 = [86, 96, 9, 108, 101, 29];

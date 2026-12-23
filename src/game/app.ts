@@ -661,7 +661,7 @@ export class GameApp {
 
   /** Test hook: jump to a room of Kapitel 0 with the prerequisites for being there. */
   debugWarp(room: RoomId): void {
-    this.debugK0(room, room === 'wartungszelle' ? { flags: { 'intro.done': true } } : { flags: { 'intro.done': true, 'k0.dienst': true, 'fuse.inserted': true }, k0: { kaffee: { solved: true } }, arrival: 'start' });
+    this.debugK0(room, room === 'wartungszelle' ? { flags: { 'intro.done': true } } : { flags: { 'intro.done': true, 'k0.laufzettel': true, 'fuse.inserted': true }, k0: { kaffee: { solved: true } }, arrival: 'start' });
   }
 
   /** Test hook: start Kapitel 0 in a room with a given story state. */

@@ -1,7 +1,7 @@
 /**
  * The gallery's share of Kapitel 0: the warm doorway to the break room, the gate box with its
- * discs, the locker of a shift that does not exist, the tool board, the handover desk and the
- * repeater that shows what M-3 measures.
+ * discs, the player's locker, the tool board, the desk with the player's file and the repeater
+ * that shows what M-3 measures.
  */
 
 import { SL } from '../../../content/rooms/schleuse.layout';
@@ -10,7 +10,7 @@ import { bevel, darkPaint, inRect, planksLike, rustStreaks, steel, stencil, vent
 import { M } from '../../materials';
 import { C } from '../../palette';
 import { FACE, Surface, TAG, type Frag } from '../../surface';
-import { badge, note, warmLight } from './zettel';
+import { note, warmLight } from './zettel';
 
 function surfaceFor(box: Box3, extra: Box3[] = []): Surface {
   return Surface.forBoxes([box, ...extra], 2);
@@ -100,21 +100,27 @@ export function buildGateBox(complete: boolean): Surface {
 }
 
 /**
- * Spind 3, whose owner was made up eleven years ago. Closed, open with everything in it, or
- * open with the crank and the letter taken out.
+ * Spind 3, reserved for the player. Closed, open with everything in it, or open with the crank
+ * and the certificate taken out.
  */
 export function buildLocker(state: 'closed' | 'crank' | 'empty'): Surface {
   const [x0, y0, z0, x1, y1, z1] = SL.locker;
   const s = surfaceFor(SL.locker, [[x0, y0, z0, x1, y1 + 18, z1]]);
   const open = state !== 'closed';
   const label = (f: Frag): boolean => {
-    if (inRect(f, 2, 28, 16, 7)) {
-      f.mat = M.PAPER;
-      f.alb = 0.95;
-      if (stencil(f, 'SPÄT', 2.6, 34)) f.emi = C.S2;
+    if (inRect(f, 3, 28, 14, 7)) {
+      f.mat = M.GREEN_PAINT;
+      f.alb = 0.4;
+      if (stencil(f, 'SIE', 4.6, 34)) f.emi = C.WHITE;
       return true;
     }
-    return badge(f, f.u - 10, f.v - 21, 'S', 4);
+    // The protective film is still on the handle.
+    if (inRect(f, 14.6, 10, 3.4, 8) && (f.u < 15.4 || f.v > 17 || (f.u + f.v) % 3 < 0.8)) {
+      f.mat = M.PAPER;
+      f.alb = 0.8;
+      return true;
+    }
+    return false;
   };
   s.box(x0, y0, z0, x1, y1, z1, (f) => {
     steel(f, 0.52, 441);
@@ -132,7 +138,7 @@ export function buildLocker(state: 'closed' | 'crank' | 'empty'): Surface {
   if (open) {
     s.quad({ x: x0 + 1, y: y0 + 1, z: 2 }, { x: x1 - x0 - 2, y: 0, z: 0 }, { x: 0, y: 0, z: z1 - 3 }, (f) => {
       darkPaint(f, 0.5, 442);
-      // Bunting for somebody who never came.
+      // Bunting, for the occasion.
       const k = Math.floor(f.u / 3);
       const du = Math.abs((f.u % 3) - 1.5);
       const rope = f.h - 1.6 - Math.sin((f.u / f.w) * Math.PI) * 2;
@@ -143,7 +149,7 @@ export function buildLocker(state: 'closed' | 'crank' | 'empty'): Surface {
     s.quad({ x: x0 + 1, y: y1, z: 2 }, { x: 0, y: y0 - y1 + 1, z: 0 }, { x: 0, y: 0, z: z1 - 3 }, (f) => (darkPaint(f, 0.36, 449), true), FACE.RIGHT);
     s.quad({ x: x0 + 1, y: y0 + 1, z: 2 }, { x: x1 - x0 - 2, y: 0, z: 0 }, { x: 0, y: y1 - y0 - 1, z: 0 }, (f) => (steel(f, 0.44, 450), true), FACE.TOP);
     s.box(x0 + 1.5, y0 + 1, 28, x1 - 1.5, y1 - 0.5, 29, (f) => (steel(f, 0.6, 445), true));
-    // A helmet, green, with dust instead of scratches.
+    // A helmet, green, without a single scratch.
     s.cylV(x0 + 6.4, y0 + 7, 3.6, 29, 30.4, (f) => ((f.mat = M.GREEN_PAINT), (f.alb = 0.6), true));
     s.cylV(x0 + 6.4, y0 + 6.4, 2.8, 30.4, 33, (f) => ((f.mat = M.GREEN_PAINT), (f.alb = f.tag === TAG.CYL_SIDE ? 0.72 : 0.85), true));
     // A knitted cap on a hook.
@@ -156,7 +162,7 @@ export function buildLocker(state: 'closed' | 'crank' | 'empty'): Surface {
       s.box(x0 + 5, y0 + 4, 3, x0 + 6.4, y0 + 5.2, 24, (f) => (steel(f, 0.9, 446), true));
       s.box(x0 + 5, y0 + 4, 21, x0 + 10, y0 + 5.2, 22.4, (f) => (steel(f, 0.9, 447), true));
       s.box(x0 + 9, y0 + 3.8, 14, x0 + 10.4, y0 + 5.4, 22, (f) => ((f.mat = M.RED_PAINT), (f.alb = 0.7), true));
-      // The letter.
+      // The certificate.
       s.box(x0 + 12, y0 + 5, 4, x0 + 17, y0 + 5.6, 11, (f) => {
         f.mat = M.PAPER;
         f.alb = 0.98;
@@ -219,14 +225,19 @@ export function buildWrench(): Surface {
   return s;
 }
 
-/** The handover desk: a book for all three shifts, and a slot that answers. */
+/** The desk: the player's file, a place to sign, and a slot that confirms it. */
 export function buildDesk(paper: boolean): Surface {
   const [x0, y0, , x1, y1, z1] = SL.desk;
   const s = surfaceFor(SL.desk, [[x0, 0, 0, x1, y1 + 3, z1 + 14]]);
   s.box(x0 + 1, y0, 0, x1 - 1, y1 - 2, z1 - 6, (f) => {
     planksLike(f, 0.5, 631);
     if (f.tag === FACE.LEFT) {
-      for (const [who, u] of [['F', 4], ['N', 9], ['S', 14]] as const) if (badge(f, f.u - u, f.v - 9.6, who, 2.6)) return true;
+      if (inRect(f, 2, 7, 14, 7)) {
+        f.mat = M.GREEN_PAINT;
+        f.alb = 0.4;
+        if (stencil(f, 'SIE', 3.6, 13)) f.emi = C.WHITE;
+        return true;
+      }
       if (inRect(f, 3, 3, 12, 2)) {
         f.alb = 0.05;
         return true;
@@ -241,20 +252,31 @@ export function buildDesk(paper: boolean): Surface {
       f.alb = Math.floor(f.v * 2) % 2 && f.u > 1 && f.u < 6 ? 0.5 : 1;
       return true;
     }, FACE.LEFT);
-  // Slanted top with the open book on it.
+  // Slanted top with a very thick folder on it.
   const O = { x: x0, y: y0, z: z1 };
   const U = { x: x1 - x0, y: 0, z: 0 };
   const V = { x: 0, y: y1, z: -6 };
   s.quad(O, U, V, (f) => {
     planksLike(f, 0.62, 632);
-    const u = f.u - 10;
-    const v = f.v;
-    if (Math.abs(u) < 8 && v > 2 && v < 12) {
+    const u = f.u - 3;
+    const v = f.v - 1.6;
+    // The green pen, once somebody has asked for it nicely.
+    if (f.u > 16.6 && f.u < 17.8 && f.v > 3 && f.v < 11) {
+      f.mat = M.GREEN_PAINT;
+      f.alb = 0.8;
+      return true;
+    }
+    if (u > -0.8 && u < 12.8 && v > -0.8 && v < 10.4) {
+      // Papers sticking out on two sides, and the cover with its label.
       f.mat = M.PAPER;
-      f.alb = Math.abs(u) < 0.5 ? 0.35 : 0.98;
-      if (Math.abs(u) > 1.4 && Math.abs(u) < 7 && Math.floor(v) % 2 === 0) {
-        f.mat = u < 0 ? M.AMBER_FLAT : M.STEEL_FLAT;
-        f.alb = u < 0 ? 0.42 : 0.6;
+      f.alb = Math.floor((u + v) * 2) % 2 ? 0.94 : 0.7;
+      if (u > 0 && u < 12 && v > 0 && v < 9.6) {
+        f.mat = M.HAZARD;
+        f.alb = u < 1.4 ? 0.5 : 0.72;
+        if (u > 3 && u < 10.6 && v > 2 && v < 6) {
+          f.mat = M.PAPER;
+          f.alb = v > 3.4 && v < 4.4 && u > 4 && u < 9.4 ? 0.3 : 1;
+        }
       }
     }
     return true;
@@ -300,10 +322,10 @@ export function buildRepeater(): Surface {
   return s;
 }
 
-/** Notes on the back wall of the gallery. */
+/** Sheets on the back wall of the gallery. */
 export function gangNotes(f: Frag): boolean {
-  // At the gate box: how one gets on when two people do not want to blame each other.
-  // Next to the locker: about the two fans that drive each other.
+  // At the gate box: where the crank is, and a much smaller one that says yes.
+  // Opposite the railing: how far the paper planes have got.
   const z = SL.PD;
-  return note(f, 114, z + 32, 'F') || note(f, 114, z + 24, 'N') || note(f, 114, z + 16, 'F') || note(f, 78, z + 40, 'F', 5, 5) || note(f, 78, z + 34, 'N', 5, 5);
+  return note(f, 113, z + 28, 'gelb', 7, 7) || note(f, 115, z + 22, 'weiss', 3, 3) || note(f, 43, z + 30, 'blau', 8, 9);
 }

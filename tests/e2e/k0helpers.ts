@@ -148,13 +148,13 @@ export async function solveShaft(page: Page, touch = false): Promise<void> {
 }
 
 /** Where to go for each of the seven complaints that were meant. */
-const WO: Record<EchteId, [prop: string, room: 'schichtraum' | 'schleuse']> = {
-  tasse: ['kaffee', 'schichtraum'],
-  lampe: ['lampe', 'schichtraum'],
-  kalender: ['kalender', 'schichtraum'],
-  radio: ['radio', 'schichtraum'],
-  wels: ['rohr', 'schichtraum'],
-  pflanze: ['pflanze', 'schichtraum'],
+const WO: Record<EchteId, [prop: string, room: 'pausenraum' | 'schleuse']> = {
+  tasse: ['kaffee', 'pausenraum'],
+  lampe: ['lampe', 'pausenraum'],
+  kalender: ['kalender', 'pausenraum'],
+  radio: ['radio', 'pausenraum'],
+  wels: ['rohr', 'pausenraum'],
+  pflanze: ['pflanze', 'pausenraum'],
   haken: ['wrench', 'schleuse'],
 };
 
@@ -162,10 +162,10 @@ export interface Route {
   touch?: boolean;
   /** Settle all seven real complaints on the way. */
   all?: boolean;
-  /** Which line goes into the handover book (0 to 3). */
+  /** As what the player signs in again (0 to 3). */
   entry?: number;
-  /** What the player says to console T-01. */
-  comfort?: string;
+  /** Who gets the one form of praise the player may fill in: tuer, lampe or kaffee. */
+  praise?: string;
 }
 
 /** From the first line in the cell to the end of the signal, everything by hand. Returns all lines shown. */
@@ -174,7 +174,7 @@ export async function playK0(page: Page, o: Route = {}): Promise<string[]> {
   const p = { touch, timeout: 180_000 };
   const said: string[] = [];
   const add = (lines: string[]) => void said.push(...lines);
-  const settle = async (room: 'schichtraum' | 'schleuse') => {
+  const settle = async (room: 'pausenraum' | 'schleuse') => {
     if (!o.all) return;
     for (const id of ECHTE) if (WO[id][1] === room) add(await use(page, WO[id][0], undefined, p));
   };
@@ -187,35 +187,38 @@ export async function playK0(page: Page, o: Route = {}): Promise<string[]> {
   await solveShelf(page, touch);
   add(await afterPanel(page, p));
   expect((await info(page)).inventory).toContain('sicherung');
+  await expect(goal(page)).toContainText('in den Verteiler V-2');
   add(await use(page, 'panel', undefined, { ...p, panel: true }));
   await solveNet(page, touch);
   add(await afterPanel(page, p));
   await expect(goal(page)).toContainText('Schleuse 0-1 ist offen');
 
   add(await go(page, 'exit', 'schleuse', p));
-  await expect(goal(page)).toContainText('steht eine Tür offen');
-  add(await go(page, 'pause', 'schichtraum', p));
-  await expect(goal(page)).toContainText('Beschwerden');
+  await expect(goal(page)).toContainText('Stempel 3 gibt es im Pausenraum');
+  add(await go(page, 'pause', 'pausenraum', p));
+  await expect(goal(page)).toContainText('Lies die Beschwerden');
   add(await use(page, 'wand', undefined, { ...p, panel: true }));
   await solveFolds(page, touch);
-  add(await afterPanel(page, { ...p, choose: o.comfort ? [o.comfort] : undefined }));
-  await expect(goal(page)).toContainText('Kiste');
-  await settle('schichtraum');
+  add(await afterPanel(page, { ...p, choose: o.praise ? [o.praise] : undefined }));
+  await expect(goal(page)).toContainText('Tausch in der Kiste');
+  await settle('pausenraum');
   add(await use(page, 'kiste', undefined, { ...p, panel: true }));
   await solveBox(page, touch);
   add(await afterPanel(page, p));
+  // The badge has been handed in, and the key has come back for it.
   expect((await info(page)).inventory).toEqual(['spindschluessel']);
 
   add(await go(page, 'gang', 'schleuse', p));
-  await expect(goal(page)).toContainText('Spind');
+  await expect(goal(page)).toContainText('Schließ deinen Spind auf');
   add(await use(page, 'locker', undefined, p));
   expect((await info(page)).inventory).toEqual(['kurbel']);
+  await expect(goal(page)).toContainText('Setz die Kurbel in den Kasten');
   add(await use(page, 'gateBox', undefined, { ...p, panel: true }));
   await solveShaft(page, touch);
   add(await afterPanel(page, p));
   expect((await info(page)).doors.schott02).toBe('OPEN');
   await settle('schleuse');
-  await expect(goal(page)).toContainText('Übergabebuch');
+  await expect(goal(page)).toContainText('lies am Pult deine Akte');
   add(await use(page, 'desk', undefined, { ...p, choose: [`eintrag${o.entry ?? 0}`], until: async () => page.evaluate(() => !!document.querySelector('#ending')) }));
   return said;
 }
