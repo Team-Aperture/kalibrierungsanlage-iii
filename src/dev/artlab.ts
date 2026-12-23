@@ -35,7 +35,7 @@ export function runArtLab(root: HTMLElement): void {
     { surf: WZA.buildTerminal(), box: toBox(WZ.terminal) },
     { surf: WZA.buildPanel(false), box: toBox(WZ.panel) },
     { surf: WZA.buildDoor(0, 1), box: toBox(WZ.doorBox) },
-    { surf: WZA.buildShelf(false), box: toBox(WZ.shelf) },
+    { surf: WZA.buildShelf('start'), box: toBox(WZ.shelf) },
     { surf: WZA.buildMachine(), box: toBox(WZ.machine) },
     { surf: WZA.buildTransformer(), box: toBox(WZ.transformer) },
     { surf: WZA.buildBench(), box: toBox(WZ.bench) },

@@ -173,8 +173,8 @@ export interface PanelSpec {
   dock?: boolean;
   /** True during the short beat after the solving move: closing then would skip the scene. */
   finishing?: () => boolean;
-  /** How the buttons under the board are laid out when there are many: 3 × n words or a row of letters. */
-  keys?: 'words' | 'letters';
+  /** How the buttons under the board are laid out when there are many: 3 × n words, a row of letters or 2 × n sentences. */
+  keys?: 'words' | 'letters' | 'saetze';
   /** Called when focus moves to a hit (previews). */
   onFocus?: (id: string | null) => void;
   /** Arrow keys steer something on the board instead of moving between spots. */
@@ -271,7 +271,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const titleEl = h('span', { text: titleOf() });
   const head = h('div', { class: 'head' }, h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), titleEl), goalEl);
   const side = h('div', { class: 'side' }, pad, readout, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
-  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
+  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}${spec.keys ? ` has-${spec.keys}` : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
 
   function layout(): void {
@@ -287,6 +287,8 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       // Beside the board the side column keeps room for its text (the panel is at most 1040 px).
       maxW = narrow ? Math.min(window.innerWidth - 32, 640) : Math.min(window.innerWidth * 0.56, 620);
       maxH = narrow ? window.innerHeight * 0.58 : window.innerHeight - 60;
+      // Low screens: sentences sit in a bar at the bottom edge, and the board fits above it.
+      if (!narrow && spec.keys === 'saetze' && window.innerHeight <= 500) maxH -= 58;
     }
     const k = Math.max(1, Math.floor(Math.min((maxW * dpr) / spec.w, (maxH * dpr) / spec.h)));
     css = k / dpr;

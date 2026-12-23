@@ -1,4 +1,5 @@
 import type { RoomId } from '../../state/types';
+import { pausenraum } from './k0/pausenraum';
 import { hauspost } from './k1/hauspost';
 import { lacknische } from './k1/lacknische';
 import { magazin } from './k1/magazin';
@@ -27,6 +28,7 @@ export const ROOMS: Record<RoomId, RoomDef> = {
   // Kapitel 0
   wartungszelle,
   schleuse,
+  pausenraum,
   // Kapitel 1
   vorraum,
   musterhalle,

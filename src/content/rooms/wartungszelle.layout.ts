@@ -23,6 +23,8 @@ export const WZ = {
   machine: [74, 58, 0, 118, 102, 66] as Box3,
   transformer: [156, 84, 0, 188, 118, 58] as Box3,
   bench: [0, 124, 0, 20, 156, 21] as Box3,
+  /** The player's cup on the workbench. */
+  cup: [9, 146, 21, 15, 152, 31] as Box3,
   crates: [166, 6, 0, 190, 32, 28] as Box3,
   tally: [0, 128, 24, 2, 154, 46] as Box3,
   /** Wall columns (solid, baked into the background). */

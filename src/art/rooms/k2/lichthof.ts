@@ -42,6 +42,11 @@ export function pane(y: number, z: number): boolean {
   return false;
 }
 
+const arched = (w: { y0: number; y1: number }, y: number, z: number): boolean => {
+  const r = (w.y1 - w.y0) / 2;
+  return z > WZ.z0 && z < WZ.z1 && (z < WZ.z1 - r || Math.hypot(y - w.y0 - r, z - (WZ.z1 - r)) < r);
+};
+
 /** Light from the moon at a point of the hall: does the line to it pass through a pane? */
 const throughWindow = (x: number, y: number, z: number): number => {
   const t = x / (x - MOON.x);
@@ -100,7 +105,7 @@ export const LH_LIGHTING: Record<string, LightingState> = {
  * The beams themselves: for every pixel the line of sight is sampled, and each sample
  * asks whether the moon can see it through a pane. Palette indices, 255 = nothing.
  */
-export function moonbeams(strength = 0.5): { idx: Uint8Array; w: number; h: number; ox: number; oy: number } {
+export function moonbeams(strength = 0.5, [bright, mid, faint]: readonly [number, number, number] = [C.S9, C.S7, C.S6]): { idx: Uint8Array; w: number; h: number; ox: number; oy: number } {
   const ox = -W;
   const oy = -H;
   const w = L + W;
@@ -131,8 +136,48 @@ export function moonbeams(strength = 0.5): { idx: Uint8Array; w: number; h: numb
       for (let j = 0; j < 2; j++)
         for (let i = 0; i < 2; i++) {
           const k = bayer(px + i, py + j);
-          if (k < d) idx[(py + j) * w + px + i] = k < d * 0.3 ? C.S9 : k < d * 0.66 ? C.S7 : C.S6;
+          if (k < d) idx[(py + j) * w + px + i] = k < d * 0.3 ? bright : k < d * 0.66 ? mid : faint;
         }
+    }
+  return { idx, w, h, ox, oy };
+}
+
+/** The same beams once the sun is up. */
+export const SUNBEAMS = [C.PEACH, C.OCHRE, C.BR4] as const;
+
+/** What the windows show after the sunrise; goes over the night that is painted into the wall. */
+export function morningPanes(): { idx: Uint8Array; w: number; h: number; ox: number; oy: number } {
+  const D = 8;
+  const ox = -D - W;
+  const oy = -WZ.z1;
+  const w = W + D;
+  const h = WZ.z1 + W / 2;
+  const idx = new Uint8Array(w * h).fill(255);
+  const ramp = [C.AMBER, C.PEACH, C.PEACH, C.S10, C.S9, C.S8, C.S7];
+  for (let py = 0; py < h; py++)
+    for (let px = 0; px < w; px++) {
+      const sx = ox + px + 0.5;
+      const sy = oy + py + 0.5;
+      const y = -D - sx;
+      const z = (y - D) / 2 - sy;
+      const front = -sx;
+      // Seen through the opening at the front of the wall, on the glass at its back.
+      if (!pane(y, z) || !LH.windows.some((q) => front > q.y0 && front < q.y1 && arched(q, front, front / 2 - sy))) continue;
+      const n = bayer(px, py);
+      const v = ((z - 48) / 92) * 6.6 + (n - 0.5) * 1.3 - Math.max(0, 1 - Math.hypot((y - 150) / 60, (z - 66) / 34)) * 2.4;
+      let c: number = ramp[Math.max(0, Math.min(6, Math.round(v)))];
+      const d = Math.hypot(y - 150, z - 68);
+      if (d < 9) c = d < 7.6 ? C.WHITE : C.PEACH;
+      const hill = 50 + Math.sin(y * 0.035) * 6 + fbm(y * 0.05, 3, 2503, 2) * 8;
+      if (z < hill) c = n < 0.4 ? C.S8 : C.S7;
+      for (let i = -1; i <= 1; i++) {
+        const k = Math.floor(y / 9) + i;
+        const cx = k * 9 + 4 + (hash2(k, 1, 2504) - 0.5) * 5;
+        const top = 50 + hash2(k, 2, 2505) * 18;
+        const hw = Math.max(0, (top - z) * 0.28) * (0.75 + ((((top - z) % 5) + 5) % 5) * 0.09);
+        if (z < top && Math.abs(y - cx) < hw) c = n < 0.35 ? C.G1 : C.G0;
+      }
+      idx[py * w + px] = c;
     }
   return { idx, w, h, ox, oy };
 }

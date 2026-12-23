@@ -6,15 +6,30 @@ export interface ItemInfo {
 }
 
 export const ITEMS: Record<ItemId, ItemInfo> = {
+  ausweis: {
+    name: 'Testausweis',
+    description:
+      'Eine Plastikkarte, an einer Ecke verbogen. TESTPERSON, gültig bis auf Weiteres. Auf dem Foto musst du gerade niesen. Es war das beste von dreien.',
+  },
   sicherung: {
-    name: 'Sicherungseinsatz F3',
+    name: 'Sicherung F3',
     description:
       'Ein Keramikzylinder mit Messingkappen, etwa so lang wie ein Finger. Auf dem Körper ist „F3“ eingeprägt. Er ist kühl und überraschend schwer.',
   },
-  kurbel: {
-    name: 'Handkurbel',
+  tasse: {
+    name: 'Tasse „SIE“',
     description:
-      'Eine Notkurbel aus Stahl mit rotem Griff. Der Vierkant am Ende ist blank gescheuert – sie wurde oft benutzt.',
+      'Eine Emailletasse mit grünem Rand. Vorn steht SIE darauf, und damit bist du gemeint. Bis eben steckten Bleistifte darin. Irgendwo im Haus muss es eine Kaffeemaschine geben.',
+  },
+  spindschluessel: {
+    name: 'Schlüssel zu Spind 3',
+    description:
+      'Ein kleiner Schlüssel mit einem Papieranhänger. Auf der einen Seite steht SPIND 3, auf der anderen SIE. Er glänzt, als hätte ihn noch nie jemand benutzt.',
+  },
+  kurbel: {
+    name: 'Kurbel mit grüner Scheibe',
+    description:
+      'Eine Handkurbel aus Stahl mit rotem Griff. Daran steckt eine grüne Nockenscheibe, noch in Papier gewickelt. Sie gehört in den Kasten neben dem Gitter. Eingebaut hat sie noch nie jemand.',
   },
   kappe: {
     name: 'Markerkappe',
@@ -35,7 +50,8 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
     name: 'Rohling',
     description:
       'Ein Schlüssel, in den noch niemand Zähne gefeilt hat. Er passt nirgends. B-RADF1SH sagt: Das ist kein Fehler. Der hat noch alles vor sich.',
-  },  marken: {
+  },
+  marken: {
     name: 'Spielmarken',
     description:
       'Schwere Messingmarken mit einer Krähe auf der einen und den Worten NOCH EINE RUNDE auf der anderen Seite. N3-CR0W gibt dir für jedes gerettete Spiel eine. „Man kann sie nicht kaufen“, sagt er. „Man kann damit auch nichts kaufen. Es ist ein sehr stabiles System.“',

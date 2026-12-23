@@ -228,7 +228,8 @@ export function buildDisplay(text: string): Surface {
 
 export const SHELF_BOX: Box3 = FB.shelf;
 /** Things people lost. The happier ones are further up. GUN1-BANDE sits on the middle board. */
-export function buildLostShelf(): Surface {
+/** With the three folded hats on the top board, or with the card that says they have been collected. */
+export function buildLostShelf(hats = true): Surface {
   const b = FB.shelf;
   const s = surfaceFor([[b[0], 0, 0, b[3], b[4], b[5] + 20]]);
   const boards = [3, 27, 51, 74];
@@ -259,11 +260,19 @@ export function buildLostShelf(): Surface {
     return true;
   });
   s.cylV(208, 7, 3.6, 38, 41, flat(M.COPPER, 0.6));
-  // Top board: a row of hats, a small globe, a trophy for second place.
-  for (const [x, m, a] of [[206, M.STEEL_DARK, 0.3], [220, M.CLOTH, 0.5], [234, M.GREEN_PAINT, 0.5]] as const) {
-    s.cylV(x, 7, 5.4, 53, 54.4, flat(m, a));
-    s.cylV(x, 7, 3.4, 54.4, 59, flat(m, a));
-  }
+  // Top board: three hats, flat as plates, a trophy for second place, a small globe.
+  if (hats)
+    for (const [x, m, a] of [[206, M.AMBER_FLAT, 0.72], [220, M.GREEN_FLAT, 0.8], [234, M.RED_FLAT, 0.55]] as const) {
+      s.cylV(x, 7, 6, 53, 54.2, flat(M.STEEL_DARK, 0.34));
+      s.cylV(x, 7, 4.2, 54.2, 55.2, flat(m, a));
+      s.cylV(x, 7, 4, 55.2, 56.4, flat(M.STEEL_DARK, 0.42));
+    }
+  else
+    s.box(214, 6, 53, 226, 8, 60, (f) => {
+      f.mat = M.PAPER;
+      f.alb = f.tag === FACE.LEFT && f.v > 1.4 && f.v < 5.6 && Math.floor(f.v) % 2 === 0 && f.u > 1.5 && f.u < 10.5 ? 0.42 : 0.9;
+      return true;
+    });
   s.cylV(252, 7, 2.2, 53, 56, flat(M.COPPER, 0.6));
   s.cylV(252, 7, 4, 56, 62, flat(M.COPPER, 0.7));
   s.cylV(268, 7, 4.4, 55, 63, (f) => ((f.mat = M.GREEN_PAINT), (f.alb = 0.4 + (fbm(f.u * 0.3, f.v * 0.3, 2353, 2) > 0.52 ? 0.3 : 0)), true));
@@ -438,6 +447,7 @@ export function buildHeap(): Surface {
 export const FBK = {
   bg: 'fb.bg',
   shelf: 'fb.shelf',
+  shelfLeer: 'fb.shelf.leer',
   counter: 'fb.counter',
   machine: 'fb.machine',
   chairs: 'fb.chairs',
@@ -453,7 +463,8 @@ export const FBK = {
 export function fundJobs(): BakeJob[] {
   return [
     { key: FBK.bg, build: buildFundBg },
-    { key: FBK.shelf, build: buildLostShelf },
+    { key: FBK.shelf, build: () => buildLostShelf() },
+    { key: FBK.shelfLeer, build: () => buildLostShelf(false) },
     { key: FBK.counter, build: buildCounter },
     { key: FBK.machine, build: buildMachine },
     { key: FBK.chairs, build: buildChairs },
@@ -476,7 +487,7 @@ export const PREVIEW = {
     { key: FBK.bg, build: buildFundBg, bg: true },
     ...(light === 'zu' ? [] : [{ key: FBK.lockers, build: buildOpenLockers, box: B(LOCKERS_BOX) }]),
     { key: FBK.nr47, build: () => buildDisplay('NR 47'), box: B(DISPLAY_BOX) },
-    { key: FBK.shelf, build: buildLostShelf, box: B(SHELF_BOX) },
+    { key: FBK.shelf, build: () => buildLostShelf(light !== 'leer'), box: B(SHELF_BOX) },
     { key: FBK.counter, build: buildCounter, box: B(COUNTER_BOX) },
     { key: FBK.machine, build: buildMachine, box: B(MACHINE_BOX) },
     { key: FBK.chairs, build: buildChairs, box: B(CHAIRS_BOX) },

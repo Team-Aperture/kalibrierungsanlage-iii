@@ -12,10 +12,10 @@ import { defaultFile, defaultSave, normalize } from './save';
 import { normalizeK1 } from './k1';
 import { normalizeK2 } from './k2';
 import { normalizeK3 } from './k3';
-import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K1Data, type K2Data, type K3Data, type RoomId, type SaveData, type SaveFile } from './types';
+import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type K1Data, type K2Data, type K3Data, type RoomId, type SaveData, type SaveFile } from './types';
 
 export interface StateEvents extends Record<string, unknown> {
-  change: { kind: 'flag' | 'item' | 'door' | 'puzzle' | 'seen' | 'room' | 'k1' | 'k2' | 'k3'; key: string };
+  change: { kind: 'flag' | 'item' | 'door' | 'seen' | 'room' | 'k0' | 'k1' | 'k2' | 'k3'; key: string };
 }
 
 export class GameState extends Emitter<StateEvents> {
@@ -74,9 +74,28 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Switches "Fortsetzen" to another chapter's slot (creating it fresh if needed). */
   useChapter(ch: ChapterId, fresh = false): void {
+    // Whoever has finished a chapter can go on to the next one, even while playing this one again.
+    const next = CHAPTER_IDS.find((c) => c === ch + 1);
+    if (fresh && next && this.file.slots[ch]?.chapterComplete) this.file.slots[next] ??= defaultSave(next);
     if (fresh || !this.file.slots[ch]) this.file.slots[ch] = defaultSave(ch);
     this.file.current = ch;
     this.emit('change', { kind: 'room', key: this.data.room });
+  }
+
+  get k0(): K0Data {
+    return this.data.k0;
+  }
+
+  k0Changed(key: string): void {
+    this.emit('change', { kind: 'k0', key });
+  }
+
+  /**
+   * What the facility has on file from Kapitel 0, also when it is looked up from Kapitel 1:
+   * the settled complaints and how the player has signed in belong to Kapitel 0's own slot.
+   */
+  get akte(): K0Data {
+    return this.file.slots[0]?.k0 ?? this.data.k0;
   }
 
   get k1(): K1Data {
@@ -161,14 +180,6 @@ export class GameState extends Emitter<StateEvents> {
 
   setPlayer(x: number, y: number, facing: Facing8): void {
     this.data.player = { x, y, facing };
-  }
-
-  get puzzle() {
-    return this.data.puzzles.energiepfad;
-  }
-
-  puzzleChanged(): void {
-    this.emit('change', { kind: 'puzzle', key: 'energiepfad' });
   }
 
   /** Counts one more help stage for the current chapter's statistics. */

@@ -66,6 +66,7 @@ export class UI {
   private hintTimer = 0;
   private movedOnce = false;
   private cinematic = false;
+  private picture: (() => void) | null = null;
   pendingItem: ItemId | null = null;
   layout: DisplayLayout | null = null;
   inGame = false;
@@ -439,7 +440,20 @@ export class UI {
     return true;
   }
 
+  /** A picture above the conversation. It cannot be clicked, and it never outlives its scene. */
+  showPicture(el: HTMLElement, stop: () => void): void {
+    this.dropPicture();
+    this.picture = stop;
+    this.stage.append(el);
+  }
+
+  dropPicture(): void {
+    this.picture?.();
+    this.picture = null;
+  }
+
   closeAll(): void {
+    this.dropPicture();
     while (this.modals.length) this.closeModal(this.modals[this.modals.length - 1].el);
     this.dialogue.close();
   }

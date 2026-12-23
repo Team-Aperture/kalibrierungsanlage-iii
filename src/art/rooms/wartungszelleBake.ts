@@ -21,8 +21,9 @@ export const WZK = {
   panelEmpty: 'wz.panel.empty',
   panelFuse: 'wz.panel.fuse',
   door: (variant: string) => `wz.door.${variant}`,
-  shelfFull: 'wz.shelf.full',
-  shelfTaken: 'wz.shelf.taken',
+  shelf: (state: A.ShelfState) => `wz.shelf.${state}`,
+  cup: 'wz.cup',
+  messwert: 'wz.messwert',
   machine: 'wz.machine',
   transformer: 'wz.transformer',
   bench: 'wz.bench',
@@ -49,7 +50,9 @@ export interface WzArt {
   screen: FaceMapper;
   panelSurface: Surface;
   doorSurface: Surface;
-  /** Renders the panel's 3×3 indicator lamps for a set of lamp colours (palette index or 255). */
+  /** The figure on M-3. */
+  messwert: FaceMapper;
+  /** Renders the panel's 3×2 indicator lamps for a set of lamp colours (palette index or 255). */
   renderPanelGrid(colors: number[]): HTMLCanvasElement;
   bounds: { x: number; y: number; w: number; h: number };
 }
@@ -63,8 +66,8 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
     { key: WZK.terminal, build: () => A.buildTerminal() },
     { key: WZK.panelEmpty, build: () => A.buildPanel(false) },
     { key: WZK.panelFuse, build: () => A.buildPanel(true) },
-    { key: WZK.shelfFull, build: () => A.buildShelf(false) },
-    { key: WZK.shelfTaken, build: () => A.buildShelf(true) },
+    ...(['start', 'geuebt', 'solved', 'taken'] as const).map((st) => ({ key: WZK.shelf(st), build: () => A.buildShelf(st) })),
+    { key: WZK.cup, build: () => A.buildCup() },
     { key: WZK.machine, build: () => A.buildMachine() },
     { key: WZK.transformer, build: () => A.buildTransformer() },
     { key: WZK.bench, build: () => A.buildBench() },
@@ -105,6 +108,8 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
 
   // Machine rotor glow seen through the drum slot (8 frames).
   const machine = surfaces.get(WZK.machine)!;
+  const D = A.M3_CELL_FACE;
+  const messwert = new FaceMapper(machine, D.O, D.U, D.V, D.w, D.h, (m) => m === M.GLASS);
   const slot = A.MACHINE_SLOT;
   for (let f = 0; f < 8; f++) {
     const cv = maskOverlay(
@@ -126,7 +131,7 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
     WZK.machineLamps,
     maskOverlay(
       machine,
-      (m, _x, y, z) => m === M.GLASS && (z >= 51 || (y > 101.5 && z > 8 && z < 30)),
+      (m, x, y, z) => m === M.GLASS && (z >= 51 || (x < 85 && y > 101.5 && z > 8 && z < 30)),
       (px, py, _x, y, z) => {
         if (z >= 51) return (py & 1) === 0 ? C.CYAN : C.MINT;
         return y > 101.5 ? (px % 3 === 0 ? C.AMBER : C.MINT) : 255;
@@ -159,10 +164,10 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
   const renderPanelGrid = (colors: number[]) =>
     maskOverlay(
       panelSurface,
-      (m, x, _y, z) => m === M.GLASS && x >= grid.x0 && x < grid.x0 + 9 && z >= grid.z0 && z < grid.z0 + 9,
+      (m, x, _y, z) => m === M.GLASS && x >= grid.x0 && x < grid.x0 + 9 && z >= grid.z0 && z < grid.z0 + 6,
       (_px, _py, x, _y, z) => {
         const c = Math.floor((x - grid.x0) / 3);
-        const r = 2 - Math.floor((z - grid.z0) / 3);
+        const r = 1 - Math.floor((z - grid.z0) / 3);
         return colors[r * 3 + c] ?? 255;
       },
     );
@@ -170,6 +175,7 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
   const bg = surfaces.get(WZK.bg)!;
   cached = {
     screen,
+    messwert,
     panelSurface,
     doorSurface,
     renderPanelGrid,

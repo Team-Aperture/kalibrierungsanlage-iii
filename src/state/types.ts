@@ -1,4 +1,6 @@
 import type { Facing8 } from '../core/projection';
+import type { Act } from '../game/puzzles/k0/kiste';
+import type { Seat } from '../game/puzzles/k0/welle';
 
 export type ChapterId = 0 | 1 | 2 | 3;
 export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2, 3];
@@ -6,6 +8,7 @@ export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2, 3];
 export type RoomId =
   | 'wartungszelle'
   | 'schleuse'
+  | 'pausenraum'
   // Kapitel 1
   | 'vorraum'
   | 'musterhalle'
@@ -33,16 +36,7 @@ export type RoomId =
 /** Persistent door progression: LOCKED → POWERED → UNLOCKED → OPEN. */
 export type DoorState = 'LOCKED' | 'POWERED' | 'UNLOCKED' | 'OPEN';
 
-export type ItemId = 'sicherung' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken';
-
-export interface PuzzleSave {
-  /** Rotation (0…3, quarter turns clockwise) of each of the nine tiles. */
-  rot: number[];
-  solved: boolean;
-  /** Highest hint stage revealed (0 = none). */
-  hints: number;
-  moves: number;
-}
+export type ItemId = 'ausweis' | 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken';
 
 /** One chapter's world: everything the rooms of that chapter read and write. */
 export interface SaveData {
@@ -53,7 +47,6 @@ export interface SaveData {
   inventory: ItemId[];
   flags: Record<string, boolean>;
   doors: Record<string, DoorState>;
-  puzzles: { energiepfad: PuzzleSave };
   /** Objects the player has inspected at least once. */
   seen: string[];
   playTime: number;
@@ -61,6 +54,8 @@ export interface SaveData {
   /** Help stages used in this chapter (the hint the player GIVES never counts). */
   hintsUsed: number;
   savedAt: number;
+  /** Chapter-0 progress (all done in chapter 1, inert after that). */
+  k0: K0Data;
   /** Chapter-1 progress (inert in the other chapters). */
   k1: K1Data;
   /** Chapter-2 progress (inert in the other chapters). */
@@ -74,6 +69,24 @@ export interface SaveFile {
   current: ChapterId;
   slots: { 0?: SaveData; 1?: SaveData; 2?: SaveData; 3?: SaveData };
   savedAt: number;
+}
+
+/** Kapitel 0: five boards, the complaints that were settled, and how the player signed in. */
+export interface K0Data {
+  /** Rätsel 1 – the shelf: which one, and the tin on every place. */
+  regal: { round: number; order: number[]; solved: boolean; help: number };
+  /** Rätsel 2 – the emergency net: devices in the order they were switched on. */
+  kaffee: { round: number; on: number[]; solved: boolean; help: number };
+  /** Rätsel 3 – the complaints: which one, and where its two folds are. */
+  knick: { round: number; a: number; b: number; solved: boolean; help: number };
+  /** Rätsel 4 – the box with two padlocks: the plan written so far. */
+  kiste: { round: number; acts: Act[]; solved: boolean; help: number };
+  /** Rätsel 5 – the shaft at the gate: how the discs sit. */
+  welle: { round: number; seats: Seat[]; solved: boolean; help: number };
+  /** Real complaints that were settled (ids). */
+  erledigt: string[];
+  /** „Ich bin hier als …“: which of the four answers the player has signed in with. */
+  eintrag: number | null;
 }
 
 export type Reply = 'hiii' | 'tuer' | 'verschwiegen';

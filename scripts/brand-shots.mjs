@@ -35,9 +35,9 @@ im.resize((int(im.width * s), int(im.height * s)), Image.NEAREST).save(sys.argv[
 const state = (room, x, y, facing, extra = {}) => `(() => {
   const a = window.__ka3;
   const d = JSON.parse(JSON.stringify(a.state.data));
-  d.flags = { 'intro.done': true, 'fuse.taken': true, 'fuse.inserted': true, 'terminal.read': true, ...${JSON.stringify(extra)} };
+  d.flags = { 'intro.done': true, 'k0.laufzettel': true, 'k0.regal': true, 'fuse.taken': true, 'fuse.inserted': true, 'schleuse.seen': true, 'k0.linse': true, ...${JSON.stringify(extra)} };
   d.inventory = [];
-  d.puzzles.energiepfad = { rot: [1,2,2,1,0,2,1,0,3], solved: true, hints: 0, moves: 9 };
+  d.k0.regal.solved = d.k0.kaffee.solved = true;
   d.doors.schleuse01 = 'OPEN';
   d.room = '${room}';
   d.player = { x: ${x}, y: ${y}, facing: '${facing}' };
@@ -69,21 +69,21 @@ async function titleShot(page, file) {
   await titleShot(page, 'title-phone.png');
   await page.context().close();
 }
-// 3. In-world: T-01 showing the emblem (powered room), then the terminal reader.
+// 3. In-world: the wall screen in the first room showing the emblem (powered room).
 {
   const page = await open({ viewport: { width: 1280, height: 720 } });
   await page.evaluate(state('wartungszelle', 70, 40, 'N'));
   await page.waitForFunction(() => window.__ka3.scene && !window.__ka3.scene.attract, null, { timeout: 20000 });
-  // Wait for the emblem phase of T-01's cycle (9 s, emblem from 5.6 s), plus its boot.
+  // Wait for the emblem phase of its cycle (9 s, emblem from 5.6 s), plus its boot.
   await page.waitForFunction(() => {
     const t = window.__ka3.scene.time.now % 9000;
     return t > 6500 && t < 8000;
   }, null, { timeout: 20000, polling: 50 });
-  await page.screenshot({ path: `${OUT}/_t01.png` });
-  // Centre of T-01's screen face (see TERMINAL_SCREEN).
+  await page.screenshot({ path: `${OUT}/_screen.png` });
+  // Centre of the screen's face (see TERMINAL_SCREEN).
   const p = await page.evaluate(() => window.__ka3.debugScreenPoint(41.5, 13, 29.5));
-  crop(`${OUT}/_t01.png`, `${OUT}/inworld-t01.png`, p.x - 120, p.y - 68, 240, 135, 4);
-  rmSync(`${OUT}/_t01.png`);
+  crop(`${OUT}/_screen.png`, `${OUT}/inworld-screen.png`, p.x - 120, p.y - 68, 240, 135, 4);
+  rmSync(`${OUT}/_screen.png`);
   await page.keyboard.press('Escape').catch(() => {});
   await page.context().close();
 }

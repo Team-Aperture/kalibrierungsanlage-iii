@@ -13,6 +13,10 @@ import { C } from '../palette';
 import { emblemDecal } from '../brand/decal';
 import { bevel, darkPaint, grime, hazard, inRect, rivets, rustStreaks, seam, stencil, steel, vent } from '../shaders';
 import { FACE, NO_EMI, Surface, TAG, type Frag, type Shader } from '../surface';
+import { CRATE_NOTE, leftNotes, M3_CELL_BOX, m3Display, MACHINE_NOTES, PANEL_NOTES } from './k0/zelle';
+import { note } from './k0/zettel';
+
+export { buildCup, buildShelf, CUP_BOX, M3_CELL_FACE, SHELF_BOX, type ShelfState } from './k0/zelle';
 
 const { W, D, H } = WZ;
 
@@ -225,6 +229,7 @@ const leftWallShader: Shader = (f) => {
   // RIGHT face of the left wall box: u = D − y.
   const u = f.u;
   const v = f.v;
+  if (leftNotes(f)) return true;
   wallPanel(f, u, v, 100);
   // Stencilled room name on the band.
   if (v >= WZ.band0 && v < WZ.band1 && stencil(f, 'WARTUNGSZELLE 03', 22, WZ.band1 - 2)) {
@@ -232,7 +237,7 @@ const leftWallShader: Shader = (f) => {
     f.alb = 0.95;
   }
   // Panel numbers.
-  if (stencil(f, 'R-2', 116, 47)) {
+  if (stencil(f, 'R-2', 84, 47)) {
     f.mat = M.STEEL;
     f.alb = 0.9;
   }
@@ -412,7 +417,7 @@ function surfaceFor(box: Box3, extra: Box3[] = [], pad = 2): Surface {
   return Surface.forBoxes([box, ...extra], pad);
 }
 
-/** Terminal T-01: console desk with keyboard and a CRT monitor. */
+/** The old screen: console desk with keyboard and a CRT monitor. */
 export function buildTerminal(): Surface {
   const s = surfaceFor(WZ.terminal);
   const body: Shader = (f) => {
@@ -422,7 +427,7 @@ export function buildTerminal(): Surface {
       if (inRect(f, 18, 7, 8, 5)) {
         f.mat = M.STEEL;
         f.alb = 0.68;
-        if (stencil(f, 'T01', 18.5, 11.5)) f.alb = 0.2;
+        if (stencil(f, '03', 18.5, 11.5)) f.alb = 0.2;
         return true;
       }
       if (inRect(f, 26.5, 9, 1, 1)) {
@@ -532,12 +537,13 @@ export function buildPanel(withFuse: boolean): Surface {
         }
         return true;
       }
-      // Indicator grid (puzzle mirror), lamps drawn by an overlay.
-      if (inRect(f, 18, 26, 9, 9)) {
+      if (PANEL_NOTES(f)) return true;
+      // One lamp per device, drawn by an overlay.
+      if (inRect(f, 18, 28, 9, 6)) {
         f.mat = M.STEEL_DARK;
         f.alb = 0.18;
         const lu = (f.u - 18) % 3;
-        const lv = (f.v - 26) % 3;
+        const lv = (f.v - 28) % 3;
         if (lu >= 0.5 && lu < 2.5 && lv >= 0.5 && lv < 2.5) {
           f.mat = M.GLASS;
           f.alb = 0.2;
@@ -576,8 +582,8 @@ export function buildPanel(withFuse: boolean): Surface {
   return s;
 }
 
-/** Face mapping of the 3×3 indicator lamp grid on the panel door. */
-export const PANEL_GRID = { x0: 73 + 18, y: 8.02, z0: 12 + 26 };
+/** Face mapping of the 3×2 indicator lamps on the panel door. */
+export const PANEL_GRID = { x0: 73 + 18, y: 8.02, z0: 12 + 28 };
 /** Where sparks leave the empty fuse socket. */
 export const PANEL_SPARK = { x: 73 + 8, y: 9, z: 12 + 10 };
 
@@ -677,108 +683,6 @@ export function buildDoor(lift: number, bolts: number): Surface {
 
 export const DOOR_LAMP = { x: 142, y: 8.02, z: WZ.door.lintel + 2 };
 
-/** Shelf R-2 with boxes, binders and the F-series fuse case. */
-export function buildShelf(fuseTaken: boolean): Surface {
-  const [x0, y0, , x1, y1, z1] = WZ.shelf;
-  const s = surfaceFor(WZ.shelf);
-  const post: Shader = (f) => {
-    steel(f, 0.5, 61);
-    if (seam(f.v, 4, 1)) f.alb -= 0.2;
-    bevel(f, 0.2);
-    return true;
-  };
-  for (const px of [x0, x1 - 1.5]) for (const py of [y0, y1 - 1.5]) s.box(px, py, 0, px + 1.5, py + 1.5, z1, post);
-  const board: Shader = (f) => {
-    f.mat = M.WOOD;
-    f.alb = 0.62 + (fbm(f.u * 0.4, f.v * 0.1, 62, 2) - 0.5) * 0.12;
-    if (f.tag !== FACE.TOP) f.alb = 0.75;
-    bevel(f, 0.2);
-    return true;
-  };
-  const levels = [2, 14, 27, 40];
-  for (const z of levels) s.box(x0, y0, z, x1, y1, z + 1.5, board);
-  const card = (seed: number, tone: number): Shader => (f) => {
-    f.mat = M.WOOD;
-    f.alb = tone + (hash2(Math.floor(f.u), Math.floor(f.v), seed) - 0.5) * 0.04;
-    if (f.tag === FACE.TOP && Math.abs(f.v - f.h / 2) < 0.5) f.alb -= 0.15;
-    if (f.tag === FACE.RIGHT && inRect(f, f.w / 2 - 2, f.h / 2 - 1, 4, 2)) f.alb += 0.25;
-    bevel(f, 0.15);
-    return true;
-  };
-  // Bottom shelf: cartons and a red canister.
-  s.box(2, 25, 3.5, 12, 37, 12, card(63, 0.5));
-  s.box(3, 39, 3.5, 13, 48, 10, card(64, 0.45));
-  s.cylV(8, 55, 3.2, 3.5, 12.5, (f) => {
-    f.mat = M.RED_PAINT;
-    f.alb = 0.55;
-    if (f.tag === TAG.CYL_SIDE && Math.abs(f.v - 6) < 0.6) f.alb = 0.8;
-    return true;
-  });
-  // Second shelf: binders and the fuse case.
-  for (let i = 0; i < 6; i++) {
-    const by = 24 + i * 2.6;
-    const tone = [0.5, 0.36, 0.6, 0.42, 0.55, 0.3][i];
-    s.box(3, by, 15.5, 12, by + 2.2, 15.5 + 8 + (i % 2), (f) => {
-      f.mat = i % 3 === 1 ? M.RED_PAINT : M.STEEL;
-      f.alb = tone;
-      if (f.tag === FACE.RIGHT && Math.abs(f.v - 5) < 0.6) f.alb += 0.3;
-      bevel(f, 0.12);
-      return true;
-    });
-  }
-  // Fuse case "F": closed (with fuse) or open and empty.
-  s.box(4, 44, 15.5, 13, 57, 20, (f) => {
-    steel(f, 0.62, 65);
-    if (f.tag === FACE.TOP && !fuseTaken && Math.abs(f.v - 6.5) < 0.6) f.alb = 0.3;
-    if (f.tag === FACE.TOP && fuseTaken) {
-      f.alb = 0.18;
-      if (f.u < 1 || f.u > f.w - 1 || f.v < 1 || f.v > f.h - 1) f.alb = 0.55;
-    }
-    if (f.tag === FACE.RIGHT) {
-      if (stencil(f, 'F', 5, 4)) f.alb = 0.15;
-      if (inRect(f, 1, 1, 2, 1.5)) {
-        f.mat = M.HAZARD;
-        f.alb = 0.9;
-      }
-    }
-    bevel(f, 0.25);
-    return true;
-  });
-  if (fuseTaken) {
-    // Opened lid leaning against the back.
-    s.quad({ x: 4, y: 44, z: 20 }, { x: 0, y: 13, z: 0 }, { x: -1.5, y: 0, z: 8 }, (f) => {
-      steel(f, 0.55, 66);
-      return true;
-    });
-  }
-  // Third shelf: cable coil, jars, manual.
-  s.cylV(8, 30, 4, 28.5, 32, (f) => {
-    f.mat = M.RUBBER;
-    f.alb = ((Math.floor(f.v * 2) % 2) === 0 ? 0.42 : 0.25) + (f.tag === TAG.CYL_TOP ? (Math.hypot(f.u, f.v) < 1.6 ? -0.2 : 0.1) : 0);
-    return true;
-  });
-  for (let i = 0; i < 3; i++) {
-    s.cylV(6 + (i % 2) * 3, 41 + i * 4, 1.5, 28.5, 33, (f) => {
-      f.mat = M.GLASS;
-      f.alb = 0.3 + (f.tag === TAG.CYL_TOP ? 0.2 : 0);
-      if (f.tag === TAG.CYL_SIDE && f.v > 3.5) {
-        f.mat = M.COPPER;
-        f.alb = 0.5;
-      }
-      return true;
-    });
-  }
-  s.box(3, 51, 28.5, 12, 60, 30.5, (f) => {
-    f.mat = M.PAPER;
-    f.alb = f.tag === FACE.TOP ? 0.55 : 0.4;
-    if (f.tag === FACE.TOP && Math.abs(f.u - f.w / 2) < 0.5) f.alb = 0.3;
-    return true;
-  });
-  // Top: helmet-like canister and a box.
-  s.box(3, 26, 41.5, 13, 40, 48, card(67, 0.4));
-  return s;
-}
-
 /** Central machine "Messwerk M-3". */
 export function buildMachine(): Surface {
   const s = surfaceFor(WZ.machine);
@@ -852,46 +756,14 @@ export function buildMachine(): Surface {
     if (seam(f.tag === TAG.CYL_SIDE ? f.v : 0, 10, 1)) f.alb += 0.15;
     return true;
   });
-  // Gauge box on the front.
-  s.box(86, 96, 12, 106, 101, 26, (f) => {
-    darkPaint(f, 0.5, 79);
-    if (f.tag === FACE.LEFT) {
-      for (const [gu, gv] of [
-        [5.5, 7.5],
-        [14.5, 7.5],
-      ]) {
-        const r = Math.hypot(f.u - gu, f.v - gv);
-        if (r < 4) {
-          f.mat = M.PAPER;
-          f.alb = r > 3.2 ? 0.3 : 0.72;
-          // Needle (at rest).
-          const a = Math.atan2(f.v - gv, f.u - gu);
-          if (r < 3 && Math.abs(a - 2.4) < 0.25) f.alb = 0.15;
-          return true;
-        }
-      }
-      if (stencil(f, 'M-3', 7, 13.5)) {
-        f.alb = 0.9;
-        return true;
-      }
-    }
-    bevel(f, 0.24);
-    return true;
-  });
+  // What it measures, as a figure.
+  s.box(...M3_CELL_BOX, m3Display);
   // Control box on the front-left corner.
   s.box(76, 92, 8, 84, 102, 30, (f) => {
     darkPaint(f, 0.46, 80);
     if (f.tag === FACE.LEFT) {
-      if (inRect(f, 3, 12, 18, 5)) {
-        f.alb = 0.2;
-        const k = Math.floor((f.u - 3) / 3);
-        if (k >= 0 && k < 6 && (f.u - 3) % 3 < 2 && f.v > 13 && f.v < 16) {
-          f.mat = M.STEEL;
-          f.alb = 0.75;
-        }
-        return true;
-      }
-      if (inRect(f, 3, 5, 18, 4)) {
+      if (MACHINE_NOTES(f)) return true;
+      if (inRect(f, 1.4, 1.6, 5.2, 3)) {
         f.mat = M.GLASS;
         f.alb = 0.18;
         return true;
@@ -936,6 +808,7 @@ export function buildTransformer(): Surface {
         if (stencil(f, '10 KV', 5.5, 45.5)) f.alb = 0.12;
         return true;
       }
+      if (note(f, 22, 41.4, 'gelb', 5, 5)) return true;
     }
     if (f.tag === FACE.RIGHT) {
       if (stencil(f, 'TR-1', 3, 47)) {
@@ -1030,12 +903,6 @@ export function buildBench(): Surface {
     } else f.alb = 0.5;
     return true;
   });
-  // Mug.
-  s.cylV(x0 + 12, y1 - 6, 1.6, 21, 25, (f) => {
-    f.mat = M.STEEL;
-    f.alb = f.tag === TAG.CYL_TOP ? (Math.hypot(f.u, f.v) < 1.1 ? 0.1 : 0.7) : 0.6;
-    return true;
-  });
   // Small toolbox.
   s.box(x0 + 2, y1 - 9, 21, x0 + 8, y1 - 2, 24.5, (f) => {
     f.mat = M.RED_PAINT;
@@ -1050,7 +917,8 @@ export function buildBench(): Surface {
 /** Stacked transport crates by the door. */
 export function buildCrates(): Surface {
   const s = surfaceFor(WZ.crates);
-  const crate = (seed: number, label: string | null, sticker = false): Shader => (f) => {
+  const crate = (seed: number, label: string | null, farbe: 'gelb' | 'blau', sticker = false): Shader => (f) => {
+    if (CRATE_NOTE(f, farbe)) return true;
     // Team_Aperture sticker on the side of the spare-parts crate.
     if (sticker && f.tag === FACE.RIGHT && emblemDecal(f, { variant: 'badge', u0: 5, vTop: 15.5, wear: 0.08, seed })) return true;
     f.mat = M.WOOD;
@@ -1067,8 +935,8 @@ export function buildCrates(): Surface {
     bevel(f, 0.2);
     return true;
   };
-  s.box(166, 6, 0, 190, 32, 16, crate(101, 'ERSATZ', true));
-  s.box(170, 10, 16, 186, 27, 28, crate(102, null));
+  s.box(166, 6, 0, 190, 32, 16, crate(101, 'ERSATZ', 'gelb', true));
+  s.box(170, 10, 16, 186, 27, 28, crate(102, null, 'blau'));
   return s;
 }
 
@@ -1253,18 +1121,28 @@ const flood = (x: number, y: number, z: number, dx: number, dy: number, dz: numb
 };
 const fill = (x: number, y: number, z: number, i: number, hue: Light['hue'] = 'cold'): Light => ({ x, y, z, radius: 140, intensity: i, hue, wrap: 0.6 });
 
+/** A little light for the things one has to find before the power is back. */
+const dusk: Light[] = [
+  fill(170, 170, 70, 0.42),
+  fill(-20, 100, 60, 0.3),
+  { x: 40, y: 50, z: 44, radius: 74, intensity: 0.62, hue: 'neutral', wrap: 0.5 },
+  { x: 96, y: 30, z: 44, radius: 56, intensity: 0.6, hue: 'neutral', wrap: 0.5 },
+  { x: 100, y: 122, z: 40, radius: 62, intensity: 0.55, hue: 'neutral', wrap: 0.5 },
+  { x: 176, y: 56, z: 40, radius: 56, intensity: 0.5, hue: 'neutral', wrap: 0.5 },
+];
+
 export const LIGHTING: Record<string, LightingState> = {
   dark: {
     id: 'dark',
-    ambient: 0.22,
+    ambient: 0.29,
     occluders: OCC,
-    lights: [termLight, doorLight('red', 0.85), lampLight(WZ.lampA, 1.7), fill(170, 170, 70, 0.3), fill(-20, 100, 60, 0.18)],
+    lights: [termLight, doorLight('red', 0.85), lampLight(WZ.lampA, 1.85), ...dusk],
   },
   darkOff: {
     id: 'darkOff',
-    ambient: 0.2,
+    ambient: 0.27,
     occluders: OCC,
-    lights: [termLight, doorLight('red', 0.85), fill(170, 170, 70, 0.3), fill(-20, 100, 60, 0.18)],
+    lights: [termLight, doorLight('red', 0.85), ...dusk],
   },
   lit: {
     id: 'lit',

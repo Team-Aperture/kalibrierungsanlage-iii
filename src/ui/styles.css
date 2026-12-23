@@ -376,12 +376,14 @@ body.touch .btn .key {
   font-size: 11px;
   letter-spacing: 0.22em;
   color: var(--text);
-  text-shadow: 0 0 6px #000;
   text-align: center;
   white-space: normal;
   width: max-content;
   max-width: calc(100% - 32px);
   line-height: 1.6;
+  padding: 3px 10px;
+  box-sizing: border-box;
+  background: rgba(5, 6, 10, 0.78);
   opacity: 0;
   transition: opacity 0.8s;
   pointer-events: none;
@@ -551,6 +553,40 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
   display: block;
 }
 
+/* Very tall hats do not fit into the frame, so they simply go on above it (80 × 132 portrait pixels, the frame shows 32). */
+.dialogue .portrait {
+  position: relative;
+}
+
+.dialogue .portrait canvas.hut {
+  position: absolute;
+  left: -75%;
+  bottom: 0;
+  width: 250%;
+  height: 412.5%;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+
+.dialogue .portrait canvas.hut.pop {
+  animation: hut-pop 0.32s ease-out;
+}
+
+@keyframes hut-pop {
+  0% { transform: scaleY(0.4); }
+  55% { transform: scaleY(1.1); }
+  80% { transform: scaleY(0.96); }
+  100% { transform: none; }
+}
+
+body.reduce-motion .dialogue .portrait canvas.hut.pop {
+  animation: none;
+}
+
+#app.portrait #dock.poke {
+  overflow: visible;
+}
+
 .dialogue .sub {
   margin-top: 4px;
   font-size: 14px;
@@ -607,6 +643,10 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
 .dialogue.who-h1hatzz .speaker { color: #ffd9a0; }
 .dialogue.who-crow { border-left-color: #9fb4c9; }
 .dialogue.who-crow .speaker { color: #c3d4e6; }
+.dialogue.who-anlage { border-left-color: var(--mint); }
+.dialogue.who-anlage .speaker { color: var(--mint); }
+.dialogue.who-zettel { border-left-color: var(--amber); border-left-style: dashed; }
+.dialogue.who-zettel .speaker { color: var(--amber); }
 .dialogue.who-player { border-left-color: var(--cyan); }
 .dialogue.who-player .speaker { color: var(--cyan); }
 
@@ -722,8 +762,16 @@ body.reduce-motion .btn.attention {
 }
 
 /* A window can hold the keyboard itself; only its controls show where the focus is. */
-.overlay:focus {
+.overlay:focus,
+.panel.photo:focus,
+.terminal-view:not(.kbd) .screen:focus {
   outline: none;
+}
+
+/* Whoever walks through a paper with Tab sees when the text itself has the keyboard. */
+.terminal-view.kbd .screen:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -4px;
 }
 
 .panel {
@@ -1266,7 +1314,12 @@ body.reduce-motion .ka-btn {
   color: var(--text-dim);
 }
 
-@media (max-width: 480px) {
+.about-version {
+  margin-top: 4px;
+  color: var(--mint);
+}
+
+@media (max-width: 480px), (max-height: 760px) {
   .about-emblem canvas {
     width: 48px;
     height: 48px;
@@ -1405,6 +1458,37 @@ body.reduce-motion .ka-btn {
   animation: blink 1s steps(1) infinite;
 }
 
+.terminal-view .screen .own {
+  color: var(--mint);
+}
+
+/* Not typed yet: takes its room, but cannot be seen. */
+.terminal-view .rest {
+  visibility: hidden;
+}
+
+/* There is more below (only once everything is typed; until then the text scrolls by itself). */
+.terminal-view.done.below .screen {
+  -webkit-mask-image: linear-gradient(to top, transparent 20px, #000 46px);
+  mask-image: linear-gradient(to top, transparent 20px, #000 46px);
+}
+
+.terminal-view .more {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.terminal-view.done.below .more {
+  visibility: visible;
+}
+
 .terminal-view.paper {
   background: #1b1612;
   border-color: #563a24;
@@ -1504,6 +1588,30 @@ body.reduce-motion .ka-btn {
 .puzzle .board-actions.words {
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
+}
+
+/* Whole sentences: as wide as the board, never wider. */
+.puzzle .board-actions.saetze {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 0;
+  min-width: 100%;
+}
+
+.puzzle .board-actions.saetze .btn {
+  padding: 4px 8px;
+  letter-spacing: 0.12em;
+}
+
+@media (max-height: 500px) {
+  .puzzle .board-actions.saetze {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .puzzle .board-actions.saetze .btn {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
 }
 
 .puzzle .board-actions.letters {
@@ -1631,6 +1739,47 @@ body.reduce-motion .ka-btn {
   grid-template-columns: 1fr;
   grid-template-rows: auto;
   grid-template-areas: 'head' 'board' 'side';
+}
+
+/* Low screens: whole sentences stay in sight, in a bar at the bottom edge, while the rest scrolls. */
+@media (max-height: 500px) {
+  .puzzle.has-saetze {
+    padding-bottom: 0;
+  }
+
+  .puzzle.has-saetze:not(.stack) {
+    grid-template-rows: auto 1fr 52px;
+    grid-template-areas: 'board head' 'board side' '. .';
+  }
+
+  .puzzle.has-saetze.stack {
+    grid-template-rows: auto auto auto 62px;
+    grid-template-areas: 'head' 'board' 'side' '.';
+  }
+
+  .puzzle.has-saetze .board-col {
+    display: contents;
+  }
+
+  .puzzle.has-saetze .board-wrap {
+    grid-area: board;
+  }
+
+  .puzzle.has-saetze .board-actions.saetze {
+    grid-area: 1 / 1 / -1 / -1;
+    place-self: end stretch;
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: auto;
+    padding: 8px 0;
+    /* Twice, so that nothing shines through from below (see --bg-scroll). */
+    background: linear-gradient(var(--bg-scroll), var(--bg-scroll)) var(--bg-scroll);
+    border-top: 1px solid var(--line);
+  }
 }
 
 /* On phones the buttons come right after the readout, the reading matter below them. */
@@ -1969,6 +2118,7 @@ body.reduce-motion .ending .k1-record {
   color: var(--text);
   padding: 6px;
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .inventory .item[aria-pressed='true'] {
@@ -2004,8 +2154,9 @@ body.reduce-motion .ending .k1-record {
   color: var(--text-hi);
   max-height: 100%;
   overflow-y: auto;
+  /* Room for the focus frame around the outer buttons, which the scroll box would cut off. */
+  padding: 8px;
 }
-
 
 .ending .line1 {
   font-family: var(--font-crt);
@@ -2359,6 +2510,21 @@ body.reduce-motion .ending .k1-record {
   .chapter-title {
     transition: none;
   }
+}
+
+/* The stamping arm: a picture above the conversation (Kapitel 0). */
+.stempel-bild {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  pointer-events: none;
+  line-height: 0;
+}
+
+.stempel-bild canvas {
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 0 rgba(7, 8, 13, 0.55));
 }
 
 /* ---------------------------------------------------------------- films */

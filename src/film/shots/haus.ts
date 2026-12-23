@@ -4,8 +4,9 @@
  * we ride in, how fast, and who else is on board.
  */
 
+import { TIGHT } from '../../art/actors/hut';
 import { C, RAMP } from '../../art/palette';
-import { drawActor, drawPlayer } from '../cast';
+import { drawActor, drawFolded, drawPlayer } from '../cast';
 import { bayer, fbm, hash2, layer, quantize, type Pix, type Ramp } from '../raster';
 import { cone, fill, hazard, moon, sky, wallLamp, type G } from '../scenery';
 import type { Now, Size } from '../film';
@@ -50,6 +51,26 @@ export function along(s: number): { x: number; y: number } {
 
 /** Where on the loop a cabin stands level with a storey, going up (left) or down (right). */
 export const at = (n: Level, lane: 'up' | 'down'): number => (lane === 'up' ? BOTTOM - floorY(n) : STRAIGHT + TURN + floorY(n) - TOP);
+
+/** Which storey a cabin at `s` belongs to: the number somebody inside reads on the pillar. */
+export function storey(s: number): Level {
+  const { y } = along(s);
+  return ([-1, 0, 1, 2] as Level[]).reduce((a, b) => (Math.abs(floorY(b) - y) < Math.abs(floorY(a) - y) ? b : a));
+}
+
+/** The cabin that comes level with ours on the other side when we are at `s` (see `Ride.riders`). */
+export function opposite(s: number): number {
+  const mine = along(s).y;
+  let best = 0;
+  let gap = Infinity;
+  for (let i = 1; i < CABINS; i++) {
+    const q = along(s - i * SPACING);
+    if (q.x * along(s).x >= 0 || Math.abs(q.y - mine) >= gap) continue;
+    gap = Math.abs(q.y - mine);
+    best = i;
+  }
+  return best;
+}
 
 export interface HouseLook {
   /** The sign on the roof is on. */
@@ -149,7 +170,7 @@ function hall(s: Side): void {
   p.rect(x + 3, fl - 37, 34, 34, C.S8);
   p.rect(x + 11, fl - 27, 4, 4, C.S1).rect(x + 25, fl - 27, 4, 4, C.S1).rect(x + 12, fl - 16, 16, 2, C.S1).rect(x + 10, fl - 18, 2, 2, C.S1).rect(x + 28, fl - 18, 2, 2, C.S1);
   hazard(p, bx(s, 110, 60), fl - 5, 60, 5, 0.8);
-  // The bench the two of them share.
+  // The bench R-3MI and V-TGM share when they are at home.
   const b = bx(s, 14, 36);
   p.rect(b, fl - 10, 36, 3, C.BR3).rect(b, fl - 10, 36, 1, C.OCHRE).rect(b + 3, fl - 7, 2, 7, C.S5).rect(b + 31, fl - 7, 2, 7, C.S5);
   p.rect(bx(s, 24, 50), top + 20, 50, 11, C.S2).text('KAMMER 02', bx(s, 24, 50) + 7, top + 23, C.S9);
@@ -238,6 +259,9 @@ function court(s: Side, look: HouseLook): void {
   drop(d, 3, C.S6, 4);
 }
 
+/** Middle of a seat in the Fundbüro, measured from the shaft (four of them, one is different). */
+export const SEAT = (i: number): number => 70 + i * 11;
+
 /** Ebene 1, right: the Fundbüro. */
 function lost(s: Side): void {
   shell(s, 0.26, 69, RAMP.steel, { tile: 22, lamp: 36, core: 0.5 });
@@ -262,6 +286,13 @@ function lost(s: Side): void {
     }
   }
   p.rect(hx, top + 20, 2, fl - top - 20, C.S5).rect(hx + 74, top + 20, 2, fl - top - 20, C.S5);
+  // Four seats for those who wait. The third one comes from another row.
+  for (let i = 0; i < 4; i++) {
+    const x = cx(s, SEAT(i)) - 5;
+    const [c, hi, lo] = i === 2 ? [C.OCHRE, C.AMBER, C.BR3] : [C.S7, C.S9, C.S4];
+    p.block(x, fl - 21, 9, 9, c, hi, lo).rect(x, fl - 12, 9, 3, hi).rect(x, fl - 10, 9, 1, lo).rect(x + 4, fl - 9, 1, 9, C.S5);
+  }
+  p.rect(cx(s, SEAT(0)) - 4, fl - 8, SEAT(3) - SEAT(0) + 7, 1, C.S5);
   // The queue: a stand with a number.
   p.rect(bx(s, 34, 26), top + 22, 26, 11, C.S1).text('0 4 1', bx(s, 34, 26) + 4, top + 25, C.RED);
 }
@@ -590,6 +621,12 @@ export function glide(stops: number[], seconds: number[]): (n: Now) => number {
 /** The usual passengers. */
 export const du = (facing: 'E' | 'W' | 'SE' | 'SW' | 'S' = 'SE', dx = 0) => (g: G, x: number, y: number, n: Now) => drawPlayer(g, x + dx, y, facing, 'idle', n.t * 2, 0.92);
 export const fahrgast = (kind: Parameters<typeof drawActor>[1], anim: string, dx: number, talkIn: number[] = []) => (g: G, x: number, y: number, n: Now) =>
-  drawActor(g, kind, talkIn.includes(n.beat) && !n.still ? anim.replace(/^[a-z]+/, 'talk') : anim, n.t, x + dx, y, 0);
+  drawActor(g, kind, talkIn.includes(n.beat) && !n.still ? anim.replace(/^[a-z]+/, 'talk') : anim, n.t, x + dx, y, 0, true);
+
+/** Their hats, if they wear any: folded under the ceiling, the end of HATZZ's on the player's hood. */
+export const huete = (h1Talks: number[], hatzzTalks: number[]) => (g: G, x: number, y: number, n: Now): void => {
+  drawFolded(g, 'hatzz', hatzzTalks.includes(n.beat) && !n.still ? 'talk_sw' : 'idle_sw', n.t, x, y, 13, TIGHT.film);
+  drawFolded(g, 'h1', h1Talks.includes(n.beat) && !n.still ? 'talk_se' : 'idle_se', n.t, x, y, -13, TIGHT.film);
+};
 
 export { HALF, WALL };

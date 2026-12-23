@@ -21,8 +21,10 @@ export function savedAfterThree(blank = false): string {
     const d = defaultSave(ch);
     if (ch === 2) {
       for (const id of ['platte', 'gleich', 'fach', 'leuchter', 'schloss', 'buehne'] as const) d.k2[id].solved = true;
-      for (const f of ['k2.intro', 'k2.h1wach', 'k2.hatzzwach', 'k2.lever', 'k2.tuer', 'k2.linsen.drin', 'k2.remi', 'k2.alle', 'k2.da', 'k2.dose', 'k2.morgen', 'k2.schluss']) d.flags[f] = true;
+      for (const f of ['k2.intro', 'k2.h1wach', 'k2.hatzzwach', 'k2.hebel', 'k2.lever', 'k2.vl', 'k2.siegel', 'k2.fb', 'k2.linsen', 'k2.lh', 'k2.leuchter', 'k2.tuer', 'k2.linsen.drin', 'k2.fahrt.unten', 'k2.fahrt.oben', 'k2.fahrt.offen', 'k2.remi', 'k2.alle', 'k2.da', 'k2.dose.auf', 'k2.dose', 'k2.morgen', 'k2.schluss']) d.flags[f] = true;
       d.k2.abdruck.solved = blank;
+      d.k2.hebel = 'ja';
+      d.k2.log = { entry: 1, trade: 'schraube' };
       d.room = 'dach';
     }
     const raw = d as unknown as Record<string, unknown>;

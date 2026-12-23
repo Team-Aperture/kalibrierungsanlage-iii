@@ -3,6 +3,7 @@
 import { FLOORS, awake, levelOf, underway } from '../../k2/story';
 import { Companions, KEYS, type KeyId } from '../../k2/companions';
 import { setTroupe, troupe, type Troupe } from '../../k2/crew';
+import { hutVerbs } from '../../k2/hutVerbs';
 import { Lift } from '../../k2/lift';
 import { LIFT } from '../../../content/rooms/k2.layout';
 import { MANGEL_TEXT } from '../../../content/k2/maengel';
@@ -84,7 +85,7 @@ export function k2Room(spec: K1RoomSpec & { lift?: boolean }): RoomDef {
           (id) => ({
             name: id === 'h1' ? 'H1' : 'HATZZ',
             reach: 12,
-            verbs: () => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }],
+            verbs: ({ state }) => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }, ...hutVerbs(state)],
           }),
           last,
         );

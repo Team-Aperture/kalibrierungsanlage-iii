@@ -12,6 +12,8 @@ import type { SortBox } from '../../core/depthSort';
 import { actorTexture, ensureActorTextures, type ActorFrames, type ActorKind } from '../../art/actors';
 import { drawText, textWidth } from '../../art/font';
 import { C, PALETTE_U32 } from '../../art/palette';
+import { hasHat } from '../../art/actors/hut';
+import { Hat } from './Hat';
 
 export type ActorFacing = 'se' | 'sw' | 'ne' | 'nw';
 
@@ -99,6 +101,12 @@ export class Actor {
   private arc = 0;
   /** Hidden actors are not drawn and not sorted. */
   visible = true;
+  /** H1's and HATZZ's tall hats; not there until somebody finds them. */
+  readonly hat: Hat | null;
+  /** Hats stand still with reduced motion. */
+  calm = false;
+  /** Sitting on the floor until the next step; only for those who have a picture of it. */
+  seated = false;
 
   constructor(
     private scene: Phaser.Scene,
@@ -116,12 +124,14 @@ export class Actor {
     this.frames = ensureActorTextures(scene, o.kind);
     this.shadow = scene.add.image(0, 0, 'player.shadow').setOrigin(0.5, 0.5).setDepth(6);
     this.sprite = scene.add.sprite(0, 0, actorTexture(o.kind, this.level), 0).setOrigin(this.frames.ax / this.frames.w, this.frames.ay / this.frames.h);
+    this.hat = hasHat(o.kind) ? new Hat(scene, o.kind, o.id) : null;
     this.syncBox();
     this.applyFrame();
   }
 
   private animName(action: string): string {
     const a = this.frames.anims;
+    if (this.seated && a[`sitz_${action}_se`]) return this.animName(`sitz_${action}`);
     const want = `${action}_${this.facing}`;
     if (a[want]) return want;
     // Front-only actions fall back to the nearest front facing.
@@ -168,6 +178,11 @@ export class Actor {
     return this.action;
   }
 
+  sit(): void {
+    this.seated = this.hasAction('sitz_idle');
+    this.applyFrame();
+  }
+
   face(f: ActorFacing): void {
     if (this.facing === f) return;
     this.facing = f;
@@ -184,6 +199,7 @@ export class Actor {
     this.land();
     if (!points.length) return Promise.resolve(true);
     this.path = points.slice();
+    this.seated = false;
     this.play(this.walkAction);
     return new Promise((resolve) => (this.pathDone = resolve));
   }
@@ -258,10 +274,15 @@ export class Actor {
     this.visible = v;
     this.sprite.setVisible(v);
     this.shadow.setVisible(v);
-    if (!v) this.calloutObj?.setVisible(false);
+    if (!v) {
+      this.calloutObj?.setVisible(false);
+      this.hat?.img.setVisible(false);
+    }
   }
 
-  setLightLevel(level: number): void {
+  /** `four` are the colours of a monochrome room. */
+  setLightLevel(level: number, four: readonly number[] | null = null): void {
+    this.hat?.light(level, four);
     if (level === this.level) return;
     this.level = level;
     this.applyFrame();
@@ -336,6 +357,8 @@ export class Actor {
         this.sprite.setFrame(f);
       }
     }
+    const head = this.hat && this.frames.heads?.[this.frame];
+    if (head) this.hat!.update(dt, this.sprite.x + head[0], this.sprite.y + head[1], head[2], this.visible, this.calm);
     if (this.calloutObj?.visible) {
       this.calloutTimer -= dt;
       if (this.calloutTimer <= 0) this.calloutObj.setVisible(false);
@@ -375,6 +398,7 @@ export class Actor {
   destroy(): void {
     this.sprite.destroy();
     this.shadow.destroy();
+    this.hat?.destroy();
     this.calloutObj?.destroy();
   }
 }

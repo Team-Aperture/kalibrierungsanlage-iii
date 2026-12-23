@@ -5,16 +5,15 @@
  */
 
 import { SP } from '../../../content/rooms/k3.layout';
-import { CR, H1, HZ, ME, N, RM, VT } from '../../../content/k1/lines';
-import { vtgmStage3 } from '../../../content/k3/talks';
+import { CR, H1, HZ, ME, N, RM, VOX, VT } from '../../../content/k1/lines';
+import { vtgmStage3, vtgmTopics3 } from '../../../content/k3/talks';
 import { cabBox, CHANGER_BOX, CLAW_BOX, DUNKEL_BOX, HOCKEY_BOX, PRIZE_BOX, SCOUNTER_BOX, SEGG_BOX, spielJobs, SPK, SP_LIGHTING } from '../../../art/rooms/k3/spielhalle';
 import type { GameState } from '../../../state/gameState';
-import { talk } from '../../k1/talk';
 import { openDunkel, openSpring } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, front, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, turn, type Spot } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, turn, visitorSpot } from './common';
 
 const CROW = { x: 192, y: 62, facing: 'sw' as const };
 const VTGM = { x: 56, y: 44, facing: 'sw' as const };
@@ -88,31 +87,57 @@ async function intro(c: ScriptCtx): Promise<void> {
 async function nachher(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
-    void c.panTo({ x: 172, y: 30, z: 26 }, rm ? 200 : 700);
-    await Promise.all([c.walkTo(AT_CAB.x, AT_CAB.y), fly(c, 'h1', 142, 44, { face: 'ne' }), fly(c, 'hatzz', 156, 68, { face: 'ne' })]);
+    void c.panTo({ x: 166, y: 34, z: 26 }, rm ? 200 : 700);
+    const vt = !!c.actor('vtgm');
+    await Promise.all([
+      c.walkTo(AT_CAB.x, AT_CAB.y),
+      c.move('crow', 206, 54, 'nw'),
+      fly(c, 'h1', 146, 46, { face: 'ne' }),
+      fly(c, 'hatzz', 162, 84, { face: 'ne' }),
+      ...(vt ? [c.move('vtgm', 112, 66, 'ne')] : []),
+    ]);
     c.face('N');
-    c.look('crow', AT_CAB);
     c.sfx('win8');
     await c.say(
       N('Springinsfeld hüpft auf die Flagge zu, fasst sie an und bleibt stehen.'),
       N('Er bleibt einfach stehen.'),
       HZ('„Er STEHT!“', 'erstaunt'),
+    );
+    // Everybody turns away from the screen, so that one can see their faces.
+    for (const id of ['h1', 'hatzz', 'crow', 'vtgm']) turn(c, id);
+    await c.say(
       CR('„Ich wusste nicht, dass er das kann.“', 'staunen'),
+      VOX('LÜFTUNG', '„Hast du das GESEHEN? Er STEHT!“'),
+      VOX('LÜFTUNG, LEISER', '„Ich habe es gesehen. Und wir sind nicht da.“'),
+      N('Alle gucken zum Lüftungsgitter hinauf. Das Lüftungsgitter tut so, als wäre nichts.'),
+      CR('„Sie hat zwei Stufen. Stufe eins ist laut. Stufe zwei ist höflich.“', 'trocken'),
       N('Die kleine Figur auf dem Bildschirm dreht sich um und winkt. Dann setzt sie sich neben die Flagge und lässt die Beine baumeln.'),
       CR('„Früher habe ich ihn bestimmt vierhundertmal bis hierher gebracht. Bis ins vorletzte Bild. Das hier ist das letzte. Ich kannte das letzte gar nicht.“', 'staunen'),
       ME('„Du hast vierhundertmal gespielt und nie das Ende gesehen?“'),
       CR('„Ich habe immer kurz vorher aufgehört.“', 'zu'),
       H1('„Warum das denn?“'),
       CR('„Aus Höflichkeit.“', 'zu'),
-      H1('„Wem gegenüber?“', 'skeptisch'),
-      N('N3-CR0W macht den Schnabel auf. Und dann wieder zu.'),
-      CR('„Das ist eine sehr gute Frage. Ich schreibe sie mir auf.“', 'ernst'),
-      N('Er tut es wirklich. Er schreibt sie auf den Rand der Seite des Tages. Danach drückt er dir eine Marke in die Hand.'),
+      ...(vt
+        ? [
+            VT('“Towards whom?”', 'Wem gegenüber?', 'neutral'),
+            N('N3-CR0W macht den Schnabel auf. Und dann wieder zu.'),
+            VT('“Somebody drew that last picture. Then they waited for the first person to see it.”', 'Jemand hat dieses letzte Bild gemalt. Und dann darauf gewartet, dass es zum ersten Mal einer sieht.', 'soft'),
+            CR('„So habe ich das noch nie betrachtet. Ich schreibe es mir auf.“', 'ernst'),
+          ]
+        : [
+            H1('„Wem gegenüber?“', 'skeptisch'),
+            N('N3-CR0W macht den Schnabel auf. Und dann wieder zu.'),
+            CR('„Das ist eine sehr gute Frage. Ich schreibe sie mir auf.“', 'ernst'),
+          ]),
+      N('Er tut es wirklich, auf den Rand der Seite des Tages. Danach drückt er dir eine Marke in die Hand.'),
     );
     await marke(c, anzahl(c.state));
+    c.setFlag('k3.luft');
     c.setFlag('k3.m3');
     await c.followPlayer(rm ? 200 : 600);
   });
+  void c.move('crow', CROW.x, CROW.y, CROW.facing);
+  void c.move('vtgm', VTGM.x, VTGM.y, VTGM.facing);
 }
 
 // ---------------------------------------------------------------- the cabinet nobody has to play
@@ -333,6 +358,12 @@ const props: PropDef[] = [
         look(async (c) => {
           c.sfx('bump');
           await c.say(N('Du stupst den Puck an. Er gleitet hinüber, prallt ab und kommt zurück. Es steht 0:0, und dabei bleibt es auch.'), CR('„Seit sechs Jahren unentschieden. Ich spiele hier manchmal gegen die Lüftung.“', 'trocken'));
+          if (!fuenfOffen(c.state))
+            await c.say(
+              VOX('LÜFTUNG', '„Wir FÜHREN!“'),
+              VOX('LÜFTUNG, LEISER', '„Es steht null zu null.“'),
+              CR('„Sie schummelt auch noch. Kein anderes Gerät im Haus streitet so gern über den Spielstand.“', 'trocken'),
+            );
         }),
       ],
     },
@@ -367,31 +398,6 @@ const props: PropDef[] = [
   },
 ];
 
-const VT_SPOT: Spot = {
-  id: 'vtgm',
-  kind: 'vtgm',
-  ...VTGM,
-  radius: 6,
-  // Until the chain is off, V-TGM keeps the cabinet company; afterwards there is more to see in the hall.
-  when: (s) => vierOffen(s) && !vtgmInHalle(s),
-  interact: {
-    name: 'V-TGM',
-    reach: 13,
-    verbs: () => [
-      {
-        id: 'talk',
-        label: 'Reden',
-        primary: true,
-        run: async (c) => {
-          turn(c, 'vtgm');
-          c.faceActor('vtgm');
-          await talk(c, vtgmStage3(c.state), []);
-        },
-      },
-    ],
-  },
-};
-
 export const spielhalle = k3Room({
   id: 'spielhalle',
   title: 'Spielhalle',
@@ -407,7 +413,11 @@ export const spielhalle = k3Room({
   doors: [{ exit: 'archiv', name: 'Zurück ins Archiv', box: [-1, SP.door.y0, 0, 1, SP.door.y1, SP.door.h], hotspot: { x: 0, y: 138, z: 46 }, look: 'Hinter dem Bogen ist es still. Man merkt erst hier, wie sehr.' }],
   ambience: () => 'none',
   status: (s) => `RAUM 3 · ${springDone(s) ? 'ER IST DA' : 'ER LÄUFT UND LÄUFT'} · ${spielmarken(s)}`,
-  cast: [crowSpot(CROW), VT_SPOT],
+  cast: [
+    crowSpot(CROW),
+    // Until the chain is off, V-TGM keeps the cabinet company; afterwards there is more to see in the hall.
+    visitorSpot('vtgm', VTGM, (s) => vierOffen(s) && !vtgmInHalle(s), vtgmStage3, vtgmTopics3),
+  ],
   onEnter: async (c) => {
     c.app.audio.music('spiel');
     const s = c.state;

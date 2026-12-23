@@ -7,7 +7,7 @@
 import type { Stage, Topic } from '../../game/k1/talk';
 import { bothWings, eastDone, k1, liveDone, reiheDone, westDone } from '../../game/k1/story';
 import type { GameState } from '../../state/gameState';
-import { BEIDE, L, N, R, RM, VT, ZO } from './lines';
+import { BEIDE, L, ME, N, R, RM, VT, ZO } from './lines';
 
 // ---------------------------------------------------------------------------
 // R-3MI and V-TGM
@@ -142,6 +142,20 @@ const thanks = (s: GameState) => (k1(s).reply === 'verschwiegen' ? [RM('„Und d
 
 export const REMI_TOPICS: Topic[] = [
   {
+    id: 'kaffee',
+    label: '„Die Anlage dachte, ich wäre nie gegangen.“',
+    when: (s) => s.akte.eintrag !== null,
+    lines: [
+      RM('„Dann war das alles für DICH! Hier riecht es nämlich jeden Morgen um sieben nach frischem Kaffee.“', 'happy'),
+      VT('“We looked for the source. For five months.”', 'Wir haben gesucht, wo das herkommt. Fünf Monate lang.', 'deadpan'),
+      ME('„Ich habe davon keinen einzigen getrunken. Ich war zu Hause!“'),
+      RM('„Und jetzt hast du dich richtig abgemeldet und gleich wieder angemeldet? Wie lange warst du denn weg?“'),
+      ME('„Vierzehn Sekunden.“'),
+      VT('“We noticed. The lights went a little dimmer.”', 'Das haben wir gemerkt. Das Licht wurde ein bisschen dunkler.', 'soft'),
+      RM('„Und danach ein bisschen heller als vorher. Ich hab noch gesagt: Das ist bestimmt nur die Leitung.“', 'soft'),
+    ],
+  },
+  {
     id: 'keys',
     label: '„Wie ist das, die Schlüssel zu haben?“',
     lines: (s) => [
@@ -188,6 +202,20 @@ export const REMI_TOPICS: Topic[] = [
 ];
 
 export const VTGM_TOPICS: Topic[] = [
+  {
+    id: 'leitung',
+    label: '„Seid ihr hier eigentlich auch angemeldet?“',
+    when: (s) => s.akte.eintrag !== null,
+    lines: [
+      RM('„Klar! Wir haben doch jetzt die Schlüssel. Seit Juni stehen wir in der Liste unter LEITUNG.“', 'happy'),
+      VT('“Right between ‘water pipe’ and ‘power line’.”', 'Genau zwischen WASSERLEITUNG und STROMLEITUNG.', 'deadpan'),
+      RM('„Es hat eine Woche gedauert, bis wir gemerkt haben, dass uns die Anlage für Rohre hält.“', 'nervous'),
+      ME('„Und woran habt ihr es gemerkt?“'),
+      VT('“It tried to insulate him. For the winter.”', 'Sie wollte ihn dick einpacken. Damit er im Winter nicht einfriert.', 'amused'),
+      RM('„Ehrlich gesagt war das ziemlich gemütlich.“', 'soft'),
+      VT('“He kept the blanket.”', 'Die Decke hat er behalten.', 'soft'),
+    ],
+  },
   {
     id: 'sure',
     label: '„Woher wusstest du, dass ich komme?“',

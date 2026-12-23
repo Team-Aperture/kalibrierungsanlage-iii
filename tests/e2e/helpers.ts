@@ -15,7 +15,6 @@ export interface Info {
   inventory: string[];
   flags: Record<string, boolean>;
   doors: Record<string, string>;
-  puzzle: { rot: number[]; solved: boolean; hints: number; moves: number };
   blocking: boolean;
   focus: string | null;
   light: string | null;
@@ -124,30 +123,4 @@ export async function holdKey(page: Page, key: string, ms: number): Promise<void
   await page.waitForTimeout(ms);
   await page.keyboard.up(key);
   await page.waitForTimeout(120);
-}
-
-export async function rotate(page: Page, tile: number, times = 1, touch = false): Promise<void> {
-  for (let k = 0; k < times; k++) {
-    const btn = page.locator('.tile-btn').nth(tile);
-    if (touch) await btn.tap();
-    else await btn.click();
-    await page.waitForTimeout(60);
-  }
-}
-
-/** Quarter turns needed (clockwise) to go from one rotation to another. */
-export function turns(from: number, to: number): number {
-  return (((to - from) % 4) + 4) % 4;
-}
-
-export const SOLUTION = [1, 2, 2, 1, 0, 2, 1, 0, 3];
-
-export async function solvePuzzle(page: Page, touch = false): Promise<void> {
-  for (const i of [3, 0, 1, 2, 6, 8, 5]) {
-    for (;;) {
-      const p = (await info(page)).puzzle;
-      if (p.solved || p.rot[i] === SOLUTION[i]) break;
-      await rotate(page, i, 1, touch);
-    }
-  }
 }

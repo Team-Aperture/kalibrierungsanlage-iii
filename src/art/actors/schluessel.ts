@@ -244,18 +244,28 @@ function defs(id: KeyId): Record<string, Def> {
   };
 }
 
+/** Where a hat would sit: on top of the ring, leaning with it. */
+function crown(name: string, p: Pose, k: number): [number, number, number] {
+  // Somersaults happen underneath the hat: it goes up, waits, and is caught again.
+  if (name === 'freude') return [0, -40 - Math.round(Math.sin(k * Math.PI) * 15), 0];
+  return [(p.dx ?? 0) + 17 * Math.sin(p.tilt), -23 - p.lift - 17 * Math.cos(p.tilt), p.tilt];
+}
+
 function build(id: KeyId): ActorFrames {
   const frames: Uint8Array[] = [];
+  const heads: Array<[number, number, number]> = [];
   const anims: Record<string, ActorAnim> = {};
   for (const [name, d] of Object.entries(defs(id))) {
     for (const f of ['se', 'sw', 'ne', 'nw'] as const) {
       const back = f === 'ne' || f === 'nw';
       const left = f === 'sw' || f === 'nw';
       const ids: number[] = [];
-      for (const p of d.poses) {
+      for (const [i, p] of d.poses.entries()) {
         const pose: Pose = { tilt: STYLE[id].tilt, lift: 0, arms: [REST, REST], mood: 'neutral', trail: 0, look: 1, ...p, back };
         const pic = drawKey(id, pose);
         frames.push((left ? mirrorX(pic) : pic).p);
+        const [x, y, tilt] = crown(name, pose, d.poses.length > 1 ? i / (d.poses.length - 1) : 0);
+        heads.push(left ? [-x, y, -tilt] : [x, y, tilt]);
         ids.push(frames.length - 1);
       }
       anims[`${name}_${f}`] = { frames: ids, fps: d.fps, loop: d.loop };
@@ -263,7 +273,7 @@ function build(id: KeyId): ActorFrames {
   }
   const portraits: Record<string, Uint8Array> = {};
   for (const m of ['neutral', 'froh', 'skeptisch', 'erstaunt', 'traurig', 'schlaf'] as Mood[]) portraits[m] = portrait(id, m);
-  return { w: FW, h: FH, ax: AX, ay: AY, frames, anims, portraits, glow: [...STYLE[id].eye], maxStep: 0 };
+  return { w: FW, h: FH, ax: AX, ay: AY, frames, heads, anims, portraits, glow: [...STYLE[id].eye], maxStep: 0 };
 }
 
 // ---------------------------------------------------------------------------------------------

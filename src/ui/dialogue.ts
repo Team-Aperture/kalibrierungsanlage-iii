@@ -8,7 +8,7 @@
  * the tap that finished the typing from answering the choice.
  */
 
-export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'crow' | 'player' | 'system' | 't07';
+export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'crow' | 'player' | 'system' | 'anlage' | 'zettel';
 export type Side = 'links' | 'rechts' | 'beide';
 
 export interface Line {
@@ -52,8 +52,10 @@ export function speakerLabel(line: Line): string {
       return 'N3-CR0W';
     case 'player':
       return 'TESTPERSON';
-    case 't07':
-      return 'T-07';
+    case 'anlage':
+      return 'ANLAGE';
+    case 'zettel':
+      return 'ZETTEL';
     case 'gun':
       return line.side === 'links' ? 'GUN1-BANDE · LINKS (MESSINGRING)' : line.side === 'rechts' ? 'GUN1-BANDE · RECHTS (KERBE)' : 'GUN1-BANDE · BEIDE';
     default:
@@ -90,6 +92,9 @@ export class Dialogue {
   onTyped: ((line: Line | null) => void) | null = null;
   /** Returns a small portrait canvas for a line, if the speaker has one. */
   portraitFor: ((line: Line) => HTMLCanvasElement | null) | null = null;
+  /** Returns whatever sticks out of the frame above the portrait (very tall hats). */
+  hatFor: ((line: Line) => HTMLCanvasElement | null) | null = null;
+  private lastHat: Who | undefined;
   speed = () => 55;
 
   constructor(parent: HTMLElement) {
@@ -218,8 +223,12 @@ export class Dialogue {
     this.choicesEl.replaceChildren();
     this.choicesEl.style.display = 'none';
     const pc = this.portraitFor?.(line) ?? null;
-    this.portraitEl.replaceChildren(...(pc ? [pc] : []));
+    const hat = pc ? (this.hatFor?.(line) ?? null) : null;
+    if (hat) hat.className = this.lastHat === line.who ? 'hut' : 'hut pop';
+    this.lastHat = hat ? line.who : undefined;
+    this.portraitEl.replaceChildren(...(pc ? [pc] : []), ...(hat ? [hat] : []));
     this.el.classList.toggle('has-portrait', !!pc);
+    this.el.parentElement?.classList.toggle('poke', !!hat);
     this.full = line.text;
     this.shown = 0;
     this.typing = true;
@@ -254,6 +263,9 @@ export class Dialogue {
     }
     this.moreEl.classList.remove('hidden');
     this.moreEl.textContent = this.queue.length ? '▼ WEITER' : '■ OK';
+    // A hat may stick out of the dock, but not at the price of a line nobody can scroll to.
+    const dock = this.el.parentElement;
+    if (dock?.classList.contains('poke') && this.el.offsetTop + this.el.offsetHeight > dock.clientHeight + 1) dock.classList.remove('poke');
   }
 
   private showChoices(): void {
@@ -318,6 +330,8 @@ export class Dialogue {
     this.resolve = null;
     this.queue = [];
     this.current = null;
+    this.lastHat = undefined;
+    this.el.parentElement?.classList.remove('poke');
     this.onTyped?.(null);
     this.onOpenChange?.(false);
     r?.();

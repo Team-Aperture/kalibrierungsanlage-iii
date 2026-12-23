@@ -57,6 +57,27 @@ test('the ending cannot be left by a key or tap meant for the last line', async 
   expect(errors).toEqual([]);
 });
 
+test('playing a finished chapter again leaves the next one open', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await newGame(page);
+  await page.evaluate(() => void window.__ka3.chapterComplete());
+  await page.click('#btn-replay');
+  await page.locator('.film-skip').click();
+  await page.waitForFunction(() => window.__ka3.mode === 'play' && !window.__ka3.transitioning);
+  expect(await page.evaluate(() => window.__ka3.state.chapter)).toBe(0);
+  // Kapitel 0 has only just begun again, but Kapitel 1 was earned.
+  await page.evaluate(() => window.__ka3.showMainMenu());
+  await page.click('#btn-chapters');
+  const rows = page.locator('#chapters .chapter-row');
+  await expect(rows.nth(1)).toContainText('NOCH NICHT BEGONNEN');
+  await expect(rows.nth(2)).toContainText('GESPERRT');
+  await page.click('#btn-chapter-1');
+  await page.waitForFunction(() => window.__ka3.mode === 'play' && !window.__ka3.transitioning);
+  expect(await page.evaluate(() => window.__ka3.state.chapter)).toBe(1);
+  expect(errors).toEqual([]);
+});
+
 test('settings apply immediately and persist', async ({ page }) => {
   await boot(page);
   await page.click('#btn-settings');

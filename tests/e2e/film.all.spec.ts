@@ -98,12 +98,23 @@ test('a key meant for the line before never skips a film, however slowly it open
   expect(errors).toEqual([]);
 });
 
+test('the film of Kapitel 0: every beat fits the screen', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.evaluate(() => window.__ka3.debugFilm('k9-juni', 0, false));
+  const text = (await watchFilm(page)).join(' ');
+  for (const part of ['LETZTER BUS', 'an Kamera 9 vorbei', 'AUSGESTIEGEN: 0.', 'nur wegen der Fahrräder', 'Nur noch die Bustür', 'Und dann steigst du aus', 'vierzehnmal abgeschickt']) expect(text).toContain(part);
+  await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test('the films of Kapitel 2: every beat fits the screen', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = collectErrors(page);
   await boot(page);
   const all: string[] = [];
-  for (const first of ['aufzug', 'fahrt-unten', 'fahrt-offen', 'fahrt-offen-ab', 'fahrt-oben', 'morgen']) {
+  for (const first of ['aufzug', 'fahrt-unten', 'fahrt-offen--1-1', 'fahrt-offen-2-1', 'fahrt-oben', 'morgen']) {
     await page.evaluate((id) => window.__ka3.debugFilm(id, 0, false), first);
     all.push(...(await watchFilm(page)));
     await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });

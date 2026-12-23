@@ -213,7 +213,7 @@ const props: PropDef[] = [
         look(async (c) => {
           await c.say(
             N('Eine Topfpflanze in bester Verfassung. Im Topf steckt ein Holzstäbchen mit einem Namen: „Extraleben“.'),
-            ...(c.state.flag('k3.da') ? [ME('„Die gehört bestimmt N3-CR0W.“'), HZ('„Er hat eine Pflanze, die EXTRALEBEN heißt! Und er GIESST sie!“', 'froh')] : [HZ('„Hallo, Extraleben!“', 'froh'), H1('„Wer einer Pflanze einen Namen gibt, der wohnt auch hier.“')]),
+            ...(c.state.flag('k3.da') ? [ME('„Die gehört bestimmt N3-CR0W.“'), HZ('„Er hat eine Pflanze, die EXTRALEBEN heißt! Und er GIESST sie!“', 'froh'), N('Hinten am Topf klebt noch ein Zettel in einer ganz anderen Schrift: „Ein Ableger von der Gerhilde. Gießen! Und reden! Sonst schmollt s’. F-RØ5CHI“.'), H1('„Dann redet er also doch mit jemandem.“', 'froh')] : [HZ('„Hallo, Extraleben!“', 'froh'), H1('„Wer einer Pflanze einen Namen gibt, der wohnt auch hier.“')]),
           );
         }),
       ],

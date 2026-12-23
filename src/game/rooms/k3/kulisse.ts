@@ -5,16 +5,19 @@
  */
 
 import { KU } from '../../../content/rooms/k3.layout';
-import { CR, H1, HZ, ME, N } from '../../../content/k1/lines';
+import { zottlStage3, zottlTopics3 } from '../../../content/k3/talks';
+import { CR, H1, HZ, ME, N, VOX, ZO } from '../../../content/k1/lines';
 import { BOAT_BOX, KCHAIRS_BOX, KDESK_BOX, KEGG_BOX, KPROPS_BOX, KUK, KU_LIGHTING, kulisseJobs, LANTERN_BOX, TAVERN_BOX, WAVES_BOX } from '../../../art/rooms/k3/kulisse';
 import { openVerben } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, rect, right, say, spielmarken, staged, verbenDone, turn } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, rect, right, say, spielmarken, staged, verbenDone, turn, visitorSpot, zottlInKulisse } from './common';
 
 const CROW = { x: 180, y: 136, facing: 'sw' as const };
 const AT_DESK = { x: 144, y: 170 };
+/** Next to the waves, brush in hand. Turned to the audience, as one does on a stage. */
+const MALER = { x: 208, y: 98, facing: 'sw' as const };
 
 async function intro(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
@@ -27,7 +30,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       ME('„Ist das ein Theater?“'),
       CR('„Ein Abenteuerspiel. Damals dachte man: Wenn man nur genug Kulissen malt, kommt die Geschichte von ganz allein. Es hat erstaunlich oft geklappt.“'),
     );
-    await fly(c, 'hatzz', 214, 92, { face: 'ne', speed: 120 });
+    await fly(c, 'hatzz', 240, 92, { face: 'ne', speed: 120 });
     await c.say(HZ('„Das MEER ist aus HOLZ!“', 'froh'));
     c.sfx('slat', { volume: 0.5 });
     c.scene.setPropBase('wellen', KUK.waves1);
@@ -39,9 +42,11 @@ async function intro(c: ScriptCtx): Promise<void> {
       HZ('„SCHRAUBE!“', 'froh'),
       H1('„Ich sage ja gar nichts. Ich stelle mich nur nicht darunter.“'),
     );
+    await nassesMeer(c);
     void c.panTo({ x: 146, y: 136, z: 18 }, rm ? 200 : 1100);
     c.faceActor('crow');
     turn(c, 'crow');
+    c.actor('zottl')?.face(MALER.facing);
     await Promise.all([fly(c, 'hatzz', 104, 150, { face: 'ne' })]);
     await c.say(
       CR('„Das Stück heißt ‚Knut in der Flaute‘. Knut will zur See fahren. Aber seit hundert Jahren weht kein Wind mehr. Das ist schon die ganze Handlung. Der Rest sind Gegenstände.“'),
@@ -56,12 +61,48 @@ async function intro(c: ScriptCtx): Promise<void> {
       CR('„Dafür braucht der hier zweihundert Seiten.“', 'staunen'),
       H1('„Entschuldigung.“', 'erstaunt'),
       CR('„Nein, nein. Ich bin nur beeindruckt.“', 'freude'),
+      ZO('„Dann lass ich euch mal spielen! Ich mal ganz leise weiter!“', 'grin'),
     );
+    c.actor('zottl')?.face(MALER.facing);
+    c.setFlag('k3.zottl');
     c.setFlag('k3.kulisse');
     await c.followPlayer(rm ? 200 : 700);
   });
 }
 
+/** Somebody found a door without a sign on it and had to see it from the inside. */
+async function nassesMeer(c: ScriptCtx): Promise<void> {
+  const rm = c.settings.reducedMotion;
+  if (!c.actor('zottl')) c.addActor({ id: 'zottl', kind: 'zottl', x: 276, y: 100, facing: 'sw', radius: 6, guest: true });
+  void c.panTo({ x: 190, y: 100, z: 22 }, rm ? 200 : 900);
+  void Promise.all([c.walkTo(132, 118), fly(c, 'h1', 112, 104, { face: 'se' })]);
+  c.callout('zottl', 'VORSICHT!', 1500);
+  const da = c.move('zottl', MALER.x, MALER.y, MALER.facing);
+  await c.say(ZO('„VORSICHT! Das Meer ist noch NASS!“', 'grin'), H1('„Das ist beim Meer meistens so.“', 'skeptisch'));
+  await da;
+  for (const id of ['h1', 'hatzz']) c.look(id, MALER);
+  c.actor('crow')?.face('se');
+  c.faceActor('zottl');
+  await c.say(
+    N('Hinter den Wellen ist Z0TTL-77 hervorgerollt, den dicken gelben Stift in der Hand und einen Farbeimer im Schlepptau.'),
+    ME('„Z0TTL-77? Wie kommst du denn hierher?“'),
+    ZO('„Durch die Bühnentür, da hinten! Da stand überhaupt nichts dran! Kein ‚Privat‘, kein ‚Drücken‘, gar nichts! So was muss ich mir von innen angucken!“', 'grin'),
+    CR('„Die Tür war schon immer offen.“', 'trocken'),
+    ZO('„Aber es stand nicht DRAN!“', 'sorry'),
+    N('N3-CR0W sieht Z0TTL-77 lange an.'),
+    CR('„Ich glaube, das ist das Klügste, was heute jemand gesagt hat. Und heute ist ein starker Tag.“', 'staunen'),
+    CR('„Und in der Zwischenzeit hast du … das Meer gestrichen?“'),
+    ZO('„Nur die erste Welle! Die hat so blass geguckt!“', 'sorry'),
+    CR('„Die Wellen stehen im Verzeichnis unter ‚ausgeblichen, mit Würde‘.“', 'zu'),
+    ZO('„Jetzt hat sie Würde UND Farbe!“', 'grin'),
+    N('N3-CR0W sieht sich die Welle an. Er braucht dafür eine Weile. Dann holt er eine Karteikarte heraus und streicht das erste Wort durch.'),
+    ZO('„Moment mal. Hast DU die ganzen Schilder hier gemalt? Das K von KULISSE ist das schönste K, das ich je gesehen hab!“', 'grin'),
+    CR('„Man muss beim zweiten Strich kurz die Luft anhalten.“', 'staunen'),
+    ZO('„Das mach ich AUCH! Ich mach das ganz genau SO!“', 'grin'),
+    H1('„Ich glaube, da haben sich gerade zwei gefunden.“', 'froh'),
+    ZO('„Da hat man jahrelang einen Brieffreund im Haus, und man hat sich nur noch nie geschrieben!“', 'grin'),
+  );
+}
 
 async function nachher(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
@@ -69,16 +110,26 @@ async function nachher(c: ScriptCtx): Promise<void> {
     c.refresh();
     void c.panTo({ x: 212, y: 66, z: 26 }, rm ? 200 : 1300);
     c.app.ambience('wind');
-    await Promise.all([c.walkTo(172, 116), c.move('crow', 196, 112, 'ne'), fly(c, 'h1', 152, 104, { face: 'ne' }), fly(c, 'hatzz', 224, 100, { face: 'ne' })]);
+    const zo = !!c.actor('zottl');
+    await Promise.all([c.walkTo(172, 116), c.move('crow', 196, 112, 'ne'), fly(c, 'h1', 140, 96, { face: 'ne' }), fly(c, 'hatzz', 222, 92, { face: 'ne' }), ...(zo ? [c.move('zottl', 262, 106, 'sw')] : [])]);
     c.face('NE');
     await c.say(
       N('Unter der Falltür pfeift es, dann pustet es, und dann fliegt sie auf. Hundert Jahre alter Wind saust einmal durch das Wirtshaus und zur Tür hinaus.'),
       N('Und auf der Bühne fangen die Wellen an, sich zu bewegen. Das geflickte Segel macht „plopp“ und wird rund.'),
+      VOX('LÜFTUNG', '„Das ZIEHT ja hier!“'),
+      H1('„Jetzt beschwert sich die Lüftung über den Wind.“', 'skeptisch'),
+      CR('„Sie ist empfindlich.“', 'trocken'),
       HZ('„Das MEER geht! Es geht WIRKLICH!“', 'froh'),
+      ...(zo ? [ZO('„Und es färbt fast gar nicht AB!“', 'grin')] : []),
       CR('„Und jetzt fährt er los.“', 'freude'),
+    );
+    for (const id of ['h1', 'hatzz', 'crow']) turn(c, id);
+    c.faceActor('crow');
+    await c.say(
       N('Auf dem kleinen Bildschirm am Pult steht Knut im Boot. Er steuert mit dem Löffel, und er hat noch nie so glücklich ausgesehen. Er hat auch noch nie woanders gestanden als in Räumen.'),
       ME('„Wohin fährt er denn?“'),
       CR('„Das verrät das Spiel nicht. Da steht nur: ENDE. Und dahinter ein Fragezeichen.“'),
+      ...(zo ? [ZO('„Aber ein SCHÖNES! Guck mal, der Punkt ist ganz rund! Da hat sich einer richtig Zeit gelassen!“', 'grin')] : []),
       ME('„Gab es keinen zweiten Teil?“'),
       CR('„Es war einer geplant. Sie sind bis zum Namen auf dem Boot gekommen: Flaute zwei. Das Fragezeichen ist das Letzte, was sie noch geschafft haben.“', 'ernst'),
       CR('„Ich habe es in der Akte unter ‚Mängel‘ geführt.“', 'zu'),
@@ -91,9 +142,11 @@ async function nachher(c: ScriptCtx): Promise<void> {
       CR('„Hier. Nummer vier.“', 'freude'),
     );
     await marke(c, anzahl(c.state));
+    c.setFlag('k3.luft');
     c.setFlag('k3.m4');
     await c.followPlayer(rm ? 200 : 700);
   });
+  void c.move('zottl', MALER.x, MALER.y, MALER.facing);
 }
 
 const props: PropDef[] = [
@@ -186,7 +239,7 @@ export const kulisse = k3Room({
   doors: [{ exit: 'archiv', name: 'Zurück ins Archiv', box: [-1, KU.door.y0, 0, 1, KU.door.y1, KU.door.h], hotspot: { x: 0, y: 136, z: 46 }, look: 'Der Ausgang. Darüber steht ganz klein: „Abgang links“.' }],
   ambience: (s) => (verbenDone(s) ? 'wind' : 'none'),
   status: (s) => `RAUM 4 · ${verbenDone(s) ? 'WIND: JA' : 'WINDSTILLE'} · ${spielmarken(s)}`,
-  cast: [crowSpot(CROW)],
+  cast: [crowSpot(CROW), visitorSpot('zottl', MALER, zottlInKulisse, zottlStage3, zottlTopics3)],
   setup: (c) => {
     let t = 0;
     let k = 0;

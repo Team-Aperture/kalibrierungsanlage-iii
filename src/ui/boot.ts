@@ -11,6 +11,7 @@
 
 import { emblemMark } from './brand';
 import { h } from './dom';
+import { VERSION } from '../version';
 
 type Kind = '' | 'dim' | 'warn' | 'err' | 'ok';
 
@@ -18,7 +19,7 @@ const SESSION_KEY = 'ka3.boot.seen';
 
 function fullLines(signal: boolean): Array<[number, string, Kind]> {
   return [
-    [0, 'KA-III BIOS v0.1 // TEAM_APERTURE', 'dim'],
+    [0, `KA-III BIOS v${VERSION} // TEAM_APERTURE`, 'dim'],
     [260, 'Systemprüfung wird gestartet …', ''],
     [480, '> Kalibrierspeicher: 640 KB erkannt', ''],
     [700, '> Netz A: STABIL', 'ok'],

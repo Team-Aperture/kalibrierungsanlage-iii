@@ -55,19 +55,22 @@ export async function talk(c: ScriptCtx, stage: Stage, topics: Topic[] = []): Pr
   await ask(c, topics);
 }
 
-/** Offers questions until the player wants to go on (also in the middle of a scene). */
-export async function ask(c: ScriptCtx, topics: Topic[], bye = '„Bis später.“'): Promise<void> {
+/**
+ * Offers questions until the player wants to go on (also in the middle of a scene).
+ * Resolves with true if the player said `bye`, false if there was nothing left to ask.
+ */
+export async function ask(c: ScriptCtx, topics: Topic[], bye = '„Bis später.“'): Promise<boolean> {
   const s = c.state;
   for (;;) {
     // New questions come first; the ones that can be repeated fill up the rest.
     const all = openTopics(s, topics);
     const open = [...all.filter((t) => !t.again), ...all.filter((t) => t.again)].slice(0, 3);
-    if (!open.length) return;
+    if (!open.length) return false;
     const pick = await c.choose([...open.map((t) => ({ id: t.id, label: t.label })), { id: 'bye', label: bye }]);
     const t = open.find((x) => x.id === pick);
-    if (!t) return;
+    if (!t) return true;
     await c.say(...(typeof t.lines === 'function' ? t.lines(s) : t.lines));
-    if (t.again) return;
+    if (t.again) return false;
     c.setFlag(heard(`ask.${t.id}`));
   }
 }

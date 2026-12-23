@@ -3,7 +3,7 @@ import { collectErrors, info } from './helpers';
 import { afterPanel, flag, go, hit, lineIs, play, reloadAndContinue, use, waitReady } from './k1helpers';
 import { darkPlan, k3, seedK3, solveDunkel, solveKulisseMove, solvePasswort, solveSpring, solveVerben, solveZuzweit, startK3 } from './k3helpers';
 import { arrive, evening, game, GRUFT, HALLE, KULISSE, LONG, MIKRO, TASCHE, type Said } from './k3route';
-import { K3_STEPS } from '../unit/k3steps';
+import { K3_STEPS, NEW_FLAGS } from '../unit/k3steps';
 import { defaultSave } from '../../src/state/save';
 
 test('Kapitel 3: the whole chapter, in the order of the numbers', async ({ page }) => {
@@ -48,14 +48,18 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
     await arrive(page, said, 'hatzz');
   });
   await test.step('the hall: everything there is to look at, and something for the next one', async () => {
-    await look(page, said, 'zuzweit', 'fernseher', 'sessel', 'buecher', 'regal', 'werkbank', 'tafel', 'fenster', 'rollo.a3', 'actor:crow');
+    await look(page, said, 'zuzweit', 'fernseher', 'sessel', 'buecher', 'regal', 'werkbank', 'tafel', 'fenster', 'rollo.a3', 'rohrpost', 'actor:crow');
+    expect(await flag(page, 'k3.briefe')).toBe(true);
     await egg(page, said, 'archiv');
     said.push(...(await use(page, 'cache', undefined, { choose: ['zeichnung'], ...LONG })));
     expect((await k3(page)).gabe).toBe('zeichnung');
   });
   await test.step('Gruft first', async () => {
     await game(page, said, { ...GRUFT, back: false });
-    await look(page, said, 'orgel', 'sarg', 'truhe', 'ritter', 'drama', 'schrift', 'actor:crow');
+    // R-3MI and V-TGM came in after the first thunder, and they stay for the game.
+    expect(await flag(page, 'k3.besuch')).toBe(true);
+    expect(await here(page, 'r3mi', 'vtgm')).toHaveLength(2);
+    await look(page, said, 'actor:r3mi', 'actor:vtgm', 'orgel', 'sarg', 'truhe', 'ritter', 'drama', 'schrift', 'actor:crow');
     await egg(page, said, 'gruft');
     said.push(...(await go(page, 'archiv', 'archiv', LONG)));
     expect(await flag(page, 'k3.eins')).toBe(true);
@@ -71,7 +75,8 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
   });
   await test.step('Kulisse before the arcade', async () => {
     await game(page, said, { ...KULISSE, back: false });
-    await look(page, said, 'wirtshaus', 'boot', 'stuehle', 'requisiten');
+    expect(await here(page, 'zottl')).toHaveLength(1);
+    await look(page, said, 'actor:zottl', 'wirtshaus', 'boot', 'stuehle', 'requisiten');
     await egg(page, said, 'kulisse');
     said.push(...(await go(page, 'archiv', 'archiv', LONG)));
   });
@@ -114,10 +119,11 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
   expect(errors).toEqual([]);
 });
 
-/** The state right after one of the steps of the story, as the unit tests use it. */
-async function at(page: Page, step: string, room: string, arrival: string): Promise<void> {
+/** The state right after one of the steps of the story, as the unit tests use it; `old`: saved before the visitors had scenes of their own. */
+async function at(page: Page, step: string, room: string, arrival: string, old = false): Promise<void> {
   const d = defaultSave(3);
   for (const s of K3_STEPS.slice(0, K3_STEPS.findIndex((x) => x.name === step) + 1)) s.apply(d);
+  if (old) for (const f of NEW_FLAGS) delete d.flags[f];
   await seedK3(page, room, Object.keys(d.flags), d.k3 as unknown as Record<string, unknown>, arrival);
   await page.evaluate(() => window.__ka3.persistNow());
 }
@@ -150,6 +156,31 @@ test('Kapitel 3, reloaded: the visitors', async ({ page }) => {
   await play(page, LONG);
   expect(await here(page, 'r3mi', 'crow')).toHaveLength(2);
   await use(page, 'actor:r3mi', undefined, LONG);
+  expect(errors).toEqual([]);
+});
+
+test('Kapitel 3, an older save: the visitors still arrive, and nobody is missing in the evening', async ({ page }) => {
+  test.setTimeout(400_000);
+  const errors = collectErrors(page);
+  // Both games were won before R-3MI and V-TGM knew the way into the crypt: they come through the front door.
+  await at(page, 'crypt', 'archiv', 'fromGruft', true);
+  expect(await here(page, 'r3mi', 'vtgm')).toEqual([]);
+  const said = await play(page, { until: () => flag(page, 'k3.zwei'), ...LONG });
+  expect(said.join(' ')).toContain('MEIN BROT');
+  await play(page, LONG);
+  await use(page, 'actor:r3mi', undefined, LONG);
+  // The stage is still ahead, so Z0TTL-77 comes in there like in a new game.
+  await go(page, 'kulisse', 'kulisse', LONG);
+  expect(await flag(page, 'k3.zottl')).toBe(true);
+  await use(page, 'actor:zottl', undefined, LONG);
+  // And from half way through the last game on, everybody is there.
+  await at(page, 'half way', 'archiv', 'saved', true);
+  await use(page, 'zuzweit', undefined, { panel: true });
+  await solveZuzweit(page);
+  await play(page, { until: () => flag(page, 'k3.danach'), ...LONG });
+  await play(page, LONG);
+  expect(await flag(page, 'k3.post')).toBe(true);
+  expect(await here(page, 'gun', 'zottl', 'r3mi', 'vtgm', 'crow', 'h1', 'hatzz')).toHaveLength(7);
   expect(errors).toEqual([]);
 });
 
@@ -200,6 +231,8 @@ test('Kapitel 3, reloaded: the cloth, the password, and the tokens are spent onc
   await reloadAndContinue(page);
   await play(page, { until: () => flag(page, 'k3.fuenf'), ...LONG });
   await play(page, LONG);
+  // Everybody walks back in at the same time, and R-3MI stops right in the player's way: the player goes around.
+  await expect.poll(() => page.evaluate(() => Math.round(Math.hypot(window.__ka3.scene.player.x - 154, window.__ka3.scene.player.y - 166))), { timeout: 30_000 }).toBeLessThan(4);
   await use(page, 'zuzweit', undefined, { until: lineIs(page, 'Das Tuch rutscht'), ...LONG });
   await reloadAndContinue(page);
   if (!(await flag(page, 'k3.tuch'))) await use(page, 'zuzweit', undefined, LONG);

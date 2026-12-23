@@ -3,21 +3,51 @@
  * play when it takes you somewhere new, and the morning at the end.
  */
 
-import type { Beat, Draw, Now, Shot, Size } from './film';
+import type { Beat, Draw, Shot, Size } from './film';
 import { readingTime } from './film';
+import { C } from '../art/palette';
 import { drawActor, drawPlayer } from './cast';
+import { fill } from './scenery';
 import { aufzug } from './shots/aufzug';
-import { at, du, fahrgast, glide, HALF, haus, LOOP, WALL, type HouseLook, type Ride } from './shots/haus';
+import { bullauge } from './shots/bullauge';
+import { at, du, fahrgast, glide, HALF, haus, huete, LOOP, opposite, SEAT, WALL, type HouseLook, type Level, type Ride } from './shots/haus';
 import { morgen } from './shots/morgen';
+import { teichHut } from './shots/teich';
 
 /** Seconds a beat stays, for a ride that should arrive with the last word. */
 const time = (b: Beat): number => (b.ms ?? readingTime(b.text ?? '', 60)) / 1000;
 
-const COURT_ACTORS = (g: CanvasRenderingContext2D, n: Now, m: number, y: (l: number) => number, o: { brad?: boolean } = {}): void => {
-  // Who is where tonight.
-  drawActor(g, 'vtgm', 'idle_sw', n.t, m - HALF - WALL - 40, y(0) - 7);
-  drawActor(g, 'zottl', 'idle_sw', n.t, m + HALF + WALL + 27, y(1) - 24);
-  if (o.brad !== false) drawActor(g, 'brad', 'arbeit_se', n.t, m + HALF + WALL + 46, y(-1));
+/** Who is in the house tonight, and where. The rooms decide that; the films only draw it. */
+export interface Bewohner {
+  vtgm: 'regie' | 'fund' | 'hof' | null;
+  zottl: 'fund' | 'hof' | null;
+  gun: 'fund' | 'hof' | null;
+  brad: boolean;
+}
+/** What the house looks like at the moment. */
+export interface Lage {
+  who: Bewohner;
+  look: HouseLook;
+}
+/** Until R-3MI gets off the lift: three of them in the lost-property office, one in the workshop. */
+export const ABEND: Lage = { who: { vtgm: 'fund', zottl: 'fund', gun: 'fund', brad: true }, look: { plate: 0 } };
+
+const bewohner = (w: Bewohner): NonNullable<Ride['extras']> => (g, n, m, y) => {
+  const l = m - HALF - WALL;
+  const r = m + HALF + WALL;
+  if (w.vtgm === 'regie') drawActor(g, 'vtgm', 'idle_se', n.t, l - 13, y(1));
+  if (w.vtgm === 'fund') {
+    // On the second seat, with page one of nine.
+    drawActor(g, 'vtgm', 'idle_sw', n.t, r + SEAT(1), y(1) - 10);
+    fill(g, C.WHITE, r + SEAT(1) - 11, y(1) - 18, 5, 6);
+    fill(g, C.S7, r + SEAT(1) - 10, y(1) - 16, 3, 1);
+  }
+  if (w.vtgm === 'hof') drawActor(g, 'vtgm', 'idle_sw', n.t, r + 58, y(2));
+  if (w.gun === 'fund') drawActor(g, 'gun', 'idle_sw', n.t, r + 86, y(1) - 60);
+  if (w.gun === 'hof') drawActor(g, 'gun', 'idle_sw', n.t, r + 104, y(2));
+  if (w.zottl === 'fund') drawActor(g, 'zottl', 'idle_sw', n.t, r + 27, y(1) - 24);
+  if (w.zottl === 'hof') drawActor(g, 'zottl', 'idle_sw', n.t, r + 82, y(2));
+  if (w.brad) drawActor(g, 'brad', 'arbeit_se', n.t, r + 46, y(-1));
 };
 
 const FAHRT: Beat[] = [
@@ -46,7 +76,8 @@ function umlauf(s: Size): Draw {
       { cabin: 0, draw: (g, x, y, n) => left === null && du(n.beat === 4 ? 'W' : n.beat === 6 ? 'E' : n.beat === 1 || n.beat === 5 ? 'SE' : 'S')(g, x, y, n) },
       { cabin: 4, draw: (g, x, y, n) => drawActor(g, 'r3mi', n.beat === 4 && !n.still ? 'wave_se' : 'idle_se', n.t, x, y) },
     ],
-    extras: (g, n, m, y) => COURT_ACTORS(g, n, m, y),
+    // R-3MI has just followed; V-TGM is still standing there.
+    extras: bewohner({ ...ABEND.who, vtgm: 'regie' }),
     over: (g, n, m, y) => {
       if (left === null) return;
       const k = n.still ? 1 : Math.min(1, (n.t - left) / 0.85);
@@ -73,18 +104,39 @@ export const UMLAUF: Shot[] = [
 
 // ---------------------------------------------------------------- rides with the two keys
 
-/** A ride with H1 and HATZZ; `stops` are cabin positions at the beginning and the end. */
-function zuDritt(id: string, beats: Beat[], from: number, to: number, look: HouseLook, o: { remi?: number; facing?: 'E' | 'SE' } = {}): Shot {
+/** A ride: where the cabin is on the loop when each beat begins, and at the end of the last one. */
+export interface Fahrt extends Shot {
+  stops: number[];
+}
+
+/** `s` positions for every beat; each leg moves at one speed. */
+function legs(secs: number[], ...parts: Array<{ beats: number; from: number; to: number }>): number[] {
+  const stops = [parts[0].from];
+  let i = 0;
+  for (const p of parts) {
+    const part = secs.slice(i, i + p.beats);
+    const all = part.reduce((a, b) => a + b, 0);
+    let sum = 0;
+    for (const x of part) stops.push(p.from + ((p.to - p.from) * (sum += x)) / all);
+    i += p.beats;
+  }
+  return stops;
+}
+
+/** A ride with H1 and HATZZ. `route` gets the length of every beat and says where the cabin is. */
+function zuDritt(id: string, beats: Beat[], route: (secs: number[]) => number[], { who, look }: Lage): Fahrt {
   const secs = beats.map(time);
-  const all = secs.reduce((a, b) => a + b, 0);
-  const stops = [from];
-  for (const s of secs) stops.push(stops[stops.length - 1] + ((to - from) * s) / all);
+  const stops = route(secs);
   const talks = (who: string) => beats.flatMap((b, i) => (b.who === who ? [i] : []));
+  // R-3MI has to be in the picture, on the other side, while he is calling something.
+  const call = talks('R-3MI')[0];
+  const remi = call === undefined ? null : opposite((stops[call] + stops[call + 1]) / 2);
   return {
     id,
     ambience: 'hum',
     music: 'umlauf',
     beats,
+    stops,
     make: (s) =>
       haus(s, {
         s: glide(stops, secs),
@@ -92,18 +144,31 @@ function zuDritt(id: string, beats: Beat[], from: number, to: number, look: Hous
         riders: [
           { cabin: 0, draw: fahrgast('h1', 'idle_se', -13, talks('H1')) },
           { cabin: 0, draw: fahrgast('hatzz', 'idle_sw', 13, talks('HATZZ')) },
-          { cabin: 0, draw: du(o.facing ?? 'S') },
-          ...(o.remi === undefined ? [] : [{ cabin: o.remi, draw: fahrgast('r3mi', 'idle_se', 0, talks('R-3MI')) }]),
+          { cabin: 0, draw: du('S') },
+          { cabin: 0, draw: huete(talks('H1'), talks('HATZZ')) },
+          ...(remi === null ? [] : [{ cabin: remi, draw: fahrgast('r3mi', 'idle_se', 0, talks('R-3MI')) }]),
         ],
-        extras: (g, n, m, y) => COURT_ACTORS(g, n, m, y),
+        extras: bewohner(who),
       }),
   };
 }
 
-const D = at(-1, 'down');
+/** From one storey straight to another, on the side that goes there. */
+const direkt = (from: Level, to: Level) => (secs: number[]): number[] => {
+  const lane = to > from ? 'up' : 'down';
+  return legs(secs, { beats: secs.length, from: at(from, lane) + 6, to: at(to, lane) - 10 });
+};
+
+const ZAHL: Record<Level, string> = { [-1]: 'Minus eins', 0: 'Null', 1: 'Eins', 2: 'Zwei' };
+
+/** What HATZZ reads on the pillar on the way up again, and where everybody gets off. */
+function vorgelesen(to: Level): string {
+  const seen = ([-1, 0, 1, 2] as Level[]).filter((n) => n <= to).map((n) => `${ZAHL[n]}!`);
+  return `„Und jetzt wieder rauf! Ich lese die Zahlen vor! ${seen.join(' ')} ${ZAHL[to]} ist unsere, hier müssen wir raus!“`;
+}
 
 /** The first ride together. HATZZ takes the first cabin that comes, and that one goes down. */
-export const FAHRT_UNTEN: Shot[] = [
+export const fahrtUnten = (from: Level, to: Level, now = ABEND): Fahrt[] => [
   zuDritt(
     'fahrt-unten',
     [
@@ -116,10 +181,11 @@ export const FAHRT_UNTEN: Shot[] = [
       { who: 'HATZZ', text: '„Hallo, Wels! Guck, er ist noch da! Er schaut jedes Mal herein, wenn hier unten einer vorbeikommt.“' },
       { who: 'H1', text: '„Er zählt mit, glaube ich. Beim Vorab-Lauf waren wir sechsundvierzig Mal hier unten. Jedes Mal aus demselben Grund.“' },
       { who: 'HATZZ', text: '„Siebenundvierzig! Heute ist ja auch dabei.“' },
+      { who: 'HATZZ', text: vorgelesen(to), ms: 6400 + 900 * (to + 1) },
     ],
-    D + 6,
-    LOOP + at(-1, 'up') + 66,
-    { plate: 0 },
+    (secs) =>
+      legs(secs, { beats: 9, from: at(from, 'down') + 6, to: LOOP + at(-1, 'up') - 26 }, { beats: 1, from: LOOP + at(-1, 'up') - 26, to: LOOP + at(to, 'up') - 10 }),
+    now,
   ),
 ];
 
@@ -132,14 +198,11 @@ const STILL: Beat[] = [
   { who: 'HATZZ', text: '„Also, ich finde ja, wir fahren schon mal ziemlich gut Aufzug.“' },
 ];
 
-/** The second ride, up or down. What does a key do when nothing is locked? */
-export const FAHRT_OFFEN: Record<'up' | 'down', Shot[]> = {
-  up: [zuDritt('fahrt-offen', STILL, at(0, 'up') + 6, at(1, 'up') - 12, { plate: 0 })],
-  down: [zuDritt('fahrt-offen-ab', STILL, at(1, 'down') + 6, at(0, 'down') - 12, { plate: 0 })],
-};
+/** The second ride, wherever it goes. What does a key do when nothing is locked? */
+export const fahrtOffen = (from: Level, to: Level, now = ABEND): Fahrt[] => [zuDritt(`fahrt-offen-${from}-${to}`, STILL, direkt(from, to), now)];
 
-/** On the way to the Lichthof. */
-export const FAHRT_OBEN: Shot[] = [
+/** On the way to the Lichthof. R-3MI comes down on the other side while H1 is still being indignant. */
+export const fahrtOben = (from: Level, now = ABEND): Fahrt[] => [
   zuDritt(
     'fahrt-oben',
     [
@@ -151,12 +214,65 @@ export const FAHRT_OBEN: Shot[] = [
       { who: 'HATZZ', text: '„War das nicht R-3MI? Der fährt ja schon den ganzen Abend.“' },
       { who: 'H1', text: '„Und jedes Mal, wenn eine Öffnung kommt, geht er einen Schritt zurück. Das ist mir aufgefallen.“' },
     ],
-    at(1, 'up') - 74,
-    at(2, 'up') - 8,
-    { plate: 0, sign: true },
-    // R-3MI comes down on the other side while the two of them are talking about him.
-    { remi: 5 },
+    direkt(from, 2),
+    now,
   ),
+];
+
+/**
+ * The first ride with hats. The third one is for the catfish, so it goes down first, past
+ * the round window; at night the pond gets a look at it, too.
+ */
+export const fahrtHut = (night: boolean, from: Level = 1, now = ABEND): Shot[] => [
+  zuDritt(
+    'fahrt-hut',
+    [
+      { who: 'HATZZ', text: '„Abwärts! Wir fahren unten herum! Der dritte Hut ist doch für den Wels!“' },
+      { who: 'H1', text: '„An der Wand steht: 2 PERSONEN. Über Hüte steht da nichts.“' },
+      { who: 'H1', text: '„Meiner passt. Er muss dafür nur zweimal abbiegen.“' },
+      { text: 'Der Hut von HATZZ ist auch zu hoch für die Kabine. Er stößt an die Decke, knickt um und hört auf deinem Kopf auf. Er ist weich und überraschend warm.' },
+      { who: 'HATZZ', text: '„Dann hast du ja auch einen! Also, das letzte Stück von meinem!“' },
+      { who: 'H1', text: '„Zwei Hüte auf drei Köpfen. Das geht nicht auf.“' },
+      { who: 'HATZZ', text: '„Doch! Die sind doch alle AUF!“' },
+    ],
+    (secs) => legs(secs, { beats: secs.length, from: at(from, 'down') + 6, to: at(-1, 'down') + 40 }),
+    now,
+  ),
+  {
+    id: 'bullauge',
+    ambience: 'hum',
+    music: 'umlauf',
+    make: bullauge,
+    beats: [
+      { who: 'HATZZ', text: '„Wels! WELS! Guck mal! Wir haben dir was mitgebracht!“', sfx: [['bubbles', 300, { volume: 0.4 }]] },
+      { who: 'H1', text: '„HATZZ. Zwischen dem Wels und uns ist eine Scheibe.“' },
+      { text: 'Unter der Scheibe ist eine kleine Klappe. Darauf steht: FUTTER.' },
+      { who: 'HATZZ', text: '„Eine KLAPPE!“', ms: 4600, sfx: [['klack', 900, { volume: 0.7, rate: 0.6 }], ['splash', 1750, { volume: 0.5 }], ['bubbles', 1900, { volume: 0.6 }]] },
+      { who: 'H1', text: '„Das war kein Futter, HATZZ.“' },
+      { who: 'HATZZ', text: '„Er muss ihn ja auch nicht ESSEN! Nur aufsetzen!“' },
+      {
+        text: 'Erst passiert gar nichts. Und dann macht es hinter der Scheibe zwölfmal Klack. Unter Wasser klingt das wie ein kleiner, sehr höflicher Applaus.',
+        ms: 8200,
+        sfx: [...Array.from({ length: 12 }, (_v, i): ['klack', number, { volume: number; rate: number }] => ['klack', 2300 + i * 110, { volume: 0.3, rate: 0.42 + i * 0.03 }]), ['boing', 3900, { volume: 0.4, rate: 0.6 }]],
+      },
+      { who: 'HATZZ', text: '„Er freut sich! H1, guck doch, wie er sich freut!“' },
+      { who: 'H1', text: '„Er guckt genau wie immer. Nur höher.“', ms: 6600, sfx: [['bubbles', 1500, { volume: 0.4 }]] },
+    ],
+  },
+  ...(night
+    ? [
+        {
+          id: 'teich-hut',
+          ambience: 'water' as const,
+          music: 'umlauf' as const,
+          make: teichHut,
+          beats: [
+            { text: 'Draußen am Kühlbecken ist es mitten in der Nacht vollkommen still. Dann fährt langsam ein hoher schwarzer Hut vorbei.', ms: 8200, sfx: [['splash', 700, { volume: 0.25 }]] as Beat['sfx'] },
+            { text: 'Auf dem Schild am Steg steht immer noch: 2,47 M. Das stimmt jetzt nur noch ohne Hut.', ms: 7600 },
+          ],
+        },
+      ]
+    : []),
 ];
 
 /** Dawn, seen from the road. */

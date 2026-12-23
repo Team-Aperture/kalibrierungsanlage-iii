@@ -16,8 +16,11 @@ import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../cor
 import { bakedInfo, hasBaked, type BakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
 import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
+import { schildPortrait } from '../../art/schilder';
 import type { Line } from '../../ui/dialogue';
 import { Actor, type ActorOpts } from '../entities/Actor';
+import { hasHat, hatsOn, portraitHats, wearHats } from '../../art/actors/hut';
+import { hutAuf } from '../k2/hut';
 import type { RoomId } from '../../state/types';
 import type { GameApp } from '../app';
 import { Player, PLAYER_RADIUS, type WalkResult } from '../entities/Player';
@@ -72,6 +75,8 @@ export interface WorldSceneData {
   attract?: boolean;
 }
 
+/** How long a finger has to rest on something to look at it instead of using it (ms). */
+const LONG_PRESS = 450;
 const DEPTH_BASE = 100;
 const DEPTH_STEP = 10;
 
@@ -159,7 +164,7 @@ export class WorldScene extends Phaser.Scene {
   private clickMarker!: Phaser.GameObjects.Sprite;
   private allMarkers: Phaser.GameObjects.Image[] = [];
   private showAllMarkers = false;
-  private down: { x: number; y: number; t: number; right: boolean; touch: boolean; moved: boolean } | null = null;
+  private down: { x: number; y: number; right: boolean; touch: boolean; moved: boolean } | null = null;
   private longPressTimer: Phaser.Time.TimerEvent | null = null;
   private zonesInside = new Set<string>();
   private exitsInside = new Set<string>();
@@ -278,6 +283,8 @@ export class WorldScene extends Phaser.Scene {
     dlg.onLine = (l) => this.actOnLine(l);
     dlg.onTyped = (l) => this.stopTalking(l);
     dlg.portraitFor = (l) => {
+      const voice = schildPortrait(l.who, l.mood);
+      if (voice) return voice;
       const kinds = l.who ? WHO_KIND[l.who] : undefined;
       if (!kinds || (this.app.state.chapter < 2 && BY_PHONE.includes(kinds[0]))) return null;
       if (kinds.length === 1) return portraitCanvas(kinds[0], l.mood ?? 'neutral');
@@ -290,6 +297,20 @@ export class WorldScene extends Phaser.Scene {
         if (p) g.drawImage(p, i ? 11 : -4, i ? 7 : -5, 25, 25);
       });
       return cv;
+    };
+    dlg.hatFor = (l) => {
+      const kinds = l.who ? WHO_KIND[l.who] : undefined;
+      if (!kinds?.some(hasHat) || this.app.state.chapter < 2) return null;
+      const two = kinds.length > 1;
+      const heads = (['h1', 'hatzz'] as const).flatMap((who) => {
+        // A scene may hand out the hats one after the other.
+        const hat = this.actors.get(who)?.actor.hat;
+        const grow = hat ? hat.worn : hatsOn() ? 1 : null;
+        if (!kinds.includes(who) || grow === null) return [];
+        const at = !two ? { x: 16, y: 1, scale: 1 } : who === 'h1' ? { x: 8.5, y: -4, scale: 0.78 } : { x: 23.5, y: 8, scale: 0.78 };
+        return [{ who, ...at, grow: Math.round(grow * 8) / 8 }];
+      });
+      return heads.length ? portraitHats(heads) : null;
     };
 
     // Room-specific overlays and behaviour.
@@ -463,7 +484,7 @@ export class WorldScene extends Phaser.Scene {
       this.player.setLightLevel(MONO_LEVEL);
       for (const { actor } of this.actors.values()) {
         ensureMonoSheet(this, `actor.${actor.kind}`, st.monoFolk ?? st.mono);
-        actor.setLightLevel(MONO_LEVEL);
+        actor.setLightLevel(MONO_LEVEL, st.monoFolk ?? st.mono);
       }
       return;
     }
@@ -484,6 +505,7 @@ export class WorldScene extends Phaser.Scene {
 
   private refreshTextures(): void {
     const s = this.app.state;
+    wearHats(hutAuf(s));
     for (const e of this.entries) {
       if (!e.prop?.texture) continue;
       const base = e.prop.texture(s);
@@ -580,10 +602,10 @@ export class WorldScene extends Phaser.Scene {
       if (this.inputLocked) return;
       this.app.audio.unlock();
       const touch = p.wasTouch;
-      this.down = { x: p.worldX, y: p.worldY, t: this.time.now, right: p.rightButtonDown(), touch, moved: false };
+      this.down = { x: p.worldX, y: p.worldY, right: p.rightButtonDown(), touch, moved: false };
       this.longPressTimer?.remove();
       if (touch) {
-        this.longPressTimer = this.time.delayedCall(450, () => {
+        this.longPressTimer = this.time.delayedCall(LONG_PRESS, () => {
           if (!this.down || this.down.moved) return;
           const d = this.down;
           this.down = null;
@@ -604,7 +626,10 @@ export class WorldScene extends Phaser.Scene {
       this.down = null;
       if (!d || this.inputLocked) return;
       if (d.moved && d.touch) return;
-      this.handleTap(p.worldX, p.worldY, d.right, d.touch);
+      // The timer above runs on game time, which lags behind on a slow phone. The browser's own
+      // time stamps do not: a long press stays a long press.
+      const held = d.touch && p.upTime - p.downTime >= LONG_PRESS;
+      this.handleTap(p.worldX, p.worldY, d.right || held, d.touch);
     });
     this.input.on('gameout', () => this.app.ui.hover(null));
   }
@@ -669,7 +694,7 @@ export class WorldScene extends Phaser.Scene {
   // ---------------------------------------------------------------- walking & interacting
 
   walkTo(x: number, y: number, showMarker = false): Promise<WalkResult> {
-    this.walkToken++;
+    const token = ++this.walkToken;
     const res = this.nav.findPath({ x: this.player.x, y: this.player.y }, { x, y });
     if (!res || res.points.length === 0) {
       if (showMarker) this.showClickMarker(x, y, false);
@@ -681,7 +706,15 @@ export class WorldScene extends Phaser.Scene {
       this.showClickMarker(res.reachedTarget ? end.x : x, res.reachedTarget ? end.y : y, res.reachedTarget || !near);
       if (!res.reachedTarget) this.showClickMarker(end.x, end.y, true, true);
     }
-    return this.player.follow(res.points, !res.reachedTarget);
+    return this.followTo({ x, y }, res, token);
+  }
+
+  /** Follows a path. If somebody has stopped in the way in the meantime, the player walks around them. */
+  private async followTo(to: Vec2, path: { points: Vec2[]; reachedTarget: boolean }, token: number, tries = 3): Promise<WalkResult> {
+    const r = await this.player.follow(path.points, !path.reachedTarget);
+    if (r !== 'stuck' || tries <= 0 || token !== this.walkToken) return r;
+    const again = this.nav.findPath({ x: this.player.x, y: this.player.y }, to);
+    return again?.points.length ? this.followTo(to, again, token, tries - 1) : r;
   }
 
   private showClickMarker(x: number, y: number, ok: boolean, quiet = false): void {
@@ -698,7 +731,7 @@ export class WorldScene extends Phaser.Scene {
     return def.points.some((p) => Math.hypot(p.x - this.player.x, p.y - this.player.y) <= reach);
   }
 
-  private async walkToInteract(prop: PropDef): Promise<WalkResult> {
+  private async walkToInteract(prop: PropDef, tries = 3): Promise<WalkResult> {
     const def = prop.interact!;
     const from = { x: this.player.x, y: this.player.y };
     let best: { pts: Vec2[]; len: number } | null = null;
@@ -718,8 +751,10 @@ export class WorldScene extends Phaser.Scene {
     }
     if (!best) return 'stuck';
     const res = await this.player.follow(best.pts, false);
-    if (res === 'stuck' && this.nearInteract(prop)) return 'arrived';
-    return res;
+    if (res !== 'stuck') return res;
+    if (this.nearInteract(prop)) return 'arrived';
+    // Somebody has stopped in the way in the meantime: look for another way around.
+    return tries > 0 ? this.walkToInteract(prop, tries - 1) : res;
   }
 
   /** Runs a verb on a prop, walking there first if necessary. Duplicate activations are ignored. */
@@ -845,6 +880,8 @@ export class WorldScene extends Phaser.Scene {
     const near = this.nav.nearestReachable({ x: this.player.x, y: this.player.y }, this.player.x, this.player.y);
     if (near) {
       const p = this.nav.center(near.c, near.r);
+      // On the way somewhere: this ends only the old path, and the walk goes on around whoever stopped here.
+      this.player.cancelPath('stuck');
       this.player.teleport(p.x, p.y);
     }
   }
@@ -859,7 +896,22 @@ export class WorldScene extends Phaser.Scene {
       e.depth = depth;
       e.obj?.setDepth(depth);
       for (const a of e.attached) a.obj.setDepth(depth + a.offset);
+      e.actor?.hat?.img.setDepth(depth + DEPTH_STEP / 2);
       depth += DEPTH_STEP;
+    }
+    this.thinHats();
+  }
+
+  /** A hat in front of the player turns half transparent; nobody should get lost behind one. */
+  private thinHats(): void {
+    if (!hatsOn()) return;
+    const { x, y } = this.player.sprite;
+    for (const { actor, entry } of this.actors.values()) {
+      const { hat } = actor;
+      if (!hat?.img.visible) continue;
+      let over = 0;
+      if (this.player.sprite.visible && entry.depth > this.playerEntry.depth) for (const dy of [4, 11, 18, 25]) for (const dx of [-5, 0, 5]) if (hat.covers(x + dx, y - dy)) over++;
+      hat.img.setAlpha(over > 1 ? 0.4 : 1);
     }
   }
 
@@ -1008,6 +1060,7 @@ export class WorldScene extends Phaser.Scene {
   addActor(o: AddActorOpts): Actor {
     this.removeActor(o.id);
     const actor = new Actor(this, o);
+    actor.calm = this.app.settings.reducedMotion;
     const id = `actor:${o.id}`;
     const entry: Entry = { id, box: actor.box, obj: actor.sprite, base: null, attached: [], actor, hull: [], depth: 0 };
     if (o.interact) this.makeUsable(entry, o.interact);

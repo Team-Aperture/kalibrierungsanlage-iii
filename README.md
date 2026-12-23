@@ -6,7 +6,7 @@
 
 **Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Four chapters are playable:
 
-- **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then you wake the lights.
+- **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then a screen on the wall explains that you can't come in, because you never signed out after KA-II and are therefore still there.
 - **Kapitel 1 · NACH DIR.** Someone holds the door. R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one.
 - **Kapitel 2 · VIER AUGEN.** B-RADF1SH has two keys that are stuck to their plate. H1 looks twice, HATZZ has already pressed the button, and together they want to show you something they hid at the very top of the building.
 - **Kapitel 3 · NOCH EINE RUNDE.** A window in the closed wing has been blinking. Behind it lies an archive of games, five rooms for five generations, and its keeper N3-CR0W, archivist and part-time necromancer, who hasn't finished a single one of them.
@@ -44,24 +44,23 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 | Highlight objects | **Tab** | ◇ button |
 | Pause | **Esc** | *Menü* button |
 | Puzzle tiles | Click, right click = back; arrows + Enter, Shift+Enter / R = back; **H** hint, **U** undo | Tap, long press = back; on dense boards a ◀ ▲ ▼ ▶ + *Wählen* pad |
+| Papers and terminals | **E** / Enter / Space: show everything, scroll on, close at the end; Esc closes | Tap: show everything; swipe; *Schließen* |
 
-## Chapter 0 at a glance (spoilers)
+## Chapter 0 · NULLSIGNAL
 
-0. **The opening film** — a Tuesday evening in November. The kitchen radio is unplugged and plays the six-second pattern anyway. The last bus, a driver who says the facility has been dark for months, the cooling pond and what lives in it. About two and a half minutes, can be skipped at any time and watched again from *Kapitel*.
-1. **Das Erwachen** — darkness, a mechanical sound, an indicator light. Then a terminal flickers on, shows its manufacturer's Team_Aperture emblem, and reports *SYSTEMSTATUS: UNBEKANNT*. The camera reveals the room. Control arrives about 12 s after the film (shorter with *Bewegung reduzieren*).
-2. **Die Wartungszelle** — terminal T-01 reports that Netz B is down, fuse F3 is missing and the conduit path is open. Shelf R-2 holds the fuse. The room also has a workbench with a logbook, scratched tally marks, a fan that turns without power, a flickering lamp, the machine *Messwerk M-3*, and transformer TR-1, which you can walk behind.
-3. **Puzzle 01 — Der Energiepfad** — a 3×3 conduit matrix in distribution panel V-2 with a welded middle segment and a burnt segment that must stay dead. Three-stage hints, undo, reset, and full keyboard and touch support.
-4. **Response** — the lights strike and strobe on, the machine starts, and the door lamp goes red → amber → green. The bolts retract and the bulkhead lifts while the camera pans to it.
-5. **Hinter der Schleuse** — an observation walkway above a deep machine hall, with pistons, a giant fan and foreground I-beams. A dead lattice gate is opened with a hand crank from locker 3.
-6. **Nullsignal** — terminal T-07 wakes on its own: an incoming signal on channel 0, source not attributable. The hall goes silent. *KAPITEL 0 ABGESCHLOSSEN · DIE KALIBRIERUNGSANLAGE III*, then *Erneut spielen* or *Hauptmenü*.
+**How to get there:** *Neues Spiel*. To play it again later without losing anything else, choose **Kapitel → Kapitel 0 → Von vorn**.
 
-A curious playthrough (reading terminals, the logbook and the shift log, inspecting everything) is designed for roughly 12–18 minutes; this is an estimate, not a measured play test. The automated end-to-end playthrough, which knows the solution, takes under 2 minutes.
+You are completely alone in this one. At the end of KA-II you left, but you never signed off, so for the last 151 days the building has counted you as present, taking part in a test in which you do nothing at all. Whoever is present can't come in, and test subjects don't get any information either. So first you have to leave properly: a form, six stamps and a signature. Nobody else is ever in the room, but the doors, lamps, shelves and coffee machine all have something to report about you, on 112 complaint forms.
+
+Five puzzles, none of which appears anywhere else in the series: **Zwei Vorschriften, ein Regal**, **Erst mal Kaffee**, **Bitte nicht knicken**, **Zug um Zug** and **Nie zwei, nie keiner**. Each starts with a practice round. Seven of the complaints were meant seriously; settling them is optional. The chapter opens with a film (about two and a half minutes, can be skipped, and watched again from *Kapitel*) and has a second one near the end.
 
 | | |
 | --- | --- |
-| ![Puzzle](docs/images/puzzle.png) | ![Lit room](docs/images/wartungszelle-lit.png) |
-| ![Observation walkway](docs/images/schleuse.png) | ![Phone portrait](docs/images/phone-portrait.png) |
-| ![The opening film: the cooling pond](docs/images/film-teich.png) | |
+| ![The break room with its 112 complaints](docs/images/k0/pausenraum.png) | ![One shelf, two regulations](docs/images/k0/regal.png) |
+| ![The gallery above the machine hall](docs/images/schleuse.png) | ![Two padlocks, one box](docs/images/k0/kiste.png) |
+| ![Camera 9 at the bus stop](docs/images/k0/kamera9.png) | ![The opening film: the cooling pond](docs/images/film-teich.png) |
+
+The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL0.md](docs/KAPITEL0.md)** (German, full of spoilers).
 
 ## Chapter 1 · NACH DIR
 
@@ -109,6 +108,8 @@ Is a game allowed to end? Since the power cut every game in the archive hangs ex
 - the machine under the cloth, **ZU ZWEIT**, for two players;
 - and, only for those who ask, **DUNKELPROTOKOLL**, a game for the break room that turned out scary by accident. No jump scares, you can't lose, and saying no is a perfectly good answer.
 
+Nobody stays at home: R-3MI, V-TGM, GUN1-BANDE and Z0TTL-77 all turn up, each with scenes of their own, and a few guests from KA-II are heard of again.
+
 Seven new puzzles and the optional eighth, none of which appears anywhere else in the series. Two pairs of rooms can be visited in either order, and seven painted eggs are hidden.
 
 | | |
@@ -124,14 +125,14 @@ The story notes, all solutions, the comparison with earlier puzzles and the test
 The Team_Aperture emblem (a small red robot and a taller green robot high-fiving inside a red/green ring) and the KA-III banner are pixel art generated from the same 28-colour palette as the game. There is a reusable logo system with four emblem sizes (full, simple, screen, badge), subtle light animation and a CRT boot reveal. The marks appear on:
 
 - the boot screen, title screen, menus, HUD, favicon and ending;
-- in the world, on terminals T-01 and T-07, a painted mural in the machine hall, and crate stickers.
+- in the world, on the screen in the first room and on terminal T-07, a painted mural in the machine hall, and crate stickers.
 
 Details: **[docs/BRANDING.md](docs/BRANDING.md)**.
 
 | | |
 | --- | --- |
 | ![Title screen](docs/images/title.png) | ![Boot screen](docs/images/boot.png) |
-| ![T-01 with the emblem](docs/images/inworld-t01.png) | ![Hall mural](docs/images/inworld-hall-zoom.png) |
+| ![The first screen with the emblem](docs/images/inworld-screen.png) | ![Hall mural](docs/images/inworld-hall-zoom.png) |
 
 ## Tests
 
@@ -145,11 +146,11 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **Full playthroughs** with mouse + keyboard and with touch only.
 - **Movement**: all directions, walls, rapid retargeting, unreachable targets.
 - **Inspection and the inventory**, including "Benutzen mit …".
-- **The puzzle**: short circuit, undo, reset, welded tile, keyboard control and hints.
 - **Saving and reloading** mid-puzzle, after the door opens and after the room change.
 - **Ending and replay**.
 - **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, the Canvas renderer fallback, and that the open window always gets the keys, even on a slow machine or after a click beside it.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
+- **Chapter 0**: all six stamps with mouse and keyboard and with touch only, all seven real complaints, a save from the first released version, reloads in the middle of two boards and between the file, the signature and the signal, and every board by touch in portrait and landscape.
 - **Chapter 3**: the whole chapter in both orders with real moves on every board, everything optional, reloads in the middle of scenes, boards and the evening, and every board by touch in portrait and landscape.
 - **Chapter 2**: the whole chapter in both orders with real moves on every board, all optional finds, reloads in the middle of a board and in the middle of the big scenes, a two-chapter save from the released version, and every board by touch in portrait and landscape.
 - **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
@@ -196,7 +197,7 @@ src/audio     synthesized WebAudio sound
 scripts       helper scripts: pictures for the docs, timing, logo export
 tests/unit    Vitest
 tests/e2e     Playwright
-docs          architecture notes, chapter notes (KAPITEL1.md, KAPITEL2.md, KAPITEL3.md) and screenshots
+docs          architecture notes, chapter notes (KAPITEL0.md to KAPITEL3.md) and screenshots
 ```
 
 See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the rendering decisions, the systems, and a step-by-step guide to adding rooms and chapters.

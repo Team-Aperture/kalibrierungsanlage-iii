@@ -14,6 +14,8 @@ import { dawn, doorOpen, gathered, hasLenses, hasSeal, level, remiOut, signed, u
 import type { GameState } from '../../state/gameState';
 import { BEIDE, BF, H1, H2, HZ, L, ME, N, R, RM, VT, ZO } from '../k1/lines';
 import { MANGEL_NAME, MANGEL_PLACE } from './maengel';
+import { hutGefunden } from '../../game/k2/hut';
+import { HUT_BRAD, HUT_GUN, HUT_H1, HUT_HATZZ, HUT_REMI, HUT_VERGESSEN, HUT_VTGM, HUT_WORT, HUT_ZOTTL } from './hut';
 
 const ZAHL = ['null', 'einer', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben'];
 /** „a, b und c“ */
@@ -108,8 +110,9 @@ function h1Stage(s: GameState): Stage {
         scenes: [
           [
             H1('„Diese Tür war beim Vorab-Lauf unsere letzte. Alles andere hatten wir durch. Dann standen wir hier und hatten zwei Augen zu wenig.“'),
-            HZ('„B-RADF1SH ist extra hochgekommen! Er hat links reingeguckt und rechts reingeguckt!“'),
-            H1('„Gleichzeitig. Er war der Einzige, der das konnte. Aber die Tür hat es nicht gelten lassen. Es waren ja beide Augen vom selben Fisch.“'),
+            HZ('„B-RADF1SH ist extra hochgekommen! Da waren es schon drei!“'),
+            H1('„Und weil dann immer noch ein Loch frei war, ist er zwischen den beiden letzten hin- und hergelaufen. So schnell er konnte. Die Tür hat es leider gemerkt.“'),
+            HZ('„Das war das einzige Mal, dass ich ihn hab RENNEN sehen!“', 'froh'),
             ME('„Und wie seid ihr dann aufs Dach gekommen?“'),
             H1('„Am letzten Abend kam ein Elektriker vorbei. Er musste oben etwas sehr Großes anschließen, und er hatte zwei Augen übrig.“'),
             ME('„Etwas Großes?“'),
@@ -231,6 +234,7 @@ const h1Way: Stage = {
 };
 
 const H1_TOPICS: Topic[] = [
+  HUT_H1,
   {
     id: 'h1.schrauben',
     label: '„Warum sammelst du Schrauben?“',
@@ -424,7 +428,7 @@ function hatzzStage(s: GameState): Stage {
         };
   if (s.room === 'fundbuero')
     return hasLenses(s)
-      ? { id: 'hz.fach2', scenes: [[HZ('„Wir haben aufgeschlossen! Richtig! Mit Umdrehen!“', 'froh'), HZ('„Und wenn man will, kann man jetzt alles wieder zumachen, und dann … Nein. Offen ist schöner. Aber einmal war toll.“', 'froh'), H1('„Du hast bei jedem Fach laut ‚Klack‘ gerufen, HATZZ. Die Fächer machen das schon selbst.“'), HZ('„Aber nicht so FRÖHLICH!“', 'froh')]], repeats: [[HZ('„Wem gehören eigentlich die ganzen Hüte? Darf man die mal aufsetzen? Ich hab ja keinen Kopf, aber ich könnte unter einem wohnen!“', 'froh')]] }
+      ? { id: 'hz.fach2', scenes: [[HZ('„Wir haben aufgeschlossen! Richtig! Mit Umdrehen!“', 'froh'), HZ('„Und wenn man will, kann man jetzt alles wieder zumachen, und dann … Nein. Offen ist schöner. Aber einmal war toll.“', 'froh'), H1('„Du hast bei jedem Fach laut ‚Klack‘ gerufen, HATZZ. Die Fächer machen das schon selbst.“'), HZ('„Aber nicht so FRÖHLICH!“', 'froh')]], repeats: [[hutGefunden(s) ? HZ('„Da oben im Regal ist jetzt Platz! Bei den fröhlichen Sachen! Da könnte man sich mal hinlegen! Also, ohne Hut!“', 'froh') : HZ('„Wem gehören eigentlich die Hüte da oben im Regal? Darf man die mal aufsetzen? Guck da mal nach! Bitte!“', 'froh')]] }
       : {
           id: 'hz.fach',
           scenes: [
@@ -464,6 +468,8 @@ const hzWay: Stage = {
 };
 
 const HATZZ_TOPICS: Topic[] = [
+  HUT_VERGESSEN,
+  HUT_HATZZ,
   {
     id: 'hz.knopf',
     label: '„Drückst du wirklich jeden Knopf?“',
@@ -568,7 +574,7 @@ export function bradStage(s: GameState): Stage {
           ? [
               [
                 HZ('„Wir haben das Siegel! Wir gehen noch! Steht drauf!“', 'froh'),
-                N('B-RADF1SH nimmt die Plakette, hält sie ans linke Auge, dann ans rechte, und gibt sie zurück.'),
+                N('B-RADF1SH nimmt die Plakette, hält sie ganz dicht vors Auge, dann ganz weit weg, und gibt sie zurück.'),
                 BF('„Mhm. Passt.“'),
                 H1('„Er hat ‚passt‘ gesagt. Ich kenne ihn seit Jahren. ‚Passt‘ ist bei ihm ungefähr ein Feuerwerk.“', 'erstaunt'),
                 BF('„Passt ist viel.“', 'schmunzeln'),
@@ -624,7 +630,7 @@ export const WAKE_TOPICS: Topic[] = [
     when: (s) => !s.k2.platte.solved,
     lines: [
       BF('„Versucht hab ich es. Jeden Montag. Montag ist hier Schraubentag.“'),
-      BF('„Ich hab mit dem linken Auge geguckt, ob rechts was verrutscht, und mit dem rechten, ob links was verrutscht. Die Schrauben waren dann in der Mitte.“', 'ernst'),
+      BF('„Aber mit einem Auge kann man entweder gucken, wo man schraubt, oder gucken, ob was verrutscht. Ich hab mich jedes Mal für das Falsche entschieden.“', 'ernst'),
       ME('„Und oben Bescheid sagen? R-3MI und V-TGM sind doch seit dem Sommer wieder da.“'),
       BF('„Die Leitung war tot. Und hochfahren wollte ich nicht. Stell dir vor, die zwei wachen auf, und es ist keiner da.“', 'ernst'),
       N('Er sagt das so nebenbei, wie andere Leute das Wetter erwähnen. Fünf Monate lang hat B-RADF1SH hier unten gewartet, damit die beiden nicht allein aufwachen.'),
@@ -656,6 +662,7 @@ export const WAKE_TOPICS: Topic[] = [
 ];
 
 export const BRAD_TOPICS: Topic[] = [
+  HUT_BRAD,
   {
     id: 'bf.schluessel',
     label: '„Warum hast du drei gleiche Schraubenschlüssel?“',
@@ -748,7 +755,7 @@ export function zottlStage(s: GameState): Stage {
   if (dawn(s))
     return { id: 'zo.morgen', scenes: [[ZO('„Ich hab den Sonnenaufgang gerade in die Liste eingetragen. Unter ‚Gefunden‘.“', 'grin'), ME('„Und wenn ihn jemand abholen will?“'), ZO('„Dann sag ich: Ist schon weg. Kommt aber morgen wieder rein.“', 'grin')]], repeats: [[ZO('„Von hier oben ist die ganze Anlage ziemlich grau. Das ist kein Vorwurf. Das ist ein Plan.“', 'grin')]] };
   if (upstairs(s))
-    return { id: 'zo.dach', scenes: [[ZO('„Es ist das erste Mal, dass ich ein Fundbüro zugemacht habe, weil alles gefunden war.“', 'grin'), ZO('„Ich hab das Schild umgedreht. Auf der Rückseite stand: ‚Bin gleich zurück‘. Das passt ja auch immer.“'), ME('„Und wenn jetzt noch jemand etwas sucht?“'), ZO('„Dann hab ich drei Hüte hingelegt. Mit einem Zettel: ‚Falls es ein Hut war.‘“', 'grin')]], repeats: [[ZO('„Diese Lüftungsrohre hätten gern Herzen. Ich spür so was.“', 'grin')]] };
+    return { id: 'zo.dach', scenes: [[ZO('„Es ist das erste Mal, dass ich ein Fundbüro zugemacht habe, weil alles gefunden war.“', 'grin'), ZO('„Ich hab das Schild umgedreht. Auf der Rückseite stand: ‚Bin gleich zurück‘. Das passt ja auch immer.“'), ME('„Und wenn jetzt noch jemand etwas sucht?“'), hutGefunden(s) ? ZO('„Dann liegt da ein Zettel: ‚Falls es ein Hut war: Bitte nach oben gucken.‘“', 'grin') : ZO('„Dann hab ich drei Hüte hingelegt. Mit einem Zettel: ‚Falls es ein Hut war.‘“', 'grin')]], repeats: [[ZO('„Diese Lüftungsrohre hätten gern Herzen. Ich spür so was.“', 'grin')]] };
   if (gathered(s))
     return { id: 'zo.buehne', scenes: [[ZO('„Ich dekorier auf der Fahrt auch nichts. Versprochen. Außer jemand fragt.“', 'grin'), L('„Ich frage!“'), VT('“Nobody is asking.”', 'Niemand fragt.', 'deadpan')]], repeats: [[ZO('„Ich warte gern. Warten kann man im Fundbüro sehr gut lernen, das liegt da überall herum.“')]] };
   if (hasLenses(s))
@@ -791,7 +798,10 @@ export function zottlStage(s: GameState): Stage {
   };
 }
 
+/** Away from the counter there is only one thing left to ask. */
+export const ZOTTL_TOPICS: Topic[] = [HUT_ZOTTL];
 export const ZOTTL_FUND_TOPICS: Topic[] = [
+  HUT_ZOTTL,
   {
     id: 'zo.weggeschlossen',
     label: '„Warum hast du die Linsen weggeschlossen?“',
@@ -872,7 +882,9 @@ export function gunStage(s: GameState): Stage {
   };
 }
 
+export const GUN_TOPICS: Topic[] = [HUT_GUN];
 export const GUN_FUND_TOPICS: Topic[] = [
+  HUT_GUN,
   {
     id: 'gun2.glanz',
     label: '„Was gefällt euch hier am besten?“',
@@ -994,6 +1006,8 @@ export function vtgmStage(s: GameState): Stage {
 }
 
 export const VTGM_TOPICS: Topic[] = [
+  HUT_WORT,
+  HUT_VTGM,
   {
     id: 'vt2.formular',
     label: '„Was schreibst du in die Verlustmeldung?“',
@@ -1079,6 +1093,7 @@ export function remiStage(s: GameState): Stage {
 }
 
 export const REMI_TOPICS: Topic[] = [
+  HUT_REMI,
   {
     id: 'rm2.schwer',
     label: '„Was war so schwer am Aussteigen?“',

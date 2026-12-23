@@ -5,7 +5,7 @@
  */
 
 import { ARK } from '../../art/rooms/k3/archiv';
-import { CR, H1, HZ, L, ME, N, R, RM, SYS, VT, ZO } from '../../content/k1/lines';
+import { CR, H1, HZ, L, LUX, ME, N, R, RM, SYS, VT, ZO } from '../../content/k1/lines';
 import { PAUSE_TOPICS } from '../../content/k3/talks';
 import { ABSPANN, LICHTER } from '../../film/runde';
 import type { Line } from '../../ui/dialogue';
@@ -13,8 +13,8 @@ import { ask } from '../k1/talk';
 import { fly, staged, turn } from '../k2/crew';
 import { openPasswort, openZuzweit } from './panels';
 import { abschluss } from './rekord';
-import { duoDone, gesendet, passwortDone, vtgmInHalle } from './story';
-import { karteAmAbend } from './zwischen';
+import { besuch, duoDone, gesendet, passwortDone, vtgmInHalle, zottlDa } from './story';
+import { GUN_HUB, karteAbschicken, karteAmAbend, RM_HUB, VT_HUB, ZO_HUB } from './zwischen';
 import type { ScriptCtx } from '../script';
 
 const BOARD = { x: 26, y: 124 };
@@ -159,8 +159,15 @@ export const CROW_HUB = { x: 244, y: 126, facing: 'sw' as const };
 
 export async function zweiSzene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
+  const da = besuch(c.state);
   await staged(c, async () => {
     c.actor('crow')?.teleport(152, 128, 'sw');
+    if (da) {
+      c.actor('r3mi')?.teleport(166, 174, 'nw');
+      c.actor('vtgm')?.teleport(188, 168, 'nw');
+      // V-TGM leaves for the arcade once its shutter is up, but not before the scene is over.
+      c.scene.keepActor('vtgm');
+    }
     await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' }), fly(c, 'hatzz', 104, 156, { face: 'ne' })]);
     void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
@@ -170,26 +177,30 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       HZ('„Ich hab nur ZWEIMAL reingeredet!“', 'froh'),
       H1('„Pro Minute.“'),
     );
-    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 336, y: 158, facing: 'nw', radius: 6, guest: true });
-    c.addActor({ id: 'vtgm', kind: 'vtgm', x: 338, y: 172, facing: 'nw', radius: 6, guest: true });
-    c.actor('r3mi')?.setVisible(false);
-    c.actor('vtgm')?.setVisible(false);
-    await c.say(
-      RM('„Hallo? Haaallo! Hier hängt Absperrband! Darf man da durch? V-TGM, darf man da durch?“', 'nervous'),
-      VT('“You are already through.”', 'Du bist schon durch.', 'deadpan'),
-      CR('„Noch mehr Besuch. Ich muss die Tafel anpassen.“', 'staunen'),
-    );
-    c.actor('r3mi')?.setVisible(true);
-    c.actor('vtgm')?.setVisible(true);
-    void c.panTo({ x: 200, y: 134, z: 18 }, rm ? 200 : 1300);
+    if (!da) await ankunft(c);
+    for (const id of ['r3mi', 'vtgm']) turn(c, id);
     c.faceActor('r3mi');
-    await Promise.all([c.move('r3mi', 166, 174, 'nw'), c.move('vtgm', 188, 168, 'nw')]);
-    void c.panTo({ x: 156, y: 140, z: 18 }, rm ? 200 : 900);
-    for (const id of ['h1', 'hatzz', 'crow']) c.look(id, { x: 166, y: 174 });
     await c.say(
-      RM('„Da seid ihr ja! Ihr wart auf einmal weg vom Frühstück! Ich hab mir Sorgen gemacht!“', 'nervous'),
-      VT('“I brought rusks.”', 'Ich habe Zwieback mitgebracht.', 'deadpan'),
-      RM('„Und wer … oh. OH! Du bist das Archiv!“', 'nervous'),
+      ME('„Woher habt ihr eigentlich gewusst, wo wir sind?“'),
+      RM('„Von L-UX! Das ist der aus Sektor 3, der immer alles SIEHT! Seit heute früh geht die Leitung wieder! Und wir hatten doch versprochen, dass er als Erstes seinen Satz zu Ende sagen darf!“', 'happy'),
+      VT('“The system muted him in the middle of it. He has been waiting for months.”', 'Das System hat ihn mittendrin stumm geschaltet. Er wartet seit Monaten.', 'neutral'),
+      CR('„Und wie ging er weiter?“', 'staunen'),
+      RM('„Also! Damals hat er gesagt: ‚Die Kanäle werden umgeleitet. Nicht von …‘ Und dann war Stille! Und heute früh macht es ‚klack‘, und er sagt: ‚… mir.‘“', 'happy'),
+      N('Alle warten, ob da noch etwas kommt.'),
+      VT('“That was the whole sentence. He was very relieved.”', 'Das war der ganze Satz. Er war sehr erleichtert.', 'deadpan'),
+      RM('„Und dann hab ich ihn gefragt, ob er euch gesehen hat! Und er sagt: ‚Drei. Wiese. Flügel C.‘ Das ist für seine Verhältnisse ein ROMAN!“', 'happy'),
+      RM('„Und ich sag: In Flügel C ist doch seit Jahren keiner mehr! Und er sagt: ‚Doch. Da brennt Licht.‘“', 'nervous'),
+      N('N3-CR0W lässt ganz langsam die Flügel sinken.'),
+      CR('„Da hat jemand gesehen, dass hier Licht brennt?“', 'staunen'),
+      VT('“Every evening. He writes it down. It is always the same word: On.”', 'Jeden Abend. Er schreibt es auf. Es ist immer dasselbe Wort: An.', 'soft'),
+      RM('„Ich hab ihn gefragt, warum er denn NIE was gesagt hat! Und er sagt: ‚Hat keiner gefragt.‘“', 'nervous'),
+      CR('„Dann war ich die ganzen Jahre gar nicht unbemerkt.“', 'ernst'),
+      CR('„Nur unkommentiert.“', 'trocken'),
+    );
+    await c.say(
+      da
+        ? RM('„Und NOCH was! Ich hab mir vorhin das Regal da angesehen! Da liegen Sachen von UNS drin! Du bist ja das ARCHIV!“', 'nervous')
+        : RM('„Und wer … oh. OH! Du bist das Archiv!“', 'nervous'),
       CR('„Der Archivar. Das Archiv ist das drum herum.“', 'trocken'),
       RM('„Wir schicken dir seit Jahren Sachen! Mit der Rohrpost! Und es kam nie eine Antwort! Kommt das überhaupt an?“', 'nervous'),
       CR('„Alles. Vierhundertzwölf Formulare, neunzehn Kisten Kabel und ein belegtes Brot.“'),
@@ -197,6 +208,10 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       CR('„Es ist jetzt archiviert.“', 'trocken'),
       RM('„… Will ich wissen, wie es aussieht?“', 'nervous'),
       CR('„Nein.“'),
+      RM('„Und warum hast du nie GEANTWORTET?“', 'nervous'),
+      CR('„Auf den Formularen war kein Feld dafür.“'),
+      N('R-3MI geht im Kopf vierhundertzwölf Formulare durch. Es dauert einen Moment.'),
+      RM('„… Da war WIRKLICH kein Feld dafür!“', 'soft'),
       VT('“You kept everything?”', 'Du hast alles aufgehoben?', 'neutral'),
       CR('„Das ist der Beruf.“'),
       VT('“Also the cabinet.”', 'Auch den Automaten.', 'deadpan'),
@@ -217,8 +232,8 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       RM('„Ich sollte hierbleiben! Ganz weit weg! Hier ist es doch auch schön!“', 'nervous'),
     );
     await c.say(
-      H1('„Sag mal, N3-CR0W. Was steht da eigentlich an der Tafel?“'),
-      CR('„Zwei Listen. Links steht, was ich ändern kann. Rechts steht, was ich nicht ändern kann. Es spart sehr viel Ärger, wenn man die beiden nicht verwechselt.“'),
+      RM('„Und was steht da an der Tafel? Ist das eine LISTE? Ich LIEBE Listen!“', 'happy'),
+      CR('„Sogar zwei. Links steht, was ich ändern kann. Rechts steht, was ich nicht ändern kann. Es spart sehr viel Ärger, wenn man die beiden nicht verwechselt.“'),
       ME('„Und warum steht ganz unten rechts HATZZ?“'),
       CR('„Das habe ich vorhin ergänzt.“', 'trocken'),
       N('HATZZ fliegt hin und liest es nach. Es ist unterstrichen. Zweimal.'),
@@ -231,6 +246,8 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       N('Alle gucken sich in der Halle um. Es gibt genau einen Sessel.'),
       CR('„Daran hätte ich früher denken können.“', 'staunen'),
       RM('„Ich steh gern! Wirklich! Sitzen ist bei mir gar nicht vorgesehen!“', 'happy'),
+      VT('“I brought rusks.”', 'Ich habe Zwieback mitgebracht.', 'deadpan'),
+      CR('„Dann seid ihr auf Besuch deutlich besser vorbereitet als ich.“', 'freude'),
     );
     void c.panTo({ x: 193, y: 0, z: 34 }, rm ? 200 : 900);
     await c.wait(rm ? 200 : 700);
@@ -240,18 +257,41 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
     await c.panTo({ x: 0, y: 63, z: 34 }, rm ? 200 : 1200);
     c.sfx('gate', { volume: 0.6, rate: 0.9 });
     await c.say(
-      N('Mit einem Rasseln fahren zwei Rollos nach oben. Hinter dem einen Bogen flackert Neonlicht. Hinter dem anderen riecht es nach Farbe und Sägespänen.'),
+      N('Mit einem Rasseln fahren zwei Rollos nach oben. Hinter dem einen Bogen flackert Neonlicht. Hinter dem anderen riecht es nach Sägespänen und nach frischer Farbe.'),
       CR('„Raum 3 und Raum 4. Einmal sehr laut, einmal sehr gemalt. Die Reihenfolge ist egal.“'),
+      H1('„Hast du da gerade erst gestrichen?“'),
+      CR('„Nein. Seit Jahren nicht mehr.“', 'staunen'),
+      N('N3-CR0W schnuppert noch einmal. Dann schreibt er etwas auf.'),
     );
     await c.followPlayer(rm ? 200 : 800);
   });
   void c.move('crow', CROW_HUB.x, CROW_HUB.y, CROW_HUB.facing);
   void c.move('r3mi', RM_HUB.x, RM_HUB.y, RM_HUB.facing);
-  c.removeActor('vtgm');
+  void c.move('vtgm', 193, 16, 'ne').then(() => c.removeActor('vtgm'));
   c.refresh();
 }
-export const RM_HUB = { x: 164, y: 194, facing: 'ne' as const };
-export const VT_HUB = { x: 130, y: 176, facing: 'se' as const };
+
+/** In a game from before they followed you into the crypt, the two only turn up here. */
+async function ankunft(c: ScriptCtx): Promise<void> {
+  const rm = c.settings.reducedMotion;
+  c.addActor({ id: 'r3mi', kind: 'r3mi', x: 336, y: 158, facing: 'nw', radius: 6, guest: true });
+  c.addActor({ id: 'vtgm', kind: 'vtgm', x: 338, y: 172, facing: 'nw', radius: 6, guest: true });
+  c.actor('r3mi')?.setVisible(false);
+  c.actor('vtgm')?.setVisible(false);
+  await c.say(
+    RM('„Hallo? Haaallo! Hier hängt Absperrband! Darf man da durch? V-TGM, darf man da durch?“', 'nervous'),
+    VT('“You are already through.”', 'Du bist schon durch.', 'deadpan'),
+    CR('„Noch mehr Besuch. Ich muss die Tafel anpassen.“', 'staunen'),
+  );
+  c.actor('r3mi')?.setVisible(true);
+  c.actor('vtgm')?.setVisible(true);
+  void c.panTo({ x: 200, y: 134, z: 18 }, rm ? 200 : 1300);
+  c.faceActor('r3mi');
+  await Promise.all([c.move('r3mi', 166, 174, 'nw'), c.move('vtgm', 188, 168, 'nw')]);
+  void c.panTo({ x: 156, y: 140, z: 18 }, rm ? 200 : 900);
+  for (const id of ['h1', 'hatzz', 'crow']) c.look(id, { x: 166, y: 174 });
+  await c.say(RM('„Da seid ihr ja! Ihr wart auf einmal weg vom Frühstück! Ich hab mir Sorgen gemacht!“', 'nervous'));
+}
 
 // ---------------------------------------------------------------- second break: the bulge
 
@@ -264,6 +304,7 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
     if (!c.actor('vtgm')) c.addActor({ id: 'vtgm', kind: 'vtgm', ...VT_HUB, radius: 6, guest: true });
     c.actor('r3mi')?.teleport(166, 174, 'nw');
     c.actor('vtgm')?.teleport(112, 158, 'ne');
+    c.actor('zottl')?.teleport(216, 174, 'nw');
     await Promise.all([c.walkTo(134, 146), fly(c, 'h1', 106, 136, { face: 'se' })]);
     void c.panTo({ x: 152, y: 138, z: 18 }, rm ? 200 : 800);
     c.faceActor('crow');
@@ -271,18 +312,24 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
     await c.say(
       CR('„Vier. Ich habe Kaffee gemacht. Es gibt allerdings nur eine Tasse.“', 'freude'),
       RM('„Wir können ja reihum trinken! Ich fang nicht an, ich bekomm davon immer Fehlermeldungen!“', 'happy'),
+      VT('“I brought cups.”', 'Ich habe Tassen mitgebracht.', 'deadpan'),
+      CR('„Woher wusstest du, dass ich nur eine habe?“', 'staunen'),
+      VT('“You have one armchair.”', 'Du hast einen Sessel.', 'neutral'),
+      CR('„Das ist eine faire Schlussfolgerung.“', 'trocken'),
+      ...(c.actor('zottl') ? [ZO('„Und ICH hab sie beschriftet! Damit keiner aus der falschen trinkt!“', 'grin'), N('Auf jeder Tasse steht in schönen gelben Buchstaben: TASSE.')] : []),
       H1('„Wo ist eigentlich HATZZ?“', 'skeptisch'),
     );
     await c.panTo({ x: 206, y: 130, z: 30 }, rm ? 200 : 1000);
     c.sfx('bump', { volume: 0.5 });
     if (!rm) c.scene.cameras.main.shake(120, 0.001);
-    for (const id of ['h1', 'crow', 'r3mi', 'vtgm']) c.look(id, { x: 206, y: 130 });
+    for (const id of ['h1', 'crow', 'r3mi', 'vtgm', 'zottl']) c.look(id, { x: 206, y: 130 });
     c.scene.player.faceTowards(206, 130);
     await c.say(
       N('Das rote Tuch mitten in der Halle hat eine Beule. Die Beule bewegt sich.'),
       H1('„HATZZ.“', 'skeptisch'),
       HZ('„Hier ist niemand!“'),
       H1('„HATZZ, komm bitte da raus.“', 'skeptisch'),
+      ...(c.actor('zottl') ? [ZO('„Da stand ja auch nirgends ‚Bitte nicht drunterkriechen‘! Das hätte man mir ruhig SAGEN können!“', 'sorry')] : []),
     );
     const a = c.actor('hatzz');
     if (a) {
@@ -319,6 +366,9 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
       R('„Ich bin schon schnell. Ich bin nur nicht so laut dabei.“'),
       ME('„Moment. Das sind doch …“'),
       CR('„GUN1-BANDE. Die beiden kommen durch die Lüftung. Schon seit Jahren. Sie nennen mich Onkel.“', 'trocken'),
+      ...(c.state.flag('k3.luft')
+        ? [H1('„Moment. Dann war die Lüftung die ganze Zeit …“', 'erstaunt'), CR('„Stufe eins und Stufe zwei.“', 'trocken'), L('„STUFE EINS! Das bin ICH!“')]
+        : []),
       H1('„Und das stört dich nicht?“'),
       CR('„Es steht auf der rechten Seite der Tafel.“', 'freude'),
     );
@@ -328,6 +378,7 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
   void c.move('r3mi', RM_HUB.x, RM_HUB.y, RM_HUB.facing);
   if (vtgmInHalle(c.state)) void c.move('vtgm', VT_HUB.x, VT_HUB.y, VT_HUB.facing);
   else void c.move('vtgm', 193, 16, 'ne').then(() => c.removeActor('vtgm'));
+  if (c.actor('zottl')) void c.move('zottl', ZO_HUB.x, ZO_HUB.y, ZO_HUB.facing);
 }
 
 // ---------------------------------------------------------------- the cloth
@@ -344,6 +395,8 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
       fly(c, 'hatzz', 209, 203, { face: 'ne' }),
       c.move('r3mi', 146, 186, 'ne'),
       c.move('vtgm', 140, 162, 'se'),
+      ...(c.actor('gun') ? [c.move('gun', 254, 148, 'nw')] : []),
+      ...(c.actor('zottl') ? [c.move('zottl', 230, 196, 'ne')] : []),
     ]);
     c.faceActor('crow');
     turn(c, 'crow');
@@ -384,6 +437,15 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
       CR('„Ja.“', 'freude'),
       N('Er dreht sich zu dir um. Er steht dabei sehr gerade.'),
       CR('„Ich habe gerade frei. Und ich bräuchte jemanden für den linken Knüppel.“', 'freude'),
+      ...(c.actor('gun')
+        ? [
+            L('„LINKS! Das bin ICH!“'),
+            R('„Er meint die Seite. Nicht dich.“'),
+            L('„Aber ich BIN die Seite!“'),
+            N('Links guckt den Knüppel an. Dann N3-CR0W. Dann dich. Man kann richtig dabei zusehen, wie es ankommt.'),
+            L('„… Na gut. Aber ich guck GANZ nah zu!“'),
+          ]
+        : []),
       ME('„Ich dachte, Archivare spielen nicht.“'),
       CR('„Archivare nicht.“', 'trocken'),
     );
@@ -400,6 +462,7 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
       RM('„Oh. Der ist ja wunderschön.“', 'soft'),
       VT('“It is very red.”', 'Er ist sehr rot.', 'soft'),
       HZ('„Ich hab ihn ZUERST gesehen! Von INNEN!“', 'froh'),
+      ...(c.actor('zottl') ? [ZO('„Und die Schrift ist von HAND! Da hat einer beim zweiten Strich die Luft angehalten!“', 'grin'), CR('„Das war ich.“', 'freude')] : []),
     );
     for (let i = 0; i < 5; i++) {
       c.sfx('coin', { rate: 0.9 + i * 0.06 });
@@ -436,7 +499,8 @@ export async function passwortEnde(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
     void c.panTo({ x: 204, y: 144, z: 26 }, rm ? 200 : 800);
-    await Promise.all([c.walkTo(SEAT1.x, SEAT1.y), c.move('crow', SEAT2.x, SEAT2.y, 'ne'), fly(c, 'h1', 168, 152, { face: 'se' }), fly(c, 'hatzz', 246, 164, { face: 'nw' })]);
+    const gun = !!c.actor('gun');
+    await Promise.all([c.walkTo(SEAT1.x, SEAT1.y), c.move('crow', SEAT2.x, SEAT2.y, 'ne'), fly(c, 'h1', 168, 152, { face: 'se' }), fly(c, 'hatzz', 246, 164, { face: 'nw' }), ...(gun ? [c.move('gun', 226, 194, 'ne')] : [])]);
     c.face('N');
     c.sfx('win8');
     c.refresh();
@@ -449,6 +513,11 @@ export async function passwortEnde(c: ScriptCtx): Promise<void> {
       ME('„Dann bin ich links.“'),
       HZ('„Und ICH bin Schiedsrichter! Wer gewinnt, wenn beide gewinnen?“', 'froh'),
       CR('„Beide. Das ist der ganze Trick an dem Spiel.“', 'freude'),
+      ...(gun ? [L('„Und was sind WIR?“'), R('„Publikum.“'), L('„WIR SIND PUBLIKUM!“')] : []),
+      RM('„Ich will auch Publikum sein! Wo muss man sich da ANMELDEN?“', 'happy'),
+      VT('“You just stand there.”', 'Man steht einfach da.', 'deadpan'),
+      RM('„Das MACH ich ja schon!“', 'happy'),
+      ...(c.actor('zottl') ? [ZO('„Und ich mal dir ein Schild dazu! ‚PUBLIKUM‘! Mit Rahmen!“', 'grin'), RM('„Mit RAHMEN!“', 'happy')] : []),
       CR('„Können wir trotzdem beim ersten Bild anfangen? Ich weiß, wir haben gerade ein Passwort dafür gesucht, dass wir das nicht müssen.“', 'zu'),
       ME('„Klar. Aber warum?“'),
       CR('„Weil ich mich erst daran gewöhnen möchte, dass da jemand steht.“', 'ernst'),
@@ -485,8 +554,10 @@ async function mitte(c: ScriptCtx): Promise<void> {
       CR('„Ja. Ich habe mir oft ausgemalt, was dahinter ist. In neun von zehn Fällen war es ein Drache.“', 'trocken'),
       HZ('„Und im zehnten?“'),
       CR('„Auch ein Drache. Aber ein netter.“', 'freude'),
+      ...(c.actor('gun') ? [L('„Ist er GROSS?“'), R('„Psst.“')] : []),
       N('Er lacht nicht dabei. Er guckt auf die Tür.'),
       CR('„Ab hier kenne ich den Weg nicht mehr.“', 'ernst'),
+      RM('„Ich kenn den Weg fast NIE. Man gewöhnt sich dran.“', 'soft'),
     );
     const pick = await c.choose([
       { id: 'vor', label: '„Dann geh ich vor, und du kommst mir nach.“' },
@@ -568,6 +639,8 @@ export async function danach(c: ScriptCtx): Promise<void> {
       CR('„Es ist vorbei. Und es ist überhaupt nicht weg!“', 'staunen'),
       ME('„Dachtest du denn, es wäre dann weg?“'),
       CR('„Vorbei und weg. Ich habe beides immer in dieselbe Spalte geschrieben. Dabei sind das zwei ganz verschiedene Wörter.“', 'freude'),
+      RM('„Bei uns war das doch GENAUSO! Wir haben dich damals gehen lassen, und ich dachte: Jetzt ist alles vorbei! Und dann warst du auf einmal wieder da!“', 'soft'),
+      VT('“It was over. You were not gone.”', 'Es war vorbei. Du warst nur nicht weg.', 'soft'),
       H1('„Spalte ist ein gutes Stichwort. Die Tafel?“', 'froh'),
     );
     void c.panTo({ x: 40, y: 126, z: 30 }, rm ? 200 : 1700);
@@ -587,6 +660,8 @@ export async function danach(c: ScriptCtx): Promise<void> {
       HZ('„JA!“', 'froh'),
       ...karteAmAbend(c),
     );
+    await karteAbschicken(c);
+    c.setFlag('k3.post');
     turn(c, 'crow');
     // The others.
     if (!c.actor('gun')) c.addActor({ id: 'gun', kind: 'gun', x: 22, y: 186, facing: 'se', radius: 6, guest: true });
@@ -597,11 +672,19 @@ export async function danach(c: ScriptCtx): Promise<void> {
     await c.say(
       L('„Ist es fertig? Dürfen WIR jetzt?“'),
       R('„Bitte. Er meint: Dürfen wir bitte.“'),
-      ZO('„’n Abend zusammen! Ich hab gehört, hier ist seit heute eine Tür offen. Da braucht man doch ein neues Schild!“', 'grin'),
-      CR('„Die Tür war schon immer offen.“', 'trocken'),
-      ZO('„Aber es stand nicht dran.“', 'sorry'),
-      N('N3-CR0W sieht Z0TTL-77 lange an.'),
-      CR('„Ich glaube, das ist das Klügste, was heute jemand gesagt hat. Und heute war ein starker Tag.“', 'staunen'),
+      ...(zottlDa(c.state)
+        ? [
+            ZO('„Und ich mal gleich was an eure Außentür! Da steht immer noch ‚VORÜBERGEHEND GESCHLOSSEN‘! Das stimmt doch überhaupt nicht mehr!“', 'grin'),
+            CR('„Das ‚Vorübergehend‘ stimmt noch.“', 'trocken'),
+            ZO('„Das LASS ich auch stehen!“', 'grin'),
+          ]
+        : [
+            ZO('„’n Abend zusammen! Ich hab gehört, hier ist seit heute eine Tür offen. Da braucht man doch ein neues Schild!“', 'grin'),
+            CR('„Die Tür war schon immer offen.“', 'trocken'),
+            ZO('„Aber es stand nicht dran.“', 'sorry'),
+            N('N3-CR0W sieht Z0TTL-77 lange an.'),
+            CR('„Ich glaube, das ist das Klügste, was heute jemand gesagt hat. Und heute war ein starker Tag.“', 'staunen'),
+          ]),
     );
     c.setFlag('k3.danach');
     c.sfx('signal', { volume: 0.6 });
@@ -626,8 +709,6 @@ export async function danach(c: ScriptCtx): Promise<void> {
 export const CROW_TV = { x: 236, y: 48, facing: 'se' as const };
 export const RM_TV = { x: 222, y: 66, facing: 'se' as const };
 export const VT_TV = { x: 212, y: 82, facing: 'se' as const };
-export const GUN_HUB = { x: 232, y: 178, facing: 'ne' as const };
-export const ZO_HUB = { x: 312, y: 128, facing: 'ne' as const };
 
 // ---------------------------------------------------------------- knocking back
 
@@ -646,7 +727,7 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         fly(c, 'hatzz', 250, 140, { face: 'ne' }),
         c.move('r3mi', RM_TV.x, RM_TV.y, RM_TV.facing),
         c.move('vtgm', VT_TV.x, VT_TV.y, VT_TV.facing),
-        c.move('gun', 289, 139, 'ne'),
+        c.move('gun', 268, 146, 'ne'),
         c.move('zottl', 336, 68, 'nw'),
       ]);
       c.scene.player.faceTowards(284, 14);
@@ -711,6 +792,9 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         N('Das Rauschen hört auf. Der Bildschirm ist schwarz. Man sieht nur noch euch darin, alle neun, ein bisschen verbogen.'),
         HZ('„Und jetzt?“'),
         CR('„Jetzt warten wir. Das kann ich sehr gut.“', 'trocken'),
+      );
+      c.actor('crow')?.sit();
+      await c.say(
         N('Aber diesmal setzt er sich nicht in den Sessel. Er setzt sich zu euch auf den Boden.'),
         RM('„Und wenn keiner antwortet?“', 'nervous'),
         CR('„Dann haben wir trotzdem geklopft. Das ist der Teil, der auf der linken Seite steht.“', 'ernst'),
@@ -727,6 +811,7 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         N('Niemand bewegt sich.'),
         RM('„Da steht … SPIELER 3.“', 'nervous'),
         VT('“Somebody pressed a button.”', 'Da hat jemand einen Knopf gedrückt.', 'soft'),
+        ZO('„Und sich ganz allein ein Schild gemalt. Ohne dass es ihm einer gesagt hat.“', 'grin'),
         HZ('„Zu DRITT! Zu dritt geht doch AUCH!“', 'froh'),
         CR('„Der Automat hat aber nur zwei Knüppel.“'),
         HZ('„Dann bauen wir eben einen DRITTEN!“', 'froh'),
@@ -738,8 +823,46 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         N('Das Bild antwortet nicht. Aber die drei Punkte bleiben stehen. Es sieht aus, als würde irgendwo jemand sitzen und überlegen, was er schreiben soll.'),
         H1('„Das ist kein Hilferuf mehr. Jetzt hört da jemand zu.“', 'froh'),
       );
+      c.sfx('call', { volume: 0.7 });
+      await c.say(
+        LUX('„Gesehen. Von hier auch.“'),
+        RM('„L-UX! Das waren VIER WÖRTER! Und keiner hat GEFRAGT!“', 'happy'),
+        VT('“It is late. He gets talkative.”', 'Es ist spät. Da wird er gesprächig.', 'amused'),
+        CR('„Sag ihm … sag ihm, das Licht bleibt an.“', 'ernst'),
+        LUX('„Gut.“'),
+      );
     });
   await schluss(c);
+}
+
+/** Eleven years of letters from the other archive, and tonight one more. */
+async function antwortpost(c: ScriptCtx): Promise<void> {
+  const rm = c.settings.reducedMotion;
+  void c.panTo({ x: 96, y: 22, z: 34 }, rm ? 200 : 1300);
+  c.sfx('whir', { volume: 0.8 });
+  await c.wait(rm ? 200 : 1100);
+  c.sfx('thud', { volume: 0.5 });
+  c.scene.setPropBase('rohrpost', ARK.post1);
+  const los = c.actor('gun') ? c.move('gun', 96, 26, 'ne') : Promise.resolve(true);
+  await c.say(
+    N('In der Wand pfeift es. Dann macht es „plopp“, und die Klappe der Rohrpost springt auf.'),
+    L('„POST! Onkel Krähe, du hast POST!“'),
+    R('„Wir bringen sie dir. Ich trage. Links würde sie unterwegs vorlesen.“'),
+  );
+  await los;
+  c.sfx('paper', { volume: 0.6 });
+  c.scene.setPropBase('rohrpost', ARK.post0);
+  void c.panTo({ x: 260, y: 52, z: 20 }, rm ? 200 : 1700);
+  await (c.actor('gun') ? c.move('gun', 252, 84, 'ne') : Promise.resolve(true));
+  turn(c, 'crow');
+  await c.say(
+    N('Es ist seine eigene Karteikarte. Unter dem Kreuz steht jetzt etwas, in sehr kleiner und sehr ordentlicher Schrift.'),
+    CR('„‚Servus. Ein Kreuz. Interessant. Ist vollständig.‘“', 'staunen'),
+    CR('„‚Und noch etwas, weil es offenbar nie dabeistand: Fertig ist fertig. Fertig ist nicht weg. AGN-H3R.‘“', 'ernst'),
+    N('N3-CR0W liest die Karte zweimal. Dann steckt er sie in die Tasche ganz vorn, dahin, wo sonst nur das kleine Buch wohnt.'),
+    VT('“Eleven years for one cross.”', 'Elf Jahre für ein Kreuz.', 'deadpan'),
+    CR('„Der Dienstweg war kurz. Nur der Anlauf war lang.“', 'freude'),
+  );
 }
 
 export async function schluss(c: ScriptCtx): Promise<void> {
@@ -758,7 +881,20 @@ export async function schluss(c: ScriptCtx): Promise<void> {
       H1('„Das ist der schönste Auftrag, den wir je bekommen haben. Und wir sind Schlüssel.“', 'froh'),
       ME('„Und das Schild? BITTE KLOPFEN?“'),
       CR('„Das bleibt hängen. Ich habe heute gelernt, dass ich das Geräusch mag.“', 'freude'),
+      ZO('„Ich mal unten drunter: ‚WIRKLICH‘! Damit sich auch alle trauen!“', 'grin'),
+    );
+    if (s.flag('k3.post')) await antwortpost(c);
+    await c.say(
       ...(s.k3.gabe ? [N('Auf dem Weg nach draußen machst du beim Zwischenspeicher kurz halt. Die Klappe steht einen Spalt offen. Es liegt noch etwas Neues darin: ein Zettel, auf dem nur „Danke“ steht.')] : []),
+      ...(besuch(s)
+        ? [
+            N('V-TGM räuspert sich.'),
+            VT('“Feierabend.”', 'Feierabend.', 'soft'),
+            RM('„Das war ja NOCH eins! Du hast gesagt: EIN Wort!“', 'happy'),
+            VT('“I learned it today.”', 'Das habe ich heute gelernt.', 'amused'),
+            CR('„Es ist das einzige Wort für ‚Schluss‘, das ich kenne, in dem eine Feier steckt.“', 'freude'),
+          ]
+        : []),
       L('„Onkel Krähe! Kommst du jetzt? Ich bin schon Spieler 1!“'),
       R('„Und ich bin Spieler eins Komma fünf.“'),
       CR('„Noch eine Runde.“', 'freude'),

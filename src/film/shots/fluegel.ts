@@ -267,10 +267,31 @@ export function brotzeit(s: Size): Draw {
     // In the daylight nothing blinks: once more, quite faintly, in the sun.
     const wx = Math.round(W * 0.66) - 27;
     if (n.beat === 0 && !n.still && n.bt > 3 && n.bt < 3.3) fill(g, C.WHITE, wx, edge - 22, 5, 5);
-    drawActor(g, 'h1', n.beat === 1 ? 'pruefen_se' : 'idle_se', n.t, m - 84, edge + 2 + (n.still ? 0 : Math.round(Math.sin(n.t * 2) * 1)));
-    const grab = n.beat === 0 ? Math.sin(clamp01((n.bt - 2.2) / 1.6) * Math.PI) : 0;
-    drawActor(g, 'hatzz', grab > 0.2 ? 'freude_sw' : 'idle_sw', n.t, m + 24 - grab * 40, edge + 1 - grab * 12 + (n.still ? 0 : Math.round(Math.sin(n.t * 2.6) * 2)));
+    // Everybody who was on the roof this morning, on both sides of the blanket.
+    // On a tall screen they sit in front of it instead, with their backs to us.
+    const talk = n.beat === 2 && !n.still;
+    const wer = (k: number): number => (talk ? Math.round(Math.abs(Math.sin(n.t * 5 + k)) * 1.6) : 0);
+    if (!s.portrait) {
+      drawActor(g, 'vtgm', 'idle_se', n.t, m - 168, edge + 30);
+      drawActor(g, 'r3mi', talk ? 'wave_se' : 'idle_se', n.t, m - 136, edge + 18 - wer(1));
+      drawActor(g, 'zottl', 'idle_sw', n.t, m + 170, edge + 18 - wer(2));
+      drawActor(g, 'gun', 'idle_sw', n.t, m + 142, edge + 32 - wer(0));
+    }
+    // The two of them do not even wait for the tea to cool.
+    const weg = n.beat === 3 ? (n.still ? (n.bt > 3 ? 1 : 0) : clamp01((n.bt - 4.6) / 2.4)) : n.beat > 3 ? 1 : 0;
+    if (weg < 1) {
+      const go = weg * weg * (W * 0.7);
+      drawActor(g, 'h1', n.beat === 1 ? 'pruefen_se' : 'idle_se', n.t, m - 84 + go, edge + 2 - weg * 26 + (n.still ? 0 : Math.round(Math.sin(n.t * 2) * 1)));
+      const grab = n.beat === 0 ? Math.sin(clamp01((n.bt - 2.2) / 1.6) * Math.PI) : 0;
+      drawActor(g, 'hatzz', weg > 0 ? 'freude_se' : grab > 0.2 ? 'freude_sw' : 'idle_sw', n.t, m + 24 - grab * 40 + go * 1.2, edge + 1 - grab * 12 - weg * 34 + (n.still ? 0 : Math.round(Math.sin(n.t * 2.6) * 2)));
+    }
     drawPlayer(g, m + 104, edge + 14, 'NW', 'idle', n.t * 2, 1);
+    if (s.portrait) {
+      drawActor(g, 'vtgm', 'idle_ne', n.t, m - 78, edge + 62);
+      drawActor(g, 'r3mi', 'idle_ne', n.t, m - 44, edge + 68 - wer(1));
+      drawActor(g, 'gun', 'idle_nw', n.t, m + 34, edge + 70 - wer(0));
+      drawActor(g, 'zottl', 'idle_nw', n.t, m + 74, edge + 64 - wer(2));
+    }
   };
 }
 

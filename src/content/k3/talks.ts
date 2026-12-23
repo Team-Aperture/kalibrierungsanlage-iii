@@ -12,7 +12,8 @@ import type { Stage, Topic } from '../../game/k1/talk';
 import { abend, enthuellt, fuenfOffen, gesendet, gruftDone, kontrastDone, metCrow, mikroDone, passwortDone, springDone, verbenDone, vierOffen, vorbei, zwei } from '../../game/k3/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
-import { CR, H1, HZ, L, ME, N, R, RM, VT, ZO } from '../k1/lines';
+import { CR, H1, HZ, L, ME, N, R, RM, VT } from '../k1/lines';
+import { HUT_CROW, HUT_H1_ARCHIV, HUT_HATZZ_ARCHIV } from '../k2/hut';
 import { eierLines } from './eier';
 
 // ---------------------------------------------------------------------------
@@ -324,7 +325,7 @@ const EIER_TOPIC = (n: number): Topic => ({
   lines: (s) => eierLines(s.k3.eier.length),
 });
 
-export const crowTopics = (s: GameState): Topic[] => (abend(s) && !gesendet(s) ? [] : [EIER_TOPIC(s.k3.eier.length), ...CROW_TOPICS]);
+export const crowTopics = (s: GameState): Topic[] => (abend(s) && !gesendet(s) ? [] : [EIER_TOPIC(s.k3.eier.length), HUT_CROW, ...CROW_TOPICS]);
 
 /** What can be asked in the break, when HATZZ has looked under the cloth. */
 export const PAUSE_TOPICS: Topic[] = [
@@ -423,6 +424,7 @@ function h1Stage3(s: GameState): Stage {
 }
 
 const H1_TOPICS3: Topic[] = [
+  HUT_H1_ARCHIV,
   {
     id: 'h13.cache',
     label: '„Er hat einen Zwischenspeicher. Ist das wie eure Dose?“',
@@ -484,6 +486,7 @@ function hatzzStage3(s: GameState): Stage {
 }
 
 const HATZZ_TOPICS3: Topic[] = [
+  HUT_HATZZ_ARCHIV,
   {
     id: 'hz3.rekord',
     label: '„Wie bist du auf Platz sechs gekommen?“',
@@ -516,82 +519,5 @@ export function keyTalk3(s: GameState, id: KeyId): { stage: Stage; topics: Topic
   return id === 'h1' ? { stage: h1Stage3(s), topics: H1_TOPICS3 } : { stage: hatzzStage3(s), topics: HATZZ_TOPICS3 };
 }
 
-// ---------------------------------------------------------------------------
-// Visitors
-// ---------------------------------------------------------------------------
-
-export function remiStage3(s: GameState): Stage {
-  if (vorbei(s)) return { id: 'rm3.nachher', scenes: [[RM('„Weißt du noch, wie wir dich in KA-II gerufen haben? Und jetzt ruft da wieder jemand. Nur dass wir es diesmal alle zusammen gehört haben.“', 'soft'), ME('„Und wir haben geantwortet.“'), RM('„Ja. Das fühlt sich viel besser an als ein Formular.“', 'happy')]], repeats: [[RM('„Das Brot ist übrigens wirklich archiviert. Fach B, dritte Reihe. Es hat jetzt eine Nummer. Ich hab ihm Tschüss gesagt.“', 'soft')]] };
-  if (abend(s)) return { id: 'rm3.abend', scenes: [[RM('„Es blinkt! Es blinkt genau wie bei uns damals! Soll ich ein Protokoll holen? Ich hol ein Protokoll! Nein! Ich bleib hier!“', 'nervous'), VT('“Good choice.”', 'Gute Entscheidung.', 'deadpan'), RM('„Danke!“', 'happy')]], repeats: [[RM('„Geh du vor! Ich steh direkt hinter dir! Also, ein Stück hinter dir! In Sichtweite!“', 'nervous')]] };
-  if (enthuellt(s)) return { id: 'rm3.heft', scenes: [[RM('„Früher musste man sich den Spielstand AUFSCHREIBEN? Mit der Hand? Und wenn man sich verschrieben hat, war alles weg?“', 'nervous'), CR('„Es hat den Charakter gebildet.“', 'trocken'), RM('„Ich hätte jetzt SO viel Charakter!“', 'nervous')]], repeats: [[RM('„Ich drück euch die Daumen! Ich hab keine Daumen! Ich drück euch was anderes!“', 'happy')]] };
-  if (fuenfOffen(s)) return { id: 'rm3.hub3', scenes: [[RM('„Er hat das ganz allein abgestaubt. Jeden Tag. Und wir haben ihm immer nur Kabel geschickt.“', 'soft'), ME('„Ihr wusstet ja nicht, dass er hier wohnt.“'), RM('„Wir hätten fragen können. Das ist komischerweise fast immer die Antwort.“', 'soft')]], repeats: [[RM('„Ich such noch mein Brot. Nur um mich zu verabschieden.“')]] };
-  return {
-    id: 'rm3.hub2',
-    scenes: [
-      [
-        RM('„Das ist ja RIESIG hier! Und alles ist beschriftet! Guck mal: ‚Knöpfe, rund‘, ‚Knöpfe, fast rund‘, ‚Knöpfe, Streitfälle‘!“', 'happy'),
-        ME('„Gefällt es dir?“'),
-        RM('„Ich hab eben ein Regal umarmt. Ganz kurz. Es hat keiner gesehen.“', 'soft'),
-      ],
-      [
-        RM('„Geht ihr in Raum 3? Da, wo der … wo das … wo V-TGM ist?“', 'nervous'),
-        ME('„Ja, da müssen wir hin.“'),
-        RM('„Der Automat hinten links ist VERSCHLOSSEN. Und das ist GUT so. Und wenn ihr ihn aufmacht, dann ruft mich NICHT!“', 'nervous'),
-        RM('„Oder ruft mich vorher! Damit ich Nein sagen kann!“', 'nervous'),
-      ],
-    ],
-    repeats: [[RM('„Ich bleib hier und passe auf den Zwieback auf. Irgendjemand muss es ja tun.“', 'happy')]],
-  };
-}
-
-export function vtgmStage3(s: GameState): Stage {
-  if (vorbei(s)) return { id: 'vt3.nachher', scenes: [[VT('“Channel zero has an answer now.”', 'Kanal null hat jetzt eine Antwort.', 'soft'), ME('„Glaubst du, da kommt noch was?“'), VT('“Three dots mean somebody is thinking. I respect that.”', 'Drei Punkte bedeuten, dass jemand nachdenkt. Davor habe ich Respekt.', 'soft')]], repeats: [[VT('“I am going to update the manual. Page eighty-nine: Knock back.”', 'Ich werde die Anleitung ergänzen. Seite neunundachtzig: Zurückklopfen.', 'amused')]] };
-  if (abend(s)) return { id: 'vt3.abend', scenes: [[VT('“It is the same signal. It has not changed. We have.”', 'Es ist dasselbe Signal. Es hat sich nicht verändert. Wir schon.', 'neutral'), RM('„Ich hab diesmal gar nichts fallen lassen!“', 'happy'), VT('“That is what I mean.”', 'Das meine ich.', 'amused')]], repeats: [[VT('“The television. Go.”', 'Der Fernseher. Los.', 'neutral')]] };
-  if (s.room === 'spielhalle') {
-    if (s.k3.dunkel.solved) return { id: 'vt3.dunkel2', scenes: [[VT('“It says thank you now. It never said thank you before.”', 'Es sagt jetzt Danke. Das hat es vorher nie gesagt.', 'soft'), ME('„Es ist ja auch nie jemand bis zu ihm gegangen.“'), VT('“No. We only tested the first corner. R-3MI screamed at the first corner.”', 'Nein. Wir haben nur bis zur ersten Ecke getestet. An der ersten Ecke hat R-3MI geschrien.', 'deadpan')]], repeats: [[VT('“I am leaving a night light next to it.”', 'Ich stelle ihm ein Nachtlicht hin.', 'soft')]] };
-    return {
-      id: 'vt3.dunkel',
-      scenes: [
-        [
-          VT('“This is DUNKELPROTOKOLL. We made it in one summer.”', 'Das ist DUNKELPROTOKOLL. Wir haben es in einem Sommer gebaut.', 'neutral'),
-          ME('„Und warum ist es nie erschienen?“'),
-          VT('“The first test player asked for the lights to be turned on. In the building.”', 'Die erste Person, die es getestet hat, wollte, dass jemand Licht macht. Im ganzen Gebäude.', 'deadpan'),
-          VT('“I thought it was charming.”', 'Ich fand es charmant.', 'soft'),
-        ],
-      ],
-      repeats: [[VT('“You do not have to play it. But it would be happy.”', 'Du musst es nicht spielen. Aber es würde sich freuen.', 'soft')]],
-    };
-  }
-  if (enthuellt(s)) return { id: 'vt3.heft', scenes: [[VT('“A password that contains everything you did. That is good design.”', 'Ein Passwort, in dem alles steckt, was man getan hat. Das ist gut gestaltet.', 'neutral'), RM('„Unser Passwort ist ‚Passwort‘!“', 'happy'), VT('“It was.”', 'War es.', 'deadpan')]], repeats: [[VT('“Compare two lines that are almost the same. The rest is patience.”', 'Vergleich zwei Zeilen, die fast gleich sind. Der Rest ist Geduld.', 'neutral')]] };
-  return { id: 'vt3.hub3', scenes: [[VT('“He says he does not play. His left sleeve is worn out exactly at joystick height.”', 'Er sagt, er spielt nicht. Sein linker Ärmel ist genau auf Knüppelhöhe durchgescheuert.', 'deadpan'), ME('„Hast du ihn darauf angesprochen?“'), VT('“No. I offered him a needle and thread.”', 'Nein. Ich habe ihm Nadel und Faden angeboten.', 'soft')]], repeats: [[VT('“We will wait here. It is a good place for waiting.”', 'Wir warten hier. Es ist ein guter Ort zum Warten.', 'soft')]] };
-}
-
-export function gunStage3(s: GameState): Stage {
-  if (vorbei(s)) return { id: 'gun3.nachher', scenes: [[L('„Ich hab gegen Onkel Krähe gewonnen!“'), R('„Man kann bei dem Spiel nicht gegeneinander gewinnen.“'), L('„Dann haben wir MITEINANDER gewonnen! Und ich ein bisschen mehr!“')]], repeats: [[R('„Wir bleiben noch. Morgen ist auch noch ein Tag.“'), L('„Und heute ist auch noch einer!“')]] };
-  if (s.room === 'mikro' && mikroDone(s)) return { id: 'gun3.mikro2', scenes: [[L('„Vier Sekunden! Und noch mal vier Sekunden! Das sind schon … ganz viele Sekunden!“'), R('„Acht.“'), L('„ACHT!“')]], repeats: [[R('„Geh ruhig schon mal zu ihm. Er wartet nicht gern allein. Er sagt nur, dass er es gern macht.“')]] };
-  if (s.room === 'mikro')
-    return {
-      id: 'gun3.mikro',
-      scenes: [
-        [
-          L('„Wir kennen den Raum in- und auswendig! Du musst nur SCHNELL sein!“'),
-          R('„Du musst nur lesen, was da steht.“'),
-          L('„SCHNELL lesen!“'),
-          R('„Ich mache meistens das eine und Links das andere. Zusammen sind wir dann ungefähr richtig.“'),
-        ],
-        [
-          ME('„Seit wann kommt ihr eigentlich hierher?“'),
-          L('„Seit IMMER!“'),
-          R('„Seit wir mal in der Lüftung falsch abgebogen sind. Da saß er und hat gelesen. Er hat nicht mal hochgeguckt. Er hat nur gesagt: ‚Füße abtreten.‘“'),
-          L('„Seitdem ist er unser Onkel!“'),
-        ],
-      ],
-      repeats: [[L('„LOS! Da steht LOS! Also LOS!“'), R('„Er meint: Wenn du so weit bist.“')]],
-    };
-  return { id: 'gun3.abend', scenes: [[L('„Onkel Krähe hat GELACHT! Hast du das gehört?“'), R('„Wir haben es bis in die Lüftung gehört. Erst dachten wir, da ist etwas kaputt.“'), L('„Und dann haben wir gemerkt: Da ist etwas GANZ!“')], [L('„Der Fernseher glänzt!“'), R('„Er blinkt. Glänzen ist, wenn es von außen kommt.“'), L('„Dann blinkt er sehr glänzend!“')]], repeats: [[R('„Alle gehen zum Fenster. Wir gehen mit.“'), L('„Ich geh VOR!“')]] };
-}
-
-export function zottlStage3(s: GameState): Stage {
-  if (vorbei(s)) return { id: 'zo3.nachher', scenes: [[ZO('„Ich hab ihm ein neues Schild für die Außentür gemalt. ‚OFFEN‘. Ganz schlicht.“', 'grin'), ME('„Nur ‚offen‘?“'), ZO('„In vier Farben, mit Kometen, einer Orgel und einem kleinen Wels.“', 'sorry'), ZO('„Schlicht für MEINE Verhältnisse.“', 'grin')]], repeats: [[ZO('„Wenn SPIELER 3 mal vorbeikommt, braucht der auch ein Schild. Ich lass vorsichtshalber eins frei.“', 'grin')]] };
-  return { id: 'zo3.abend', scenes: [[ZO('„Ich war noch nie in Flügel C! Und weißt du, was das Verrückte ist? Hier ist schon alles beschriftet! Ich hab fast geweint!“', 'grin'), ME('„Ist das denn schlimm für dich?“'), ZO('„Schlimm? Ich hab das Gefühl, ich hab einen Brieffreund, und wir haben uns nur noch nie geschrieben!“', 'grin')]], repeats: [[ZO('„Da drüben am Fenster blinkt’s! Geh gucken, ich komm nach!“')]] };
-}
+// R-3MI, V-TGM, GUN1-BANDE and Z0TTL-77 have a file of their own.
+export * from './besuch';

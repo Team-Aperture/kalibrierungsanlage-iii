@@ -6,6 +6,7 @@ import { emblemMark } from './brand';
 import { bannerMark } from './brandBanner';
 import { button, h } from './dom';
 import type { Modal } from './ui';
+import { VERSION } from '../version';
 
 export interface MainMenuOpts {
   hasSave: boolean;
@@ -88,7 +89,7 @@ export function mainMenu(o: MainMenuOpts): Modal {
     'footer',
     { class: 'studio' },
     emblemMark('simple', { cls: 'studio-emblem', label: 'Team_Aperture' }),
-    h('div', { class: 'studio-text' }, h('div', { class: 'studio-name', text: 'TEAM_APERTURE' }), h('div', { class: 'studio-ver', text: 'PROTOTYP 0.1 // NICHT-KANONISCH' })),
+    h('div', { class: 'studio-text' }, h('div', { class: 'studio-name', text: 'TEAM_APERTURE' }), h('div', { class: 'studio-ver', text: `ALPHA ${VERSION}` })),
   );
 
   const main = h(
@@ -96,7 +97,7 @@ export function mainMenu(o: MainMenuOpts): Modal {
     { class: 'title-main', role: 'dialog', 'aria-label': 'Hauptmenü' },
     hero,
     buttons,
-    h('div', { class: 'foot', text: 'Technischer Vertical Slice. Ton, Speicherstand und Einstellungen bleiben lokal in diesem Browser.' }),
+    h('div', { class: 'foot', text: 'Spielstand und Einstellungen bleiben in diesem Browser gespeichert.' }),
   );
   const el = h('div', { class: 'overlay title-screen', id: 'main-menu' }, sys, main, idle, studio);
 
@@ -266,10 +267,11 @@ export function aboutPanel(onClose: () => void): Modal {
   const panel = h(
     'div',
     { class: 'panel about', role: 'dialog', 'aria-label': 'Über das Spiel' },
-    h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'DIE ÜBERGABE' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · DER DRITTE TEIL' }))),
-    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0 · NULLSIGNAL' }), h('p', { text: 'Der Prolog: ein altes Küchenradio, der letzte Bus, eine dunkle Wartungszelle und ein Signal ohne Absender.' })),
+    h('div', { class: 'about-head' }, emblemMark('simple', { cls: 'about-emblem' }), h('div', {}, h('h2', { text: 'DIE ÜBERGABE' }), h('div', { class: 'about-studio', text: 'TEAM_APERTURE · DER DRITTE TEIL' }), h('div', { class: 'about-studio about-version', text: `ALPHA ${VERSION}` }))),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 0 · NULLSIGNAL' }), h('p', { text: 'Ein altes Küchenradio, der letzte Bus und eine Anlage, die dich nicht hereinlassen kann. Laut Akte bist du nämlich nie gegangen.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 1 · NACH DIR' }), h('p', { text: 'Hinter Schleuse 0-2 liegt die Werkstatt, in der früher Tests gebaut wurden. Zwei alte Bekannte, drei neue – und ein Knopf, der auf einmal auf der anderen Seite klingelt.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 2 · VIER AUGEN' }), h('p', { text: 'Zwei Schlüssel, die festklemmen, ein Aufzug, der nie anhält, und ganz oben etwas, das schon lange darauf wartet, dass es jemand findet.' })),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 3 · NOCH EINE RUNDE' }), h('p', { text: 'Ein Archiv für Spiele, fünf Räume für fünf Generationen und ein Totenbeschwörer in Teilzeit, der kein einziges davon zu Ende gespielt hat.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'DARSTELLUNG' }), h('p', { text: 'Alles im Bild ist Code: 28 gesperrte Farben, Bayer-8×8-Dithering, gebackenes Licht. Isometrische Projektion 2:1, Tiefensortierung nach Bodenfläche, ganzzahlige Pixelskalierung. Auch das Emblem und das Logo werden aus diesen 28 Farben gebaut.' }), strip),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'TEAM_APERTURE' }), h('p', { text: 'Ein kleiner roter und ein großer grüner Roboter, die sich abklatschen. Ton synthetisch erzeugt · Schriften: Share Tech Mono, Space Mono, VT323 (SIL OFL).' })),
     h('div', { class: 'button-row' }, close),

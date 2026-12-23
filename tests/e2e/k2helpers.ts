@@ -85,7 +85,11 @@ export async function solveScrews(page: Page, touch = false): Promise<void> {
     if (!next || d.solved) return false;
     await hit(page, `c.${next[0]}`, touch);
     await hit(page, `c.${next[1]}`, touch);
-    await expect.poll(async () => JSON.stringify((await k2(page)).platte.jumps.at(-1) ?? null)).toBe(JSON.stringify(next));
+    // The last jump opens the clamp, and a second later the next one lies there without any jumps.
+    await expect.poll(async () => {
+      const n = (await k2(page)).platte;
+      return n.round > d.round || n.solved || JSON.stringify(n.jumps.at(-1)) === JSON.stringify(next);
+    }).toBe(true);
     return true;
   });
 }
@@ -134,7 +138,10 @@ export async function solveChandelier(page: Page, touch = false): Promise<void> 
     if (slot < 0 || d.solved) return false;
     await hit(page, `t.${want[slot]}`, touch);
     await hit(page, `s.${slot}`, touch);
-    await expect.poll(async () => (await k2(page)).leuchter.hang[slot]).toBe(want[slot]);
+    await expect.poll(async () => {
+      const l = (await k2(page)).leuchter;
+      return l.round > d.round || l.solved || l.hang[slot] === want[slot];
+    }).toBe(true);
     return true;
   });
 }

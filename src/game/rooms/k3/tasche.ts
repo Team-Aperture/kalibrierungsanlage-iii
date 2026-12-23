@@ -5,7 +5,7 @@
  */
 
 import { TA } from '../../../content/rooms/k3.layout';
-import { CR, H1, HZ, ME, N } from '../../../content/k1/lines';
+import { CR, H1, HZ, ME, N, VOX } from '../../../content/k1/lines';
 import { BATTERY_BOX, buttonBox, PAD_BOX, STAND_BOX, TAK, TA_LIGHTING, tascheJobs, TEGG_BOX, WHEEL_BOX } from '../../../art/rooms/k3/tasche';
 import { openKontrast } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
@@ -65,6 +65,16 @@ async function intro(c: ScriptCtx): Promise<void> {
     void c.act('hatzz', 'freude');
     await c.wait(rm ? 200 : 600);
     await c.say(N('Es macht sehr zufriedenstellend „ratsch“. Danach ist HATZZ eine ganze Weile lang still.'), H1('„So einfach geht das also. Ich probiere das seit Jahren mit Zetteln.“', 'erstaunt'));
+    // The first sign of two who are not here, officially.
+    await c.say(
+      N('Und weil es gerade so schön still ist, hört man es: Hinter dem Lüftungsgitter an der Decke ruft jemand etwas.'),
+      VOX('LÜFTUNG', '„NOCH MAL!“'),
+      ME('„Wer war das denn?“'),
+      CR('„Die Lüftung.“', 'trocken'),
+      ME('„Die Lüftung hat ‚noch mal‘ gesagt.“'),
+      CR('„Es ist eine alte Lüftung.“', 'zu'),
+    );
+    c.setFlag('k3.luft');
     c.setFlag('k3.tasche');
     await c.followPlayer(rm ? 200 : 700);
   });
@@ -139,6 +149,7 @@ const props: PropDef[] = [
             c.sfx('dial', { rate: 1.2 });
           },
         },
+        look(async (c) => c.say('Ein Kontrastrad, fast so groß wie du. Am echten Gerät dreht man es mit einem Daumen. Hier drinnen braucht man beide Arme und ein bisschen Anlauf.'), false),
       ],
     },
   },

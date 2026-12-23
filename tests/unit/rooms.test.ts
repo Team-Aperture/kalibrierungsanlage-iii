@@ -12,6 +12,7 @@ import { GameState } from '../../src/state/gameState';
 import { defaultSave } from '../../src/state/save';
 import { goalFor } from '../../src/game/goal';
 import type { ChapterId, RoomId } from '../../src/state/types';
+import { atK0, K0_STEPS, k0Step } from './k0steps';
 import { atK2, K2_STEPS } from './k2steps';
 import { atK3, K3_STEPS, k3Step } from './k3steps';
 import { crowStage } from '../../src/content/k3/talks';
@@ -28,7 +29,7 @@ const solved = (d: ReturnType<typeof defaultSave>) => {
   d.flags['intro.done'] = true;
   d.flags['fuse.taken'] = true;
   d.flags['fuse.inserted'] = true;
-  d.puzzles.energiepfad.solved = true;
+  d.k0.kaffee.solved = true;
   d.doors.schleuse01 = 'OPEN';
 };
 
@@ -54,13 +55,13 @@ const K2_ROOMS: RoomId[] = ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', '
 const openK3 = () => atK3(K3_STEPS.length - 1);
 const K3_ROOMS: RoomId[] = ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'];
 
-const CH0 = new Set(['wartungszelle']);
+const CH0 = new Set(['wartungszelle', 'pausenraum']);
 const CH3 = new Set<string>(K3_ROOMS);
 const CH2 = new Set<string>(K2_ROOMS);
 
 describe('room layouts', () => {
   for (const [id, room] of Object.entries(ROOMS)) {
-    const st = CH0.has(id) ? state() : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
+    const st = CH0.has(id) ? state(id === 'pausenraum' ? solved : undefined) : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
     describe(id, () => {
       it('arrival points are free', () => {
         const world = { bounds: room.bounds, solids: room.solids(st) };
@@ -133,7 +134,7 @@ describe('exits', () => {
     for (const exit of room.exits ?? []) {
       it(`${id} → ${exit.to}: the approach point lies in a reachable cell inside the exit`, () => {
         expect(inRect(exit.rect, exit.approach)).toBe(true);
-        const s = id === 'wartungszelle' || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
+        const s = CH0.has(id) || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
         const world = { bounds: room.bounds, solids: room.solids(s) };
         const nav = new NavGrid(world, PLAYER_RADIUS, 4);
         const c = nav.cellOf(exit.approach.x, exit.approach.y);
@@ -148,6 +149,98 @@ describe('exits', () => {
       });
     }
   }
+});
+
+/*
+ * A right click or a long press looks at something without using it. An object that has
+ * nothing to say to that simply stays silent, and the player thinks the game is stuck.
+ */
+describe('whatever can be used can also be looked at', () => {
+  const silent = (rooms: RoomId[], states: Array<[string, GameState]>): string[] => {
+    const out = new Set<string>();
+    for (const id of rooms)
+      for (const [name, s] of states)
+        for (const p of ROOMS[id].props) {
+          const def = p.interact;
+          if (!def || (def.enabled && !def.enabled(s))) continue;
+          const verbs = def.verbs({ state: s } as unknown as Parameters<typeof def.verbs>[0]);
+          if (!verbs.some((v) => v.id === 'look')) out.add(`${id}.${p.id} (${name}): ${verbs.map((v) => v.label).join(', ')}`);
+        }
+    return [...out];
+  };
+  it('in Kapitel 0', () => expect(silent(['wartungszelle', 'schleuse', 'pausenraum'], K0_STEPS.map((step, i) => [step.name, atK0(i)]))).toEqual([]));
+  it('in Kapitel 1', () => {
+    const K1: RoomId[] = ['schleuse', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'];
+    const later = (d: ReturnType<typeof defaultSave>) => ['schleuse02', 'vorraum', 'hall', 'chalk', 'wing', 'reihe', 'regie'].forEach((f) => void (d.flags[`k1.${f}`] = true));
+    expect(silent(K1, [['at first', state(() => undefined, 1)], ['later', state(later, 1)]])).toEqual([]);
+  });
+  it('in Kapitel 2', () => expect(silent(['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'], K2_STEPS.map((step, i) => [step.name, atK2(i)]))).toEqual([]));
+  it('in Kapitel 3', () => expect(silent(['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'], K3_STEPS.map((step, i) => [step.name, atK3(i)]))).toEqual([]));
+});
+
+describe('Kapitel 0, step by step', () => {
+  const entry = (id: RoomId): string => (id === 'schleuse' ? 'fromZelle' : 'start');
+  const GATE_X = 176;
+  /** The gallery and the break room are behind the first door; nothing else is locked away. */
+  const openRooms = (i: number): RoomId[] => (i >= k0Step('power') ? ['wartungszelle', 'schleuse', 'pausenraum'] : ['wartungszelle']);
+
+  for (const [i, step] of K0_STEPS.entries()) {
+    it(`${step.name}: everything that can be used can be reached, and what is behind the gate cannot`, () => {
+      const s = atK0(i);
+      const gate = i >= k0Step('gate');
+      for (const id of openRooms(i)) {
+        const room = ROOMS[id];
+        s.data.room = id;
+        const from = room.arrivals[entry(id)];
+        expect(isFree({ bounds: room.bounds, solids: room.solids(s) }, from.x, from.y, PLAYER_RADIUS), `${id}: ${entry(id)}`).toBe(true);
+        for (const p of room.props) {
+          if (!p.interact || (p.interact.enabled && !p.interact.enabled(s))) continue;
+          const beyond = id === 'schleuse' && p.interact.points.every((pt) => pt.x > GATE_X);
+          const ok = p.interact.points.some((pt) => reachable(room, s, from, pt, p.interact!.reach ?? 10));
+          expect(ok, `${id}: ${p.id}`).toBe(gate || !beyond);
+        }
+        for (const e of room.exits ?? []) if (e.active?.(s) ?? true) expect(reachable(room, s, from, e.approach, 0), `${id} → ${e.to}`).toBe(true);
+      }
+    });
+    it(`${step.name}: the goal line says something short in every room`, () => {
+      const s = atK0(i);
+      for (const id of openRooms(i)) {
+        s.data.room = id;
+        const goal = goalFor(s);
+        // The signal comes by itself, and afterwards the chapter is over.
+        if (i >= k0Step('signal') || (i >= k0Step('signed in again') && id !== 'wartungszelle')) expect(goal, id).toBeNull();
+        // Before the first screen the gallery has a scene of its own.
+        else if (step.name === 'awake' && id !== 'wartungszelle') expect(goal, id).toBeNull();
+        else {
+          expect(goal, `${step.name} in ${id}`).toBeTruthy();
+          expect(goal!.length, goal!).toBeLessThanOrEqual(95);
+        }
+      }
+    });
+  }
+
+  it('the break room can be left from every chair of the table', () => {
+    const room = ROOMS.pausenraum;
+    const s = atK0(k0Step('break room'));
+    for (const id of ['stuhl1', 'stuhl2', 'stuhlSie', 'pflanze', 'wand']) {
+      const pt = room.props.find((p) => p.id === id)!.interact!.points[0];
+      expect(reachable(room, s, pt, room.exits![0].approach, 0), id).toBe(true);
+    }
+  });
+
+  it('from Kapitel 1 one can still go back to all three rooms, and the desk is in reach', () => {
+    const s = state(() => undefined, 1);
+    for (const id of ['wartungszelle', 'schleuse', 'pausenraum'] as const) {
+      const room = ROOMS[id];
+      s.data.room = id;
+      const from = id === 'schleuse' ? room.arrivals.k1start : room.arrivals[id === 'wartungszelle' ? 'fromSchleuse' : 'start'];
+      for (const p of room.props) {
+        if (!p.interact || (p.interact.enabled && !p.interact.enabled(s))) continue;
+        const ok = p.interact.points.some((pt) => reachable(room, s, from, pt, p.interact!.reach ?? 10));
+        expect(ok, `${id}: ${p.id}`).toBe(true);
+      }
+    }
+  });
 });
 
 describe('Kapitel 2, step by step', () => {

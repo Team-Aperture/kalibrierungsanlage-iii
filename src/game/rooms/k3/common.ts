@@ -4,9 +4,10 @@ import { EI_TEXT } from '../../../content/k3/eier';
 import { crowStage, crowTopics, keyTalk3 } from '../../../content/k3/talks';
 import { EIER, type EiId } from '../../../state/k3';
 import type { GameState } from '../../../state/gameState';
-import { talk } from '../../k1/talk';
+import { talk, type Stage, type Topic } from '../../k1/talk';
 import { Companions, type KeyId } from '../../k2/companions';
 import { setTroupe, troupe, turn } from '../../k2/crew';
+import { hutVerbs } from '../../k2/hutVerbs';
 import { anzahl } from '../../k3/story';
 import type { ScriptCtx } from '../../script';
 import type { ActorFacing } from '../../entities/Actor';
@@ -30,7 +31,7 @@ export function k3Room(spec: K1RoomSpec): RoomDef {
       const crew = new Companions(ctx, (id) => ({
         name: id === 'h1' ? 'H1' : 'HATZZ',
         reach: 12,
-        verbs: () => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }],
+        verbs: ({ state }) => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }, ...hutVerbs(state)],
       }));
       setTroupe(ctx, { lift: null, crew });
       const hooks = spec.setup?.(ctx) ?? {};
@@ -86,6 +87,47 @@ export async function talkToCrow(c: ScriptCtx): Promise<void> {
   await talk(c, crowStage(c.state), crowTopics(c.state));
 }
 
+// ---------------------------------------------------------------- the others
+
+export type VisitorId = 'r3mi' | 'vtgm' | 'gun' | 'zottl';
+const VISITOR_NAME: Record<VisitorId, string> = { r3mi: 'R-3MI', vtgm: 'V-TGM', gun: 'GUN1-BANDE', zottl: 'Z0TTL-77' };
+
+/** Somebody from the house who has come over for the day. */
+export function visitorSpot(
+  id: VisitorId,
+  at: CrowPlace | ((s: GameState) => CrowPlace),
+  when: (s: GameState) => boolean,
+  stage: (s: GameState) => Stage,
+  topics: (s: GameState) => Topic[],
+): Spot {
+  return {
+    id,
+    kind: id,
+    x: 0,
+    y: 0,
+    facing: 'sw',
+    radius: 6,
+    when,
+    at: typeof at === 'function' ? at : () => at,
+    interact: {
+      name: VISITOR_NAME[id],
+      reach: 13,
+      verbs: () => [
+        {
+          id: 'talk',
+          label: 'Reden',
+          primary: true,
+          run: async (c) => {
+            turn(c, id);
+            c.faceActor(id);
+            await talk(c, stage(c.state), topics(c.state));
+          },
+        },
+      ],
+    },
+  };
+}
+
 // ---------------------------------------------------------------- eggs
 
 export function eggProp(id: EiId, b: Box3, key: string, points: Vec2[], hotspot: Vec3): PropDef {
@@ -100,7 +142,10 @@ export function eggProp(id: EiId, b: Box3, key: string, points: Vec2[], hotspot:
       reach: 12,
       enabled: (s) => !s.k3.eier.includes(id),
       aside: true,
-      verbs: () => [{ id: 'take', label: 'Ei nehmen', primary: true, run: (c) => findEgg(c, id) }],
+      verbs: () => [
+        { id: 'take', label: 'Ei nehmen', primary: true, run: (c) => findEgg(c, id) },
+        { id: 'look', label: 'Untersuchen', run: async (c) => c.say(EI_TEXT[id].look) },
+      ],
     },
   };
 }
