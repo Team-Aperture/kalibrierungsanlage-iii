@@ -273,7 +273,8 @@ export async function buehneAnkunft(c: ScriptCtx): Promise<void> {
     await c.say(
       ME('„N3-CR0W? Auf dem Foto steht hinten etwas. ‚Noch eine Runde mit dir?‘“'),
       CR('„Ich habe das nie aufgehängt.“', 'ernst'),
-      CR('„Ich habe die Bretter gemalt und einmal auf den Fußboden gelegt. Dann habe ich es gelesen. Dann habe ich sie wieder durcheinandergebracht, damit es keiner sonst liest. Das ist elf Jahre her.“', 'ernst'),
+      CR('„Ich habe die Bretter gemalt und einmal auf den Fußboden gelegt. Dann habe ich es gelesen.“', 'ernst'),
+      CR('„Und dann habe ich sie wieder durcheinandergebracht, damit es sonst keiner liest. Das ist elf Jahre her.“', 'ernst'),
       CR('„Und auf diesem Foto hängt es. Fertig. An einer Wand.“', 'staunen'),
       ME('„Deshalb bist du vorhin so schnell weggegangen.“'),
       CR('„Der Fernseher war völlig in Ordnung.“', 'zu'),

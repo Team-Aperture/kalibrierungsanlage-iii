@@ -22,6 +22,13 @@ import * as T3 from '../../src/content/k3/talks';
 import { EI_TEXT, eierLines } from '../../src/content/k3/eier';
 import { EIER } from '../../src/state/k3';
 import { atK3, atOldK3, K3_STEPS } from './k3steps';
+import { showable, six } from '../../src/art/actors/klappen';
+import * as T4 from '../../src/content/k4/talks';
+import { ANTRAG_TITEL, antrag, FUER_WEN_TEXT, OFFEN } from '../../src/content/k4/antrag';
+import { RUECK, RUECK_FERTIG } from '../../src/content/k4/rueckseiten';
+import { LEUTE, phase } from '../../src/game/k4/posten';
+import { FUER_WEN, RUECKSEITEN } from '../../src/state/k4';
+import { atK4, K4_STEPS, k4Step } from './k4steps';
 import { defaultSave } from '../../src/state/save';
 import { GameState } from '../../src/state/gameState';
 import type { RoomId } from '../../src/state/types';
@@ -443,6 +450,100 @@ describe('conversations in Kapitel 3', () => {
       check(EI_TEXT[id].talk, id);
     }
     for (let n = 1; n <= EIER.length; n++) check(eierLines(n), `eggs ${n}`);
+  });
+});
+
+describe('conversations in Kapitel 4', () => {
+  const ALLE = [...LEUTE, 'pruefer'] as const;
+  const everywhere = K4_STEPS.map((step, i) => ({ step, s: atK4(i) }));
+  /** The scripts of the chapter as they are written, one string literal after the other. */
+  const files = ['src/game/k4', 'src/game/rooms/k4', 'src/content/k4'].flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => [f, readFileSync(`${dir}/${f}`, 'utf8')] as const));
+  const calls = (voice: string): Array<{ f: string; text: string; rest: string }> =>
+    files.flatMap(([f, src]) => [...src.matchAll(new RegExp(`\\b(?:${voice})\\((['\`])((?:\\\\.|(?!\\1).)*)\\1([^\\n]*)`, 'g'))].map((m) => ({ f, text: m[2], rest: m[3] })));
+
+  it('everybody has a real scene and a repeat at every point of the day, and never just one line', () => {
+    const all = new Map<string, Stage>();
+    const visible = new Set(['schild', 'leiter', 'buehne', 'rot', 'foyer']);
+    for (const { step, s } of everywhere)
+      for (const wer of ALLE) {
+        const st = T4.stage4(s, wer);
+        // Whoever is still hiding behind a flat only whispers.
+        if (visible.has(phase(s))) expect(st.scenes.length, `${step.name}: ${wer}`).toBeGreaterThan(0);
+        all.set(st.id, st);
+      }
+    expect(all.size).toBeGreaterThan(40);
+    for (const st of all.values()) {
+      expect(st.repeats.length, st.id).toBeGreaterThan(0);
+      for (const scene of st.scenes) {
+        check(scene, st.id);
+        expect(scene.length, `${st.id}: ${scene[0].text}`).toBeGreaterThanOrEqual(3);
+      }
+      for (const r of st.repeats) check(r, st.id);
+    }
+  });
+
+  it('questions have unique ids and full answers', () => {
+    const seen = new Map<string, Topic>();
+    for (const { s } of everywhere)
+      for (const wer of ALLE) {
+        const topics = T4.topics4(s, wer);
+        expect(new Set(topics.map((t) => t.id)).size, wer).toBe(topics.length);
+        for (const t of openTopics(s, topics)) {
+          expect(seen.get(t.id) ?? t, `${t.id} belongs to one person`).toBe(t);
+          seen.set(t.id, t);
+          expect(t.label, t.id).toMatch(/^„.*“$/);
+          const lines = typeof t.lines === 'function' ? t.lines(s) : t.lines;
+          check(lines, t.id);
+          expect(lines.length, t.id).toBeGreaterThanOrEqual(3);
+        }
+      }
+    expect(seen.size).toBeGreaterThan(20);
+  });
+
+  it('every line of the scripts fits its box', () => {
+    const long = calls('CR|H1|HZ|H2|RM|VT|L|R|BEIDE|ZO|ME|N|PR').filter((c) => c.text.length > 190);
+    expect(long.map((c) => `${c.f}: ${c.text}`)).toEqual([]);
+    const spoken = calls('CR|H1|HZ|H2|RM|L|R|BEIDE|ZO|ME|PR').filter((c) => !/^„.*“$/.test(c.text));
+    expect(spoken.map((c) => `${c.f}: ${c.text}`)).toEqual([]);
+    const english = calls('VT').filter((c) => !/^“.*”$/.test(c.text) || !/^,\s*'/.test(c.rest));
+    expect(english.map((c) => `${c.f}: ${c.text}`)).toEqual([]);
+  });
+
+  it('whatever the six flaps of SDBH-R are to show has six places at most, and only letters they have', () => {
+    const words = [...calls('PR').flatMap((c) => c.rest.match(/^,\s*'([^']*)'/)?.[1] ?? []), ...files.flatMap(([, src]) => [...src.matchAll(/zeigt\('([^']*)'/g)].map((m) => m[1]))];
+    expect(words.length).toBeGreaterThan(200);
+    expect(words.filter((w) => w.length > 6 || !showable(w))).toEqual([]);
+    for (const w of words) expect(six(w), w).toHaveLength(6);
+  });
+
+  it('SDBH-R is polite to everybody, and says „ihr“ exactly once: at the very end', () => {
+    const familiar = calls('PR').filter((c) => /\b(du|dir|dich|dein\w*|euch|euer|eure\w*|ihr)\b/.test(c.text.replace(/‚[^‘]*‘/g, '')));
+    expect(familiar.map((c) => c.text)).toEqual(['„Das habt ihr schön gemacht.“']);
+  });
+
+  it('what the letters stand for is guessed often, and never answered', () => {
+    const answers = calls('PR').filter((c) => c.text === '„Fast.“');
+    expect(answers.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('every back has something on it, and the ninth is the last', () => {
+    for (const id of RUECKSEITEN) check(RUECK[id], id);
+    check(RUECK_FERTIG, 'all nine');
+  });
+
+  it('the form has an answer in field nine for whomever it is meant', () => {
+    expect(ANTRAG_TITEL.length).toBeLessThanOrEqual(54);
+    for (const w of [null, ...FUER_WEN]) for (const row of antrag(w)) expect(row.replace(/^[!x~+]/, '').length, row).toBeLessThanOrEqual(54);
+    for (const w of FUER_WEN) {
+      expect(FUER_WEN_TEXT[w], w).toMatch(/^Für .*\.$/);
+      expect(OFFEN[w], w).toMatch(/^OFFEN\./);
+      expect(antrag(w).join('\n')).toContain(FUER_WEN_TEXT[w].replace(/^Für /, ''));
+    }
+  });
+
+  it('the bag still holds the mirror and the old photo when the day is over', () => {
+    expect(atK4(k4Step('found')).data.inventory).toEqual([]);
+    for (const name of ['the inspector', 'the ring', 'the verdict', 'the end']) expect(atK4(k4Step(name)).data.inventory, name).toEqual(['spiegel', 'foto']);
   });
 });
 

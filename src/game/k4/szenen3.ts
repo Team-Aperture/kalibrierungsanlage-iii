@@ -510,6 +510,10 @@ async function abschied(c: ScriptCtx): Promise<void> {
       PR('„Und wenn ich die Tasche einmal weitergebe, lasse ich es drin. Dann hat der Nächste auch etwas zum Grübeln.“', 'WITZIG'),
       ME('„Dann werden die Ecken aber irgendwann rund.“'),
       PR('„Davon gehe ich aus.“', 'RUND.'),
+      ME('„Aber den Spiegel wollen Sie bestimmt wiederhaben.“'),
+      PR('„Den behalten Sie bitte auch. Ich habe einen Ersatzspiegel.“', 'IMMER'),
+      ME('„Und einen für den Ersatzspiegel.“'),
+      PR('„Sie haben zugehört.“', 'FREUDE'),
     );
     await c.say(
       ME('„Verraten Sie mir wenigstens noch, wofür SDBH-R steht?“'),

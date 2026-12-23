@@ -218,8 +218,7 @@ function normalizeChapter4(d: SaveData): SaveData {
   if (k.kreuz.solved) f['k4.probe'] = true;
   if (k.leine.solved) f['k4.foto'] = true;
   d.inventory = [];
-  if (f['k4.treffen']) d.inventory.push('spiegel');
-  if (f['k4.treffen'] && !f['k4.urteil']) d.inventory.push('foto');
+  if (f['k4.treffen']) d.inventory.push('spiegel', 'foto');
   const open: RoomId[] = ['foyer'];
   if (k.versteck.solved && f['k4.hinten']) open.push('rueckgang');
   if (f['k4.treffen']) open.push('schilder');

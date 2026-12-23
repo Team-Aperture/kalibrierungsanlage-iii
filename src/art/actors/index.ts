@@ -111,7 +111,8 @@ export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonl
     cv.width = from.width;
     cv.height = from.height;
   }
-  const g = cv.getContext('2d')!;
+  // Read here, and once more when it becomes a texture.
+  const g = cv.getContext('2d', { willReadFrequently: true })!;
   g.clearRect(0, 0, cv.width, cv.height);
   g.drawImage(from, 0, 0);
   const img = g.getImageData(0, 0, cv.width, cv.height);

@@ -87,10 +87,10 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
     pruefer: [p('buehne', 212, 130, 'sw'), p('kammer', 214, 62, 'sw')],
   },
   rot: {
-    pruefer: [p('dunkelkammer', 104, 52, 'se')],
+    pruefer: [p('dunkelkammer', 86, 50, 'se')],
     r3mi: [p('dunkelkammer', 58, 62, 'se')],
-    h1: [p('dunkelkammer', 142, 80, 'sw')],
-    hatzz: [p('dunkelkammer', 176, 92, 'sw')],
+    h1: [p('dunkelkammer', 148, 78, 'sw')],
+    hatzz: [p('dunkelkammer', 182, 84, 'sw')],
     vtgm: [p('foyer', 200, 88, 'sw')],
     gun: [p('foyer', 140, 90, 'se')],
     zottl: [p('foyer', 96, 92, 'se')],

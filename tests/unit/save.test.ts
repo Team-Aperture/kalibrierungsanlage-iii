@@ -4,6 +4,12 @@ import { GameState } from '../../src/state/gameState';
 import { chapterUnlocked } from '../../src/game/chapters';
 import { goalFor } from '../../src/game/goal';
 import * as K0 from '../../src/game/k0/story';
+import { LEINEN } from '../../src/game/puzzles/k4/leine';
+import { SZENEN } from '../../src/game/puzzles/k4/schatten';
+import { RAEUME } from '../../src/game/puzzles/k4/standpunkt';
+import { REIHEN } from '../../src/game/puzzles/k4/versteck';
+import { STOECKE } from '../../src/game/puzzles/k4/zollstock';
+import { anfang as hangAnfang, WAENDE } from '../../src/game/puzzles/k4/zweiseiten';
 import { ECHTE, NEBENBEI } from '../../src/state/k0';
 import { atK0, k0Step } from './k0steps';
 import type { SaveFile } from '../../src/state/types';
@@ -213,20 +219,20 @@ describe('save file v2 and migration', () => {
   });
 
   it('playing a finished chapter again keeps the next one open, and an unfinished one opens nothing', () => {
-    for (const ch of [0, 1, 2] as const) {
+    for (const ch of [0, 1, 2, 3] as const) {
       const g = new GameState();
       const d = defaultSave(ch);
       g.reset(d);
       g.useChapter(ch, true);
-      expect(chapterUnlocked(g.file, (ch + 1) as 1 | 2 | 3), `Kapitel ${ch} was never finished`).toBe(false);
+      expect(chapterUnlocked(g.file, (ch + 1) as 1 | 2 | 3 | 4), `Kapitel ${ch} was never finished`).toBe(false);
       g.data.chapterComplete = true;
       g.useChapter(ch, true);
       expect(g.data.chapterComplete).toBe(false);
       // Also after closing the game: the next chapter is there, and has not been started.
       const back = validateFile(JSON.parse(JSON.stringify(g.file)))!;
       expect(back.current).toBe(ch);
-      expect(chapterUnlocked(back, (ch + 1) as 1 | 2 | 3)).toBe(true);
-      expect(back.slots[(ch + 1) as 1 | 2 | 3]).toMatchObject({ playTime: 0, chapterComplete: false });
+      expect(chapterUnlocked(back, (ch + 1) as 1 | 2 | 3 | 4)).toBe(true);
+      expect(back.slots[(ch + 1) as 1 | 2 | 3 | 4]).toMatchObject({ playTime: 0, chapterComplete: false });
       expect(back.slots[ch]!.chapterComplete).toBe(false);
     }
     // There is nothing after the last one yet.
@@ -759,5 +765,165 @@ describe('the slot of Kapitel 3', () => {
     expect(g.chapter).toBe(2);
     g.useChapter(3);
     expect(g.k3.kontrast.solved).toBe(true);
+  });
+});
+
+describe('the slot of Kapitel 4', () => {
+  /** As the released game writes it after four chapters: no slot 4, and no `k4` anywhere. */
+  const released = (): string => {
+    const slot = (ch: 0 | 1 | 2 | 3): Record<string, unknown> => {
+      const d = defaultSave(ch) as unknown as Record<string, unknown>;
+      delete d.k4;
+      return { ...d, chapterComplete: true, playTime: 1234 };
+    };
+    return JSON.stringify({ v: 2, current: 3, slots: { 0: slot(0), 1: slot(1), 2: slot(2), 3: slot(3) }, savedAt: 1 });
+  };
+  const roundTrip = (d: ReturnType<typeof defaultSave>) => {
+    const st = new MemStorage();
+    writeSave(fileOf(d), st);
+    const r = loadSave(st);
+    if (!r.ok) throw new Error(r.reason);
+    return r.file.slots[4]!;
+  };
+
+  it('a save from the released game keeps its four chapters and unlocks the fifth', () => {
+    const st = new MemStorage();
+    st.setItem(SAVE_KEY, released());
+    const r = loadSave(st);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    for (const ch of [0, 1, 2, 3] as const) expect(r.file.slots[ch]!.playTime, `${ch}`).toBe(1234);
+    expect(r.file.slots[4]).toBeUndefined();
+    expect(chapterUnlocked(r.file, 4)).toBe(true);
+    const half = JSON.parse(released());
+    half.slots[3].chapterComplete = false;
+    expect(chapterUnlocked(validateFile(half)!, 4)).toBe(false);
+  });
+
+  it('starts in the foyer with everything still to do and nothing in the bag', () => {
+    const d = defaultSave(4);
+    expect(d.room).toBe('foyer');
+    expect(d.inventory).toEqual([]);
+    expect(d.k4.versteck).toMatchObject({ round: 0, solved: false, help: 0 });
+    expect(d.k4.rueckseiten).toEqual([]);
+    expect(d.k4.fuerWen).toBeNull();
+  });
+
+  it('every board comes back exactly as it was left', () => {
+    const d = defaultSave(4);
+    d.k4.versteck = { round: 1, plaetze: [...REIHEN[1].wer], solved: true, help: 1 };
+    d.k4.stichprobe = { round: 1, wahl: [0, 3], solved: true, help: 0 };
+    d.k4.zollstock = { round: 1, falten: STOECKE[1].start.map((f) => !f), solved: true, help: 2 };
+    d.k4.standpunkt = { round: 1, schnuere: [{ a: RAEUME[1].dinge[0].id, b: RAEUME[1].dinge[1].id }], ort: { x: 1, y: 1 }, solved: false, help: 0 };
+    d.k4.zwei = { round: 1, hang: hangAnfang(WAENDE[1]).reverse(), solved: false, help: 3 };
+    d.k4.rueckseiten = ['palme', 'uhr'];
+    d.flags['k4.zwei'] = true;
+    d.room = 'sektor';
+    const back = roundTrip(d);
+    expect(back.room).toBe('sektor');
+    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'rueckseiten'] as const) expect(back.k4[id], id).toEqual(d.k4[id]);
+  });
+
+  it('the last boards come back too', () => {
+    const d = defaultSave(4);
+    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'schatten'] as const) d.k4[id].solved = true;
+    d.k4.kreuz = { schnuere: [], ort: { x: 2, y: 5 }, solved: true, help: 1 };
+    d.k4.leine = { round: 1, klammern: LEINEN[1].abzuege.map((a, i) => (i < 3 ? a.id : null)), solved: false, help: 0 };
+    d.k4.girlande = { round: 1, solved: false, help: 2 };
+    d.k4.fuerWen = 'naechste';
+    const back = roundTrip(d);
+    for (const id of ['kreuz', 'leine', 'girlande', 'fuerWen'] as const) expect(back.k4[id], id).toEqual(d.k4[id]);
+    // Half a shadow picture as well.
+    const half = defaultSave(4);
+    half.k4.schatten = { round: 1, griffe: SZENEN[1].loesung.slice(0, 2).map((g) => ({ ...g })), solved: false, help: 0 };
+    expect(roundTrip(half).k4.schatten).toEqual(half.k4.schatten);
+  });
+
+  it('the mirror and the photo are in the bag from the first handshake on, and stay there', () => {
+    const d = defaultSave(4);
+    d.k4.versteck.solved = true;
+    d.flags['k4.hinten'] = true;
+    expect(normalize(d).inventory).toEqual([]);
+    d.flags['k4.treffen'] = true;
+    expect(normalize(d).inventory).toEqual(['spiegel', 'foto']);
+    d.inventory = ['marken'];
+    for (const f of ['k4.urteil', 'k4.schluss']) d.flags[f] = true;
+    expect(normalize(d).inventory).toEqual(['spiegel', 'foto']);
+  });
+
+  it('nobody is anywhere they could not have got to', () => {
+    const d = defaultSave(4);
+    d.room = 'dunkelkammer';
+    expect(normalize(d).room).toBe('foyer');
+    d.k4.versteck.solved = true;
+    d.flags['k4.hinten'] = true;
+    d.room = 'schilder';
+    expect(normalize(d).room).toBe('rueckgang');
+    d.flags['k4.treffen'] = true;
+    d.room = 'schilder';
+    expect(normalize(d).room).toBe('schilder');
+    for (const room of ['sektor', 'buehne', 'kammer', 'dunkelkammer', 'dach'] as const) {
+      d.room = room;
+      expect(normalize(d).room, room).toBe('rueckgang');
+    }
+    d.k4.stichprobe.solved = d.k4.zollstock.solved = d.flags['k4.zwei'] = true;
+    for (const room of ['sektor', 'buehne', 'kammer'] as const) {
+      d.room = room;
+      expect(normalize(d).room, room).toBe(room);
+    }
+    d.k4.kreuz.solved = d.flags['k4.foto'] = true;
+    d.room = 'dunkelkammer';
+    expect(normalize(d).room).toBe('dunkelkammer');
+  });
+
+  it('a later puzzle is never solved without the earlier ones', () => {
+    const raw = JSON.parse(JSON.stringify(defaultSave(4)));
+    raw.k4.leine.solved = true;
+    const d = validateSave(raw, 4)!;
+    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'schatten', 'kreuz', 'leine'] as const) expect(d.k4[id].solved, id).toBe(true);
+    // The garland in the foyer is only for fun.
+    expect(d.k4.girlande.solved).toBe(false);
+    for (const f of ['k4.intro', 'k4.hinten', 'k4.treffen', 'k4.zwei', 'k4.alle', 'k4.probe', 'k4.foto']) expect(d.flags[f], f).toBe(true);
+  });
+
+  it('broken boards are replaced instead of trusted', () => {
+    const raw = JSON.parse(JSON.stringify(defaultSave(4)));
+    raw.k4 = {
+      versteck: { round: 9, plaetze: ['h1', 'h1', 'gast'], solved: 'ja', help: -2 },
+      stichprobe: { round: 1, wahl: [0, 0, 44], help: 17 },
+      zollstock: { round: 2, falten: [true, 'nein'] },
+      standpunkt: { round: 1, schnuere: [{ a: 'nichts', b: 'nirgends' }], ort: { x: 99, y: -4 } },
+      kreuz: 'hier',
+      zwei: { round: 1, hang: [0, 0, 0] },
+      schatten: { round: 2, griffe: [{ form: 'elefant', k: 1, x: 0, y: 0 }] },
+      leine: { round: 1, klammern: ['a', 'a'] },
+      girlande: { round: 'viele', solved: 1 },
+      rueckseiten: ['palme', 'palme', 'mond'],
+      fuerWen: 'mich',
+    };
+    const k = validateSave(raw, 4)!.k4;
+    const fresh = defaultSave(4).k4;
+    expect(k.versteck).toEqual({ round: REIHEN.length - 1, plaetze: REIHEN[REIHEN.length - 1].wer.map(() => null), solved: false, help: 0 });
+    expect(k.stichprobe).toEqual({ round: 1, wahl: [], solved: false, help: 3 });
+    expect(k.zollstock).toEqual({ round: 2, falten: [...STOECKE[2].start], solved: false, help: 0 });
+    expect(k.standpunkt).toEqual({ round: 1, schnuere: [], ort: null, solved: false, help: 0 });
+    expect(k.kreuz).toEqual(fresh.kreuz);
+    expect(k.zwei).toEqual({ round: 1, hang: hangAnfang(WAENDE[1]), solved: false, help: 0 });
+    expect(k.schatten).toEqual({ round: 2, griffe: [], solved: false, help: 0 });
+    expect(k.leine.klammern.every((x) => x === null)).toBe(true);
+    expect(k.girlande).toEqual({ round: 0, solved: false, help: 0 });
+    expect(k.rueckseiten).toEqual(['palme']);
+    expect(k.fuerWen).toBeNull();
+  });
+
+  it('replaying an earlier chapter keeps Kapitel 4 where it is', () => {
+    const g = new GameState();
+    const four = defaultSave(4);
+    four.k4.versteck.solved = true;
+    g.reset(four);
+    g.useChapter(3, true);
+    expect(g.chapter).toBe(3);
+    g.useChapter(4);
+    expect(g.k4.versteck.solved).toBe(true);
   });
 });

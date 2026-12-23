@@ -295,6 +295,17 @@ describe('Kapitel 4, step by step', () => {
       return i >= k4Step(from);
     });
 
+  /** After these steps the next scene starts as soon as one is in the room. */
+  const quiet: Record<string, RoomId[]> = {
+    'the ruler': ['rueckgang'],
+    'the handles': ['rueckgang'],
+    'the boards': ['buehne'],
+    'the wall': ['buehne'],
+    shadows: K4_ROOMS,
+    'red light': K4_ROOMS,
+    'the verdict': K4_ROOMS,
+  };
+
   for (const [i, step] of K4_STEPS.entries()) {
     it(`${step.name}: everything that can be used can be reached`, () => {
       const s = atK4(i);
@@ -321,8 +332,9 @@ describe('Kapitel 4, step by step', () => {
       for (const id of openRooms(i)) {
         s.data.room = id;
         const goal = goalFor(s);
-        if (goal === null) continue;
-        expect(goal.length, goal).toBeLessThanOrEqual(95);
+        // Only where a scene is about to start by itself there is nothing to say.
+        if (goal === null) expect(quiet[step.name]?.includes(id), `${step.name}, ${id}: no goal`).toBe(true);
+        else expect(goal.length, goal).toBeLessThanOrEqual(95);
       }
     });
   }

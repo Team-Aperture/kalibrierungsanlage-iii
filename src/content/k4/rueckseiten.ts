@@ -32,7 +32,8 @@ export const RUECK: Record<RueckId, Line[]> = {
     N('Auf dem Zettel steht: „Wenn hier jemand drückt, klingelt es hinten. Dann bitte alle auf ihre Plätze.“'),
   ],
   spiegel: [
-    N('Du hältst den Spiegel hinter den Spiegel. Jetzt siehst du dich, wie du einen Spiegel hinter einen Spiegel hältst, und darin noch einmal, und noch einmal, bis du so klein bist wie ein Stecknadelkopf.'),
+    N('Du hältst den Spiegel hinter den Spiegel. Jetzt siehst du dich, wie du einen Spiegel hinter einen Spiegel hältst.'),
+    N('Und darin siehst du dich noch einmal, und noch einmal, bis du so klein bist wie ein Stecknadelkopf.'),
     N('Du winkst. Alle winken zurück. Nur ganz hinten dauert es einen Moment länger.'),
   ],
   uhr: [

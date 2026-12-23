@@ -5,7 +5,7 @@ import type { FuerWen } from '../../state/k4';
 export const ANTRAG_TITEL = 'ANTRAG AUF ÖFFNUNG DER ANLAGE';
 
 const KOPF = [
-  '~Bitte in Druckbuchstaben. Durchschlag bleibt am Tresen.',
+  '~Bitte in Druckbuchstaben. Durchschlag bleibt hier.',
   '',
   '1. ANTRAGSTELLER',
   '   R-3MI! (Und alle anderen. Sie schlafen schon.)',
