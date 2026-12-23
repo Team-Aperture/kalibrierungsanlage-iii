@@ -212,7 +212,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   let hover: string | null = null;
   /** True once keys (or the cursor pad) move the selection: only then is a cursor drawn. */
   let kbd = false;
-  /** The spot the player points at: under the mouse, or selected with the keys. */
+  /** The spot the player points at: under the mouse or the finger, or selected with the keys. */
   const pointed = () => hover ?? (kbd ? focus : null);
   let told: string | null = null;
   function tell(): void {
@@ -361,11 +361,13 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
           focus = id;
           tell();
         });
-        el.addEventListener('mouseenter', () => {
+        // Pointer events, not mouse events: after a tap, phones pretend that the mouse is still on
+        // the spot, and it would stay lit. This way it is lit for as long as the finger is down.
+        el.addEventListener('pointerenter', () => {
           hover = id;
           tell();
         });
-        el.addEventListener('mouseleave', () => {
+        el.addEventListener('pointerleave', () => {
           if (hover === id) hover = null;
           tell();
         });

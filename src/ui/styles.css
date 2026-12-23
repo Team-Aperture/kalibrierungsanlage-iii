@@ -246,9 +246,11 @@ body.reduce-motion .hud-goal.fresh {
   text-transform: uppercase;
 }
 
-.btn:hover {
-  border-color: var(--line-hi);
-  background: rgba(25, 32, 46, 0.92);
+@media (hover: hover) {
+  .btn:hover {
+    border-color: var(--line-hi);
+    background: rgba(25, 32, 46, 0.92);
+  }
 }
 
 .btn:focus-visible {
@@ -262,8 +264,10 @@ body.reduce-motion .hud-goal.fresh {
   color: var(--green-ink);
 }
 
-.btn.mint:hover {
-  background: #6be0ae;
+@media (hover: hover) {
+  .btn.mint:hover {
+    background: #6be0ae;
+  }
 }
 
 .btn.ghost {
@@ -277,8 +281,10 @@ body.reduce-motion .hud-goal.fresh {
   color: var(--green-ink);
 }
 
-.btn.primary:not(:disabled):hover {
-  background: #6be0ae;
+@media (hover: hover) {
+  .btn.primary:not(:disabled):hover {
+    background: #6be0ae;
+  }
 }
 
 .btn.primary:not(:disabled) .key {
@@ -1087,10 +1093,12 @@ body.reduce-motion .btn.attention {
   color: var(--text-dim);
 }
 
-.ka-btn:hover {
-  border-color: var(--cyan);
-  color: var(--text-hi);
-  background: rgba(60, 242, 226, 0.06);
+@media (hover: hover) {
+  .ka-btn:hover {
+    border-color: var(--cyan);
+    color: var(--text-hi);
+    background: rgba(60, 242, 226, 0.06);
+  }
 }
 
 .ka-btn.primary {
@@ -1103,9 +1111,11 @@ body.reduce-motion .btn.attention {
   color: var(--mint-dark);
 }
 
-.ka-btn.primary:hover {
-  background: rgba(82, 211, 156, 0.1);
-  color: var(--text-hi);
+@media (hover: hover) {
+  .ka-btn.primary:hover {
+    background: rgba(82, 211, 156, 0.1);
+    color: var(--text-hi);
+  }
 }
 
 .ka-btn:active {
