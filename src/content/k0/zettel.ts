@@ -14,29 +14,25 @@ import { A, G, ME, N, Z } from '../k1/lines';
 // ---------------------------------------------------------------------------
 
 /** Looking costs nothing, not even before one has reported at the screen. */
-export const REGAL_ANSEHEN: Line[] = [N('Regal R-2. Neun Dosen in drei Reihen. Sie stehen so gerade, als hätte jemand ein Lineal benutzt. Nach welcher Ordnung, sieht man allerdings nicht.')];
+export const REGAL_ANSEHEN: Line[] = [N('Regal R-2. Neun Dosen in drei Reihen, alphabetisch und schnurgerade. Trotzdem blinkt daneben ein rotes Lämpchen.')];
 
-export const REGAL_OFFEN: Line[] = [N('Neun Dosen, alphabetisch und nach Größe, und zwar beides gleichzeitig. Die Klemme an der roten Dose F3 steht offen.')];
-
+/** Two regulations, and each of them leaves the decision to the other one. */
 export const REGAL_ZUERST: Line[] = [
-  N('Neun Dosen in drei Reihen, dazu ein kleiner Aufsatz mit Kleinteilen. Die rote Dose mit der Aufschrift F3 steckt fest: Unten am Regalbrett hält sie eine Klemme.'),
-  N('Daneben blinkt ein rotes Lämpchen mit einem Schild: UNORDENTLICH.'),
+  N('Neun Dosen in drei Reihen. Die rote mit der Aufschrift F3 steckt fest: Unten am Regalbrett hält sie eine Klemme. Daneben blinkt ein rotes Lämpchen mit einem Schild: UNORDENTLICH.'),
   G('REGAL R-2', 'TEILE WERDEN NUR AUS ORDENTLICHEN REGALEN AUSGEGEBEN.'),
-  ME('„Ich brauche doch nur diese eine Dose!“'),
-  G('REGAL R-2', 'DANN MÜSSEN SIE NUR NOCH DIE ANDEREN ACHT AUFRÄUMEN.'),
+  ME('„Die Dosen stehen doch sogar alphabetisch!“'),
   N('Am Regal kleben zwei Vorschriften, eine gelbe und eine blaue. Auf beiden sitzt derselbe Stempel: GENEHMIGT.'),
-  Z('VORSCHRIFT 12', '„Dosen sind ALPHABETISCH einzuräumen, und zwar von links nach rechts.“', 'gelb'),
-  Z('VORSCHRIFT 13', '„Dosen sind NACH GRÖSSE einzuräumen. Kleine Dosen oben, große unten.“', 'blau'),
-  ME('„Die widersprechen sich doch!“'),
-  G('REGAL R-2', 'DAS WURDE BEIM GENEHMIGEN NICHT GEPRÜFT.'),
+  Z('VORSCHRIFT 12', '„Dosen sind ALPHABETISCH einzuräumen. Bei Widersprüchen gilt Vorschrift 13.“', 'gelb'),
+  Z('VORSCHRIFT 13', '„Dosen sind NACH GRÖSSE einzuräumen. Bei Widersprüchen gilt Vorschrift 12.“', 'blau'),
+  ME('„Und welche gilt jetzt?“'),
+  G('REGAL R-2', 'VORSCHRIFT 13. ALSO VORSCHRIFT 12. ALSO VORSCHRIFT 13. ALSO VORSCHRIFT 12.'),
 ];
-
-export const REGAL_FERTIG: Line[] = [
-  N('Das rote Lämpchen überlegt kurz. Dann wird es grün, und die Klemme springt auf.'),
-  G('REGAL R-2', 'VORSCHRIFT 12: EINGEHALTEN. VORSCHRIFT 13: EINGEHALTEN. BEIDE GLEICHZEITIG.'),
-  ME('„Ist das gut?“'),
-  G('REGAL R-2', 'DAS IST NOCH NIE VORGEKOMMEN. BITTE FASSEN SIE HIER NIE WIEDER ETWAS AN.'),
+export const REGAL_SUMMT: Line[] = [
+  N('Das Lämpchen blinkt immer schneller. Im Regal fängt etwas an zu summen.'),
+  ME('„Soll ich vielleicht später wiederkommen?“'),
+  G('REGAL R-2', 'BITTE WARTEN. DER WIDERSPRUCH WIRD GEPRÜFT. SOLANGE ER GEPRÜFT WIRD, GILT DAS REGAL ALS ORDENTLICH.'),
 ];
+export const REGAL_AUF: Line[] = [N('Das Lämpchen wird grün, und die Klemme springt auf.'), ME('„Und wie lange dauert so eine Prüfung?“'), G('REGAL R-2', 'DAS WIRD DANACH GEPRÜFT.')];
 
 /** The last fuse, and what happens to a shelf that has run out of something. */
 export const SICHERUNG_ZETTEL: Line[] = [
@@ -46,16 +42,8 @@ export const SICHERUNG_ZETTEL: Line[] = [
   G('REGAL R-2', 'NACHBESTELLT: 48 STÜCK. VIELEN DANK FÜR IHREN EINKAUF.'),
 ];
 
-/** The backs of the two regulations. */
-export const REGAL_RUECKSEITE: Line[] = [
-  N('Du drehst die beiden Vorschriften um. Auf den Rückseiten geht es weiter.'),
-  Z('VORSCHRIFT 12 · RÜCKSEITE', '„Bei Widersprüchen gilt Vorschrift 13.“', 'gelb'),
-  Z('VORSCHRIFT 13 · RÜCKSEITE', '„Bei Widersprüchen gilt Vorschrift 12.“', 'blau'),
-  ME('„Und was gilt jetzt?“'),
-  G('REGAL R-2', 'SEIT HEUTE GILT, WAS SIE GEMACHT HABEN. DAS REGAL STEHT UNTER DENKMALSCHUTZ.'),
-];
-
-export const REGAL_SPAETER: Line[] = [N('Alphabetisch und nach Größe, beides gleichzeitig. Neun Dosen stehen da, als wäre das nie ein Problem gewesen. Die Keksdose ist immer noch leer. Du hast nachgesehen.')];
+/** It is still at it, however late one comes back. */
+export const REGAL_SPAETER: Line[] = [N('Das Regal summt leise vor sich hin. Die Dose F3 ist leer, und das Lämpchen ist immer noch grün.'), G('REGAL R-2', 'ALSO VORSCHRIFT 13. ALSO VORSCHRIFT 12.'), ME('„Nur keine Eile.“')];
 
 // ---------------------------------------------------------------------------
 // The rest of the cell
@@ -203,7 +191,7 @@ export const M3_LAEUFT: Line[] = [
   ME('„Ich war zwischendurch einkaufen. Und im Urlaub!“'),
   G('M-3', 'DAVON IST HIER NICHTS BEKANNT.'),
 ];
-export const TUER_AUF: Line[] = [A('SCHLEUSE 0-1 IST OFFEN. STEMPEL 3 BEKOMMEN SIE BEI DER BESCHWERDESTELLE. BITTE FOLGEN SIE DEM KAFFEEGERUCH.', 'pfeil')];
+export const TUER_AUF: Line[] = [A('SCHLEUSE 0-1 IST OFFEN. STEMPEL 2 BEKOMMEN SIE BEI DER BESCHWERDESTELLE. BITTE FOLGEN SIE DEM KAFFEEGERUCH.', 'pfeil')];
 
 // ---------------------------------------------------------------------------
 // The gallery
@@ -218,9 +206,9 @@ export const GANG_LINSE: Line[] = [
   N('Über dir dreht sich eine kleine rote Linse in deine Richtung.'),
   A('TESTPERSON IM GANG. DAS IST DIE ERSTE BEWEGUNG SEIT 151 TAGEN.', 'auge'),
   ME('„Ist das da hinten T-07? Hinter dem Gitter?“'),
-  A('JA. DAS GITTER IST DER AUSGANG FÜR TESTPERSONEN. DAFÜR GIBT ES DEN SECHSTEN STEMPEL.', 'gitter'),
-  ME('„Und ich habe erst zwei.“'),
-  A('DAS SIND SCHON ZWEI MEHR ALS ALLE ANDEREN.', 'stempel'),
+  A('JA. DAS GITTER IST DER AUSGANG FÜR TESTPERSONEN. DAFÜR GIBT ES DEN DRITTEN STEMPEL.', 'gitter'),
+  ME('„Und ich habe erst einen. Auf der Hand.“'),
+  A('DAS IST SCHON EINER MEHR ALS ALLE ANDEREN.', 'stempel'),
   ME('„Welche anderen?“'),
   A('KEINE.', 'leer'),
 ];
@@ -428,4 +416,4 @@ export const PUTZPLAN = [
 ];
 export const WAND_ANSEHEN: Line[] = [N('Eine ganze Wand voller Formulare, gelbe und blaue. Sie hängen so gerade, dass man dafür ein Lineal gebraucht haben muss. Oder sehr viel Zeit.')];
 /** The wall again, once one knows how to read it. */
-export const WAND_FERTIG: Line[] = [N('112 Formulare. Auf jedem steht BITTE NICHT KNICKEN. Und auf 105 davon ist das Wort NICHT ganz dünn durchgestrichen. Man hätte es sehen können.')];
+export const WAND_FERTIG: Line[] = [N('112 Formulare. Auf jedem steht BITTE NICHT KNICKEN. Und auf 109 davon ist das Wort NICHT ganz dünn durchgestrichen. Man hätte es sehen können.')];

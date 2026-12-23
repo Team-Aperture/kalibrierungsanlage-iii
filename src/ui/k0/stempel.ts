@@ -1,5 +1,5 @@
 /**
- * The form with its six boxes, and the little arm in the wall that stamps it. The picture stands
+ * The form with its three boxes, and the little arm in the wall that stamps it. The picture stands
  * above the conversation for as long as that lasts; nothing in it can be clicked. Every stamp
  * goes a little differently, and with reduced motion only the result is shown.
  */
@@ -9,20 +9,24 @@ import { STEMPEL, type StempelId } from '../../game/k0/story';
 import { ADVANCE, textWidth } from '../../art/font';
 import { frame, line, px, rect, text, textC, type Buf } from '../k1/panel';
 import { h } from '../dom';
+import { ausblenden, HANDRUECKEN, handOben, handUnten } from './hand';
 
 const W = 172;
 const H = 112;
-/** The form, its rows, and where a stamp sits in them. */
-const P = { x: 45, y: 5, w: 104, h: 103 };
-const ROW = { y: 20, h: 13 };
-const FELD = { x: 85, w: 58 };
-const NAME: Record<StempelId, string> = { lager: 'LAGER', strom: 'STROM', beschwerden: 'BESCHWERDEN', rueckgabe: 'RÜCKGABE', spind: 'SPIND', ausgang: 'AUSGANG' };
+/** The form, its rows, and where a stamp sits in them. Above it there is room for the arm. */
+const P = { x: 45, y: 16, w: 104, h: 92 };
+const ROW = { y: 18, h: 19 };
+const FELD = { x: 85, w: 58, h: 17 };
+const NAME: Record<StempelId, string> = { strom: 'STROM', beschwerden: 'BESCHWERDEN', ausgang: 'AUSGANG' };
 /** Nobody is perfect, and this arm has only just started. */
-const SCHIEF: Record<StempelId, number> = { lager: -2, strom: 1, beschwerden: 0, rueckgabe: 1, spind: 3, ausgang: 0 };
-/** The one that missed: the back of the player's hand. */
-const HAND = { x: 32, y: 78 };
+const SCHIEF: Record<StempelId, number> = { strom: -6, beschwerden: 1, ausgang: -2 };
 
-const feld = (id: StempelId) => (id === 'spind' ? { x: HAND.x + 14, y: HAND.y + 9 } : { x: FELD.x + FELD.w / 2, y: P.y + ROW.y + STEMPEL.indexOf(id) * ROW.h + 5 });
+/** Where on the form a stamp belongs … */
+const kasten = (id: StempelId) => ({ x: FELD.x + FELD.w / 2, y: P.y + ROW.y + STEMPEL.indexOf(id) * ROW.h + 7 });
+/** … and where it ends up: the very first one lands on the back of the player's hand. */
+const feld = (id: StempelId) => (id === 'strom' ? HANDRUECKEN : kasten(id));
+const clamp = (k: number) => Math.min(1, Math.max(0, k));
+const ease = (k: number) => 1 - (1 - clamp(k)) ** 3;
 
 export interface StempelBild {
   el: HTMLElement;
@@ -56,9 +60,12 @@ export function stempelBild(o: { id: StempelId; schon: readonly StempelId[]; red
 
   /** What was on the form before, wherever it is. */
   const schon = o.schon.filter((x) => x !== o.id);
+  const box = kasten(o.id);
   const ziel = feld(o.id);
-  /** Careful once, quick otherwise. */
-  const T = { in: 520, zielen: o.id === 'lager' ? 700 : 260, ab: o.id === 'beschwerden' ? 900 : 110, auf: 260, weg: 420 };
+  /** Nervous the first time, very careful the second, and an expert the third. */
+  const T = { in: 520, zielen: o.id === 'strom' ? 1250 : 240, ab: { strom: 260, beschwerden: 900, ausgang: 110 }[o.id], auf: 260, weg: 420 };
+  /** How far above the form it takes aim. */
+  const HOCH = o.id === 'strom' ? 8 : 22;
   const HIT = T.in + T.zielen + T.ab;
   const t0 = performance.now();
   let struck = false;
@@ -73,51 +80,52 @@ export function stempelBild(o: { id: StempelId; schon: readonly StempelId[]; red
     resolve();
   };
 
-  /** Where the stamp hangs: `x` from the wall on the right, `up` above whatever it wants to hit. */
-  function arm(now: number): { x: number; up: number } | null {
+  /** Where the stamp hangs: at `x`, and `up` above `y`. */
+  function arm(now: number): { x: number; y: number; up: number } | null {
     const t = now - t0;
     const home = W + 26;
-    const ease = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
     if (leaving) {
       const k = (now - leaving) / T.weg;
-      return k >= 1 ? null : { x: ziel.x + (home - ziel.x) * k * k, up: 22 };
+      return k >= 1 ? null : { x: ziel.x + (home - ziel.x) * k * k, y: ziel.y, up: 22 };
     }
-    let x = home + (ziel.x - home) * ease(t / T.in);
-    if (t < T.in) return { x, up: 22 };
     if (t < T.in + T.zielen) {
-      // It takes aim. The first time it is terribly nervous.
-      if (o.id === 'lager') x += Math.round(Math.sin(t / 45) * 3);
-      return { x, up: 22 };
+      // It takes aim, always at the form. The first time its nerves get the better of it.
+      const angst = o.id === 'strom' ? clamp((t - T.in) / 500) * 3 : 0;
+      return { x: home + (box.x - home) * ease(t / T.in) + Math.round(Math.sin(t / 42) * angst), y: box.y, up: HOCH + Math.round(Math.sin(t / 61) * angst * 0.6) };
     }
-    if (t < HIT) return { x, up: 22 * (1 - (t - T.in - T.zielen) / T.ab) };
+    if (t < HIT) {
+      // Down it goes, and the first time it slips on the way.
+      const k = (t - T.in - T.zielen) / T.ab;
+      return { x: box.x + (ziel.x - box.x) * k, y: box.y + (ziel.y - box.y) * k, up: HOCH * (1 - k * k) + (o.id === 'strom' ? 12 * Math.sin(k * Math.PI) : 0) };
+    }
     const s = t - HIT;
-    if (s < 130) return { x: ziel.x, up: 0 };
-    const up = 22 * ease((s - 130) / T.auf);
+    if (s < 130) return { x: ziel.x, y: ziel.y, up: 0 };
     // Two more, into thin air, simply because it was so much fun.
-    if (o.id === 'strom' && s > 420 && s < 1140) {
+    if (o.id === 'beschwerden' && s > 420 && s < 1140) {
       const k = Math.floor((s - 420) / 360);
       const q = ((s - 420) % 360) / 360;
-      return { x: ziel.x + (k ? 30 : -26), up: 22 - 14 * Math.sin(q * Math.PI) };
+      return { x: ziel.x + (k ? 30 : -26), y: ziel.y, up: 22 - 14 * Math.sin(q * Math.PI) };
     }
-    return { x: ziel.x, up };
+    return { x: ziel.x, y: ziel.y, up: 22 * ease((s - 130) / T.auf) };
   }
 
-  /** Number five has gone to the player's hand and stays there. */
-  const daneben = () => schon.includes('spind') || (o.id === 'spind' && struck);
+  /** The first one is on the player's hand and stays there. */
+  const daneben = () => schon.includes('strom') || (o.id === 'strom' && struck);
+  /** For the last one the hand is quick enough to get out of the way, and comes back afterwards. */
+  const zucken = (t: number) => (o.id === 'ausgang' && !o.reducedMotion ? -Math.round(27 * clamp((t - T.in) / 160) * (1 - clamp((t - HIT - 700) / 220))) : 0);
 
   function draw(now: number): void {
     b.d.fill(255);
+    const dx = zucken(now - t0);
+    handUnten(b, dx);
     paper();
-    for (const id of schon) if (id !== 'spind') abdruck(id);
-    if (struck && o.id !== 'spind') abdruck(o.id);
-    // For the last one the hand is quick enough to get out of the way.
-    const t = now - t0;
-    const flink = o.id === 'ausgang' && !o.reducedMotion && !leaving && t > T.in && t < HIT + 700;
-    const dx = flink ? -Math.round(18 * Math.min(1, (t - T.in) / 160)) : 0;
-    hand(dx);
-    if (daneben()) abdruck('spind', dx);
+    for (const id of schon) if (id !== 'strom') abdruck(id);
+    if (struck && o.id !== 'strom') abdruck(o.id);
+    handOben(b, dx, P);
+    if (daneben()) abdruck('strom', dx);
+    ausblenden(b);
     const a = o.reducedMotion ? null : arm(now);
-    if (a) stempelArm(Math.round(a.x), Math.round(ziel.y - 6 - a.up));
+    if (a) stempelArm(Math.round(a.x), Math.round(a.y - 6 - a.up));
     for (let i = 0; i < out.length; i++) out[i] = b.d[i] === 255 ? 0 : PALETTE_U32[b.d[i]];
     g.putImageData(img, 0, 0);
   }
@@ -130,24 +138,28 @@ export function stempelBild(o: { id: StempelId; schon: readonly StempelId[]; red
     rect(b, x, y + hh - 1, w, 1, C.S9);
     // The torn edge at the top: it comes from a printer.
     for (let i = 0; i < w; i += 4) rect(b, x + i, y, 2, 1, 255);
-    text(b, 'LAUFZETTEL', x + 5, y + 5, C.S3);
-    text(b, 'KA-III', x + w - 30, y + 5, C.S8);
-    line(b, x + 4, y + 15, x + w - 5, y + 15, C.S7);
+    text(b, 'LAUFZETTEL', x + 5, y + 4, C.S3);
+    text(b, 'KA-III', x + w - 30, y + 4, C.S8);
+    line(b, x + 4, y + 13, x + w - 5, y + 13, C.S7);
     STEMPEL.forEach((id, i) => {
       const ry = y + ROW.y + i * ROW.h;
-      text(b, `${i + 1}`, x + 5, ry + 2, C.S6);
-      rect(b, x + 14, ry + 5, 22, 1, C.S9);
+      text(b, `${i + 1}`, x + 5, ry + 5, C.S6);
+      rect(b, x + 12, ry + 6, 24, 1, C.S9);
+      rect(b, x + 12, ry + 10, 16, 1, C.S9);
       // An empty box, dotted.
       for (let k = 0; k < FELD.w; k += 3) {
         rect(b, FELD.x + k, ry - 1, 1, 1, C.S9);
-        rect(b, FELD.x + k, ry + 10, 1, 1, C.S9);
+        rect(b, FELD.x + k, ry - 2 + FELD.h, 1, 1, C.S9);
       }
-      for (let k = 0; k < 12; k += 3) {
+      for (let k = 0; k < FELD.h - 1; k += 3) {
         rect(b, FELD.x, ry - 1 + k, 1, 1, C.S9);
         rect(b, FELD.x + FELD.w - 1, ry - 1 + k, 1, 1, C.S9);
       }
-      if (id === 'spind' && daneben()) textC(b, 'SIEHE HAND', FELD.x + FELD.w / 2, ry + 2, C.S7);
+      if (id === 'strom' && daneben()) textC(b, 'SIEHE HAND', FELD.x + FELD.w / 2, ry + 5, C.S7);
     });
+    // The signature comes last, at the desk.
+    rect(b, FELD.x, y + 81, FELD.w, 1, C.S7);
+    textC(b, 'UNTERSCHRIFT', FELD.x + FELD.w / 2, y + 84, C.S8);
   }
 
   /** A stamp: a crooked frame with the name in it. */
@@ -155,7 +167,7 @@ export function stempelBild(o: { id: StempelId; schon: readonly StempelId[]; red
     const { x, y } = feld(id);
     const name = NAME[id];
     const w = textWidth(name) + 8;
-    const c = id === 'spind' ? C.G1 : C.G2;
+    const c = id === 'strom' ? C.G1 : C.G2;
     const x0 = Math.round(x + dx - w / 2);
     const tilt = (i: number) => Math.round((SCHIEF[id] * (i - w / 2)) / w);
     const tmp: Buf = { w, h: 11, d: new Uint8Array(w * 11).fill(255) };
@@ -166,34 +178,6 @@ export function stempelBild(o: { id: StempelId; schon: readonly StempelId[]; red
         if (tmp.d[j * w + i] !== 255 && (i * 5 + j * 11) % 17 !== 0) px(b, x0 + i, Math.round(y) - 5 + j + tilt(i), c);
       }
     [...name].forEach((ch, k) => text(b, ch, x0 + 4 + k * ADVANCE, Math.round(y) - 2 + tilt(4 + k * ADVANCE + 1), c));
-  }
-
-  /** The player's left hand, holding on to the form from the lower corner. */
-  function hand(dx: number): void {
-    const x = HAND.x + dx;
-    const y = HAND.y;
-    const skin = C.OCHRE;
-    const dark = C.BR4;
-    const edge = C.BR1;
-    // Sleeve and cuff.
-    for (let j = 0; j < 18; j++)
-      for (let i = 0; i < 32; i++) {
-        // The arm belongs to somebody who is not in the picture, so it fades out.
-        if (i < 14 && (i * 7 + j * 5) % 14 > i) continue;
-        px(b, x - 26 + i - Math.floor(j / 3), y + 14 + j, j < 2 ? C.BR4 : C.BR3);
-      }
-    for (let j = 0; j < 20; j++) rect(b, x - Math.floor(j / 3), y + 13 + j, 4, 1, C.BR2);
-    // Back of the hand.
-    rect(b, x - 5, y - 1, 38, 22, edge);
-    rect(b, x - 4, y, 36, 20, skin);
-    rect(b, x - 4, y + 17, 36, 3, dark);
-    for (const [cx, cy] of [[x - 5, y - 1], [x + 32, y - 1], [x - 5, y + 20], [x + 32, y + 20]]) px(b, cx, cy, 255);
-    // Four fingers behind the paper only show their knuckles, the thumb lies on top.
-    for (let k = 0; k < 3; k++) rect(b, x + 3 + k * 9, y - 1, 1, 4, dark);
-    rect(b, x + 26, y - 9, 11, 12, edge);
-    rect(b, x + 27, y - 8, 9, 14, skin);
-    rect(b, x + 28, y - 8, 6, 4, C.PEACH);
-    rect(b, x + 34, y - 6, 2, 11, dark);
   }
 
   /** A telescope from the wall, a joint, and the stamp with its much too large handle. */
@@ -225,7 +209,7 @@ export function stempelBild(o: { id: StempelId; schon: readonly StempelId[]; red
     const now = performance.now();
     if (now - t0 >= HIT) strike();
     draw(now);
-    const idle = struck && (leaving ? now - leaving > T.weg : now - t0 > HIT + 1300);
+    const idle = struck && now - t0 > HIT + 1300 && (!leaving || now - leaving > T.weg);
     raf = idle ? 0 : requestAnimationFrame(tick);
   };
   if (o.reducedMotion) {

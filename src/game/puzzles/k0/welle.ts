@@ -1,5 +1,5 @@
 /**
- * RÄTSEL 5 „Nie zwei, nie keiner“: a hand-cranked shaft with a disc for each of the two dead
+ * RÄTSEL 3 „Nie zwei, nie keiner“: a hand-cranked shaft with a disc for each of the two dead
  * motors and one for the player. At every click exactly one disc has to lift the gate. Two at once jam, none lets it drop again. A
  * disc can be turned on the shaft, and on the big shaft also put on the other way round.
  */

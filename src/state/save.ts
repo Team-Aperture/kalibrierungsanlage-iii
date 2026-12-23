@@ -11,7 +11,7 @@
  */
 
 import type { Facing8 } from '../core/projection';
-import { defaultK0, doneK0, normalizeChapter0, validateK0 } from './k0';
+import { ausAlpha06, defaultK0, doneK0, normalizeChapter0, validateK0 } from './k0';
 import { defaultK1, validateK1 } from './k1';
 import { defaultK2, validateK2 } from './k2';
 import { defaultK3, marken, validateK3 } from './k3';
@@ -41,6 +41,7 @@ const CHAPTER0_DONE_FLAGS = [
   'fuse.inserted',
   'schleuse.seen',
   'k0.raum',
+  'k0.tausch',
   'locker.open',
   'crank.taken',
   'crank.in',
@@ -132,6 +133,7 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
   d.hintsUsed = Number.isInteger(raw.hintsUsed) ? Math.max(0, raw.hintsUsed as number) : 0;
   d.savedAt = Number.isFinite(raw.savedAt) ? (raw.savedAt as number) : 0;
   d.k0 = chapter === 0 ? validateK0(raw.k0) : chapter === 1 ? afterK0(validateK0(raw.k0)) : defaultK0();
+  if (chapter < 2) ausAlpha06(raw.k0, d.flags);
   // Before the revision the net was a board of pipes. Whoever connected them has power.
   const pipes = isObj(raw.puzzles) ? raw.puzzles.energiepfad : undefined;
   if (chapter === 0 && isObj(pipes)) {

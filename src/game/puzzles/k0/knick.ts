@@ -1,5 +1,5 @@
 /**
- * RÄTSEL 3 „Der Knick“: a complaint typed on a form. Two folds make a strip of the page
+ * RÄTSEL 2 „Der Knick“: a complaint typed on a form. Two folds make a strip of the page
  * disappear, the same strip in every line, and what is left reads as something else.
  */
 

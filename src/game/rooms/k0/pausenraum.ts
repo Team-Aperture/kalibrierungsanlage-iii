@@ -1,6 +1,6 @@
 /**
  * KAPITEL 0 · PLACE 3 – PAUSENRAUM. Three chairs that nobody has ever sat on, a wall that is
- * nothing but complaints about the player, and a box with two padlocks.
+ * nothing but complaints about the player, and a box in which a small gripper lives.
  */
 
 import Phaser from 'phaser';
@@ -20,18 +20,19 @@ import {
   WELS_SATT,
   ZUR_KISTE,
 } from '../../../content/k0/beschwerden';
-import { KISTE_ANSEHEN, KISTE_GELOEST, KISTE_OFFEN, KISTE_WARTET, KISTE_WEITER, KISTE_ZUERST } from '../../../content/k0/kiste';
+import { JEMAND_FAENGT_AN, KISTE_ANSEHEN, KISTE_OFFEN, KISTE_WARTET, TAUSCH_ANGEBOT, TAUSCH_FERTIG, TAUSCH_ZUERST, ZAEHLEN, ZAEHLEN_FRAGE } from '../../../content/k0/kiste';
 import * as Z from '../../../content/k0/zettel';
 import { addCanvasTexture, bakedInfo } from '../../../art/bake';
 import { drawText } from '../../../art/font';
 import { M } from '../../../art/materials';
 import { FaceMapper, lightCone } from '../../../art/overlay';
 import { C } from '../../../art/palette';
-import { FOTO_BOX, GATE_BOXES, NEBEN_SCREEN, pausenraumJobs, SR_LIGHTING, SRK } from '../../../art/rooms/k0/pausenraum';
+import { FOTO_BOX, GATE_BOXES, NEBEN_SCREEN, pausenraumJobs, SR_LIGHTING, SRK, type KisteState } from '../../../art/rooms/k0/pausenraum';
 import type { GameState } from '../../../state/gameState';
-import { alleErledigt, anzahlErledigt, erledigt, geknickt, kisteAuf } from '../../k0/story';
-import { openKiste, openKnick } from '../../k0/panels';
-import { amBildschirm, einmal, erledige, laufzettelLesen, listeLesen, sache, stempeln, tell } from '../../k0/szenen';
+import { ECHTE } from '../../../state/k0';
+import { anzahlErledigt, erledigt, fotoDa, geknickt, getan, getauscht } from '../../k0/story';
+import { openKnick } from '../../k0/panels';
+import { amBildschirm, einmal, erledige, foto, laufzettelLesen, listeLesen, sache, stempeln, tell } from '../../k0/szenen';
 import { talk, type Stage } from '../../k1/talk';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
@@ -60,7 +61,7 @@ async function wand(c: ScriptCtx): Promise<void> {
 
 const SCHIRM_AT = { x: 62, y: 8, z: 30 };
 
-/** Three folded, 105 found to be praise: one more is written, and the seven real ones come out of the wall. */
+/** Three folded, 109 found to be praise: one more is written, and the three real ones come out of the wall. */
 async function nachDemKnicken(c: ScriptCtx): Promise<void> {
   const s = c.state;
   const rm = c.settings.reducedMotion;
@@ -81,6 +82,7 @@ async function nachDemKnicken(c: ScriptCtx): Promise<void> {
     await c.wait(rm ? 200 : 700);
     const schon = schonErledigt(vorab);
     if (schon.length) await c.say(...schon);
+    if (fotoDa(s)) await foto(c);
     await stempeln(c, 'beschwerden');
     await c.say(...ZUR_KISTE);
     await c.followPlayer(rm ? 200 : 800);
@@ -91,26 +93,46 @@ async function nachDemKnicken(c: ScriptCtx): Promise<void> {
 // The box for giving things back
 // ---------------------------------------------------------------------------
 
+/** What the gripper is up to while the two of them cannot agree. */
+let griff: KisteState | null = null;
+
 async function kiste(c: ScriptCtx): Promise<void> {
   const s = c.state;
-  if (kisteAuf(s)) return c.say(...KISTE_OFFEN);
+  if (getauscht(s)) return c.say(...KISTE_OFFEN);
   if (!geknickt(s)) {
     c.sfx('tink', { volume: 0.5 });
     return c.say(...KISTE_WARTET);
   }
-  if (!s.flag('k0.kiste')) {
-    await c.say(...KISTE_ZUERST);
-    c.setFlag('k0.kiste');
-  } else await c.say(...KISTE_WEITER);
-  if (!(await openKiste(c))) return;
-  await c.cutscene(async () => {
-    c.take('ausweis');
-    c.sfx('clank', { volume: 0.7 });
+  const rm = c.settings.reducedMotion;
+  const greifen = async (st: KisteState): Promise<void> => {
+    griff = st;
+    c.sfx('whir', { volume: 0.35, rate: 1.7 });
     c.refresh();
-    await c.wait(c.settings.reducedMotion ? 100 : 500);
-    await c.say(...KISTE_GELOEST);
+    await c.wait(rm ? 100 : 450);
+  };
+  await c.cutscene(async () => {
+    await c.panTo({ x: 104, y: 84, z: 34 }, rm ? 200 : 700);
+    c.sfx('switch', { volume: 0.7 });
+    await greifen('hin');
+    await c.say(...TAUSCH_ANGEBOT);
+    await greifen('her');
+    await c.say(...TAUSCH_ZUERST);
+    await greifen('hin');
+    const wer = await c.choose(ZAEHLEN.map(({ id, label }) => ({ id, label })), ZAEHLEN_FRAGE);
+    await c.say(...(ZAEHLEN.find((z) => z.id === wer) ?? ZAEHLEN[0]).lines);
+    await c.say(...JEMAND_FAENGT_AN);
+    c.take('ausweis');
+    c.sfx('paper', { volume: 0.6 });
+    await c.wait(rm ? 100 : 900);
+    const [gegeben, ...rest] = TAUSCH_FERTIG;
+    await c.say(gegeben);
+    c.setFlag('k0.tausch');
     c.give('spindschluessel');
-    await stempeln(c, 'rueckgabe');
+    c.refresh();
+    await c.wait(rm ? 100 : 500);
+    await c.say(...rest);
+    griff = null;
+    await c.followPlayer(rm ? 200 : 700);
   });
 }
 
@@ -144,7 +166,7 @@ const props: PropDef[] = [
       verbs: () => [
         look(async (c) => {
           const s = c.state;
-          if (alleErledigt(s)) return c.say(...Z.RAHMEN_FOTO);
+          if (fotoDa(s)) return c.say(...Z.RAHMEN_FOTO);
           if (s.flag('k0.rahmen')) return c.say(...Z.RAHMEN_KURZ);
           await c.say(...Z.RAHMEN);
           c.setFlag('k0.rahmen');
@@ -152,7 +174,7 @@ const props: PropDef[] = [
       ],
     },
   },
-  { id: 'foto', box: box(FOTO_BOX), texture: (s) => (alleErledigt(s) ? SRK.foto : null) },
+  { id: 'foto', box: box(FOTO_BOX), texture: (s) => (fotoDa(s) ? SRK.foto : null) },
   {
     id: 'spinde',
     box: box(SR.lockers),
@@ -208,7 +230,7 @@ const props: PropDef[] = [
   {
     id: 'kalender',
     box: box(SR.calendar),
-    texture: (s) => (erledigt(s, 'kalender') ? SRK.kal1 : SRK.kal0),
+    texture: (s) => (getan(s, 'kalender') ? SRK.kal1 : SRK.kal0),
     interact: { name: 'Abreißkalender', points: [{ x: 85, y: 16 }], hotspot: { x: 85, y: 2, z: 60 }, verbs: sache('kalender', 'Auf heute stellen') },
   },
   {
@@ -275,7 +297,7 @@ const props: PropDef[] = [
   {
     id: 'pflanze',
     box: box(SR.plant),
-    texture: (s) => (erledigt(s, 'pflanze') ? SRK.plant1 : SRK.plant0),
+    texture: (s) => (getan(s, 'pflanze') ? SRK.plant1 : SRK.plant0),
     interact: {
       name: 'Zimmerpflanze',
       points: [{ x: 160, y: 112 }, { x: 178, y: 95 }],
@@ -289,13 +311,13 @@ const props: PropDef[] = [
   {
     id: 'kiste',
     box: box(SR.kiste),
-    texture: (s) => (kisteAuf(s) ? SRK.kiste1 : SRK.kiste0),
+    texture: (s) => SRK.kiste(getauscht(s) ? 'ausweis' : (griff ?? 'zu')),
     interact: {
       name: 'Kiste „Rückgabe“',
       points: [{ x: 105, y: 53 }, { x: 88, y: 103 }],
       hotspot: { x: 104, y: 77, z: 34 },
       reach: 12,
-      verbs: (ctx) => [{ id: 'use', label: geknickt(ctx.state) && !kisteAuf(ctx.state) ? 'Ablaufplan schreiben' : 'Öffnen', primary: true, run: kiste }, tell(kisteAuf(ctx.state) ? KISTE_OFFEN : KISTE_ANSEHEN, false)],
+      verbs: ({ state: s }) => (getauscht(s) ? [tell(KISTE_OFFEN)] : [{ id: 'use', label: geknickt(s) ? 'Ausweis abgeben' : 'Öffnen', primary: true, run: kiste }, tell(KISTE_ANSEHEN, false)]),
     },
   },
   {
@@ -414,7 +436,7 @@ function screenRaster(s: GameState, time: number, calm: boolean): Uint8Array {
   const { w, h } = NEBEN_SCREEN;
   const r = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) r[y * w + x] = y % 2 === 0 ? C.G0 : C.G1;
-  if (alleErledigt(s)) {
+  if (fotoDa(s)) {
     // There is no form for this either.
     for (const x of [6, 7, 12, 13]) for (const y of [4, 5]) r[y * w + x] = C.CYAN;
     for (const [x, y] of [[5, 9], [6, 10], [7, 11], [8, 11], [9, 11], [10, 11], [11, 11], [12, 11], [13, 10], [14, 9]]) r[y * w + x] = C.MINT;
@@ -440,8 +462,9 @@ export const pausenraum = k1Room({
   exits,
   doors: [{ exit: 'gang', name: 'Tür zum Gang', box: [SR.door.x0, SR.W - 3, 0, SR.door.x1, SR.W, SR.door.h], hotspot: { x: 32, y: SR.W - 4, z: 30 }, look: 'Die Tür zum Gang. Sie steht einen Spalt offen, damit der Kaffeeduft hinausfindet.' }],
   ambience: () => 'humLit',
-  status: (s) => `SEKTOR 0 · PAUSENRAUM · ${geknickt(s) ? `ERLEDIGT: ${anzahlErledigt(s)} VON 7` : 'BESCHWERDEN: 112'}`,
-  lightingKey: (s, time, settings) => (erledigt(s, 'lampe') || !settings.flicker || settings.reducedMotion || !lampeAus(time) ? 'an' : 'aus'),
+  status: (s) => `SEKTOR 0 · PAUSENRAUM · ${geknickt(s) ? `ERLEDIGT: ${anzahlErledigt(s)} VON ${ECHTE.length}` : 'BESCHWERDEN: 112'}`,
+  // While the two of them are haggling, even the lamp holds still: the gripper has to be seen.
+  lightingKey: (s, time, settings) => (griff || erledigt(s, 'lampe') || !settings.flicker || settings.reducedMotion || !lampeAus(time) ? 'an' : 'aus'),
   onEnter: async (c) => {
     const s = c.state;
     if (s.flag('k0.raum')) return;
@@ -459,6 +482,7 @@ export const pausenraum = k1Room({
     });
   },
   setup: (c) => {
+    griff = null;
     const scene = c.scene;
     const art = k1Art('pausenraum');
     // The small screen.
@@ -472,7 +496,7 @@ export const pausenraum = k1Room({
     const draw = (time: number) => {
       const s = c.state;
       const calm = c.settings.reducedMotion || !c.settings.flicker;
-      const state = `${alleErledigt(s)}:${calm ? 0 : Math.floor(time / 800) % 2}`;
+      const state = `${fotoDa(s)}:${calm ? 0 : Math.floor(time / 800) % 2}`;
       if (state === last) return;
       last = state;
       face.renderInto(tex.getContext(), screenRaster(s, time, calm));

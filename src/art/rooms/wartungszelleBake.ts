@@ -22,6 +22,7 @@ export const WZK = {
   panelFuse: 'wz.panel.fuse',
   door: (variant: string) => `wz.door.${variant}`,
   shelf: (state: A.ShelfState) => `wz.shelf.${state}`,
+  shelfLamp: (c: 'red' | 'green') => `wz.shelf.lamp.${c}`,
   cup: 'wz.cup',
   messwert: 'wz.messwert',
   machine: 'wz.machine',
@@ -66,7 +67,7 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
     { key: WZK.terminal, build: () => A.buildTerminal() },
     { key: WZK.panelEmpty, build: () => A.buildPanel(false) },
     { key: WZK.panelFuse, build: () => A.buildPanel(true) },
-    ...(['start', 'geuebt', 'solved', 'taken'] as const).map((st) => ({ key: WZK.shelf(st), build: () => A.buildShelf(st) })),
+    ...(['start', 'offen', 'taken'] as const).map((st) => ({ key: WZK.shelf(st), build: () => A.buildShelf(st) })),
     { key: WZK.cup, build: () => A.buildCup() },
     { key: WZK.machine, build: () => A.buildMachine() },
     { key: WZK.transformer, build: () => A.buildTransformer() },
@@ -154,6 +155,10 @@ export async function bakeWartungszelle(scene: Phaser.Scene, progress: (p: numbe
       doorSurface.oy,
     );
   }
+
+  // The same for the little lamp on shelf R-2.
+  const shelf = surfaces.get(WZK.shelf('start'))!;
+  for (const c of ['red', 'green'] as const) addCanvasTexture(scene, WZK.shelfLamp(c), maskOverlay(shelf, (m) => m === M.GLASS, (px) => lampColors[c][px % 2]), shelf.ox, shelf.oy);
 
   // Light cone under the hanging lamp.
   const cone = lightCone(lamp.x, lamp.y, lamp.z - 3, 36, [C.S3, C.S5, C.S7], 0.62);

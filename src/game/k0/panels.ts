@@ -1,14 +1,12 @@
 /**
- * Opens the five boards of Kapitel 0 and keeps the save in step with every change. Every
+ * Opens the three boards of Kapitel 0 and keeps the save in step with every change. Every
  * function resolves with true if the puzzle was finished while its board was open.
  */
 
 import type { PixelPanel } from '../../ui/k1/panel';
 import type { BoardOpts } from '../../ui/k2/draw';
 import { kaffeePanel } from '../../ui/k0/kaffee';
-import { kistePanel } from '../../ui/k0/kiste';
 import { knickPanel } from '../../ui/k0/knick';
-import { regalPanel } from '../../ui/k0/regal';
 import { wellePanel } from '../../ui/k0/welle';
 import { helpTo, showPanel } from '../k1/panels';
 import type { ScriptCtx } from '../script';
@@ -45,23 +43,6 @@ async function board(c: ScriptCtx, d: Board, make: (base: BoardOpts, solved: () 
   return solved;
 }
 
-export function openRegal(c: ScriptCtx): Promise<boolean> {
-  const d = c.state.k0.regal;
-  return board(c, d, (base, solved) =>
-    regalPanel({
-      ...base,
-      round: d.round,
-      order: d.order,
-      onChange: (round, order) => {
-        d.round = round;
-        d.order = order.slice();
-        c.app.persist(true);
-      },
-      onSolved: solved,
-    }),
-  );
-}
-
 export function openKaffee(c: ScriptCtx): Promise<boolean> {
   const d = c.state.k0.kaffee;
   return board(c, d, (base, solved) =>
@@ -92,23 +73,6 @@ export function openKnick(c: ScriptCtx): Promise<boolean> {
         d.round = round;
         d.a = a;
         d.b = b;
-        c.app.persist(true);
-      },
-      onSolved: solved,
-    }),
-  );
-}
-
-export function openKiste(c: ScriptCtx): Promise<boolean> {
-  const d = c.state.k0.kiste;
-  return board(c, d, (base, solved) =>
-    kistePanel({
-      ...base,
-      round: d.round,
-      acts: d.acts,
-      onChange: (round, acts) => {
-        d.round = round;
-        d.acts = acts.slice();
         c.app.persist(true);
       },
       onSolved: solved,

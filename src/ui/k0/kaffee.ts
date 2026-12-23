@@ -1,5 +1,5 @@
 /**
- * RÄTSEL 2 „Erst mal Kaffee“: the emergency net as a row of units, underneath one card per
+ * RÄTSEL 1 „Erst mal Kaffee“: the emergency net as a row of units, underneath one card per
  * device with what it takes to start and what it needs afterwards.
  */
 

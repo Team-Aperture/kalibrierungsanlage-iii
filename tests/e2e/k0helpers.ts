@@ -1,12 +1,10 @@
 import { expect, type Page } from '@playwright/test';
 import { boot, info } from './helpers';
 import { afterPanel, go, hit, use, waitReady } from './k1helpers';
-import { ECHTE, type EchteId } from '../../src/state/k0';
+import { ECHTE, NEBENBEI, type SachId } from '../../src/state/k0';
 import type { K0Data } from '../../src/state/types';
 import { NETS, orders } from '../../src/game/puzzles/k0/kaffee';
-import { plan, replay as boxAfter, VORGAENGE, type Act } from '../../src/game/puzzles/k0/kiste';
 import { BESCHWERDEN, solution as folds } from '../../src/game/puzzles/k0/knick';
-import { SHELVES, solutions as shelves } from '../../src/game/puzzles/k0/regal';
 import { SHAFTS, solutions as seatings, type Seat } from '../../src/game/puzzles/k0/welle';
 
 /** Helpers for driving Kapitel 0. Every board is solved move by move from wherever it is. */
@@ -25,7 +23,7 @@ export async function seedK0(page: Page, room: string, flags: string[], k: Recor
 /** The line that says what to do next. */
 export const goal = (page: Page) => page.locator('.hud-goal');
 
-type BoardId = 'regal' | 'kaffee' | 'knick' | 'kiste' | 'welle';
+type BoardId = 'kaffee' | 'knick' | 'welle';
 
 /** Presses a button of the open board (their ids may contain dots). */
 export async function press(page: Page, id: string, touch = false): Promise<void> {
@@ -56,21 +54,6 @@ async function playBoard(page: Page, id: BoardId, step: (d: K0Data) => Promise<b
     if (!(await step(now))) await page.waitForTimeout(100);
   }
   throw new Error(`the board ${id} is still open`);
-}
-
-export async function solveShelf(page: Page, touch = false): Promise<void> {
-  await playBoard(page, 'regal', async ({ regal: d }) => {
-    const [want] = shelves(SHELVES[d.round]);
-    const p = want.findIndex((tin, i) => d.order[i] !== tin);
-    if (p < 0 || d.solved || !(await ready(page, spot(`p.${p}`)))) return false;
-    await hit(page, `p.${p}`, touch);
-    await hit(page, `p.${d.order.indexOf(want[p])}`, touch);
-    await expect.poll(async () => {
-      const n = (await k0(page)).regal;
-      return n.round > d.round || n.solved || n.order[p] === want[p];
-    }).toBe(true);
-    return true;
-  });
 }
 
 export async function solveNet(page: Page, touch = false): Promise<void> {
@@ -108,23 +91,6 @@ export async function solveFolds(page: Page, touch = false): Promise<void> {
   });
 }
 
-export async function solveBox(page: Page, touch = false): Promise<void> {
-  await playBoard(page, 'kiste', async ({ kiste: d }) => {
-    const v = VORGAENGE[d.round];
-    const lage = boxAfter(v, d.acts as Act[])!;
-    if (d.solved) return false;
-    const next = plan(v, lage);
-    if (!next) {
-      if (!(await ready(page, button('reset')))) return false;
-      await press(page, 'reset', touch);
-      return true;
-    }
-    if (!next.length || !(await ready(page, button(`k.${next[0]}`)))) return false;
-    await press(page, `k.${next[0]}`, touch);
-    return true;
-  });
-}
-
 const mod = (x: number, n: number) => ((x % n) + n) % n;
 /** Clicks from one position to another the short way round. */
 const way = (from: number, to: number, n: number) => (mod(to - from, n) <= n / 2 ? mod(to - from, n) : mod(to - from, n) - n);
@@ -147,8 +113,8 @@ export async function solveShaft(page: Page, touch = false): Promise<void> {
   });
 }
 
-/** Where to go for each of the seven complaints that were meant. */
-const WO: Record<EchteId, [prop: string, room: 'pausenraum' | 'schleuse']> = {
+/** Where to go for the three complaints that were meant, and for what can be put right in passing. */
+const WO: Record<SachId, [prop: string, room: 'pausenraum' | 'schleuse']> = {
   tasse: ['kaffee', 'pausenraum'],
   lampe: ['lampe', 'pausenraum'],
   kalender: ['kalender', 'pausenraum'],
@@ -160,12 +126,14 @@ const WO: Record<EchteId, [prop: string, room: 'pausenraum' | 'schleuse']> = {
 
 export interface Route {
   touch?: boolean;
-  /** Settle all seven real complaints on the way. */
+  /** Settle all three real complaints on the way, and everything nobody has complained about. */
   all?: boolean;
   /** As what the player signs in again (0 to 3). */
   entry?: number;
   /** Who gets the one form of praise the player may fill in: tuer, lampe or kaffee. */
   praise?: string;
+  /** Who counts to three at the box: ich or anlage. */
+  count?: string;
 }
 
 /** From the first line in the cell to the end of the signal, everything by hand. Returns all lines shown. */
@@ -176,16 +144,14 @@ export async function playK0(page: Page, o: Route = {}): Promise<string[]> {
   const add = (lines: string[]) => void said.push(...lines);
   const settle = async (room: 'pausenraum' | 'schleuse') => {
     if (!o.all) return;
-    for (const id of ECHTE) if (WO[id][1] === room) add(await use(page, WO[id][0], undefined, p));
+    for (const id of [...NEBENBEI, ...ECHTE]) if (WO[id][1] === room) add(await use(page, WO[id][0], undefined, p));
   };
 
   await expect(goal(page)).toContainText('piept ein Bildschirm');
   add(await use(page, 'terminal', undefined, p));
   await expect(goal(page)).toContainText('Regal R-2');
   if (o.all) add(await use(page, 'cup', undefined, p));
-  add(await use(page, 'shelf', undefined, { ...p, panel: true }));
-  await solveShelf(page, touch);
-  add(await afterPanel(page, p));
+  add(await use(page, 'shelf', undefined, p));
   expect((await info(page)).inventory).toContain('sicherung');
   await expect(goal(page)).toContainText('in den Verteiler V-2');
   add(await use(page, 'panel', undefined, { ...p, panel: true }));
@@ -194,7 +160,7 @@ export async function playK0(page: Page, o: Route = {}): Promise<string[]> {
   await expect(goal(page)).toContainText('Schleuse 0-1 ist offen');
 
   add(await go(page, 'exit', 'schleuse', p));
-  await expect(goal(page)).toContainText('Stempel 3 gibt es im Pausenraum');
+  await expect(goal(page)).toContainText('Stempel 2 gibt es im Pausenraum');
   add(await go(page, 'pause', 'pausenraum', p));
   await expect(goal(page)).toContainText('Lies die Beschwerden');
   add(await use(page, 'wand', undefined, { ...p, panel: true }));
@@ -202,9 +168,7 @@ export async function playK0(page: Page, o: Route = {}): Promise<string[]> {
   add(await afterPanel(page, { ...p, choose: o.praise ? [o.praise] : undefined }));
   await expect(goal(page)).toContainText('Tausch in der Kiste');
   await settle('pausenraum');
-  add(await use(page, 'kiste', undefined, { ...p, panel: true }));
-  await solveBox(page, touch);
-  add(await afterPanel(page, p));
+  add(await use(page, 'kiste', undefined, { ...p, choose: o.count ? [o.count] : undefined }));
   // The badge has been handed in, and the key has come back for it.
   expect((await info(page)).inventory).toEqual(['spindschluessel']);
 

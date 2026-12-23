@@ -4,20 +4,20 @@
  * can also still be done from Kapitel 1.
  */
 
-import { anlageStage, anmeldung, ANLAGE_TOPICS, BUERO_ZEIT, ERST_MELDEN, laufzettel, LOS_GEHTS, STEMPELN } from '../../content/k0/anlage';
-import { erledigtLines, FOTO_1, FOTO_2, listeText, NACHHER, VORHER } from '../../content/k0/beschwerden';
+import { anlageStage, anmeldung, ANLAGE_TOPICS, BUERO_ZEIT, ERST_MELDEN, laufzettel, LOS_GEHTS, STEMPELARM_BLEIBT, STEMPELN } from '../../content/k0/anlage';
+import { FOTO_1, FOTO_2, getanLines, listeText, NACHHER, VORHER } from '../../content/k0/beschwerden';
 import { bestaetigung, streifenText } from '../../content/k0/bestaetigung';
 import * as P from '../../content/k0/pult';
 import { ME } from '../../content/k1/lines';
 import { KAMERA_9 } from '../../film/haltestelle';
-import { ECHTE, type EchteId } from '../../state/k0';
+import { ECHTE, type SachId } from '../../state/k0';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { stempelBild } from '../../ui/k0/stempel';
 import { ask, talk } from '../k1/talk';
 import type { Verb } from '../rooms/types';
 import type { ScriptCtx } from '../script';
-import { akteGelesen, alleErledigt, anzahlErledigt, eingetragen, erledigt, geknickt, hatLaufzettel, STEMPEL, stempel, vermerke, type StempelId } from './story';
+import { akteGelesen, anzahlErledigt, eingetragen, fotoDa, geknickt, getan, getauscht, hatLaufzettel, nebenbei, STEMPEL, stempel, vermerke, type StempelId } from './story';
 
 // ---------------------------------------------------------------------------
 // Looking at things
@@ -40,11 +40,11 @@ export const einmal = (flag: string, first: Lines, later: Lines): Verb => ({
   },
 });
 
-/** One of the seven real complaints: what is wrong, what can be done, and how it looks afterwards. */
-export function sache(id: EchteId, label: string, vorher?: (c: ScriptCtx) => Promise<void>): (ctx: ScriptCtx) => Verb[] {
+/** Something that can be put right: what is wrong with it, what can be done, and how it looks afterwards. */
+export function sache(id: SachId, label: string, vorher?: (c: ScriptCtx) => Promise<void>): (ctx: ScriptCtx) => Verb[] {
   const seen = `k0.blick.${id}`;
   return (ctx) =>
-    erledigt(ctx.state, id)
+    getan(ctx.state, id)
       ? [tell(NACHHER[id])]
       : [
           {
@@ -83,13 +83,13 @@ export async function erstMelden(c: ScriptCtx): Promise<boolean> {
   return true;
 }
 
-/** Already there, and therefore not to be let in: the form with six empty boxes. */
+/** Already there, and therefore not to be let in: the form with three empty boxes. */
 export async function anmelden(c: ScriptCtx): Promise<void> {
   const s = c.state;
   await c.say(...anmeldung(s));
   c.setFlag('k0.laufzettel');
   // Whoever has long since got the key has also handed in the badge.
-  if (!s.k0.kiste.solved) c.give('ausweis');
+  if (!getauscht(s)) c.give('ausweis');
   // Whoever has asked everything still has to say that sentence.
   if (!(await ask(c, ANLAGE_TOPICS, LOS_GEHTS))) await c.say(ME(LOS_GEHTS));
   await c.say(...BUERO_ZEIT);
@@ -112,7 +112,7 @@ export async function listeLesen(c: ScriptCtx): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Six stamps
+// Three stamps
 // ---------------------------------------------------------------------------
 
 /** The little arm folds out of the wall. Nothing moves on before it has hit something. */
@@ -122,8 +122,7 @@ export async function stempeln(c: ScriptCtx, id: StempelId): Promise<void> {
   const bild = stempelBild({ id, schon: stempel(c.state), reducedMotion: c.settings.reducedMotion, stage: ui.stage, onHit: () => c.sfx('thud', { volume: 0.7, rate: 1.5 }) });
   ui.showPicture(bild.el, bild.stop);
   c.sfx('whir', { volume: 0.3, rate: 1.7 });
-  // Number four waits for some applause first.
-  const weg = id === 'rueckgabe' ? 2 : 1;
+  const weg = STEMPELARM_BLEIBT[id];
   await Promise.all([c.say(...lines.slice(0, weg)), c.hold(bild.hit)]);
   bild.away();
   await c.say(...lines.slice(weg));
@@ -133,26 +132,25 @@ export async function stempeln(c: ScriptCtx, id: StempelId): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// The seven that were meant
+// Putting things right
 // ---------------------------------------------------------------------------
 
-/** One of them is settled: say so, tick it off, and take a picture of whoever did all of them. */
-export async function erledige(c: ScriptCtx, id: EchteId): Promise<void> {
+/** Say so, tick it off if there was a complaint, and take a picture of whoever has settled all of them. */
+export async function erledige(c: ScriptCtx, id: SachId): Promise<void> {
   const s = c.state;
-  if (erledigt(s, id)) return;
-  const lines = erledigtLines[id](s);
+  if (getan(s, id)) return;
+  const lines = getanLines[id](s);
   vermerke(s, id);
   c.persist();
   c.refresh();
   await c.say(...lines);
-  if (geknickt(s)) {
-    c.sfx('solved', { volume: 0.5 });
-    c.toast(`Beschwerden erledigt: ${anzahlErledigt(s)} von ${ECHTE.length}`);
-  }
-  if (alleErledigt(s)) await foto(c);
+  if (nebenbei(id) || !geknickt(s)) return;
+  c.sfx('solved', { volume: 0.5 });
+  c.toast(`Beschwerden erledigt: ${anzahlErledigt(s)} von ${ECHTE.length}`);
+  if (fotoDa(s)) await foto(c);
 }
 
-async function foto(c: ScriptCtx): Promise<void> {
+export async function foto(c: ScriptCtx): Promise<void> {
   await c.wait(500);
   c.face('S');
   await c.say(...FOTO_1);

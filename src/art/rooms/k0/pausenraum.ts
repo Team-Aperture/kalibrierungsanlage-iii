@@ -5,7 +5,7 @@
 
 import { SR, type Box3 } from '../../../content/rooms/k0.layout';
 import { fbm, hash2 } from '../../../core/rng';
-import { bevel, darkPaint, hazard, seam, steel } from '../../shaders';
+import { bevel, darkPaint, hazard, inRect, seam, steel } from '../../shaders';
 import { buildShell, lamp, lighting, planks, sign, spot, surfaceFor, table, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
@@ -620,13 +620,17 @@ export const buildChair2 = (): Surface => chair(SR.chair2, 'x1', '2');
 export const buildChairSie = (): Surface => chair(SR.chairSie, 'y1', 'SIE');
 
 export const KISTE_BOX: Box3 = SR.kiste;
-/** An ordinary box with a sign and two padlocks: the player's yellow one, the facility's green one. */
-export function buildKiste(open: boolean): Surface {
+/** Closed, the gripper with the key held out, the key pulled back again, and the gripper with the badge. */
+export type KisteState = 'zu' | 'hin' | 'her' | 'ausweis';
+/** A wooden box with a sign, and a small gripper that lives in it. */
+export function buildKiste(state: KisteState): Surface {
   const [x0, y0, z0, x1, y1, z1] = SR.kiste;
-  const s = surfaceFor([[x0 - 6, y0 - 8, z0, x1 + 12, y1 + 3, z1 + 18]]);
+  const s = surfaceFor([[x0 - 6, y0 - 8, z0, x1 + 4, y1 + 10, z1 + 18]]);
+  const open = state !== 'zu';
   const lid = z1 - 3.4;
-  // The sign stands behind the box, like the one at a counter.
   const mx = (x0 + x1) / 2;
+  const my = (y0 + y1) / 2;
+  // The sign stands behind the box, like the one at a counter.
   for (const px of [mx - 13, mx + 12]) s.box(px, y0 - 6, z0, px + 1.2, y0 - 5, z1 + 8, (f) => (steel(f, 0.8, 556), true));
   s.box(mx - 17.5, y0 - 5.4, z1 + 7, mx + 17.5, y0 - 4.4, z1 + 16, (f) => {
     f.mat = M.GREEN_PAINT;
@@ -634,13 +638,6 @@ export function buildKiste(open: boolean): Surface {
     if (f.tag === FACE.LEFT && sign(f, 'RÜCKGABE', 2, 7.2, 1)) f.emi = C.WHITE;
     return true;
   });
-  // A little flap in the table top, for the gripper.
-  s.quad({ x: x1 + 3, y: y0 + 3, z: z0 + 0.1 }, { x: 8, y: 0, z: 0 }, { x: 0, y: 8, z: 0 }, (f) => {
-    steel(f, 0.6, 557);
-    if (f.u > 1 && f.u < 7 && f.v > 1 && f.v < 7) f.alb = open ? 0.06 : 0.34;
-    if (!open && Math.abs(f.v - 5.4) < 0.6 && Math.abs(f.u - 4) < 1.6) f.alb = 0.95;
-    return true;
-  }, FACE.TOP);
   s.box(x0, y0, z0, x1, y1, lid, (f) => {
     planks(f, 550, 5, 0.6);
     if (f.tag === FACE.TOP) {
@@ -659,26 +656,37 @@ export function buildKiste(open: boolean): Surface {
     bevel(f, 0.12);
     return true;
   };
-  if (open) {
-    // The lid leans back, both locks lie open next to each other in front.
-    s.quad({ x: x0, y: y0, z: lid }, { x: x1 - x0, y: 0, z: 0 }, { x: 0, y: -4, z: 10 }, top, FACE.LEFT);
-  } else s.box(x0 - 0.5, y0 - 0.5, lid, x1 + 0.5, y1 + 0.5, z1, top);
-  for (const [cx, gelb] of [[x0 + 7, true], [x1 - 7, false]] as const) {
-    const zz = open ? z0 : lid - 6;
-    const yy = open ? y1 + 1.4 : y1 + 0.4;
-    s.box(cx - 2.4, yy, zz, cx + 2.4, yy + 1.6, zz + 4.4, (f) => {
-      f.mat = gelb ? M.HAZARD : M.GREEN_FLAT;
-      f.alb = gelb ? 0.95 : 0.8;
-      if (!gelb) f.emi = C.MINT;
-      if (f.tag === FACE.LEFT && Math.hypot(f.u - 2.4, f.v - 2) < 0.8) {
-        f.alb = 0.1;
-        f.emi = C.S1;
-      }
+  if (!open) {
+    s.box(x0 - 0.5, y0 - 0.5, lid, x1 + 0.5, y1 + 0.5, z1, top);
+    return s;
+  }
+  // The lid leans back, and out of the dark comes the arm.
+  s.quad({ x: x0, y: y0, z: lid }, { x: x1 - x0, y: 0, z: 0 }, { x: 0, y: -4, z: 10 }, top, FACE.LEFT);
+  const metal = (alb: number): Shader => (f) => (steel(f, alb, 557), bevel(f, 0.2), true);
+  const h = lid + (state === 'her' ? 15 : state === 'hin' ? 9 : 11);
+  const reach = state === 'hin' ? y1 + 6 : state === 'her' ? my + 3 : y1 + 1;
+  s.cylV(mx, my - 3, 1.5, lid - 2, h, metal(0.72));
+  s.box(mx - 1.1, my - 4, h, mx + 1.1, reach, h + 2, metal(0.86));
+  s.box(mx - 2, my - 5, h - 0.8, mx + 2, my - 1, h + 2.8, metal(0.5));
+  // Two fingers …
+  for (const d of [-2.4, 1.4]) s.box(mx + d, reach - 1, h - 3, mx + d + 1, reach + 1, h + 0.6, metal(0.95));
+  const gold: Shader = (f) => ((f.mat = M.HAZARD), (f.alb = 1), (f.emi = f.tag === FACE.LEFT ? C.AMBER : C.OCHRE), true);
+  if (state === 'ausweis') {
+    // … and what they hold now: a card with a stripe and a very bad photo.
+    s.box(mx - 5, reach + 0.6, h - 8, mx + 5, reach + 1.4, h - 1.4, (f) => {
+      paper(f, 0.98);
+      if (f.tag !== FACE.LEFT) return true;
+      if (f.v > 5) return gold(f);
+      f.emi = C.WHITE;
+      if (inRect(f, 1, 1, 4, 4.4)) f.emi = f.v > 2.6 && f.u > 1.8 && f.u < 3.4 ? C.PEACH : C.S6;
+      else if (f.u > 5 && f.u < 9 && (Math.floor(f.v) === 1 || Math.floor(f.v) === 3)) f.emi = C.S7;
       return true;
     });
-    for (const dx of [-1.6, 0.9]) s.box(cx + dx, yy + 0.4, zz + 4.4, cx + dx + 0.8, yy + 1.2, zz + (open && dx > 0 ? 5.4 : 7), (f) => (steel(f, 0.95, 554), true));
-    s.box(cx - 1.6, yy + 0.4, zz + 7, cx + 1.7, yy + 1.2, zz + 7.8, (f) => (steel(f, 0.95, 555), true));
+    return s;
   }
+  // … and what they hold: a key as long as the arm is wide, with a tag on it.
+  const kz = h - 4;
+  for (const [u, v, w, hh] of [[-2, 0, 4, 1.2], [-2, 2.8, 4, 1.2], [-2, 0, 1.2, 4], [0.8, 0, 1.2, 4], [-0.6, -6, 1.2, 6], [0.6, -5.8, 1.8, 1.2], [0.6, -3.6, 1.4, 1.2]]) s.box(mx + u, reach + 0.4, kz + v, mx + u + w, reach + 1.6, kz + v + hh, gold);
   return s;
 }
 
@@ -781,8 +789,7 @@ export const SRK = {
   chair1: 'sr.chair1',
   chair2: 'sr.chair2',
   chairSie: 'sr.chairSie',
-  kiste0: 'sr.kiste0',
-  kiste1: 'sr.kiste1',
+  kiste: (state: KisteState) => `sr.kiste.${state}`,
   lampOn: 'sr.lampOn',
   lampOff: 'sr.lampOff',
   gateA: 'sr.gateA',
@@ -812,8 +819,7 @@ export function pausenraumJobs(): BakeJob[] {
     { key: SRK.chair1, build: buildChair1 },
     { key: SRK.chair2, build: buildChair2 },
     { key: SRK.chairSie, build: buildChairSie },
-    { key: SRK.kiste0, build: () => buildKiste(false) },
-    { key: SRK.kiste1, build: () => buildKiste(true) },
+    ...(['zu', 'hin', 'her', 'ausweis'] as const).map((st) => ({ key: SRK.kiste(st), build: () => buildKiste(st) })),
     { key: SRK.lampOn, build: () => buildLamp(true) },
     { key: SRK.lampOff, build: () => buildLamp(false) },
     { key: SRK.gateA, build: () => buildGatePart('a') },
@@ -841,7 +847,7 @@ export const PREVIEW = {
     { key: SRK.chair1, build: buildChair1, box: B(SR.chair1) },
     { key: SRK.chair2, build: buildChair2, box: B(SR.chair2) },
     { key: SRK.chairSie, build: buildChairSie, box: B(SR.chairSie) },
-    { key: SRK.kiste0, build: () => buildKiste(false), box: B(KISTE_BOX) },
+    { key: SRK.kiste('zu'), build: () => buildKiste('zu'), box: B(KISTE_BOX) },
     { key: SRK.lampOn, build: () => buildLamp(true), box: B(LAMP_BOX) },
     { key: SRK.gateA, build: () => buildGatePart('a'), box: B(GATE_BOXES.a) },
     { key: SRK.gateB, build: () => buildGatePart('b'), box: B(GATE_BOXES.b) },

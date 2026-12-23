@@ -15,7 +15,7 @@ import * as PULT0 from '../../src/content/k0/pult';
 import * as ZETTEL0 from '../../src/content/k0/zettel';
 import { KAMERA_9 } from '../../src/film/haltestelle';
 import { stempel, STEMPEL } from '../../src/game/k0/story';
-import { ECHTE, EINTRAEGE } from '../../src/state/k0';
+import { ECHTE, EINTRAEGE, NEBENBEI } from '../../src/state/k0';
 import { atK0, K0_STEPS, k0Step } from './k0steps';
 import { atK2, K2_STEPS } from './k2steps';
 import * as T3 from '../../src/content/k3/talks';
@@ -150,14 +150,13 @@ describe('the goal line', () => {
     const words: Array<[string, string]> = [
       ['awake', 'piept ein Bildschirm'],
       ['signing off', 'Regal'],
-      ['tidy shelf', 'Sicherung'],
       ['fuse', 'Verteiler'],
       ['fuse is in', 'Geräte'],
       ['power', 'Schleuse 0-1'],
       ['gallery', 'Pausenraum'],
       ['break room', 'Beschwerden'],
       ['praise', 'Kiste'],
-      ['box', 'Spind'],
+      ['swap', 'Spind'],
       ['locker', 'Kurbel'],
       ['crank', 'Kasten'],
       ['crank is in', 'Scheiben'],
@@ -173,7 +172,7 @@ describe('what there is to read and hear in Kapitel 0', () => {
   const isLine = (v: unknown): v is Line => typeof v === 'object' && v !== null && 'text' in v && !('lines' in v) && !('nr' in v);
   /** The two functions that want a number instead of a state. */
   const byNumber = new Map<unknown, number[]>([
-    [WAND0.schonErledigt, [0, 1, 2, 3, 4, 5, 6, 7]],
+    [WAND0.schonErledigt, [0, 1, 2, 3]],
     [PULT0.eingetragenAls, [0, 1, 2, 3]],
   ]);
   /** Every array of lines in a module, also those a function makes out of a state. */
@@ -252,13 +251,13 @@ describe('what there is to read and hear in Kapitel 0', () => {
   });
 
   it('the form fills up stamp by stamp, always in the same order', () => {
-    const steps = ['tidy shelf', 'power', 'praise', 'box', 'locker', 'gate'];
+    const steps = ['power', 'praise', 'gate'];
     expect(stempel(atK0(k0Step('signing off')))).toEqual([]);
     steps.forEach((name, n) => {
       const s = atK0(k0Step(name));
       expect(stempel(s), name).toEqual(STEMPEL.slice(0, n + 1));
       const rows = ANLAGE0.laufzettel(s);
-      expect(rows.filter((r) => r.endsWith(' GESTEMPELT')), name).toHaveLength(n + 1);
+      expect(rows.filter((r) => /GESTEMPELT$|SIEHE HANDRÜCKEN$/.test(r)), name).toHaveLength(n + 1);
       // Exactly one line stands out: the next one.
       expect(rows.filter((r) => r.startsWith('!')), name).toHaveLength(1);
       expect(Math.max(...rows.map((r) => r.length - 1)), name).toBeLessThanOrEqual(54);
@@ -279,18 +278,29 @@ describe('what there is to read and hear in Kapitel 0', () => {
     }
   });
 
-  it('all seven real complaints are on the list, with where to go until they are settled', () => {
+  it('all three real complaints are on the list, with where to go until they are settled', () => {
     const s = atK0(k0Step('praise'), (d) => void (d.k0.erledigt = ['wels']));
     const text = WAND0.listeText(s).join('\n');
     for (const id of ECHTE) {
       const e = WAND0.ECHTE_TEXT[id];
       expect(text, id).toContain(`NR. ${e.nr}`);
       expect(text.includes(e.wo), id).toBe(id !== 'wels');
-      expect(WAND0.VORHER[id].length + WAND0.NACHHER[id].length, id).toBeGreaterThanOrEqual(2);
-      expect(WAND0.erledigtLines[id](s).length, id).toBeGreaterThanOrEqual(3);
     }
     expect(text).toMatch(/NR\. 73 · .* · ERLEDIGT/);
     expect(text.match(/ERLEDIGT/g)).toHaveLength(1);
+    // 109 times praise and three complaints are 112 sheets on the wall.
+    expect(ECHTE.length + 109).toBe(112);
+  });
+
+  it('whatever can be put right has a before, a scene and an after', () => {
+    const s = atK0(k0Step('praise'));
+    for (const id of [...ECHTE, ...NEBENBEI]) {
+      expect(WAND0.VORHER[id].length, id).toBeGreaterThanOrEqual(1);
+      expect(WAND0.NACHHER[id].length, id).toBeGreaterThanOrEqual(1);
+      expect(WAND0.getanLines[id](s).length, id).toBeGreaterThanOrEqual(3);
+      // Only what somebody has complained about is ticked off.
+      expect(WAND0.getanLines[id](s).some((l) => /NR\. \d+: ERLEDIGT/.test(l.text)), id).toBe((ECHTE as readonly string[]).includes(id));
+    }
   });
 
   it('every way to sign in again gets its own answer', () => {

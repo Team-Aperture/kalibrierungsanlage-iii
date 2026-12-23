@@ -1,11 +1,11 @@
 /**
  * The 112 complaints on the wall of the break room. Every device in the house may complain
- * about the player, and every one of them has. 105 are praise: there is no form for praise, so
- * they had to use the wrong one and fold it. Seven are meant, and those can be settled, in any
- * order and at any time.
+ * about the player, and every one of them has. 109 are praise: there is no form for praise, so
+ * they had to use the wrong one and fold it. Three are meant, and those can be settled, in any
+ * order and at any time. A few more things can be put right that nobody has complained about.
  */
 
-import type { EchteId } from '../../state/k0';
+import type { EchteId, SachId } from '../../state/k0';
 import { ECHTE } from '../../state/k0';
 import { erledigt, geknickt } from '../../game/k0/story';
 import type { GameState } from '../../state/gameState';
@@ -17,7 +17,7 @@ import { A, G, ME, N, Z } from '../k1/lines';
 // ---------------------------------------------------------------------------
 
 export const WAND_ZUERST: Line[] = [
-  N('Die ganze Wand hängt voller Formulare. Gelbe und blaue, in sieben ordentlichen Reihen.'),
+  N('Die ganze Wand hängt voller Formulare, gelbe und blaue, Reihe über Reihe.'),
   A('BESCHWERDESTELLE. JEDES GERÄT IM HAUS DARF SICH ÜBER DIE TESTPERSON BESCHWEREN. DAS IST VORSCHRIFT 3.', 'formular'),
   ME('„Die GERÄTE beschweren sich? Über MICH?“'),
   A('112-MAL. GELB: IHR ERSTER BESUCH. BLAU: IHR ZWEITER. BITTE NEHMEN SIE ES NICHT PERSÖNLICH.', 'formular'),
@@ -40,7 +40,7 @@ export const GEKNICKT_1: Line[] = [
   Z('VORSCHRIFT 4', '„Für Lob nehmen Sie bitte das Formular BESCHWERDE und knicken es an der richtigen Stelle.“', 'weiss'),
   N('Du schaust an der Wand hinauf. Die Türen, die Lampen, die Knöpfe, die Druckplatten. Zwei Besuche lang hast du geglaubt, dass sie dich höchstens ertragen.'),
   ME('„Sind die etwa ALLE so?“'),
-  A('105 SIND LOB. SIEBEN SIND BESCHWERDEN.', 'haken'),
+  A('109 SIND LOB. DREI SIND BESCHWERDEN.', 'haken'),
 ];
 /** One form is still blank, and there is somebody to thank for once. */
 export const LOB_FRAGE = N('Auf der Ablage liegt noch ein leeres Formular. Du knickst es so, wie es sich gehört. Wen lobst du?');
@@ -80,20 +80,23 @@ export const LOB: Array<{ id: string; label: string; an: string; dank: string; l
   },
 ];
 export const GEKNICKT_2: Line[] = [
-  A('DIE SIEBEN ECHTEN BESCHWERDEN ERHALTEN SIE ALS LISTE. ES EILT NICHT. ABER SIE SIND JA GERADE DA.', 'formular'),
+  A('DIE DREI ECHTEN BESCHWERDEN ERHALTEN SIE ALS LISTE. ES EILT NICHT. ABER SIE SIND JA GERADE DA.', 'formular'),
   N('Unter dem Bildschirm schiebt sich ein Blatt Papier aus der Wand.'),
 ];
 /** Some were settled before anybody knew they were complaints. */
 export function schonErledigt(n: number): Line[] {
   if (!n) return [];
-  const wort = ['', 'EINE', 'ZWEI', 'DREI', 'VIER', 'FÜNF', 'SECHS'][n] ?? 'EINIGE';
-  return [A(`${wort} DAVON HABEN SIE SCHON ERLEDIGT, OHNE DAVON ZU WISSEN. DAS WIRD MIT ERSTAUNEN ZUR KENNTNIS GENOMMEN.`, 'haken')];
+  const wort = ['', 'EINE DAVON', 'ZWEI DAVON', 'ALLE DREI'][n];
+  return [A(`${wort} HABEN SIE SCHON ERLEDIGT, OHNE DAVON ZU WISSEN. DAS WIRD MIT ERSTAUNEN ZUR KENNTNIS GENOMMEN.`, 'haken')];
 }
+/** The way to the last stamp: key, locker, crank, gate. */
 export const ZUR_KISTE: Line[] = [
   ME('„Und auf dem letzten Formular stand: ‚Der Schlüssel, der liegt in der Kiste.‘“'),
   A('DAS WAR KEIN LOB. DAS WAR EIN HINWEIS.', 'text'),
-  ME('„Noch besser. Welche Kiste denn?“'),
-  A('DIE AUF DEM TISCH. DORT GEBEN SIE IHREN TESTAUSWEIS AB UND BEKOMMEN DEN SCHLÜSSEL ZU IHREM SPIND. STEMPEL 4: RÜCKGABE.', 'person'),
+  ME('„Noch besser. Was denn für ein Schlüssel?“'),
+  A('DER ZU IHREM SPIND. IM SPIND LIEGT EINE KURBEL FÜR DAS GITTER. HINTER DEM GITTER IST DER AUSGANG. DAS IST STEMPEL 3.', 'gitter'),
+  ME('„Und die Kiste?“'),
+  A('STEHT AUF DEM TISCH. BITTE HALTEN SIE IHREN TESTAUSWEIS BEREIT.', 'person'),
 ];
 
 /** A few more of them, for everyone who keeps on reading. */
@@ -107,7 +110,7 @@ export const MEHR_LOB: Line[][] = [
 ];
 
 // ---------------------------------------------------------------------------
-// The seven that were meant
+// The three that were meant
 // ---------------------------------------------------------------------------
 
 interface Echte {
@@ -134,40 +137,12 @@ export const ECHTE_TEXT: Record<EchteId, Echte> = {
     wo: 'Pausenraum, über dem Tisch',
     fertig: A('NR. 19: ERLEDIGT. ES WURDE HALLO GESAGT.', 'haken'),
   },
-  kalender: {
-    nr: 31,
-    von: 'Abreißkalender',
-    text: 'Hier ist seit 151 Tagen Freitag. Am Anfang war das schön. Jetzt kann ich nicht mehr.',
-    wo: 'Pausenraum, Rückwand',
-    fertig: A('NR. 31: ERLEDIGT. ES IST WIEDER HEUTE.', 'haken'),
-  },
-  radio: {
-    nr: 44,
-    von: 'Radio',
-    text: 'Ich empfange zwei Sender, einen mit Musik und einen mit Nachrichten. Ich kann mich nicht entscheiden!',
-    wo: 'Pausenraum, Küchenzeile',
-    fertig: A('NR. 44: ERLEDIGT. ES MUSSTE SICH GAR NICHT ENTSCHEIDEN.', 'haken'),
-  },
-  haken: {
-    nr: 58,
-    von: 'Werkzeugwand',
-    text: 'Bei jeder falschen Antwort in den Kammern ertönt ein Summer. Dann wackle ich, und der 14er-Schlüssel fällt herunter. Am 3. April 31-mal!',
-    wo: 'Gang B-0, Werkzeugwand hinter dem Gitter',
-    fertig: A('NR. 58: ERLEDIGT. ES IST JETZT SEHR RUHIG.', 'haken'),
-  },
   wels: {
     nr: 73,
     von: 'Futterrohr W-1',
     text: 'Jemand dreht mein Schild immer wieder auf HUNGER. Ich war es nicht!',
     wo: 'Pausenraum, das dicke Rohr an der Wand',
     fertig: A('NR. 73: ERLEDIGT. DAS SCHILD BLEIBT JETZT, WIE ES IST.', 'haken'),
-  },
-  pflanze: {
-    nr: 90,
-    von: 'Zimmerpflanze',
-    text: 'Ich bin schon wieder gewachsen, und abgestaubt hat mich auch noch niemand.',
-    wo: 'Pausenraum, neben dem Tisch',
-    fertig: A('NR. 90: ERLEDIGT. ES WIRD DARUM GEBETEN, DER PFLANZE NICHTS ZU SAGEN.', 'haken'),
   },
 };
 
@@ -187,7 +162,8 @@ export function listeText(s: GameState): string[] {
 /** The last words on a complaint: before the list is out nobody has asked for it yet. */
 const fertig = (s: GameState, id: EchteId): Line[] => [...(geknickt(s) ? [] : [A('ZUFÄLLIG LIEGT DAZU EINE BESCHWERDE VOR.', 'formular')]), ECHTE_TEXT[id].fertig];
 
-export const erledigtLines: Record<EchteId, (s: GameState) => Line[]> = {
+/** What happens when something is put right, whether anybody has complained about it or not. */
+export const getanLines: Record<SachId, (s: GameState) => Line[]> = {
   tasse: (s) => [
     N('Die Tasse passt genau unter den Auslauf. Als hätte jemand vorher nachgemessen.'),
     N('Du nimmst einen Schluck. Das Pulver ist 151 Tage alt, der Kaffee ist eine Minute alt, und er schmeckt nach beidem.'),
@@ -205,26 +181,24 @@ export const erledigtLines: Record<EchteId, (s: GameState) => Line[]> = {
     ME('„Technisch gesehen habe ich Hallo gesagt.“'),
     ...fertig(s, 'lampe'),
   ],
-  kalender: (s) => [
+  kalender: () => [
     N('Du reißt ein Blatt ab. Und noch eins. Ungefähr ab dem zwanzigsten hast du einen Rhythmus.'),
     N('Am Ende sind es 151 Blätter. Auf jedem steht unten ein kleiner Spruch. Auf dem für heute steht: „Ein guter Tag, um mal wieder nach dem Rechten zu sehen.“'),
     ME('„Na bitte. Dann bin ich ja richtig hier.“'),
-    ...fertig(s, 'kalender'),
+    A('ES IST WIEDER HEUTE. VIELEN DANK.', 'uhr'),
   ],
-  radio: (s) => [
+  radio: () => [
     N('Du drehst den Knopf ganz langsam von der einen Stelle zur anderen. Genau in der Mitte bleibt er von selbst stehen.'),
     N('Auf diesem Sender singt jemand die Nachrichten. Mit sehr viel Gefühl. Der Wetterbericht hat sogar einen Refrain.'),
     ME('„Siehst du? Es geht auch beides.“'),
     G('RADIO', 'ES REGNET MORGEN. AB DER ZWEITEN STROPHE HEITERT ES AUF.'),
-    ...fertig(s, 'radio'),
   ],
-  haken: (s) => [
+  haken: () => [
     N('Du hängst den Schraubenschlüssel zurück und biegst den Haken ein Stück nach oben. Jetzt hält er.'),
-    ME('„Wer hat denn am 3. April da oben 31 falsche Antworten gegeben?“'),
+    ME('„Wer hat denn da oben an einem einzigen Tag 31 falsche Antworten gegeben?“'),
     A('SIE.', 'person'),
     ME('„Oh. Und dann?“'),
     A('DANN KAM NUMMER 32. DIE WAR RICHTIG.', 'haken'),
-    ...fertig(s, 'haken'),
   ],
   wels: (s) => [
     N('Das Schild dreht sich auf SATT und bleibt dort.'),
@@ -233,14 +207,13 @@ export const erledigtLines: Record<EchteId, (s: GameState) => Line[]> = {
     N('Unten im Rohr ist es auffällig still.'),
     ...fertig(s, 'wels'),
   ],
-  pflanze: (s) => [
+  pflanze: () => [
     N('Unter dem Staub ist sie sehr grün. Sehr, sehr grün. Es ist eine Plastikpflanze.'),
     N('Am Topf klebt ein Preisschild: GRÖSSE XL. Darunter klebt noch eins: L. Und darunter M. Und darunter S.'),
     ME('„Die ist aus Plastik! Und sie ist GEWACHSEN?“'),
     A('PFLANZEN WACHSEN. DAS IST VORSCHRIFT 22.', 'formular'),
     ME('„Aber doch nicht aus Plastik!“'),
-    A('DAS HAT IHR NIEMAND GESAGT.', 'leer'),
-    ...fertig(s, 'pflanze'),
+    A('DAS HAT IHR NIEMAND GESAGT. BITTE BELASSEN SIE ES DABEI.', 'leer'),
   ],
 };
 
@@ -256,7 +229,7 @@ export const WELS_DREHT: Line[] = [
 ];
 
 /** Before anything has been done about them. */
-export const VORHER: Record<EchteId, Line[]> = {
+export const VORHER: Record<SachId, Line[]> = {
   tasse: [N('Eine rote Kaffeemaschine. Sie hat gerade erst wieder angefangen und ist sehr stolz darauf. Eine Kanne gibt es nicht. Man muss eine Tasse darunterstellen, und du hast keine.')],
   lampe: [
     N('Die Lampe über dem Tisch blinkt. Viermal kurz. Dann einmal kurz und einmal lang. Und so geht es noch eine ganze Weile weiter.'),
@@ -265,20 +238,25 @@ export const VORHER: Record<EchteId, Line[]> = {
   kalender: [
     N('Ein Abreißkalender. Er zeigt Freitag, den 27. Juni. Heute ist der 25. November.'),
     N('Der 27. Juni war der Tag, an dem du nach Hause gefahren bist. Seitdem hat hier niemand mehr ein Blatt abgerissen.'),
-    A('ZUM ABREISSEN WIRD EINE HAND BENÖTIGT.', 'uhr'),
+    A('IM PAUSENRAUM IST SEIT 151 TAGEN FREITAG.', 'uhr'),
+    ME('„Das klingt eigentlich sehr schön.“'),
+    A('AM ANFANG.', 'leer'),
   ],
   radio: [
     N('Ein kleines Radio. Es ist dasselbe Modell wie in deiner Küche. Nur ist dieses hier eingesteckt.'),
     N('Der Zeiger wandert ganz von allein hin und her. Ein Stück Musik, ein Stück Nachrichten, ein Stück Musik.'),
   ],
-  haken: [N('Auf dem Boden liegt ein Schraubenschlüssel. An der Werkzeugwand darüber ist genau ein Haken frei. Daneben steht: 14 MM.')],
+  haken: [
+    N('Auf dem Boden liegt ein Schraubenschlüssel. An der Werkzeugwand darüber ist genau ein Haken frei. Daneben hängt ein Zettel.'),
+    Z('ZETTEL', '„Bei jeder falschen Antwort in den Kammern ertönt ein Summer. Dann wackelt die Wand, und der 14er fällt herunter. Rekord: 31-mal an einem Tag.“', 'blau'),
+  ],
   wels: [
     N('Ein dickes Rohr, Kennung W-1. Es führt senkrecht nach unten. In Bauchhöhe ist eine Klappe, und daran hängt ein Wendeschild.'),
     N('Auf der einen Seite steht HUNGER, auf der anderen SATT. Gerade steht es auf HUNGER.'),
   ],
   pflanze: [N('Eine Zimmerpflanze, fast so groß wie du. Sie ist so verstaubt, dass sie beinahe grau aussieht.')],
 };
-export const NACHHER: Record<EchteId, Line[]> = {
+export const NACHHER: Record<SachId, Line[]> = {
   tasse: [N('Unter der Kaffeemaschine steht deine Tasse. SIE, mit grünem Rand. Sie sieht aus, als hätte sie schon immer dort gestanden.')],
   lampe: [N('Die Lampe leuchtet warm und ruhig über drei Stühlen. Mehr wollte sie gar nicht.')],
   kalender: [N('Der Kalender zeigt Dienstag, den 25. November. Er wirkt sehr erleichtert.')],
@@ -289,11 +267,11 @@ export const NACHHER: Record<EchteId, Line[]> = {
 };
 
 // ---------------------------------------------------------------------------
-// All seven
+// All three
 // ---------------------------------------------------------------------------
 
 export const FOTO_1: Line[] = [
-  A('ALLE SIEBEN BESCHWERDEN SIND ERLEDIGT. DAMIT HAT NIEMAND GERECHNET. NIEMAND IST BEEINDRUCKT.', 'haken'),
+  A('ALLE DREI BESCHWERDEN SIND ERLEDIGT. DAMIT HAT NIEMAND GERECHNET. NIEMAND IST BEEINDRUCKT.', 'haken'),
   A('BITTE SCHAUEN SIE KURZ IN DIE LINSE. BITTE LÄCHELN.', 'auge'),
   ME('„Wie, jetzt sofo–“'),
 ];
