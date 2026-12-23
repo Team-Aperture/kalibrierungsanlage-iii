@@ -66,6 +66,10 @@ test('layout, crisp scaling, touch-sized controls and first interaction', async 
   await expect(page.locator('.terminal-view')).toBeVisible({ timeout: 20_000 });
   await noHorizontalScroll(page);
   await targetsAreLarge(page, '.terminal-view');
+  // The window has its final size at once: its button stays under the finger while the text is typed.
+  const at = await page.getByRole('button', { name: /Schließen/ }).boundingBox();
+  await expect(page.locator('.terminal-view.done')).toBeVisible({ timeout: 30_000 });
+  expect(await page.getByRole('button', { name: /Schließen/ }).boundingBox()).toEqual(at);
   if (touch) await page.getByRole('button', { name: /Schließen/ }).tap();
   else await page.keyboard.press('Escape');
   await expect(page.locator('.terminal-view')).toHaveCount(0);

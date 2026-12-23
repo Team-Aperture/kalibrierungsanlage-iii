@@ -1445,6 +1445,33 @@ body.reduce-motion .ka-btn {
   animation: blink 1s steps(1) infinite;
 }
 
+/* Not typed yet: takes its room, but cannot be seen. */
+.terminal-view .rest {
+  visibility: hidden;
+}
+
+/* There is more below (only once everything is typed; until then the text scrolls by itself). */
+.terminal-view.done.below .screen {
+  -webkit-mask-image: linear-gradient(to top, transparent 20px, #000 46px);
+  mask-image: linear-gradient(to top, transparent 20px, #000 46px);
+}
+
+.terminal-view .more {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  font-size: 13px;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.terminal-view.done.below .more {
+  visibility: visible;
+}
+
 .terminal-view.paper {
   background: #1b1612;
   border-color: #563a24;

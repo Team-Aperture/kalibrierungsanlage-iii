@@ -190,5 +190,6 @@ Gemessen hat das noch niemand an einem Menschen, sondern nur am automatischen Du
 | Die ganze Spätschicht mit Maus und Tastatur, mit allen sieben Beschwerden, und weiter in Kapitel 1 | `tests/e2e/chapter.desktop.spec.ts` |
 | Die ganze Spätschicht nur mit dem Finger, hochkant und quer, jedes Brett auf dem Handy | `tests/e2e/chapter.mobile.spec.ts` |
 | Der Film auf jeder Bildschirmgröße | `tests/e2e/film.all.spec.ts` |
+| Terminals und Papiere: Das Fenster hat sofort seine volle Größe, „Schließen“ rutscht nicht weg, während getippt wird | `tests/e2e/layout.all.spec.ts` |
 
 Gehört hat die Töne noch niemand, und kein Mensch hat das Kapitel bisher von Anfang bis Ende gespielt.

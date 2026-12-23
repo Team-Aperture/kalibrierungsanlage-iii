@@ -270,6 +270,8 @@ Kapitel 3 noch nicht gespielt.**
   dann doch gespielt, alles angesehen, was herumsteht, am Ende *Weiter umsehen* und noch einmal zurück zum Abschluss.
 * **Mittendrin neu geladen:** beim Kennenlernen, beim Besuch, mit HATZZ unter dem Tuch, in den Tafeln, beim Enthüllen, nach dem Passwort,
   beim letzten Bild und nachdem jemand geantwortet hat. Danach geht es jedes Mal richtig weiter, und niemand fehlt oder steht doppelt da.
+* **Direkt weiter, ohne Neuladen** (`tests/e2e/weiter.desktop.spec.ts`): vom echten Ende von Kapitel 1 in Kapitel 2, vom echten Ende von
+  Kapitel 2 in Kapitel 3, und Kapitel 3 noch einmal von vorn.
 * **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende, dazu der ganze Abend.
 * **Filme:** jede Bildunterschrift auf allen Bildschirmgrößen.
 * **Zufällige Eingaben:** zwölf Stationen lang wildes Klicken, Tippen und Drücken, je rund eine Minute. Nichts ist abgestürzt oder

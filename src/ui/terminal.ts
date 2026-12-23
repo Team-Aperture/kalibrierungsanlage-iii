@@ -28,40 +28,48 @@ export function reader(o: ReaderOpts): Modal & { done: Promise<void> } {
     screen,
   );
   const el = h('div', { class: 'overlay' }, view);
+  // A long text on a small screen: an arrow says that it goes on below.
+  view.append(h('div', { class: 'more', text: '▼', 'aria-hidden': 'true' }));
+  const hint = (): void => void view.classList.toggle('below', screen.scrollHeight - screen.scrollTop - screen.clientHeight > 12);
+  screen.addEventListener('scroll', hint);
+  new ResizeObserver(hint).observe(screen);
   let skip = false;
   const reveal = () => (skip = true);
   view.addEventListener('pointerup', reveal);
   el.addEventListener('keydown', (e) => {
     if (e.code !== 'Escape') reveal();
   });
-  const render = (line: string): HTMLElement => {
-    let cls = '';
-    let text = line;
-    if (line.startsWith('!')) (cls = 'warn'), (text = line.slice(1));
-    else if (line.startsWith('x')) (cls = 'err'), (text = line.slice(1));
-    else if (line.startsWith('~')) (cls = 'dim'), (text = line.slice(1));
-    else if (line.startsWith(' ')) text = line.slice(1);
-    return h('div', { class: cls, text: text || ' ' });
-  };
+  // Everything is there from the start, only not to be seen yet. So the window has its final size at
+  // once: words never jump to the next line, and the close button stays under the finger.
+  const rows = o.lines.map((line) => {
+    const cls = { '!': 'warn', x: 'err', '~': 'dim' }[line[0]] ?? '';
+    const text = (cls || line[0] === ' ' ? line.slice(1) : line) || ' ';
+    const shown = h('span');
+    const rest = h('span', { class: 'rest', text, 'aria-hidden': 'true' });
+    const el = h('div', { class: cls }, shown, rest);
+    screen.append(el);
+    return { el, shown, rest, text, blank: line.length === 0 };
+  });
+  const cursor = h('span', { class: 'cursor rest', text: o.paper ? '' : '█' });
+  screen.append(cursor);
   const done = (async () => {
-    const cursor = h('span', { class: 'cursor', text: o.paper ? '' : '█' });
-    for (const line of o.lines) {
-      const el = render(line);
-      screen.append(el);
-      if (!skip && o.speed > 0 && line.length > 0) {
-        const full = el.textContent ?? '';
-        el.textContent = '';
-        for (let i = 0; i < full.length && !skip; i += 2) {
-          el.textContent = full.slice(0, i + 2);
-          await new Promise((r) => setTimeout(r, 1000 / o.speed));
+    for (const r of rows) {
+      if (!skip && o.speed > 0 && !r.blank) {
+        // The line being typed stays in view. Whoever has seen enough reads on from here at their own pace.
+        const end = r.el.offsetTop - screen.offsetTop + r.el.offsetHeight + 18;
+        screen.scrollTop = Math.max(screen.scrollTop, end - screen.clientHeight);
+        for (let i = 2; i < r.text.length + 2 && !skip; i += 2) {
+          r.shown.textContent = r.text.slice(0, i);
+          r.rest.textContent = r.text.slice(i);
+          await new Promise((f) => setTimeout(f, 1000 / o.speed));
         }
-        el.textContent = full;
         o.onLine?.();
       }
-      screen.scrollTop = screen.scrollHeight;
+      r.el.textContent = r.text;
     }
-    screen.append(cursor);
-    screen.scrollTop = screen.scrollHeight;
+    cursor.classList.remove('rest');
+    view.classList.add('done');
+    if (!skip && o.speed > 0) screen.scrollTop = screen.scrollHeight;
   })();
   return { el, closable: true, done };
 }
