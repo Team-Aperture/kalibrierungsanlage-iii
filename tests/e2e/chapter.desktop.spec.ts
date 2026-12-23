@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { boot, clickObject, clickWorld, collectErrors, holdKey, info, newGame, waitIdle, wakeUp } from './helpers';
 import { act, afterPanel, checkPanel, flag, go, hit, play, reloadAndContinue, use, waitReady } from './k1helpers';
-import { goal, k0, playK0, press, seedK0, solveNet, solveShelf } from './k0helpers';
+import { goal, k0, playK0, press, seedK0, solveNet } from './k0helpers';
 import { ECHTE } from '../../src/state/k0';
 
 const said = (lines: string[]): string => lines.join(' ').replace(/\s+/g, ' ');
 
-test('Kapitel 0: moving, looking, the bag, and two boards that survive everything', async ({ page }) => {
+test('Kapitel 0: moving, looking, the bag, and a board that survives everything', async ({ page }) => {
   test.setTimeout(420_000);
   const errors = collectErrors(page);
   await boot(page);
@@ -81,12 +81,12 @@ test('Kapitel 0: moving, looking, the bag, and two boards that survive everythin
 
   await test.step('whoever has never signed off is still there', async () => {
     const lines = said(await use(page, 'terminal'));
-    for (const part of ['SIE SIND BEREITS IM GEBÄUDE', 'SEIT 151 TAGEN', 'SECHS STEMPEL UND EINE UNTERSCHRIFT', 'STEMPEL 1 GIBT ES IM LAGER', 'IHR TESTPROTOKOLL', 'Dann fange ich mal an', 'DAS BÜRO SCHLIESST UM 22 UHR']) expect(lines).toContain(part);
+    for (const part of ['SIE SIND BEREITS IM GEBÄUDE', 'SEIT 151 TAGEN', 'DREI STEMPEL UND EINE UNTERSCHRIFT', 'DEM VERTEILER V-2 FEHLT EINE SICHERUNG', 'IHR TESTPROTOKOLL', 'Dann fange ich mal an', 'DAS BÜRO SCHLIESST UM 22 UHR']) expect(lines).toContain(part);
     expect(await flag(page, 'k0.laufzettel')).toBe(true);
     expect((await info(page)).inventory).toEqual(['ausweis']);
     await expect(goal(page)).toContainText('Regal R-2');
     await page.evaluate(() => void window.__ka3.scene.interact('terminal', 'list'));
-    await expect(page.locator('.terminal-view')).toContainText(/3\. BESCHWERDEN \.+ WAND IM PAUSENRAUM/, { timeout: 20_000 });
+    await expect(page.locator('.terminal-view')).toContainText(/2\. BESCHWERDEN \.+ WAND IM PAUSENRAUM/, { timeout: 20_000 });
     await expect(page.locator('.terminal-view')).toContainText(/ANWESEND \(MESSWERK M-3\) \.+ KEIN STROM/, { timeout: 20_000 });
     await page.keyboard.press('Escape');
     await play(page);
@@ -100,45 +100,14 @@ test('Kapitel 0: moving, looking, the bag, and two boards that survive everythin
     expect(again).toContain('Die Anzeige ist dunkel');
   });
 
-  await test.step('the shelf: what is wrong and why, hints one at a time, keyboard, closing and reloading', async () => {
-    await use(page, 'shelf', undefined, { panel: true });
-    const out = page.locator('#k1-regal .readout');
-    // One regulation is happy already; the other one is not.
-    await expect(out).toContainText('Vorschrift 12 (Alphabet): alles richtig');
-    await expect(out).toContainText('Die größere Dose gehört nach unten');
-    await checkPanel(page);
-    const before = (await k0(page)).regal.order;
-    await hit(page, 'p.0');
-    await expect(out).toContainText('ist ausgewählt');
-    await hit(page, 'p.1');
-    const after = (await k0(page)).regal.order;
-    expect(after).toEqual([before[1], before[0], ...before.slice(2)]);
-    await expect(out).toContainText('Im Alphabet ist es umgekehrt');
-    await page.getByRole('button', { name: /Hilfe holen 1/ }).click();
-    await expect(page.locator('#k1-regal')).toContainText('Zwei Dosen stehen oben');
-    await expect(page.locator('#k1-regal')).not.toContainText('HAKEN (1) steht oben links');
-    expect((await k0(page)).regal.help).toBe(1);
-    // The keyboard swaps too.
-    await page.locator('.puzzle.k1 .tile-btn').first().focus();
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('ArrowRight');
-    await page.keyboard.press('Enter');
-    expect((await k0(page)).regal.order).toEqual(before);
-    await hit(page, 'p.2');
-    await hit(page, 'p.3');
-    const left = (await k0(page)).regal.order;
-    await page.keyboard.press('Escape');
+  await test.step('the shelf hands out its last fuse, and nobody has to tidy up anything', async () => {
+    const lines = said(await use(page, 'shelf'));
+    for (const part of ['NUR AUS ORDENTLICHEN REGALEN', 'Bei Widersprüchen gilt Vorschrift 13', 'Bei Widersprüchen gilt Vorschrift 12', 'DER WIDERSPRUCH WIRD GEPRÜFT', 'NACHBESTELLT: 48 STÜCK']) expect(lines).toContain(part);
     await expect(page.locator('.puzzle.k1')).toHaveCount(0);
-    await reloadAndContinue(page);
-    expect((await k0(page)).regal).toMatchObject({ round: 0, order: left, help: 1, solved: false });
-    // The two regulations are not read out again.
-    expect(await use(page, 'shelf', undefined, { panel: true })).toEqual([]);
-    await solveShelf(page);
-    const lines = said(await afterPanel(page));
-    for (const part of ['BEIDE GLEICHZEITIG', 'NACHBESTELLT: 48 STÜCK', 'STEMPEL 1 VON 6']) expect(lines).toContain(part);
     expect((await info(page)).inventory).toEqual(['ausweis', 'sicherung']);
-    // Going back does not hand out another one, but there is something on the backs of the regulations.
-    expect(said(await use(page, 'shelf'))).toContain('Bei Widersprüchen gilt Vorschrift 13');
+    await reloadAndContinue(page);
+    // Going back does not hand out another one. It is still busy with its two regulations.
+    expect(said(await use(page, 'shelf'))).toContain('ALSO VORSCHRIFT 13. ALSO VORSCHRIFT 12.');
     expect((await info(page)).inventory).toEqual(['ausweis', 'sicherung']);
   });
 
@@ -157,7 +126,7 @@ test('Kapitel 0: moving, looking, the bag, and two boards that survive everythin
     expect(await flag(page, 'fuse.inserted')).toBe(true);
   });
 
-  await test.step('the net: too much at once, everything off again, and half of it saved', async () => {
+  await test.step('the net: too much at once, hints one at a time, keyboard, closing and reloading', async () => {
     const out = page.locator('#k1-kaffee .readout');
     await checkPanel(page);
     await expect(out).toContainText('Noch ist alles aus');
@@ -166,14 +135,21 @@ test('Kapitel 0: moving, looking, the bag, and two boards that survive everythin
     await hit(page, 'd.2');
     await expect(out).toContainText('der Notstrom schafft nur 8');
     expect((await k0(page)).kaffee.on).toEqual([0]);
+    await page.getByRole('button', { name: /Hilfe holen 1/ }).click();
+    await expect(page.locator('#k1-kaffee')).toContainText('Je mehr schon läuft, desto weniger bleibt');
+    await expect(page.locator('#k1-kaffee')).not.toContainText('ANLAUF minus DANN');
+    expect((await k0(page)).kaffee.help).toBe(1);
     await act(page, 'reset');
     await expect(out).toContainText('Noch ist alles aus');
-    await hit(page, 'd.2');
-    expect((await k0(page)).kaffee.on).toEqual([2]);
-    await page.getByRole('button', { name: /Schließen/ }).click();
+    // The keyboard switches too.
+    await page.locator('.puzzle.k1 .tile-btn[data-hit="d.2"]').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await k0(page)).kaffee.on).toEqual([2]);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.puzzle.k1')).toHaveCount(0);
     await play(page);
     await reloadAndContinue(page);
-    expect((await k0(page)).kaffee).toMatchObject({ round: 0, on: [2], solved: false });
+    expect((await k0(page)).kaffee).toMatchObject({ round: 0, on: [2], solved: false, help: 1 });
     expect((await info(page)).doors.schleuse01).toBe('LOCKED');
     await expect(goal(page)).toContainText('Verteiler V-2');
   });
@@ -182,7 +158,7 @@ test('Kapitel 0: moving, looking, the bag, and two boards that survive everythin
     await use(page, 'panel', undefined, { panel: true });
     await solveNet(page);
     const lines = said(await afterPanel(page));
-    for (const part of ['KAFFEE FÜR DIE TESTPERSON IST FERTIG. ZUM 151. MAL.', 'ANWESEND: 1.', 'STEMPEL 2 VON 6']) expect(lines).toContain(part);
+    for (const part of ['KAFFEE FÜR DIE TESTPERSON IST FERTIG. ZUM 151. MAL.', 'ANWESEND: 1.', 'STEMPEL 1 VON 3']) expect(lines).toContain(part);
     const s = await info(page);
     expect(s.light).toBe('lit');
     expect(s.doors.schleuse01).toBe('OPEN');
@@ -209,29 +185,32 @@ test('Kapitel 0: moving, looking, the bag, and two boards that survive everythin
   expect(errors, errors.join('\n')).toEqual([]);
 });
 
-test('Kapitel 0: all six stamps, with all seven complaints settled, and on into Kapitel 1', async ({ page }) => {
+test('Kapitel 0: all three stamps, with all complaints settled, and on into Kapitel 1', async ({ page }) => {
   test.setTimeout(600_000);
   const errors = collectErrors(page);
   await boot(page);
   await newGame(page);
 
   await test.step('from the first bell to the signal', async () => {
-    const lines = said(await playK0(page, { all: true, entry: 3, praise: 'lampe' }));
+    const lines = said(await playK0(page, { all: true, entry: 3, praise: 'lampe', count: 'anlage' }));
     for (const part of [
       'SIE SIND BEREITS IM GEBÄUDE',
       '‚AUSSTEHLICH‘ IST KEIN WORT',
-      '105 SIND LOB. SIEBEN SIND BESCHWERDEN',
+      '109 SIND LOB. DREI SIND BESCHWERDEN',
       'Danke fürs Anlassen',
       'BITTE BEWERTEN SIE IHREN KAFFEE',
       'Technisch gesehen habe ich Hallo gesagt',
       'Netter Versuch',
-      'NR. 58: ERLEDIGT',
-      'ALLE SIEBEN BESCHWERDEN SIND ERLEDIGT',
+      'ES IST WIEDER HEUTE',
+      'DANN KAM NUMMER 32. DIE WAR RICHTIG',
+      'NR. 73: ERLEDIGT',
+      'ALLE DREI BESCHWERDEN SIND ERLEDIGT',
+      'DIE ANLAGE HAT BISHER NUR COUNTDOWNS GEZÄHLT',
       'DAS FOTO IST SEHR SCHLECHT',
-      'Jetzt steht SPIND auf deinem Handrücken',
+      'Auf deinen Handrücken',
       'Danach weitergemacht: jedes Mal',
       'DRITTER ANTRIEB ERKANNT. BEZEICHNUNG: SIE',
-      'STEMPEL 6 VON 6',
+      'STEMPEL 3 VON 3',
       'Hat beim Hinausgehen gewinkt. In die falsche Kamera',
       'NACHWEIS ANERKANNT',
       'ANWESEND: 0.',
@@ -263,7 +242,7 @@ test('Kapitel 0: all six stamps, with all seven complaints settled, and on into 
     expect(await page.evaluate(() => window.__ka3.scene.lightId)).toBe('hall');
     expect((await info(page)).doors.schleuse02).toBe('OPEN');
     const answer = said(await use(page, 'desk'));
-    for (const part of ['VERWECHSLUNGSGEFAHR: KEINE', 'IHR LOB AN: LAMPE ÜBER DER LEITER', 'Es haben sich 105 Geräte nach Ihnen erkundigt']) expect(answer).toContain(part);
+    for (const part of ['VERWECHSLUNGSGEFAHR: KEINE', 'IHR LOB AN: LAMPE ÜBER DER LEITER', 'Es haben sich 109 Geräte nach Ihnen erkundigt']) expect(answer).toContain(part);
     expect(await flag(page, 'k0.bestaetigung')).toBe(true);
   });
 
@@ -278,7 +257,7 @@ test('Kapitel 0: all six stamps, with all seven complaints settled, and on into 
     expect(s.room).toBe('wartungszelle');
     expect(s.inventory).toEqual([]);
     expect(s.doors.schleuse01).toBe('LOCKED');
-    expect(await k0(page)).toMatchObject({ erledigt: [], eintrag: null, regal: { solved: false }, welle: { solved: false } });
+    expect(await k0(page)).toMatchObject({ erledigt: [], eintrag: null, kaffee: { solved: false }, welle: { solved: false } });
   });
 
   expect(errors, errors.join('\n')).toEqual([]);
@@ -314,9 +293,9 @@ test('Kapitel 0: a save from before the revision goes on in the gallery', async 
   await waitReady(page);
   const lines = said(await play(page, { choose: ['bye'] }));
   expect(lines).toContain('SIE SIND BEREITS IM GEBÄUDE');
-  expect(lines).toContain('ZWEI DAVON HABEN SIE SICH SCHON VERDIENT. OHNE ANTRAG');
+  expect(lines).toContain('EINEN DAVON HABEN SIE SICH SCHON VERDIENT. OHNE ANTRAG');
   expect(lines).toContain('DAS GITTER IST DER AUSGANG FÜR TESTPERSONEN');
-  await expect(goal(page)).toContainText('Stempel 3 gibt es im Pausenraum');
+  await expect(goal(page)).toContainText('Stempel 2 gibt es im Pausenraum');
   await go(page, 'pause', 'pausenraum');
   await expect(goal(page)).toContainText('Lies die Beschwerden');
   // The way back works as well, and nothing in the cell has been undone.
@@ -331,9 +310,9 @@ test('Kapitel 0: a save from before the revision goes on in the gallery', async 
 test('Kapitel 0: closing the game anywhere on the last few metres loses nothing', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = collectErrors(page);
-  const FLAGS = ['intro.done', 'k0.laufzettel', 'k0.regal', 'fuse.taken', 'fuse.inserted', 'schleuse.seen', 'k0.linse', 'k0.raum', 'k0.wand', 'k0.kiste', 'k0.spind', 'locker.open', 'crank.taken', 'crank.in'];
+  const FLAGS = ['intro.done', 'k0.laufzettel', 'fuse.taken', 'fuse.inserted', 'schleuse.seen', 'k0.linse', 'k0.raum', 'k0.wand', 'k0.tausch', 'k0.spind', 'locker.open', 'crank.taken', 'crank.in'];
   const done = { solved: true };
-  await seedK0(page, 'schleuse', FLAGS, { regal: done, kaffee: done, knick: done, kiste: done }, 'fromZelle');
+  await seedK0(page, 'schleuse', FLAGS, { kaffee: done, knick: done }, 'fromZelle');
   await play(page);
 
   await test.step('in the middle of the shaft', async () => {

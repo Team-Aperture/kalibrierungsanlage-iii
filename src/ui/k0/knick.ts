@@ -1,5 +1,5 @@
 /**
- * RÄTSEL 3 „Der Knick“: above the complaint as it was typed, with the strip that will
+ * RÄTSEL 2 „Der Knick“: above the complaint as it was typed, with the strip that will
  * disappear; below the same page folded. The two folds can be dragged, tapped along with
  * the buttons, or moved with the arrow keys.
  */

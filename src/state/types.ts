@@ -1,5 +1,4 @@
 import type { Facing8 } from '../core/projection';
-import type { Act } from '../game/puzzles/k0/kiste';
 import type { Seat } from '../game/puzzles/k0/welle';
 
 export type ChapterId = 0 | 1 | 2 | 3;
@@ -71,17 +70,13 @@ export interface SaveFile {
   savedAt: number;
 }
 
-/** Kapitel 0: five boards, the complaints that were settled, and how the player signed in. */
+/** Kapitel 0: three boards, the complaints that were settled, and how the player signed in. */
 export interface K0Data {
-  /** Rätsel 1 – the shelf: which one, and the tin on every place. */
-  regal: { round: number; order: number[]; solved: boolean; help: number };
-  /** Rätsel 2 – the emergency net: devices in the order they were switched on. */
+  /** Rätsel 1 – the emergency net: devices in the order they were switched on. */
   kaffee: { round: number; on: number[]; solved: boolean; help: number };
-  /** Rätsel 3 – the complaints: which one, and where its two folds are. */
+  /** Rätsel 2 – the complaints: which one, and where its two folds are. */
   knick: { round: number; a: number; b: number; solved: boolean; help: number };
-  /** Rätsel 4 – the box with two padlocks: the plan written so far. */
-  kiste: { round: number; acts: Act[]; solved: boolean; help: number };
-  /** Rätsel 5 – the shaft at the gate: how the discs sit. */
+  /** Rätsel 3 – the shaft at the gate: how the discs sit. */
   welle: { round: number; seats: Seat[]; solved: boolean; help: number };
   /** Real complaints that were settled (ids). */
   erledigt: string[];

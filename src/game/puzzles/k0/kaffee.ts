@@ -1,5 +1,5 @@
 /**
- * RÄTSEL 2 „Erst mal Kaffee“: the emergency net gives a fixed number of units. Every device
+ * RÄTSEL 1 „Erst mal Kaffee“: the emergency net gives a fixed number of units. Every device
  * takes a lot while it starts and little once it runs. All of them have to run in the end, so
  * the order is everything. Nothing can break: a device may be switched off at any time.
  */

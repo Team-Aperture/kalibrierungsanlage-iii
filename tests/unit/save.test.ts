@@ -4,8 +4,7 @@ import { GameState } from '../../src/state/gameState';
 import { chapterUnlocked } from '../../src/game/chapters';
 import { goalFor } from '../../src/game/goal';
 import * as K0 from '../../src/game/k0/story';
-import { VORGAENGE } from '../../src/game/puzzles/k0/kiste';
-import { ECHTE } from '../../src/state/k0';
+import { ECHTE, NEBENBEI } from '../../src/state/k0';
 import { atK0, k0Step } from './k0steps';
 import type { SaveFile } from '../../src/state/types';
 
@@ -70,16 +69,17 @@ describe('save data', () => {
 
   it('cleans unknown items, bad flags and invalid puzzle data', () => {
     const raw = { ...defaultSave(), inventory: ['sicherung', 'sicherung', 'laser'], flags: { a: true, b: 'yes' } } as Record<string, unknown>;
-    raw.k0 = { regal: { round: 5, order: [0, 0, 0, 0], solved: 'no', help: 7 }, kaffee: 'an', erledigt: ['wels', 'wels', 'keks'], eintrag: 12 };
+    raw.k0 = { welle: { round: 9, seats: [{ turn: 77 }], solved: 'no', help: 7 }, kaffee: 'an', erledigt: ['wels', 'wels', 'keks'], eintrag: 12 };
     const d = validateSave(raw)!;
     expect(d.inventory).toEqual(['sicherung']); // de-duplicated, unknown item removed
     expect(d.flags.a).toBe(true);
     expect(d.flags.b).toBeUndefined();
     // Carrying the fuse implies it was taken from the shelf (no duplication).
     expect(d.flags['fuse.taken']).toBe(true);
-    expect(d.k0.regal.round).toBe(1);
-    expect([...d.k0.regal.order].sort()).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(d.k0.regal.help).toBe(3);
+    expect(d.k0.welle.round).toBe(1);
+    expect(d.k0.welle.seats).toHaveLength(3);
+    expect(d.k0.welle.solved).toBe(false);
+    expect(d.k0.welle.help).toBe(3);
     expect(d.k0.kaffee).toEqual(defaultSave().k0.kaffee);
     expect(d.k0.erledigt).toEqual(['wels']);
     expect(d.k0.eintrag).toBeNull();
@@ -182,8 +182,8 @@ describe('save file v2 and migration', () => {
     expect(s0.chapterComplete).toBe(false);
     expect(s0.room).toBe('wartungszelle');
     expect(s0.inventory).toEqual(['sicherung']);
-    // The board of pipes is gone. The shelf the fuse came from counts as tidied up.
-    expect(s0.k0.regal.solved).toBe(true);
+    // The board of pipes is gone, but the fuse does not have to be fetched again.
+    expect(s0.flags['fuse.taken']).toBe(true);
     expect(s0.k0.kaffee).toEqual({ round: 0, on: [], solved: false, help: 0 });
     expect(r.file.current).toBe(0);
   });
@@ -327,9 +327,9 @@ describe('the slot of Kapitel 0 after its revision', () => {
     expect(g.data.playTime).toBe(600);
     expect(g.data.hintsUsed).toBe(2);
     // Nothing that was already done has to be done again …
-    if (slot.flags['fuse.taken']) expect(K0.regalDone(g)).toBe(true);
+    if (slot.flags['fuse.taken']) expect(K0.hatSicherung(g)).toBe(true);
     if ((slot.puzzles as { energiepfad: { solved: boolean } }).energiepfad.solved) expect(K0.strom(g)).toBe(true);
-    if (slot.flags['locker.open']) expect(K0.kisteAuf(g) && K0.geknickt(g)).toBe(true);
+    if (slot.flags['locker.open']) expect(K0.getauscht(g) && K0.geknickt(g)).toBe(true);
     if (slot.flags['crank.used']) expect(g.door('schott02')).toBe('OPEN');
     // … and there is always something that comes next, also once the first screen has spoken.
     if (!K0.hatLaufzettel(g) && g.room === 'schleuse') g.setFlag('k0.laufzettel');
@@ -344,7 +344,7 @@ describe('the slot of Kapitel 0 after its revision', () => {
     expect(g.data.chapterComplete).toBe(true);
     expect(chapterUnlocked(g.file, 1)).toBe(true);
     expect(g.data.inventory).toEqual([]);
-    for (const b of ['regal', 'kaffee', 'knick', 'kiste', 'welle'] as const) expect(g.k0[b].solved, b).toBe(true);
+    for (const b of ['kaffee', 'knick', 'welle'] as const) expect(g.k0[b].solved, b).toBe(true);
     // Nobody has signed anything in that one, so there is nothing to confirm yet.
     expect(K0.eingetragen(g)).toBe(false);
     g.useChapter(1);
@@ -352,8 +352,7 @@ describe('the slot of Kapitel 0 after its revision', () => {
   });
 
   it('every board comes back exactly as it was left', () => {
-    const g = atK0(k0Step('box'), (d) => {
-      d.k0.regal = { round: 1, order: [1, 2, 4, 5, 7, 8, 0, 3, 6], solved: true, help: 1 };
+    const g = atK0(k0Step('swap'), (d) => {
       d.k0.kaffee = { round: 1, on: [4, 2, 0, 5, 3, 1], solved: true, help: 0 };
       d.k0.welle = { round: 1, seats: [{ turn: 0, flip: false }, { turn: 5, flip: true }, { turn: 2, flip: false }], solved: false, help: 2 };
       d.k0.erledigt = ['tasse', 'wels'];
@@ -368,21 +367,20 @@ describe('the slot of Kapitel 0 after its revision', () => {
   });
 
   it('half a board survives a reload, and an impossible one starts again', () => {
-    const g = atK0(k0Step('praise'));
-    g.k0.kiste = { round: 1, acts: ['leg', 'ende'], solved: false, help: 0 };
-    g.k0.knick.solved = true;
+    const g = atK0(k0Step('fuse is in'));
+    g.k0.kaffee = { round: 1, on: [4, 2], solved: false, help: 0 };
     const st = new MemStorage();
     writeSave(g.file, st);
     const text = st.getItem(SAVE_KEY)!;
     const a = validateFile(JSON.parse(text))!;
-    expect(a.slots[0]!.k0.kiste.acts).toEqual(['leg', 'ende']);
-    // Opening a padlock nobody has a key for is not something that can have happened.
+    expect(a.slots[0]!.k0.kaffee.on).toEqual([4, 2]);
+    // Everything at once is not something that can have happened.
     const raw = JSON.parse(text);
-    raw.slots[0].k0.kiste.acts = ['fremd', 'fremd'];
-    raw.slots[0].k0.knick = { round: 2, a: 99, b: 3, solved: true, help: 0 };
+    raw.slots[0].k0.kaffee.on = [0, 1, 2, 3, 4, 5];
+    raw.slots[0].k0.knick = { round: 2, a: 99, b: 3, solved: false, help: 0 };
     const b = validateFile(raw)!.slots[0]!.k0;
-    expect(b.kiste.acts).toEqual([]);
-    expect(b.kiste.round).toBeLessThan(VORGAENGE.length);
+    expect(b.kaffee.on).toEqual([]);
+    expect(b.kaffee.round).toBe(1);
     expect(b.knick.a).toBeLessThan(b.knick.b);
   });
 
@@ -394,7 +392,7 @@ describe('the slot of Kapitel 0 after its revision', () => {
     expect(cup.data.inventory).toEqual(['ausweis', 'tasse']);
     K0.vermerke(cup, 'tasse');
     expect(normalize(cup.data).inventory).toEqual(['ausweis']);
-    expect(atK0(k0Step('box')).data.inventory).toEqual(['spindschluessel']);
+    expect(atK0(k0Step('swap')).data.inventory).toEqual(['spindschluessel']);
     expect(atK0(k0Step('locker')).data.inventory).toEqual([]);
     expect(atK0(k0Step('crank')).data.inventory).toEqual(['kurbel']);
     expect(atK0(k0Step('crank is in')).data.inventory).toEqual([]);
@@ -414,6 +412,76 @@ describe('the slot of Kapitel 0 after its revision', () => {
     g.useChapter(0, true);
     expect(K0.anzahlErledigt(g)).toBe(0);
     expect(K0.eingetragen(g)).toBe(false);
+  });
+
+  it('things done in passing are remembered too, but nobody counts them', () => {
+    const g = atK0(k0Step('signal'));
+    K0.vermerke(g, 'radio');
+    g.useChapter(1, true);
+    expect(K0.getan(g, 'radio')).toBe(true);
+    expect(K0.getan(g, 'kalender')).toBe(false);
+    K0.vermerke(g, 'kalender');
+    expect(K0.getan(g, 'kalender')).toBe(true);
+    expect(K0.anzahlErledigt(g)).toBe(0);
+  });
+});
+
+describe('a save from ALPHA 0.6, which had five boards and seven complaints', () => {
+  const solved = { round: 1, solved: true, help: 0 };
+  const boards = (n: number) => ({
+    regal: { ...solved, order: [1, 2, 4, 5, 7, 8, 0, 3, 6], solved: n > 0 },
+    kaffee: { ...solved, on: n > 1 ? [4, 2, 0, 5, 3, 1] : [], solved: n > 1 },
+    knick: { round: 2, a: 1, b: 2, solved: n > 2, help: 0 },
+    kiste: { ...solved, acts: [], solved: n > 3 },
+    welle: { ...solved, seats: [], solved: n > 4 },
+    erledigt: [] as string[],
+    eintrag: null as number | null,
+  });
+  const load = (slots: Record<number, unknown>, current = 0): GameState => {
+    const st = new MemStorage();
+    st.setItem(SAVE_KEY, JSON.stringify({ v: 2, current, slots, savedAt: 1 }));
+    const r = loadSave(st);
+    if (!r.ok) throw new Error(r.reason);
+    return new GameState(r.file);
+  };
+  const slot0 = (n: number, room: string, flags: string[], inventory: string[]) => ({
+    ...(defaultSave(0) as unknown as Record<string, unknown>),
+    room,
+    flags: Object.fromEntries(['intro.done', 'k0.laufzettel', ...flags].map((f) => [f, true])),
+    inventory,
+    doors: { schleuse01: n > 1 ? 'OPEN' : 'LOCKED', schott02: n > 4 ? 'OPEN' : 'LOCKED' },
+    k0: boards(n),
+  });
+
+  it.each<[string, unknown, number, RegExp, string[]]>([
+    ['the shelf is tidy, the fuse still in its tin', slot0(1, 'wartungszelle', ['k0.regal'], ['ausweis']), 0, /Regal R-2/, ['ausweis']],
+    ['the fuse is in the bag', slot0(1, 'wartungszelle', ['k0.regal', 'fuse.taken'], ['ausweis', 'sicherung']), 0, /Verteiler V-2/, ['ausweis', 'sicherung']],
+    ['power', slot0(2, 'pausenraum', ['k0.regal', 'fuse.taken', 'fuse.inserted', 'k0.raum'], ['ausweis']), 1, /Lies die Beschwerden/, ['ausweis']],
+    ['praise', slot0(3, 'pausenraum', ['k0.regal', 'fuse.taken', 'fuse.inserted', 'k0.raum', 'k0.wand', 'k0.kiste'], ['ausweis']), 2, /Tausch in der Kiste/, ['ausweis']],
+    ['the key from the box', slot0(4, 'schleuse', ['k0.regal', 'fuse.taken', 'fuse.inserted', 'k0.raum', 'k0.wand', 'k0.kiste'], ['spindschluessel']), 2, /Spind auf/, ['spindschluessel']],
+    ['the gate', slot0(5, 'schleuse', ['k0.regal', 'fuse.taken', 'fuse.inserted', 'k0.raum', 'k0.kiste', 'locker.open', 'crank.taken', 'crank.in', 'crank.used'], []), 3, /deine Akte/, []],
+  ])('goes on: %s', (_name, slot, stamps, goal, bag) => {
+    const g = load({ 0: slot });
+    expect(g.room).toBe((slot as { room: string }).room);
+    expect(K0.stempel(g)).toEqual(K0.STEMPEL.slice(0, stamps));
+    expect(goalFor(g)).toMatch(goal);
+    expect(g.data.inventory).toEqual(bag);
+    expect(Object.keys(g.k0).sort()).toEqual(['eintrag', 'erledigt', 'kaffee', 'knick', 'welle']);
+  });
+
+  it('what was put right stays right, whether it still counts as a complaint or not', () => {
+    const old = slot0(3, 'pausenraum', ['k0.regal', 'fuse.taken', 'fuse.inserted', 'k0.raum'], ['ausweis']);
+    old.k0.erledigt = ['tasse', 'lampe', 'kalender', 'haken', 'wels'];
+    const g = load({ 0: old });
+    expect(g.k0.erledigt).toEqual([...ECHTE]);
+    expect(K0.fotoDa(g)).toBe(true);
+    expect(NEBENBEI.filter((id) => K0.getan(g, id))).toEqual(['kalender', 'haken']);
+    // Played on into Kapitel 1, with a slot of its own.
+    const one = { ...(defaultSave(1) as unknown as Record<string, unknown>), k0: { ...boards(5), erledigt: ['radio'] } };
+    const later = load({ 0: { ...old, chapterComplete: true }, 1: one }, 1);
+    expect(later.data.chapter).toBe(1);
+    expect(NEBENBEI.filter((id) => K0.getan(later, id))).toEqual(['kalender', 'radio', 'haken']);
+    expect(K0.getauscht(later)).toBe(true);
   });
 });
 

@@ -35,7 +35,7 @@ export const ZEUGNIS = [
 
 export const T07_ZUERST_PULT: Line[] = [
   G('T-07', 'KEINE AUSKÜNFTE AN TESTPERSONEN.'),
-  ME('„Ich habe aber schon alle sechs Stempel!“'),
+  ME('„Ich habe aber schon alle drei Stempel!“'),
   G('T-07', 'ES FEHLT IHRE UNTERSCHRIFT. BITTE WENDEN SIE SICH AN DAS PULT NEBENAN. ES IST 40 ZENTIMETER ENTFERNT.'),
 ];
 
@@ -91,7 +91,7 @@ export const NACH_DEM_FILM: Line[] = [
 
 /** Signing off, and what it is like not to be there. */
 export const ABMELDEN: Line[] = [
-  N('Du legst den Laufzettel auf das Pult. Fünf Stempel sind auf dem Papier, einer ist auf deiner Hand. Dann unterschreibst du.'),
+  N('Du legst den Laufzettel auf das Pult. Zwei Stempel sind auf dem Papier, einer ist auf deiner Hand. Dann unterschreibst du.'),
   A('ABGEMELDET.', 'stempel'),
 ];
 export const NULL_DA: Line[] = [
@@ -153,7 +153,7 @@ export const PULT_TEXTE = { ANTWORT };
 
 export const akteSpaeter = (s: GameState): string[] => {
   const n = s.akte.eintrag;
-  return [...AKTE, ...(n === null ? [] : ['', '!25. NOVEMBER', 'Hat sich abgemeldet. Alle sechs Stempel. Einer davon auf der Hand.', '14 Sekunden später: ist wieder da.', `+Ich bin hier als: ${EINTRAG_LABEL[n].replace(/[„“.]/g, '')}`])];
+  return [...AKTE, ...(n === null ? [] : ['', '!25. NOVEMBER', 'Hat sich abgemeldet. Alle drei Stempel. Einer davon auf der Hand.', '14 Sekunden später: ist wieder da.', `+Ich bin hier als: ${EINTRAG_LABEL[n].replace(/[„“.]/g, '')}`])];
 };
 
 // ---------------------------------------------------------------------------

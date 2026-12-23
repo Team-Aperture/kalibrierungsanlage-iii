@@ -1,8 +1,8 @@
 /**
  * KAPITEL 0 · PLACE 1 – DIE WARTUNGSZELLE
  *
- * A dark cell, an old screen that says the player is already in the building, a shelf that has
- * to be in two orders at once and a distribution board that wants everything one after another.
+ * A dark cell, an old screen that says the player is already in the building, a shelf with two
+ * regulations and a distribution board that wants everything one after another.
  * Props, collision, overlays, the opening and the room's response when power is back.
  */
 
@@ -20,9 +20,8 @@ import { drawScreenEmblem, screenEmblemState, type ScreenEmblemOpts } from '../.
 import { DOOR_LAMP, LIGHTING, M3_CELL_FACE, PANEL_SPARK, TERMINAL_SCREEN } from '../../art/rooms/wartungszelle';
 import { bakeWartungszelle, WZK, wzArt } from '../../art/rooms/wartungszelleBake';
 import { drawMesswert, type Messwert } from '../../art/rooms/k0/zettel';
-import type { ShelfState } from '../../art/rooms/k0/zelle';
-import { openKaffee, openRegal } from '../k0/panels';
-import { erledigt, hatLaufzettel, signalDa, strom } from '../k0/story';
+import { openKaffee } from '../k0/panels';
+import { erledigt, hatLaufzettel, hatSicherung, signalDa, strom } from '../k0/story';
 import { amBildschirm, einmal, erstMelden, laufzettelLesen, stempeln, tell } from '../k0/szenen';
 import type { GameState } from '../../state/gameState';
 import type { ScriptCtx } from '../script';
@@ -32,23 +31,19 @@ const box = (b: Box3) => ({ x0: b[0], y0: b[1], z0: b[2], x1: b[3], y1: b[4], z1
 const rect = (b: Box3): Rect => ({ x0: b[0], y0: b[1], x1: b[3], y1: b[4] });
 
 /** Animation overrides used by cutscenes (null = derive from world state). */
-const anim: { door: string | null; lamp: 'red' | 'amber' | 'green' | null; fan: number; power: boolean | null; messwert: Messwert | null } = {
+const anim: { door: string | null; lamp: 'red' | 'amber' | 'green' | null; fan: number; power: boolean | null; messwert: Messwert | null; klemme: boolean; takt: number } = {
   door: null,
   lamp: null,
   fan: 0,
   power: null,
   messwert: null,
+  klemme: false,
+  takt: 900,
 };
 
 const powered = (s: GameState) => anim.power ?? strom(s);
 /** M-3 counts whoever is here. Nobody has ever found that out. */
 const messwert = (s: GameState): Messwert | null => (powered(s) ? (anim.messwert ?? (signalDa(s) ? 2.5 : 1)) : null);
-
-function shelfState(s: GameState): ShelfState {
-  if (s.flag('fuse.taken')) return 'taken';
-  if (s.k0.regal.solved) return 'solved';
-  return s.k0.regal.round > 0 ? 'geuebt' : 'start';
-}
 
 const cupHere = (s: GameState) => !s.flag('k0.tasse') && !erledigt(s, 'tasse');
 
@@ -135,32 +130,13 @@ const props: PropDef[] = [
   {
     id: 'shelf',
     box: box(WZ.shelf),
-    texture: (s) => WZK.shelf(shelfState(s)),
+    texture: (s) => WZK.shelf(hatSicherung(s) ? 'taken' : anim.klemme ? 'offen' : 'start'),
     tall: true,
     interact: {
       name: 'Regal R-2',
       points: [{ x: 24, y: 44 }],
       hotspot: { x: 8, y: 42, z: 66 },
-      verbs: ({ state: s }) => {
-        if (s.flag('fuse.taken')) {
-          if (s.flag('k0.rueckseite')) return [tell(Z.REGAL_SPAETER)];
-          return [
-            {
-              id: 'use',
-              label: 'Vorschriften umdrehen',
-              primary: true,
-              run: async (c) => {
-                c.sfx('paper', { volume: 0.6 });
-                await c.say(...Z.REGAL_RUECKSEITE);
-                c.setFlag('k0.rueckseite');
-              },
-            },
-            tell(Z.REGAL_SPAETER, false),
-          ];
-        }
-        if (s.k0.regal.solved) return [{ id: 'use', label: 'Dose F3 öffnen', primary: true, run: sicherungNehmen }, tell(Z.REGAL_OFFEN, false)];
-        return [{ id: 'use', label: s.flag('k0.regal') ? 'Aufräumen' : 'Dose F3 nehmen', primary: true, run: regal }, tell(Z.REGAL_ANSEHEN, false)];
-      },
+      verbs: ({ state: s }) => (hatSicherung(s) ? [tell(Z.REGAL_SPAETER)] : [{ id: 'use', label: 'Dose F3 nehmen', primary: true, run: regal }, tell(Z.REGAL_ANSEHEN, false)]),
     },
   },
   {
@@ -350,30 +326,35 @@ const props: PropDef[] = [
 // Scripts
 // ---------------------------------------------------------------------------
 
+const regalOrdentlich = (s: GameState): boolean => hatSicherung(s) || anim.klemme;
+
+/** The shelf only hands out parts while it is tidy, and it has two ideas of what that means. */
 async function regal(ctx: ScriptCtx): Promise<void> {
   if (await erstMelden(ctx)) return;
-  if (!ctx.state.flag('k0.regal')) {
-    await ctx.say(...Z.REGAL_ZUERST);
-    ctx.setFlag('k0.regal');
-  }
-  const solved = await openRegal(ctx);
-  ctx.refresh();
-  if (!solved) return;
+  const rm = ctx.settings.reducedMotion;
   await ctx.cutscene(async () => {
+    await ctx.say(...Z.REGAL_ZUERST);
+    // The little lamp gets faster and faster.
+    for (let ms = 420; ms > 60; ms *= 0.74) {
+      anim.takt = ms;
+      ctx.sfx('tink', { volume: 0.4, rate: 1 + (420 - ms) / 600 });
+      await ctx.wait(rm ? 40 : ms);
+    }
+    ctx.sfx('whir', { volume: 0.35, rate: 0.6 });
+    await ctx.say(...Z.REGAL_SUMMT);
     ctx.sfx('relay');
-    await ctx.wait(ctx.settings.reducedMotion ? 100 : 500);
+    await ctx.wait(rm ? 100 : 500);
+    anim.klemme = true;
+    ctx.refresh();
     ctx.sfx('switch');
-    await ctx.say(...Z.REGAL_FERTIG);
-    await sicherungNehmen(ctx);
-    await stempeln(ctx, 'lager');
+    await ctx.say(...Z.REGAL_AUF);
+    ctx.sfx('tink');
+    await ctx.say(...Z.SICHERUNG_ZETTEL);
+    ctx.setFlag('fuse.taken');
+    anim.klemme = false;
+    ctx.refresh();
+    ctx.give('sicherung');
   });
-}
-
-async function sicherungNehmen(ctx: ScriptCtx): Promise<void> {
-  ctx.sfx('tink');
-  await ctx.say(...Z.SICHERUNG_ZETTEL);
-  ctx.setFlag('fuse.taken');
-  ctx.give('sicherung');
 }
 
 async function verteiler(ctx: ScriptCtx): Promise<void> {
@@ -711,6 +692,8 @@ function setupOverlays(ctx: ScriptCtx) {
   anim.lamp = null;
   anim.power = null;
   anim.messwert = null;
+  anim.klemme = false;
+  anim.takt = 900;
   screen.mode = s.flag('intro.done') || scene.attract ? (powered(s) ? 'ok' : 'idle') : 'off';
 
   // Terminal screen (CanvasTexture redrawn a few times per second).
@@ -768,6 +751,10 @@ function setupOverlays(ctx: ScriptCtx) {
   const doorLampImg = scene.attach('door', scene.addOverlay(WZK.doorLamp('red'), doorInfo.ox, doorInfo.oy), 1);
   let lampBlink = 0;
 
+  // The little lamp on shelf R-2.
+  const shelfInfo = bakedInfo(`${WZK.shelf('start')}@dark`);
+  const shelfLamp = scene.attach('shelf', scene.addOverlay(WZK.shelfLamp('red'), shelfInfo.ox, shelfInfo.oy), 1);
+
   // Machine rotor + lamps.
   const machInfo = bakedInfo(`${WZK.machine}@dark`);
   const rotor = scene.attach('machine', scene.addOverlay(WZK.rotor(0), machInfo.ox, machInfo.oy), 1);
@@ -820,6 +807,7 @@ function setupOverlays(ctx: ScriptCtx) {
     rotor.setVisible(p);
     machLamps.setVisible(p);
     doorLampImg.setTexture(WZK.doorLamp(doorLamp(s)));
+    shelfLamp.setTexture(WZK.shelfLamp(regalOrdentlich(s) ? 'green' : 'red'));
   };
   refresh();
 
@@ -855,6 +843,8 @@ function setupOverlays(ctx: ScriptCtx) {
       lampBlink += dt;
       if (doorLamp(s) === 'red') doorLampImg.setAlpha(ctx.settings.reducedMotion ? 1 : 0.55 + 0.45 * Math.abs(Math.sin(lampBlink * 1.6)));
       else doorLampImg.setAlpha(1);
+      // The one on the shelf blinks until its regulations are being looked into.
+      shelfLamp.setVisible(regalOrdentlich(s) || ctx.settings.reducedMotion || !ctx.settings.flicker || Math.floor(time / anim.takt) % 2 === 0);
       // It clears its throat until somebody reports.
       if (!hatLaufzettel(s) && s.flag('intro.done') && !scene.attract && !ctx.app.ui.blocking) {
         pieps -= dt;

@@ -32,8 +32,8 @@ const DANK = (s: GameState): Line[] => {
 };
 const PS: Line[] = [
   N('Ganz unten auf dem Streifen steht noch eine Zeile. Sie ist so klein gedruckt, als wäre es ihr ein bisschen unangenehm.'),
-  Z('PS', '„Es haben sich 105 Geräte nach Ihnen erkundigt.“', 'weiss'),
-  ME('„Dann richten Sie ihnen bitte schöne Grüße aus. Allen 105.“'),
+  Z('PS', '„Es haben sich 109 Geräte nach Ihnen erkundigt.“', 'weiss'),
+  ME('„Dann richten Sie ihnen bitte schöne Grüße aus. Allen 109.“'),
   A('WIRD ERLEDIGT. TÜREN ZUERST.', 'haken'),
 ];
 export const bestaetigung = (s: GameState): Line[] => [...KOMMT, ...(ALS[s.akte.eintrag ?? 0] ?? ALS[0]), ...DANK(s), ...PS];
@@ -49,6 +49,6 @@ export function streifenText(s: GameState): string[] {
     'Offene Tests: 0',
     ...(x ? ['', `Ihr Lob an: ${x.an}`] : []),
     '',
-    '~PS: Es haben sich 105 Geräte nach Ihnen erkundigt.',
+    '~PS: Es haben sich 109 Geräte nach Ihnen erkundigt.',
   ];
 }

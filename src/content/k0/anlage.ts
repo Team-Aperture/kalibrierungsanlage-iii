@@ -1,14 +1,14 @@
 /**
  * Kapitel 0 has nobody in it but the player and the building, and the building has a problem:
  * whoever has never signed off is still there. So before anybody can come in, they first have to
- * leave, and that takes six stamps.
+ * leave, and that takes three stamps.
  *
  * The facility is no character. It only ever puts up notices: capitals, formal, correct, and
  * meant exactly as they say. Nothing here gives a solution away.
  */
 
 import type { Stage, Topic } from '../../game/k1/talk';
-import { eingetragen, geknickt, gitterAuf, hatLaufzettel, kisteAuf, regalDone, signalDa, sitztF3, spindAuf, stempel, STEMPEL, strom } from '../../game/k0/story';
+import { eingetragen, geknickt, getauscht, gitterAuf, hatLaufzettel, hatSicherung, signalDa, sitztF3, spindAuf, stempel, STEMPEL, strom } from '../../game/k0/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { A, ME, N } from '../k1/lines';
@@ -30,8 +30,8 @@ export const ERST_MELDEN: Line[] = [A('BITTE ZUERST AM BILDSCHIRM MELDEN.', 'nei
 
 /** Older saves come with stamps that nobody ever asked for. */
 function schonVerdient(n: number): Line {
-  if (!n) return A('STEMPEL 1 GIBT ES IM LAGER. DAS LAGER IST DAS REGAL LINKS VON IHNEN.', 'dose');
-  const wieViele = ['', 'EINEN DAVON', 'ZWEI DAVON', 'DREI DAVON', 'VIER DAVON', 'FÜNF DAVON', 'ALLE SECHS'][n];
+  if (!n) return A('STEMPEL 1: STROM. DEM VERTEILER V-2 FEHLT EINE SICHERUNG. DIE LETZTE LIEGT IM REGAL LINKS VON IHNEN.', 'blitz');
+  const wieViele = ['', 'EINEN DAVON', 'ZWEI DAVON', 'ALLE DREI'][n];
   return A(`${wieViele} HABEN SIE SICH SCHON VERDIENT. OHNE ANTRAG. DAS WIRD AUSNAHMSWEISE ANERKANNT.`, 'stempel');
 }
 
@@ -59,8 +59,8 @@ export function anmeldung(s: GameState): Line[] {
     A('DANN SCHON.', 'haken'),
     ME('„Gut. Dann möchte ich mich bitte abmelden.“'),
     N('Irgendwo in der Wand läuft ein Drucker an. Er hustet kurz und schiebt dir einen langen, schmalen Zettel entgegen.'),
-    A('LAUFZETTEL ZUR ABMELDUNG. SIE BENÖTIGEN SECHS STEMPEL UND EINE UNTERSCHRIFT.', 'stempel'),
-    ME('„Sechs Stempel? Nur um zu sagen, dass ich schon längst weg war?“'),
+    A('LAUFZETTEL ZUR ABMELDUNG. SIE BENÖTIGEN DREI STEMPEL UND EINE UNTERSCHRIFT.', 'stempel'),
+    ME('„Drei Stempel? Nur um zu sagen, dass ich schon längst weg war?“'),
     A('DIE ANLAGE DRÜCKT IHNEN DIE DAUMEN. SIE HAT KEINE.', 'leer'),
     schonVerdient(stempel(s).length),
   ];
@@ -144,12 +144,12 @@ export const ANLAGE_TOPICS: Topic[] = [
   },
   {
     id: 'anlage.stempel',
-    label: '„Hat denn schon mal jemand alle sechs Stempel bekommen?“',
+    label: '„Hat denn schon mal jemand alle drei Stempel bekommen?“',
     when: (s) => strom(s) && !gitterAuf(s),
     lines: [
-      A('EINE TESTPERSON HAT ES EINMAL BIS ZUM ZWEITEN STEMPEL GESCHAFFT.', 'stempel'),
+      A('EINE TESTPERSON HAT ES EINMAL BIS HIERHER GESCHAFFT.', 'stempel'),
       ME('„Und was ist dann passiert?“'),
-      A('DAS WISSEN SIE BESSER. ES WAR VORHIN.', 'person'),
+      A('DAS WISSEN SIE BESSER. ES WAR GERADE EBEN.', 'person'),
       ME('„Ach, das bin ich.“'),
       A('DIE ANLAGE VERFOLGT DEN FALL MIT INTERESSE.', 'auge'),
     ],
@@ -162,12 +162,12 @@ export const ANLAGE_TOPICS: Topic[] = [
 
 const stage = (id: string, scene: Line[], repeat: Line[]): Stage => ({ id: `anlage.${id}`, scenes: [scene], repeats: [repeat] });
 
-const LAGER = stage(
-  'lager',
+const REGAL = stage(
+  'regal',
   [
-    A('STEMPEL 1: LAGER. DAS REGAL R-2 STEHT LINKS. TEILE WERDEN NUR AUS ORDENTLICHEN REGALEN AUSGEGEBEN.', 'dose'),
-    ME('„Und was heißt ordentlich?“'),
-    A('DAZU GIBT ES ZWEI VORSCHRIFTEN. BEIDE SIND GÜLTIG. DAS IST DAS PROBLEM.', 'formular'),
+    A('STEMPEL 1: STROM. DEM VERTEILER V-2 FEHLT DIE SICHERUNG F3. DIE LETZTE LIEGT IM REGAL R-2, LINKS VON IHNEN.', 'blitz'),
+    ME('„Und warum hat sie noch niemand geholt?“'),
+    A('ZUM HOLEN WIRD EINE HAND BENÖTIGT. SIE HABEN SOGAR ZWEI.', 'person'),
   ],
   [A('DAS REGAL R-2 STEHT LINKS. DIE ANLAGE WÜRDE JA DARAUF ZEIGEN. IHR FEHLT DER FINGER.', 'dose')],
 );
@@ -178,18 +178,18 @@ const SICHERUNG = stage(
 );
 const NETZ = stage(
   'netz',
-  [A('STEMPEL 2: STROM. BITTE SCHALTEN SIE AM VERTEILER ALLE GERÄTE EIN. BITTE NICHT ALLE AUF EINMAL.', 'blitz'), ME('„Was passiert denn, wenn alle auf einmal angehen?“'), A('DANN GEHEN ALLE AUF EINMAL AUS.', 'leer')],
+  [A('STEMPEL 1: STROM. BITTE SCHALTEN SIE AM VERTEILER ALLE GERÄTE EIN. BITTE NICHT ALLE AUF EINMAL.', 'blitz'), ME('„Was passiert denn, wenn alle auf einmal angehen?“'), A('DANN GEHEN ALLE AUF EINMAL AUS.', 'leer')],
   [A('DER VERTEILER V-2 WARTET AUF SIE. SECHS GERÄTE. HÖCHSTENS 12 AUF EINMAL.', 'blitz')],
 );
 const RAUM = stage(
   'raum',
-  [A('STEMPEL 3: BESCHWERDEN. DIE BESCHWERDESTELLE IST IM PAUSENRAUM. IM GANG GLEICH DIE ERSTE TÜR.', 'pfeil'), ME('„Ich will mich doch gar nicht beschweren.“'), A('SIE NICHT.', 'text')],
+  [A('STEMPEL 2: BESCHWERDEN. DIE BESCHWERDESTELLE IST IM PAUSENRAUM. IM GANG GLEICH DIE ERSTE TÜR.', 'pfeil'), ME('„Ich will mich doch gar nicht beschweren.“'), A('SIE NICHT.', 'text')],
   [A('IM GANG GLEICH DIE ERSTE TÜR. FOLGEN SIE EINFACH DEM KAFFEEGERUCH.', 'tasse')],
 );
 const WAND = stage(
   'wand',
   [
-    A('STEMPEL 3: BESCHWERDEN. BITTE NEHMEN SIE DIE 112 BESCHWERDEN ÜBER SIE ZUR KENNTNIS.', 'formular'),
+    A('STEMPEL 2: BESCHWERDEN. BITTE NEHMEN SIE DIE 112 BESCHWERDEN ÜBER SIE ZUR KENNTNIS.', 'formular'),
     ME('„Alle 112?“'),
     A('DREI GENÜGEN. DIE ANLAGE IST KEIN UNMENSCH. SIE IST ÜBERHAUPT KEIN MENSCH.', 'text'),
   ],
@@ -198,25 +198,25 @@ const WAND = stage(
 const KISTE = stage(
   'kiste',
   [
-    A('STEMPEL 4: RÜCKGABE. SIE GEBEN IHREN TESTAUSWEIS ZURÜCK UND ERHALTEN DAFÜR DEN SCHLÜSSEL ZU IHREM SPIND.', 'person'),
-    ME('„Und wo gebe ich ihn ab?“'),
-    A('IN DER KISTE. SIE STEHT AUF DEM TISCH IM PAUSENRAUM.', 'pfeil'),
+    A('STEMPEL 3: AUSGANG. FÜR DAS GITTER BRAUCHEN SIE EINE KURBEL. SIE LIEGT IN IHREM SPIND.', 'gitter'),
+    ME('„Und der Schlüssel zu meinem Spind?“'),
+    A('DEN BEKOMMEN SIE GEGEN IHREN TESTAUSWEIS. IN DER KISTE AUF DEM TISCH IM PAUSENRAUM.', 'pfeil'),
   ],
   [A('DIE KISTE FÜR DIE RÜCKGABE STEHT AUF DEM TISCH IM PAUSENRAUM. SIE KOMMT NICHT ZU IHNEN. SIE IST EINE KISTE.', 'pfeil')],
 );
 const SPIND = stage(
   'spind',
-  [A('STEMPEL 5: SPIND. BITTE RÄUMEN SIE IHREN SPIND AUS. ER STEHT IM GANG UND HAT DIE NUMMER 3.', 'pfeil'), ME('„Ich habe da aber nie etwas hineingetan.“'), A('DIE ANLAGE SCHON.', 'text')],
+  [A('BITTE RÄUMEN SIE IHREN SPIND AUS. ER STEHT IM GANG UND HAT DIE NUMMER 3. DIE KURBEL LIEGT GANZ UNTEN.', 'pfeil'), ME('„Ich habe da aber nie etwas hineingetan.“'), A('DIE ANLAGE SCHON.', 'text')],
   [A('IHR SPIND STEHT IM GANG. NUMMER 3. ES STEHT ‚SIE‘ DARAUF. DAMIT SIND SIE GEMEINT.', 'person')],
 );
 const GITTER = stage(
   'gitter',
-  [A('STEMPEL 6: AUSGANG. DIE KURBEL GEHÖRT IN DEN KASTEN NEBEN DEM GITTER. DIE GRÜNE SCHEIBE AUCH.', 'gitter'), ME('„Und wenn es klemmt?“'), A('DANN KLEMMT ES. DAFÜR GIBT ES EIN FORMULAR.', 'formular')],
+  [A('STEMPEL 3: AUSGANG. DIE KURBEL GEHÖRT IN DEN KASTEN NEBEN DEM GITTER. DIE GRÜNE SCHEIBE AUCH.', 'gitter'), ME('„Und wenn es klemmt?“'), A('DANN KLEMMT ES. DAFÜR GIBT ES EIN FORMULAR.', 'formular')],
   [A('DER KASTEN HÄNGT IM GANG NEBEN DEM GITTER. HANDBETRIEB WAR NIE VORGESEHEN. VIEL ERFOLG.', 'gitter')],
 );
 const PULT = stage(
   'pult',
-  [A('SECHS STEMPEL. DAS GAB ES NOCH NIE. JETZT FEHLT NUR NOCH IHRE UNTERSCHRIFT. DAS PULT STEHT HINTER DEM GITTER.', 'stempel'), ME('„Und wenn ich unterschrieben habe?“'), A('DANN SIND SIE NICHT MEHR HIER.', 'person')],
+  [A('DREI STEMPEL. DAS GAB ES NOCH NIE. JETZT FEHLT NUR NOCH IHRE UNTERSCHRIFT. DAS PULT STEHT HINTER DEM GITTER.', 'stempel'), ME('„Und wenn ich unterschrieben habe?“'), A('DANN SIND SIE NICHT MEHR HIER.', 'person')],
   [A('DAS PULT STEHT HINTER DEM GITTER, GLEICH NEBEN T-07. EIN STIFT LIEGT BEREIT. ER IST GRÜN.', 'pfeil')],
 );
 /** From Kapitel 1: signed in, with company, and just looking in once more. */
@@ -256,31 +256,44 @@ const NIE_ABGEMELDET: Stage = {
 
 export function anlageStage(s: GameState): Stage {
   if (s.chapter === 1) return eingetragen(s) ? WIEDER_DA : NIE_ABGEMELDET;
-  if (!regalDone(s)) return LAGER;
+  if (!hatSicherung(s)) return REGAL;
   if (!strom(s)) return sitztF3(s) ? NETZ : SICHERUNG;
   if (!s.flag('k0.raum')) return RAUM;
   if (!geknickt(s)) return WAND;
-  if (!kisteAuf(s)) return KISTE;
+  if (!getauscht(s)) return KISTE;
   if (!spindAuf(s)) return SPIND;
   return gitterAuf(s) ? PULT : GITTER;
 }
 
 /** Everything the screens say, for the tests that read all lines of the game. */
-export const ANLAGE_STAGES = [LAGER, SICHERUNG, NETZ, RAUM, WAND, KISTE, SPIND, GITTER, PULT, WIEDER_DA, NIE_ABGEMELDET];
+export const ANLAGE_STAGES = [REGAL, SICHERUNG, NETZ, RAUM, WAND, KISTE, SPIND, GITTER, PULT, WIEDER_DA, NIE_ABGEMELDET];
 
 // ---------------------------------------------------------------------------
-// Six stamps, and the little arm that gives them
+// Three stamps, and the little arm that gives them
 // ---------------------------------------------------------------------------
 
 /** What the arm in the wall does, stamp by stamp. It is getting better at it. */
 export const STEMPELN: Record<(typeof STEMPEL)[number], Line[]> = {
-  lager: [N('Aus der Wand klappt ein winziger Arm mit einem Stempel. Er zielt lange auf deinen Laufzettel. Dann trifft er: LAGER.'), A('STEMPEL 1 VON 6. DER STEMPELARM WAR ETWAS AUFGEREGT. ES WAR SEIN ERSTER.', 'stempel')],
-  strom: [N('Der Stempelarm klappt aus der Wand, stempelt STROM auf deinen Zettel und gleich noch zweimal in die Luft.'), A('STEMPEL 2 VON 6. DIE BEIDEN ANDEREN ZÄHLEN NICHT.', 'stempel')],
-  beschwerden: [N('Der Stempelarm klappt aus der Wand und stempelt BESCHWERDEN. Diesmal macht er es ganz vorsichtig.'), A('STEMPEL 3 VON 6. SIE HABEN DIE HÄLFTE.', 'stempel')],
-  rueckgabe: [N('Der Stempelarm stempelt RÜCKGABE. Danach bleibt er noch einen Moment in der Luft stehen, als würde er auf Applaus warten.'), ME('„Sehr schön gestempelt.“'), N('Er klappt zufrieden wieder ein.'), A('STEMPEL 4 VON 6.', 'stempel')],
-  spind: [N('Der Stempelarm holt aus. Diesmal verfehlt er den Zettel. Jetzt steht SPIND auf deinem Handrücken.'), A('STEMPEL 5 VON 6. ER IST AUCH DORT GÜLTIG. BITTE HEUTE NICHT MEHR DIE HÄNDE WASCHEN.', 'stempel')],
-  ausgang: [N('Du hältst den Zettel hin und ziehst schnell die Hand weg. Der Stempelarm trifft genau in die Mitte: AUSGANG.'), A('STEMPEL 6 VON 6. BITTE VERLIEREN SIE JETZT NICHT DEN ZETTEL.', 'stempel')],
+  strom: [
+    N('Aus der Wand klappt ein winziger Arm mit einem Stempel. Er zielt sehr lange auf deinen Laufzettel. Dann stempelt er STROM. Auf deinen Handrücken.'),
+    A('STEMPEL 1 VON 3. ER IST AUCH DORT GÜLTIG. BITTE HEUTE NICHT MEHR DIE HÄNDE WASCHEN.', 'stempel'),
+    ME('„War das etwa sein erster?“'),
+    A('MAN MERKT ES KAUM.', 'text'),
+  ],
+  beschwerden: [
+    N('Der Stempelarm klappt aus der Wand. Diesmal senkt er sich ganz vorsichtig und trifft den Zettel: BESCHWERDEN. Vor lauter Freude stempelt er gleich noch zweimal in die Luft.'),
+    A('STEMPEL 2 VON 3. DIE BEIDEN ANDEREN ZÄHLEN NICHT.', 'stempel'),
+  ],
+  ausgang: [
+    N('Du hältst den Zettel hin und ziehst schnell die Hand weg. Der Stempelarm trifft genau in die Mitte: AUSGANG.'),
+    N('Dann bleibt er noch einen Moment in der Luft stehen, als würde er auf Applaus warten.'),
+    ME('„Sehr schön gestempelt.“'),
+    N('Er klappt zufrieden wieder ein.'),
+    A('STEMPEL 3 VON 3. BITTE VERLIEREN SIE JETZT NICHT DEN ZETTEL.', 'stempel'),
+  ],
 };
+/** How many of those lines the arm stays for: after the last one it waits for applause. */
+export const STEMPELARM_BLEIBT: Record<(typeof STEMPEL)[number], number> = { strom: 1, beschwerden: 1, ausgang: 3 };
 
 // ---------------------------------------------------------------------------
 // The Laufzettel, as it can be read at every screen
@@ -288,11 +301,8 @@ export const STEMPELN: Record<(typeof STEMPEL)[number], Line[]> = {
 
 const row = (left: string, right: string, mark = ' '): string => `${mark}${left} ${'.'.repeat(Math.max(2, 26 - left.length))} ${right}`;
 const WO: Record<(typeof STEMPEL)[number], [name: string, wo: string]> = {
-  lager: ['LAGER', 'REGAL R-2, ZELLE 03'],
   strom: ['STROM', 'VERTEILER V-2, ZELLE 03'],
   beschwerden: ['BESCHWERDEN', 'WAND IM PAUSENRAUM'],
-  rueckgabe: ['RÜCKGABE', 'KISTE IM PAUSENRAUM'],
-  spind: ['SPIND', 'NUMMER 3, IM GANG'],
   ausgang: ['AUSGANG', 'GITTER AM ENDE DES GANGS'],
 };
 
@@ -306,7 +316,7 @@ export function laufzettel(s: GameState): string[] {
     ...STEMPEL.map((id, i) => {
       const ok = got.includes(id);
       const [name, wo] = WO[id];
-      return row(`${i + 1}. ${name}`, ok ? 'GESTEMPELT' : wo, ok ? ' ' : got.length === i ? '!' : '~');
+      return row(`${i + 1}. ${name}`, ok ? (id === 'strom' ? 'SIEHE HANDRÜCKEN' : 'GESTEMPELT') : wo, ok ? ' ' : got.length === i ? '!' : '~');
     }),
     row('UNTERSCHRIFT', eingetragen(s) ? 'GELEISTET' : 'PULT NEBEN T-07', eingetragen(s) ? ' ' : got.length === STEMPEL.length ? '!' : '~'),
     line,

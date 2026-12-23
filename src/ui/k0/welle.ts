@@ -1,5 +1,5 @@
 /**
- * RÄTSEL 5 „Nie zwei, nie keiner“: on top the shaft with its discs and the gate, below every
+ * RÄTSEL 3 „Nie zwei, nie keiner“: on top the shaft with its discs and the gate, below every
  * click of one turn: who lifts when, and whether that is exactly one.
  */
 

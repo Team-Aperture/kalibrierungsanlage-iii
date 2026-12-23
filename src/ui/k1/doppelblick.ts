@@ -73,10 +73,11 @@ function drawBeam(b: Buf, eye: Eye, mark: number, n: number, strong: boolean): v
   const x1 = cx(last.x) + s * (CELL / 2 - 2);
   const y1 = cy(last.d) + CELL / 2 - 2;
   const col = n > 1 ? C.RED : COL[eye];
-  // Runs exactly through the bay centres; dashed until exactly one handle sits on it.
+  // Runs exactly through the bay centres. Dashed for as long as no handle sits on it, also while
+  // it is pointed at: that only makes it thicker.
   const len = Math.round(y1 - from.y);
   for (let k = 0; k <= len; k++) {
-    if (n === 0 && !strong && k % 5 > 2) continue;
+    if (n === 0 && k % 5 > 2) continue;
     const x = x1 - s * (len - k);
     const y = y1 - (len - k);
     if (x < 0 || x >= W) continue;

@@ -25,7 +25,7 @@ import { bakeSchleuse, DOOR2_FRAMES, GATE_FRAMES, SLK, slArt } from '../../art/r
 import { BEIDE, G, L, N, R } from '../../content/k1/lines';
 import type { GameState } from '../../state/gameState';
 import { openWelle } from '../k0/panels';
-import { akteGelesen, eingetragen, erledigt, hatLaufzettel, signalDa, spindAuf, stempel } from '../k0/story';
+import { akteGelesen, eingetragen, getan, hatLaufzettel, signalDa, spindAuf, stempel } from '../k0/story';
 import { akteLesen, amBildschirm, anmelden, bestaetigungLesen, einmal, kamera9, laufzettelLesen, sache, stempeln, tell, unterschreiben } from '../k0/szenen';
 import type { ScriptCtx } from '../script';
 import type { PropDef, RoomDef, Verb } from './types';
@@ -340,7 +340,7 @@ const props: PropDef[] = [
   {
     id: 'tools',
     box: box(SL.tools),
-    texture: (s) => SLK.tools(erledigt(s, 'haken')),
+    texture: (s) => SLK.tools(getan(s, 'haken')),
     interact: {
       name: 'Werkzeugwand',
       points: [{ x: 194, y: 24 }],
@@ -351,12 +351,12 @@ const props: PropDef[] = [
   {
     id: 'wrench',
     box: box(SL.wrench),
-    texture: (s) => (erledigt(s, 'haken') ? null : SLK.wrench),
+    texture: (s) => (getan(s, 'haken') ? null : SLK.wrench),
     interact: {
       name: 'Schraubenschlüssel',
       points: [{ x: 195, y: 25 }],
       hotspot: { x: 195, y: 12, z: 8 },
-      enabled: (s) => !erledigt(s, 'haken'),
+      enabled: (s) => !getan(s, 'haken'),
       aside: true,
       verbs: sache('haken', 'Aufheben und aufhängen'),
     },
@@ -505,7 +505,6 @@ async function spind(ctx: ScriptCtx): Promise<void> {
     await zeugnisLesen(ctx);
     await ctx.say(...Z.NACH_DEM_ZEUGNIS);
     await kurbelNehmen(ctx);
-    await stempeln(ctx, 'spind');
   });
 }
 
@@ -646,8 +645,8 @@ async function ankommen(ctx: ScriptCtx): Promise<void> {
     }
     await ctx.panTo({ x: 108, y: 6, z: 50 }, rm ? 200 : 1100);
     ctx.sfx('beep', { volume: 0.5 });
-    // A save from before the revision may get here without the form, or with more than two stamps.
-    const linse = stempel(s).length === 2 ? Z.GANG_LINSE : Z.GANG_LINSE.slice(0, 4);
+    // An older save may get here without the form, or with more than one stamp.
+    const linse = stempel(s).length === 1 ? Z.GANG_LINSE : Z.GANG_LINSE.slice(0, 4);
     if (!hatLaufzettel(s)) {
       await anmelden(ctx);
       await ctx.say(...linse.slice(2));

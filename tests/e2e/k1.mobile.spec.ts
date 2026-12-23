@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { boot, collectErrors } from './helpers';
 import { act, afterPanel, checkPanel, expectHostsOnHallFloor, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
+import { cellIndex, trueLayout } from '../../src/game/puzzles/doppelblick';
 import { decoys, fairArrangements, type Head } from '../../src/game/puzzles/versuch';
 import { START, solve } from '../../src/game/puzzles/wuerfel';
 
@@ -55,6 +56,24 @@ async function tapHit(page: Page, id: string): Promise<void> {
 test.describe('Kapitel 1 on a phone, touch only', () => {
   test.beforeEach(async ({ page }) => {
     await boot(page);
+  });
+
+  test('a grip put on and taken off again leaves nothing behind', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await seed(page, 'magazin', { 'k1.mag.seen': true, 'k1.shoe': true }, { doppel: { handles: [], rehearsed: true, pulls: 0, solved: false } });
+    await use(page, 'eyepiece', undefined, { touch: true, panel: true });
+    const board = () => page.locator('#k1-doppelblick canvas').first().evaluate((c: HTMLCanvasElement) => c.toDataURL());
+    const before = await board();
+    const crossing = `c${cellIndex(trueLayout()[0])}`;
+    await tapHit(page, crossing);
+    expect((await k1(page)).doppel.handles).toHaveLength(1);
+    expect(await board()).not.toBe(before);
+    // Phones keep "hovering" over the last spot they were tapped on: no beam may stay lit there.
+    await tapHit(page, crossing);
+    expect((await k1(page)).doppel.handles).toHaveLength(0);
+    await expect.poll(board).toBe(before);
+    expect(errors).toEqual([]);
   });
 
   test('Doppelblick and Sperrgut', async ({ page }) => {

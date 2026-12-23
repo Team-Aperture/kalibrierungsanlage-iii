@@ -50,14 +50,14 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 
 **How to get there:** *Neues Spiel*. To play it again later without losing anything else, choose **Kapitel → Kapitel 0 → Von vorn**.
 
-You are completely alone in this one. At the end of KA-II you left, but you never signed off, so for the last 151 days the building has counted you as present, taking part in a test in which you do nothing at all. Whoever is present can't come in, and test subjects don't get any information either. So first you have to leave properly: a form, six stamps and a signature. Nobody else is ever in the room, but the doors, lamps, shelves and coffee machine all have something to report about you, on 112 complaint forms.
+You are completely alone in this one. At the end of KA-II you left, but you never signed off, so for the last 151 days the building has counted you as present, taking part in a test in which you do nothing at all. Whoever is present can't come in, and test subjects don't get any information either. So first you have to leave properly: a form, three stamps and a signature. Nobody else is ever in the room, but the doors, lamps, shelves and coffee machine all have something to report about you, on 112 complaint forms.
 
-Five puzzles, none of which appears anywhere else in the series: **Zwei Vorschriften, ein Regal**, **Erst mal Kaffee**, **Bitte nicht knicken**, **Zug um Zug** and **Nie zwei, nie keiner**. Each starts with a practice round. Seven of the complaints were meant seriously; settling them is optional. The chapter opens with a film (about two and a half minutes, can be skipped, and watched again from *Kapitel*) and has a second one near the end.
+Three puzzles, one in each room, and none of them appears anywhere else in the series: **Erst mal Kaffee**, **Bitte nicht knicken** and **Nie zwei, nie keiner**. Each starts with a practice round. Three of the complaints were meant seriously; settling them is optional and needs no puzzle. The chapter opens with a film (about two and a half minutes, can be skipped, and watched again from *Kapitel*) and has a second one near the end.
 
 | | |
 | --- | --- |
-| ![The break room with its 112 complaints](docs/images/k0/pausenraum.png) | ![One shelf, two regulations](docs/images/k0/regal.png) |
-| ![The gallery above the machine hall](docs/images/schleuse.png) | ![Two padlocks, one box](docs/images/k0/kiste.png) |
+| ![The break room with its 112 complaints](docs/images/k0/pausenraum.png) | ![A complaint that turns into praise when it is folded](docs/images/k0/knick.png) |
+| ![The gallery above the machine hall](docs/images/schleuse.png) | ![The arm that gives the stamps misses the form](docs/images/k0/stempel.png) |
 | ![Camera 9 at the bus stop](docs/images/k0/kamera9.png) | ![The opening film: the cooling pond](docs/images/film-teich.png) |
 
 The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL0.md](docs/KAPITEL0.md)** (German, full of spoilers).
@@ -150,7 +150,7 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **Ending and replay**.
 - **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, the Canvas renderer fallback, and that the open window always gets the keys, even on a slow machine or after a click beside it.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
-- **Chapter 0**: all six stamps with mouse and keyboard and with touch only, all seven real complaints, a save from the first released version, reloads in the middle of two boards and between the file, the signature and the signal, and every board by touch in portrait and landscape.
+- **Chapter 0**: all three stamps with mouse and keyboard and with touch only, all real complaints, a save from the first released version, reloads in the middle of two boards and between the file, the signature and the signal, and every board by touch in portrait and landscape.
 - **Chapter 3**: the whole chapter in both orders with real moves on every board, everything optional, reloads in the middle of scenes, boards and the evening, and every board by touch in portrait and landscape.
 - **Chapter 2**: the whole chapter in both orders with real moves on every board, all optional finds, reloads in the middle of a board and in the middle of the big scenes, a two-chapter save from the released version, and every board by touch in portrait and landscape.
 - **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
