@@ -126,7 +126,8 @@ export interface Hit {
   label: string;
   disabled?: boolean;
   pressed?: boolean;
-  onClick: () => void;
+  /** `at` is where on the board the finger or the mouse was; undefined when a key pressed it. */
+  onClick: (at?: { x: number; y: number }) => void;
 }
 
 export interface Action {
@@ -164,6 +165,8 @@ export interface PanelSpec {
   draw: (b: Buf, t: number, focus: string | null) => void;
   hits: () => Hit[];
   readout: () => Array<string | [string, 'ok' | 'err']>;
+  /** What has been said or found out, always in view right under the board. */
+  notes?: () => Array<string | [string, 'ok' | 'err']>;
   actions: () => Action[];
   help?: HelpSpec;
   onClose: () => void;
@@ -179,6 +182,10 @@ export interface PanelSpec {
   onFocus?: (id: string | null) => void;
   /** Arrow keys steer something on the board instead of moving between spots. */
   onArrow?: (dir: 'up' | 'down' | 'left' | 'right') => void;
+  /** Letters or floor tiles side by side: exact areas on a phone too, and no cursor pad. A wrong tap costs nothing there. */
+  exact?: boolean;
+  /** Something can be pulled over the board; `start` says whether there is anything at that point. */
+  drag?: { start: (x: number, y: number) => boolean; move: (x: number, y: number) => void; end?: () => void };
 }
 
 export interface PixelPanel extends Modal {
@@ -204,6 +211,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const helpBox = h('div', { class: 'hint-box', 'aria-live': 'polite' });
   const actionRow = h('div', { class: 'button-row' });
   const boardActions = h('div', { class: 'board-actions' });
+  const notesEl = spec.notes ? h('div', { class: 'notes' }) : null;
   const helpBtn = spec.help ? button('', () => revealHelp(), { key: 'H' }) : null;
   const closeBtn = button('Schließen', () => !spec.finishing?.() && spec.onClose(), { key: 'Esc' });
   const hitEls = new Map<string, HTMLButtonElement>();
@@ -271,7 +279,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const titleEl = h('span', { text: titleOf() });
   const head = h('div', { class: 'head' }, h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), titleEl), goalEl);
   const side = h('div', { class: 'side' }, pad, readout, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
-  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}${spec.keys ? ` has-${spec.keys}` : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
+  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}${spec.keys ? ` has-${spec.keys}` : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions, notesEl), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
 
   function layout(): void {
@@ -305,11 +313,39 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     return { x: (hit.x + hit.w / 2) * css - w / 2, y: (hit.y + hit.h / 2) * css - hh / 2, w, h: hh };
   }
 
+  /** Where on the board (in its own dots) something was pointed at. */
+  function spot(e: MouseEvent): { x: number; y: number } {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / css, y: (e.clientY - r.top) / css };
+  }
+  if (spec.drag) {
+    const { start, move, end } = spec.drag;
+    let on = false;
+    boardWrap.addEventListener('pointerdown', (e) => {
+      if (e.button || spec.finishing?.()) return;
+      const p = spot(e);
+      on = start(p.x, p.y);
+      if (on) boardWrap.setPointerCapture(e.pointerId);
+    });
+    boardWrap.addEventListener('pointermove', (e) => {
+      if (!on) return;
+      const p = spot(e);
+      move(p.x, p.y);
+    });
+    for (const n of ['pointerup', 'pointercancel'] as const)
+      boardWrap.addEventListener(n, () => {
+        if (on) end?.();
+        on = false;
+      });
+    // Pulling something must not scroll the page; everywhere else a finger still may.
+    boardWrap.addEventListener('touchmove', (e) => on && e.preventDefault(), { passive: false });
+  }
+
   function placeHits(): void {
     const rects = hits.map(grown);
     // If grown targets would cover each other, keep the exact areas and offer the pad.
     let overlap = false;
-    for (let i = 0; i < rects.length && !overlap; i++)
+    for (let i = 0; i < rects.length && !overlap && !spec.exact; i++)
       for (let j = i + 1; j < rects.length; j++) {
         const a = rects[i];
         const b = rects[j];
@@ -324,7 +360,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     hits.forEach((hit, i) => {
       const el = hitEls.get(hit.id);
       if (!el) return;
-      const r = overlap ? { x: hit.x * css, y: hit.y * css, w: hit.w * css, h: hit.h * css } : rects[i];
+      const r = overlap || spec.exact ? { x: hit.x * css, y: hit.y * css, w: hit.w * css, h: hit.h * css } : rects[i];
       el.style.left = `${r.x}px`;
       el.style.top = `${r.y}px`;
       el.style.width = `${r.w}px`;
@@ -355,7 +391,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           const cur = hits.find((x) => x.id === id);
-          if (cur && !cur.disabled) cur.onClick();
+          if (cur && !cur.disabled) cur.onClick(e.detail ? spot(e) : undefined);
         });
         el.addEventListener('focus', () => {
           focus = id;
@@ -446,11 +482,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
 
   function renderSide(): void {
     renderGuide();
-    readout.innerHTML = '';
-    for (const r of spec.readout()) {
-      if (typeof r === 'string') readout.append(h('div', { text: r }));
-      else readout.append(h('div', { class: r[1], text: r[0] }));
-    }
+    const line = (r: string | [string, 'ok' | 'err']) => (typeof r === 'string' ? h('div', { text: r }) : h('div', { class: r[1], text: r[0] }));
+    readout.replaceChildren(...spec.readout().map(line));
+    notesEl?.replaceChildren(...spec.notes!().map(line));
     // Buttons are rebuilt on every change: keep keyboard focus on the same one.
     const active = document.activeElement as HTMLElement | null;
     const keep = active && (actionRow.contains(active) || boardActions.contains(active)) ? active : null;

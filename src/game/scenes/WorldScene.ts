@@ -15,8 +15,10 @@ import { NavGrid } from '../../core/navgrid';
 import { toScreen, toWorld, type Facing8, type Vec2, type Vec3 } from '../../core/projection';
 import { bakedInfo, hasBaked, type BakedInfo } from '../../art/bake';
 import { lightLevelAt } from '../../art/light';
-import { ensureMonoSheet, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
+import { ensureMonoSheet, klappenPortrait, MONO_LEVEL, portraitCanvas, type ActorKind } from '../../art/actors';
+import { Reel } from '../../art/actors/klappen';
 import { schildPortrait } from '../../art/schilder';
+import { NAME } from '../../content/k4/name';
 import type { Line } from '../../ui/dialogue';
 import { Actor, type ActorOpts } from '../entities/Actor';
 import { hasHat, hatsOn, portraitHats, wearHats } from '../../art/actors/hut';
@@ -65,7 +67,7 @@ export interface AddActorOpts extends ActorOpts {
 }
 
 /** Who acts when somebody speaks; H1-HATZZ often speak at the same time. */
-const WHO_KIND: Partial<Record<string, ActorKind[]>> = { r3mi: ['r3mi'], vtgm: ['vtgm'], gun: ['gun'], zottl: ['zottl'], brad: ['brad'], h1: ['h1'], hatzz: ['hatzz'], h1hatzz: ['h1', 'hatzz'], crow: ['crow'] };
+const WHO_KIND: Partial<Record<string, ActorKind[]>> = { r3mi: ['r3mi'], vtgm: ['vtgm'], gun: ['gun'], zottl: ['zottl'], brad: ['brad'], h1: ['h1'], hatzz: ['hatzz'], h1hatzz: ['h1', 'hatzz'], crow: ['crow'], pruefer: ['pruefer'] };
 /** Until Kapitel 2 these are only voices on the phone. */
 const BY_PHONE: ActorKind[] = ['brad', 'h1', 'hatzz'];
 
@@ -73,6 +75,8 @@ export interface WorldSceneData {
   roomId: RoomId;
   arrival: string;
   attract?: boolean;
+  /** The picture is being turned over: no fade. */
+  wenden?: boolean;
 }
 
 /** How long a finger has to rest on something to look at it instead of using it (ms). */
@@ -147,6 +151,7 @@ export class WorldScene extends Phaser.Scene {
   collision!: CollisionWorld;
   nav!: NavGrid;
   attract = false;
+  private turnedOver = false;
   lightId = '';
   private arrival = 'start';
   private entries: Entry[] = [];
@@ -175,6 +180,8 @@ export class WorldScene extends Phaser.Scene {
   private ready = false;
   private actors = new Map<string, { actor: Actor; entry: Entry; solid: boolean; guest?: boolean }>();
   private solidKey = '';
+  /** What the inspector's portrait shows. */
+  private gesicht = new Reel(NAME);
 
   constructor() {
     super('world');
@@ -185,6 +192,7 @@ export class WorldScene extends Phaser.Scene {
     this.room = ROOMS[data.roomId];
     this.arrival = data.arrival;
     this.attract = !!data.attract;
+    this.turnedOver = !!data.wenden;
     this.entries = [];
     this.sorted = [];
     this.propEntries.clear();
@@ -287,6 +295,11 @@ export class WorldScene extends Phaser.Scene {
       if (voice) return voice;
       const kinds = l.who ? WHO_KIND[l.who] : undefined;
       if (!kinds || (this.app.state.chapter < 2 && BY_PHONE.includes(kinds[0]))) return null;
+      if (kinds[0] === 'pruefer') {
+        // His face turns from one word to the next, letter by letter.
+        this.gesicht.turn(l.mood ?? NAME, this.app.settings.reducedMotion);
+        return klappenPortrait(this.gesicht);
+      }
       if (kinds.length === 1) return portraitCanvas(kinds[0], l.mood ?? 'neutral');
       // Two faces share the frame, one behind the other's shoulder.
       const cv = document.createElement('canvas');
@@ -331,7 +344,7 @@ export class WorldScene extends Phaser.Scene {
     this.ready = true;
     this.sortNow();
     if (!this.attract) {
-      this.cameras.main.fadeIn(this.app.settings.reducedMotion ? 150 : 450, 7, 8, 13);
+      if (!this.turnedOver) this.cameras.main.fadeIn(this.app.settings.reducedMotion ? 150 : 450, 7, 8, 13);
       void this.runEnter();
     }
   }
@@ -897,6 +910,7 @@ export class WorldScene extends Phaser.Scene {
       e.obj?.setDepth(depth);
       for (const a of e.attached) a.obj.setDepth(depth + a.offset);
       e.actor?.hat?.img.setDepth(depth + DEPTH_STEP / 2);
+      e.actor?.klappen?.img.setDepth(depth + DEPTH_STEP / 2);
       depth += DEPTH_STEP;
     }
     this.thinHats();
@@ -1179,6 +1193,7 @@ export class WorldScene extends Phaser.Scene {
 
   private actOnLine(l: Line): void {
     const kinds = l.who ? WHO_KIND[l.who] : undefined;
+    if (l.who === 'pruefer') this.zeigt(l.mood ?? NAME);
     for (const { actor } of this.actors.values()) {
       if (actor.walking) continue;
       if (kinds?.includes(actor.kind)) {
@@ -1186,6 +1201,12 @@ export class WorldScene extends Phaser.Scene {
         if (actor.hasAction(act)) actor.play(act);
       } else if (actor.currentAction.startsWith('talk')) actor.play('idle');
     }
+  }
+
+  /** The inspector's display turns to a word, with the sound that belongs to it. */
+  zeigt(word: string, stay?: number): void {
+    for (const { actor } of this.actors.values())
+      if (actor.klappen?.show(word, actor.calm, stay)) this.app.audio.sfx('klappen', { volume: 0.4 });
   }
 
   private stopTalking(_l: Line | null): void {

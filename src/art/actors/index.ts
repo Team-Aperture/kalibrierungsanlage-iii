@@ -12,6 +12,8 @@ import { buildBrad } from './bradf1sh';
 import { buildGunibande } from './gunibande';
 import { buildR3mi } from './r3mi';
 import { buildCrow } from './n3cr0w';
+import { Reel } from './klappen';
+import { buildPruefer, prueferPortrait } from './pruefer';
 import { buildH1, buildHatzz } from './schluessel';
 import { buildVtgm } from './vtgm';
 import { buildZottl } from './zottl';
@@ -36,9 +38,11 @@ export interface ActorFrames {
   maxStep?: number;
   /** Per frame: where a hat sits (relative to the feet) and how far the head leans. */
   heads?: Array<[x: number, y: number, tilt: number]>;
+  /** Per frame: the middle of a split-flap display (relative to the feet) and its lean, or null from behind. */
+  display?: Array<[x: number, y: number, tilt: number] | null>;
 }
 
-export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad' | 'crow';
+export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad' | 'crow' | 'pruefer';
 
 const BUILDERS: Record<ActorKind, () => ActorFrames> = {
   r3mi: buildR3mi,
@@ -49,6 +53,7 @@ const BUILDERS: Record<ActorKind, () => ActorFrames> = {
   hatzz: buildHatzz,
   brad: buildBrad,
   crow: buildCrow,
+  pruefer: buildPruefer,
 };
 
 /** Palette steps per light level (dark → bright), matching the player's six levels. */
@@ -89,16 +94,25 @@ export function monoOf(c: number, four: readonly number[]): number {
   return monoPick(four, ((v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11) / 256);
 }
 
+/** Which colours a monochrome sheet was last painted in. */
+const monoRamp = new Map<string, string>();
+
 /** Recolours a sprite sheet with the few colours of a monochrome room, by brightness; frames are kept. */
 export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonly number[]): void {
   const key = `${base}@${MONO_LEVEL}`;
-  if (scene.textures.exists(key)) return;
+  const old = scene.textures.exists(key) ? (scene.textures.get(key) as Phaser.Textures.CanvasTexture) : null;
+  // One room is green, another one red: whoever has been in the first must not stay green in the second.
+  if (old && monoRamp.get(key) === four.join()) return;
+  monoRamp.set(key, four.join());
   const src = scene.textures.get(`${base}@4`);
   const from = src.getSourceImage() as HTMLCanvasElement;
-  const cv = document.createElement('canvas');
-  cv.width = from.width;
-  cv.height = from.height;
+  const cv = old?.canvas ?? document.createElement('canvas');
+  if (!old) {
+    cv.width = from.width;
+    cv.height = from.height;
+  }
   const g = cv.getContext('2d')!;
+  g.clearRect(0, 0, cv.width, cv.height);
   g.drawImage(from, 0, 0);
   const img = g.getImageData(0, 0, cv.width, cv.height);
   const u32 = new Uint32Array(img.data.buffer);
@@ -107,6 +121,10 @@ export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonl
     u32[i] = monoPick(four, (img.data[i * 4] * 0.3 + img.data[i * 4 + 1] * 0.59 + img.data[i * 4 + 2] * 0.11) / 256);
   }
   g.putImageData(img, 0, 0);
+  if (old) {
+    old.refresh();
+    return;
+  }
   const tex = scene.textures.addCanvas(key, cv)!;
   for (const name of src.getFrameNames()) {
     const f = src.frames[name as keyof typeof src.frames] as Phaser.Textures.Frame;
@@ -148,15 +166,34 @@ export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): Actor
 /** A 32×32 portrait as a canvas (for the dialogue box), or null. */
 export function portraitCanvas(kind: ActorKind, mood: string): HTMLCanvasElement | null {
   const a = actorFrames(kind);
-  const p = a.portraits?.[mood] ?? (a.portraits ? Object.values(a.portraits)[0] : undefined);
+  // The inspector's face is whatever stands on it.
+  const p = kind === 'pruefer' && mood !== 'neutral' ? prueferPortrait(mood) : (a.portraits?.[mood] ?? (a.portraits ? Object.values(a.portraits)[0] : undefined));
   if (!p) return null;
   const cv = document.createElement('canvas');
   cv.width = 32;
   cv.height = 32;
+  paint(cv, p);
+  return cv;
+}
+
+function paint(cv: HTMLCanvasElement, p: Uint8Array): void {
   const ctx = cv.getContext('2d')!;
   const img = ctx.createImageData(32, 32);
   const u32 = new Uint32Array(img.data.buffer);
   for (let i = 0; i < 32 * 32; i++) u32[i] = p[i] === 255 ? 0 : PALETTE_U32[p[i]];
   ctx.putImageData(img, 0, 0);
+}
+
+/** The inspector's portrait while his flaps turn from one word to the next. */
+export function klappenPortrait(reel: Reel): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 32;
+  const show = (): void => paint(cv, prueferPortrait(reel.text, reel.turning));
+  show();
+  const timer = window.setInterval(() => {
+    reel.tick(0.045);
+    show();
+    if (reel.still) window.clearInterval(timer);
+  }, 45);
   return cv;
 }

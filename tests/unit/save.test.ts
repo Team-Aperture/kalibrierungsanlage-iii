@@ -231,10 +231,10 @@ describe('save file v2 and migration', () => {
     }
     // There is nothing after the last one yet.
     const g = new GameState();
-    g.reset(defaultSave(3));
+    g.reset(defaultSave(4));
     g.data.chapterComplete = true;
-    g.useChapter(3, true);
-    expect(Object.keys(g.file.slots)).toEqual(['0', '3']);
+    g.useChapter(4, true);
+    expect(Object.keys(g.file.slots)).toEqual(['0', '4']);
   });
 
   it('chapter 1 starts on the walkway with the prologue already done', () => {

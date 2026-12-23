@@ -331,7 +331,9 @@ function basePose(): Pose {
   };
 }
 
-const HIP_Y = 11.0, THIGH = 5.0, SHIN = 4.6, UPPER = 4.2, FORE = 4.0;
+const HIP_Y = 11.0, THIGH = 5.0, SHIN = 4.6;
+/** Arm lengths; in the two poses people take photos of, he stretches as far as he can. */
+let UPPER = 4.2, FORE = 4.0;
 const WAIST_Y = 13.2, SHOULDER_Y = 19.6, SHOULDER_X = 3.8, NECK_Y = 21.4;
 
 const FOOT_KEY: Record<string, number> = { a: 8, b: 6, c: 4 };
@@ -715,6 +717,35 @@ function hold(f: number): Pose {
   return p;
 }
 
+/** Kapitel 4: caught in the middle of a step, one foot in a bucket. He has been told to stand still. */
+function starr(f: number): Pose {
+  const p = basePose();
+  p.handR = [10.6, 24.6 + (f ? 0.4 : 0), 1.2];
+  p.handL = [-10.4, 22.4 - (f ? 0.4 : 0), 0.6];
+  p.footR = [1.6, 0.4, 0.8];
+  p.footL = [-7.2, 8.8, 1.2];
+  p.sway = -0.1;
+  p.headRoll = 0.12;
+  p.eye = 'wide';
+  p.antX = f ? 1.2 : 1.6;
+  p.antY = -0.4;
+  p.bob = 0.4;
+  return p;
+}
+
+/** Kapitel 4: holds a torch in front of him with both hands (whoever draws the scene adds the torch). */
+function lampe(f: number): Pose {
+  const p = basePose();
+  p.handR = [4.6, 20.4, 8.4];
+  p.handL = [-1.0, 19.4, 8.0];
+  p.eye = f === 1 ? 'half' : 'wide';
+  p.headRoll = -0.06;
+  p.antX = 0.8;
+  p.antY = 0.6;
+  p.bob = 0.4;
+  return p;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Assembly
 // ---------------------------------------------------------------------------------------------
@@ -749,6 +780,10 @@ export function buildR3mi(): ActorFrames {
   def('note', 6, 6, false, FRONT, note);
   def('press', 5, 8, false, ALL, press);
   def('hold', 4, 4, true, FRONT, hold);
+  [UPPER, FORE] = [5.2, 5.0];
+  def('starr', 2, 2, true, ALL, starr);
+  def('lampe', 4, 2, true, ALL, lampe);
+  [UPPER, FORE] = [4.2, 4.0];
   const portraits: Record<string, Uint8Array> = {};
   for (const m of Object.keys(FACES)) portraits[m] = renderPortraitR3mi(FACES[m]);
   cache = { w: W, h: H, ax: AX, ay: AY, frames, anims, portraits };

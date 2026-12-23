@@ -1,8 +1,11 @@
 import type { Facing8 } from '../core/projection';
 import type { Seat } from '../game/puzzles/k0/welle';
+import type { Punkt, Schnur } from '../game/puzzles/k4/standpunkt';
+import type { Griff } from '../game/puzzles/k4/schatten';
+import type { Wer } from '../game/puzzles/k4/versteck';
 
-export type ChapterId = 0 | 1 | 2 | 3;
-export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2, 3];
+export type ChapterId = 0 | 1 | 2 | 3 | 4;
+export const CHAPTER_IDS: readonly ChapterId[] = [0, 1, 2, 3, 4];
 
 export type RoomId =
   | 'wartungszelle'
@@ -30,12 +33,20 @@ export type RoomId =
   | 'gruft'
   | 'spielhalle'
   | 'kulisse'
-  | 'mikro';
+  | 'mikro'
+  // Kapitel 4
+  | 'foyer'
+  | 'rueckgang'
+  | 'schilder'
+  | 'sektor'
+  | 'kammer'
+  | 'buehne'
+  | 'dunkelkammer';
 
 /** Persistent door progression: LOCKED → POWERED → UNLOCKED → OPEN. */
 export type DoorState = 'LOCKED' | 'POWERED' | 'UNLOCKED' | 'OPEN';
 
-export type ItemId = 'ausweis' | 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken';
+export type ItemId = 'ausweis' | 'sicherung' | 'tasse' | 'spindschluessel' | 'kurbel' | 'kappe' | 'siegel' | 'linsen' | 'rohling' | 'marken' | 'spiegel' | 'foto';
 
 /** One chapter's world: everything the rooms of that chapter read and write. */
 export interface SaveData {
@@ -60,13 +71,14 @@ export interface SaveData {
   /** Chapter-2 progress (inert in the other chapters). */
   k2: K2Data;
   k3: K3Data;
+  k4: K4Data;
 }
 
 /** The whole save: one slot per chapter, and which one "Fortsetzen" resumes. */
 export interface SaveFile {
   v: 2;
   current: ChapterId;
-  slots: { 0?: SaveData; 1?: SaveData; 2?: SaveData; 3?: SaveData };
+  slots: { 0?: SaveData; 1?: SaveData; 2?: SaveData; 3?: SaveData; 4?: SaveData };
   savedAt: number;
 }
 
@@ -145,6 +157,32 @@ export interface K3Data {
   eier: string[];
   /** What the player left in the Zwischenspeicher. */
   gabe: 'tipp' | 'zeichnung' | 'zwieback' | null;
+}
+
+/** Everything Kapitel 4 has to remember about its boards. */
+export interface K4Data {
+  /** Rätsel 1 – who is behind which flat. */
+  versteck: { round: number; plaetze: Array<Wer | null>; solved: boolean; help: number };
+  /** Rätsel 2 – the signs chosen to be turned. */
+  stichprobe: { round: number; wahl: number[]; solved: boolean; help: number };
+  /** Rätsel 3 – the joints of the folding ruler. */
+  zollstock: { round: number; falten: boolean[]; solved: boolean; help: number };
+  /** Rätsel 4 – strings over the floor plan, and the tile the camera stands on (Wartungssektor) … */
+  standpunkt: { round: number; schnuere: Schnur[]; ort: Punkt | null; solved: boolean; help: number };
+  /** … and once more on the stage, with a mirror. */
+  kreuz: { schnuere: Schnur[]; ort: Punkt | null; solved: boolean; help: number };
+  /** Rätsel 5 – which board hangs where. */
+  zwei: { round: number; hang: number[]; solved: boolean; help: number };
+  /** Rätsel 6 – what is held up in front of the lamp. */
+  schatten: { round: number; griffe: Griff[]; solved: boolean; help: number };
+  /** Rätsel 7 – the prints on the line. */
+  leine: { round: number; klammern: Array<string | null>; solved: boolean; help: number };
+  /** Optional – words with two sides. */
+  girlande: { round: number; solved: boolean; help: number };
+  /** Things the player has looked behind. */
+  rueckseiten: string[];
+  /** „Für wen?“ – the answer in field nine. */
+  fuerWen: 'spieler3' | 'naechste' | 'uns' | null;
 }
 
 export interface K2Data {

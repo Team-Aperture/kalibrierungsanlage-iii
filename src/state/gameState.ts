@@ -12,10 +12,11 @@ import { defaultFile, defaultSave, normalize } from './save';
 import { normalizeK1 } from './k1';
 import { normalizeK2 } from './k2';
 import { normalizeK3 } from './k3';
-import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type K1Data, type K2Data, type K3Data, type RoomId, type SaveData, type SaveFile } from './types';
+import { normalizeK4 } from './k4';
+import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type K1Data, type K2Data, type K3Data, type K4Data, type RoomId, type SaveData, type SaveFile } from './types';
 
 export interface StateEvents extends Record<string, unknown> {
-  change: { kind: 'flag' | 'item' | 'door' | 'seen' | 'room' | 'k0' | 'k1' | 'k2' | 'k3'; key: string };
+  change: { kind: 'flag' | 'item' | 'door' | 'seen' | 'room' | 'k0' | 'k1' | 'k2' | 'k3' | 'k4'; key: string };
 }
 
 export class GameState extends Emitter<StateEvents> {
@@ -40,6 +41,7 @@ export class GameState extends Emitter<StateEvents> {
     d.k1 = normalizeK1(d.k1);
     d.k2 = normalizeK2(d.k2);
     d.k3 = normalizeK3(d.k3);
+    d.k4 = normalizeK4(d.k4);
     normalize(d);
     this.file.slots[d.chapter] = d;
     this.file.current = d.chapter;
@@ -53,6 +55,7 @@ export class GameState extends Emitter<StateEvents> {
         s.k1 = normalizeK1(s.k1);
         s.k2 = normalizeK2(s.k2);
         s.k3 = normalizeK3(s.k3);
+        s.k4 = normalizeK4(s.k4);
         normalize(s);
       }
     }
@@ -116,6 +119,14 @@ export class GameState extends Emitter<StateEvents> {
 
   k3Changed(key: string): void {
     this.emit('change', { kind: 'k3', key });
+  }
+
+  get k4(): K4Data {
+    return this.data.k4;
+  }
+
+  k4Changed(key: string): void {
+    this.emit('change', { kind: 'k4', key });
   }
 
   k2Changed(key: string): void {

@@ -111,6 +111,8 @@ export interface RoomDef {
   exits?: ExitDef[];
   /** Ambient sound for this room (set on enter). */
   ambience?: (s: GameState) => import('../../audio/audio').Ambience;
+  /** The room on the other side of the same wall: going there turns the picture over. */
+  wenden?: RoomId;
   bake: (scene: Phaser.Scene, progress: (p: number) => void) => Promise<void>;
   setup?: (ctx: ScriptCtx) => RoomHooks;
   onEnter?: (ctx: ScriptCtx, arrival: string) => Promise<void>;

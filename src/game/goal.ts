@@ -5,9 +5,44 @@
 
 import type { GameState } from '../state/gameState';
 import * as K0 from './k0/story';
+import * as K4 from './k4/story';
 import { benchDone, bothWings, eastDone, hintSent, liveDone, met, offered, reiheDone, shiftDone, westDone } from './k1/story';
 import { awake, dawn, doorOpen, gathered, hasLenses, hasSeal, level, remiOut, signed, underway, upstairs } from './k2/story';
 import { abend, anzahl, duoDone, enthuellt, fuenfOffen, gesendet, gruftDone, inside, kontrastDone, metCrow, mikroDone, passwortDone, springDone, verbenDone, vier, vierOffen, vorbei, zwei } from './k3/story';
+
+/** Kapitel 4: two jobs at a time, and whoever stands in the right room reads the finer detail. */
+function bitteWenden(s: GameState): string | null {
+  const room = s.room;
+  if (!K4.versteckt(s)) return null;
+  if (!K4.namenDone(s)) return 'Häng im Foyer an jede Kulisse das Namensschild von dem, der dahinter steht.';
+  if (!K4.getroffen(s)) {
+    if (!K4.hintenOffen(s)) return null;
+    return room === 'rueckgang' ? 'Sprich mit dem Prüfer.' : 'Geh durch die gemalte Tür in der Mitte. Sie ist gar nicht gemalt.';
+  }
+  if (!K4.beides(s)) {
+    if (room === 'schilder' && !K4.schilderDone(s)) return 'Prüf bei Z0TTL-77 die Schilder, aber nur die nötigen.';
+    if (K4.schilderDone(s)) return 'Es fehlen noch vier Griffe: Falte im Rückgang den Zollstock zusammen.';
+    if (K4.stockDone(s)) return 'Es fehlt noch ein Schild. Z0TTL-77 ist im Schilderlager, gleich links im Rückgang.';
+    return 'Kammer 04 braucht vier Griffe (Tisch im Rückgang) und ein Schild (Schilderlager links).';
+  }
+  if (!K4.zweiteHaelfte(s)) return room === 'rueckgang' ? null : 'Bring alles zu SDBH-R in den Rückgang.';
+  if (!K4.gebaut(s)) {
+    if (room === 'sektor' && !K4.leiterDone(s)) return 'Finde am Plan heraus, wo die Kamera auf den beiden Fotos stand.';
+    if (room === 'buehne' && !K4.wandDone(s)) return 'Häng mit N3-CR0W die Bretter auf, bis man sie von vorn und von hinten lesen kann.';
+    if (K4.leiterDone(s)) return 'N3-CR0W wartet auf der Bühne mit den Brettern für die Wand.';
+    if (K4.wandDone(s)) return 'Die Leiter fehlt noch. Sie steht im Wartungssektor, hinten rechts im Rückgang.';
+    return 'Es fehlen eine Leiter (Wartungssektor) und eine Wand (Bühne). Beides geht vom Rückgang ab.';
+  }
+  if (!K4.alleDa(s)) return room === 'buehne' ? null : 'Alle warten auf der Bühne auf dich.';
+  if (!K4.bilderDone(s)) return room === 'buehne' ? 'Leg an der Lampe die drei Schattenbilder zusammen.' : 'Auf der Bühne fehlen noch die Schattenbilder für die Lampe.';
+  if (!K4.geprobt(s)) return null;
+  if (!K4.kreuzDone(s)) return room === 'buehne' ? 'Finde am Plan heraus, wo damals die Kamera stand.' : 'Auf der Bühne wartet der Plan: Wo stand damals die Kamera?';
+  if (!K4.fotografiert(s)) return room === 'buehne' ? 'Stell dich auf das Kreidekreuz.' : 'Auf der Bühne wartet das Kreidekreuz auf dich.';
+  if (!K4.leineDone(s)) return room === 'dunkelkammer' ? 'Häng die Abzüge auf: Auf jedem Foto ist das Foto davor zu sehen.' : 'Entwickelt das Foto in der Dunkelkammer, ganz links hinten im Rückgang.';
+  if (!K4.ringDone(s)) return null;
+  if (!K4.geurteilt(s)) return room === 'foyer' ? 'Sprich mit SDBH-R.' : 'Im Foyer wartet SDBH-R mit dem Formular.';
+  return K4.vorbei(s) ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
+}
 
 /** Kapitel 0: every line also has to make sense for somebody who has wandered off meanwhile. */
 function prologue(s: GameState): string | null {
@@ -126,5 +161,5 @@ function nochEineRunde(s: GameState): string | null {
 }
 
 export function goalFor(s: GameState): string | null {
-  return s.chapter === 0 ? prologue(s) : s.chapter === 1 ? nachDir(s) : s.chapter === 2 ? imUmlauf(s) : nochEineRunde(s);
+  return s.chapter === 0 ? prologue(s) : s.chapter === 1 ? nachDir(s) : s.chapter === 2 ? imUmlauf(s) : s.chapter === 3 ? nochEineRunde(s) : bitteWenden(s);
 }

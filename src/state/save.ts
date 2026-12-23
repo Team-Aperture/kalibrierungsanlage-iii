@@ -10,11 +10,13 @@
  * save exists, v1 is never read again.
  */
 
+import { FO, RG } from '../content/rooms/k4.layout';
 import type { Facing8 } from '../core/projection';
 import { ausAlpha06, defaultK0, doneK0, normalizeChapter0, validateK0 } from './k0';
 import { defaultK1, validateK1 } from './k1';
 import { defaultK2, validateK2 } from './k2';
 import { defaultK3, marken, validateK3 } from './k3';
+import { defaultK4, validateK4 } from './k4';
 import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type RoomId, type SaveData, type SaveFile } from './types';
 
 export const SAVE_KEY = 'ka3.save.v2';
@@ -25,8 +27,9 @@ const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
   1: ['schleuse', 'wartungszelle', 'pausenraum', 'vorraum', 'musterhalle', 'magazin', 'ruecksteg', 'rangierboden', 'lacknische', 'hauspost', 'regie'],
   2: ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'],
   3: ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'],
+  4: ['foyer', 'rueckgang', 'schilder', 'sektor', 'kammer', 'buehne', 'dunkelkammer'],
 };
-const ITEMS: ItemId[] = ['ausweis', 'sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken'];
+const ITEMS: ItemId[] = ['ausweis', 'sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken', 'spiegel', 'foto'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 
@@ -68,6 +71,7 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     k1: defaultK1(),
     k2: defaultK2(),
     k3: defaultK3(),
+    k4: defaultK4(),
   };
   if (chapter === 1) {
     // Chapter 1 opens where chapter 0 ended: on the walkway, by Schleuse 0-2.
@@ -86,6 +90,12 @@ export function defaultSave(chapter: ChapterId = 0): SaveData {
     // Chapter 3 starts in the closed wing the window was blinking in.
     d.room = 'fluegelc';
     d.player = { ...FLUEGEL_START };
+    d.doors = {};
+  }
+  if (chapter === 4) {
+    // Chapter 4 starts at the front door for once, in the middle of the carpet.
+    d.room = 'foyer';
+    d.player = { ...FO.arrivals.start };
     d.doors = {};
   }
   return d;
@@ -143,6 +153,7 @@ export function validateSave(raw: unknown, chapter: ChapterId = 0): SaveData | n
   d.k1 = chapter === 1 ? validateK1(raw.k1) : defaultK1();
   d.k2 = chapter === 2 ? validateK2(raw.k2) : defaultK2();
   d.k3 = chapter === 3 ? validateK3(raw.k3) : defaultK3();
+  d.k4 = chapter === 4 ? validateK4(raw.k4) : defaultK4();
   return normalize(d);
 }
 
@@ -155,6 +166,7 @@ export function normalize(d: SaveData): SaveData {
   const f = d.flags;
   if (d.chapter === 2) return normalizeChapter2(d);
   if (d.chapter === 3) return normalizeChapter3(d);
+  if (d.chapter === 4) return normalizeChapter4(d);
   normalizeChapter0(d);
   if (d.chapter === 1) {
     // Beyond Schleuse 0-2 only once it has been opened from the other side.
@@ -190,6 +202,33 @@ function normalizeChapter3(d: SaveData): SaveData {
   if (!open.includes(d.room)) {
     d.room = f['k3.tuer'] ? 'archiv' : 'fluegelc';
     d.player = f['k3.tuer'] ? { ...ARCHIV_START } : { ...FLUEGEL_START };
+  }
+  return d;
+}
+
+/** Kapitel 4: which doors are open, and what the player carries, follows from what is done. */
+function normalizeChapter4(d: SaveData): SaveData {
+  const k = d.k4;
+  const f = d.flags;
+  if (k.versteck.solved) f['k4.intro'] = true;
+  if (k.stichprobe.solved || k.zollstock.solved) f['k4.treffen'] = true;
+  if (f['k4.treffen']) f['k4.hinten'] = true;
+  if (k.standpunkt.solved || k.zwei.solved) f['k4.zwei'] = true;
+  if (k.schatten.solved) f['k4.alle'] = true;
+  if (k.kreuz.solved) f['k4.probe'] = true;
+  if (k.leine.solved) f['k4.foto'] = true;
+  d.inventory = [];
+  if (f['k4.treffen']) d.inventory.push('spiegel');
+  if (f['k4.treffen'] && !f['k4.urteil']) d.inventory.push('foto');
+  const open: RoomId[] = ['foyer'];
+  if (k.versteck.solved && f['k4.hinten']) open.push('rueckgang');
+  if (f['k4.treffen']) open.push('schilder');
+  if (f['k4.zwei'] && k.stichprobe.solved && k.zollstock.solved) open.push('sektor', 'buehne', 'kammer');
+  if (f['k4.foto'] && k.kreuz.solved) open.push('dunkelkammer');
+  if (!open.includes(d.room)) {
+    const back = open.includes('rueckgang');
+    d.room = back ? 'rueckgang' : 'foyer';
+    d.player = back ? { ...RG.arrivals.fromFoyer } : { ...FO.arrivals.start };
   }
   return d;
 }

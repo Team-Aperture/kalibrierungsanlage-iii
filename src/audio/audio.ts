@@ -62,7 +62,12 @@ export type SfxName =
   | 'knock'
   | 'win8'
   | 'klack'
-  | 'boing';
+  | 'boing'
+  | 'klappen'
+  | 'wenden'
+  | 'klingel'
+  | 'foto'
+  | 'sticker';
 
 export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet' | 'rain' | 'drive' | 'water' | 'wind';
 
@@ -370,6 +375,44 @@ export class AudioEngine {
         break;
       case 'whir':
         this.tone('sawtooth', 300, 420, t, 0.4, 0.02 * v, out, 0.05);
+        break;
+      case 'klappen':
+        // Six flaps, the left ones first: a railway station in a teacup.
+        for (let i = 0; i < 14; i++) {
+          const at = t + 0.01 + i * 0.031 + (i % 3) * 0.004;
+          this.burst(at, 0.014, (0.1 + (i % 4) * 0.025) * v, 'bandpass', 2600 + (i % 5) * 420, 4, out);
+          if (i % 2 === 0) this.tone('square', 190 + (i % 3) * 22, 150, at, 0.012, 0.018 * v, out);
+        }
+        break;
+      case 'wenden':
+        // A very large sheet of card, turned over by the corner.
+        this.burst(t, 0.34, 0.16 * v, 'bandpass', 420, 1.2, out, 1700);
+        this.burst(t + 0.3, 0.05, 0.2 * v, 'lowpass', 900, 1, out);
+        this.tone('triangle', 130, 90, t + 0.3, 0.07, 0.09 * v, out);
+        break;
+      case 'klingel':
+        // A bicycle bell, twice, as polite as a bicycle bell can be.
+        for (const [ring, loud] of [[0, 1], [0.42, 0.8]] as const)
+          for (let i = 0; i < 6; i++) {
+            const at = t + ring + i * 0.042;
+            this.tone('sine', 2637, 2630, at, 0.32, 0.05 * v * loud, out, 0.001);
+            this.tone('sine', 5480, 5470, at, 0.16, 0.022 * v * loud, out, 0.001);
+            this.burst(at, 0.008, 0.07 * v * loud, 'highpass', 5000, 1, out);
+          }
+        break;
+      case 'foto':
+        // An old camera: mirror up, shutter, mirror down.
+        this.burst(t, 0.02, 0.32 * v, 'bandpass', 1500, 2, out);
+        this.tone('square', 240, 120, t, 0.03, 0.05 * v, out);
+        this.burst(t + 0.09, 0.03, 0.38 * v, 'bandpass', 2400, 2, out);
+        this.burst(t + 0.2, 0.025, 0.24 * v, 'bandpass', 1100, 2, out);
+        this.tone('triangle', 170, 110, t + 0.2, 0.05, 0.06 * v, out);
+        break;
+      case 'sticker':
+        // Peeled off, held up, pressed on with the thumb.
+        this.burst(t, 0.12, 0.09 * v, 'highpass', 2400, 1, out, 5200);
+        this.burst(t + 0.2, 0.03, 0.22 * v, 'lowpass', 700, 1, out);
+        this.tone('sine', 520, 880, t + 0.2, 0.09, 0.07 * v, out);
         break;
       case 'paper':
         for (let i = 0; i < 8; i++) this.burst(t + i * 0.05, 0.03, 0.06 * v, 'highpass', 3500, 1, out);

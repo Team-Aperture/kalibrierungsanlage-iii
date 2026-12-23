@@ -157,6 +157,8 @@ export interface K1RoomSpec {
   cast?: CastSpot[];
   setup?: (ctx: ScriptCtx) => RoomHooks;
   onEnter?: (ctx: ScriptCtx, arrival: string) => Promise<void>;
+  /** The room on the other side of the same wall: going there turns the picture over. */
+  wenden?: RoomId;
 }
 
 export function k1Room(spec: K1RoomSpec): RoomDef {
@@ -178,6 +180,7 @@ export function k1Room(spec: K1RoomSpec): RoomDef {
     zones: spec.zones,
     cast: spec.cast,
     exits: spec.exits,
+    wenden: spec.wenden,
     ambience: spec.ambience ?? (() => 'hum'),
     bake: async (scene, progress) => {
       await bakeK1(scene, spec.id, spec.bg, spec.jobs(), spec.lighting, progress, spec.pad);
