@@ -80,7 +80,7 @@ export const PRUEFUNGEN: Pruefung[] = [
     schilder: [
       vorn('gelb', 'NICHT DRÄNGELN', 'name', 'FÜR HATZZ'),
       hinten('leer', '', 'gelb', 'VIELLEICHT'),
-      vorn('rot', 'VORSICHT, SCHILD', 'grund', 'STOLPERGEFAHR'),
+      vorn('rot', 'VORSICHT, SCHILD', 'grund', 'STOLPER- GEFAHR'),
       hinten('name', 'FÜR V-TGM', 'gelb', 'KEIN SPIEGEL'),
       hinten('grund', 'FALSCHE TÜR', 'rot', 'KÜCHE'),
       vorn('gruen', 'WINKEN ERLAUBT', 'leer'),

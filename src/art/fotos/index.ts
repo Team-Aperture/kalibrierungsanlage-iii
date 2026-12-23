@@ -133,3 +133,13 @@ export const alsBild = (px: Uint8Array, w: number): HTMLCanvasElement => {
   g.putImageData(im, 0, 0);
   return c;
 };
+/** The whole picture, dot by dot, as palette indices. */
+export const ganz = once((b: Bild): Uint8Array => {
+  const nr = new Map(Array.from(PALETTE_U32, (v, i) => [v, i] as const));
+  return Uint8Array.from(new Uint32Array(foto(b).getContext('2d')!.getImageData(0, 0, FW, FH).data.buffer), (v) => nr.get(v) ?? 0);
+});
+/** Folds and scratches of the old print; -1 where there are none. */
+export const alt = once((_: void): Int8Array => {
+  const nr = new Map(Array.from(PALETTE_U32, (v, i) => [v, i] as const));
+  return Int8Array.from(new Uint32Array(altesPapier(0).getContext('2d')!.getImageData(0, 0, FW, FH).data.buffer), (v) => (v >>> 24 ? (nr.get(v) ?? -1) : -1));
+});
