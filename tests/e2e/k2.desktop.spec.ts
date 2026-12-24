@@ -217,7 +217,7 @@ test('Kapitel 2: lenses first, lever left alone, reloads, everything there is to
 });
 
 test('Kapitel 2: a reload in the middle of the rescue, the platform and the sunrise loses nothing', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(1_200_000);
   const errors = collectErrors(page);
   const here = (...ids: string[]) => page.evaluate((x) => x.filter((id) => !!window.__ka3.scene.actor(id)?.visible), ids);
   const flags = ['k2.intro', 'k2.h1wach', 'k2.hatzzwach', 'k2.hebel', 'k2.lever', 'k2.vl', 'k2.siegel', 'k2.fb', 'k2.linsen', 'k2.lh', 'k2.leuchter', 'k2.linsen.drin', 'k2.tuer'];

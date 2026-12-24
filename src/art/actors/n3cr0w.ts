@@ -46,16 +46,25 @@ interface Pose {
 }
 
 type P2 = readonly [number, number];
+/** Fills a polygon: one row of pixels at a time, and there only between the places where its edges cross the row. */
 function poly(a: Img, pts: P2[], col: (x: number, y: number) => number): void {
-  each(a, (x, y) => {
-    let inside = false;
+  const cuts: number[] = [];
+  for (let py = 0; py < a.h; py++) {
+    const y = py + 0.5;
+    cuts.length = 0;
     for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const [xi, yi] = pts[i];
-      const [xj, yj] = pts[j];
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      const p = pts[i];
+      const q = pts[j];
+      if (p[1] > y !== q[1] > y) cuts.push(((q[0] - p[0]) * (y - p[1])) / (q[1] - p[1]) + p[0]);
     }
-    return inside ? col(x, y) : T;
-  });
+    cuts.sort((p, q) => p - q);
+    for (let k = 0; k + 1 < cuts.length; k += 2)
+      for (let px = Math.max(0, Math.floor(cuts[k] - 0.5)); px < a.w && px + 0.5 < cuts[k + 1]; px++) {
+        if (px + 0.5 < cuts[k]) continue;
+        const c = col(px + 0.5, y);
+        if (c !== T) a.p[py * a.w + px] = c;
+      }
+  }
 }
 function stroke(a: Img, x0: number, y0: number, x1: number, y1: number, c: number): void {
   const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.6));
@@ -412,13 +421,19 @@ export function buildCrow(): ActorFrames {
   const anims: Record<string, ActorAnim> = {};
   for (const [name, d] of Object.entries(DEFS)) {
     const seated = name.startsWith('sitz');
+    const view = (back: boolean): Img[] =>
+      d.poses.map((p) => {
+        const up = drawCrow({ ...STAND, ...p, back });
+        return seated ? sitDown(up) : up;
+      });
+    // Each side is drawn once; looking the other way is the same picture, mirrored.
+    const front = view(false);
+    const rear = seated ? [] : view(true);
     for (const f of ['se', 'sw', 'ne', 'nw'] as const) {
       const back = f === 'ne' || f === 'nw';
       if (seated && back) continue;
       const ids: number[] = [];
-      for (const p of d.poses) {
-        const up = drawCrow({ ...STAND, ...p, back });
-        const pic = seated ? sitDown(up) : up;
+      for (const pic of back ? rear : front) {
         frames.push((f === 'sw' || f === 'nw' ? mirrorX(pic) : pic).p);
         ids.push(frames.length - 1);
       }

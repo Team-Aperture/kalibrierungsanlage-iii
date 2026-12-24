@@ -37,19 +37,30 @@ export async function boot(page: Page, query = ''): Promise<void> {
   await page.waitForFunction(() => window.__ka3?.mode === 'menu', null, { timeout: 90_000 });
 }
 
-export async function newGame(page: Page): Promise<void> {
+export async function newGame(page: Page): Promise<number> {
   await page.click('#btn-new');
-  await wakeUp(page);
+  return wakeUp(page);
 }
 
-/** Skips the opening film and waits until the player can move in the maintenance cell. */
-export async function wakeUp(page: Page): Promise<void> {
+/**
+ * Skips the opening film and waits until the player can move in the maintenance cell.
+ * Returns how many seconds that took on the game's own clock. The clock on the wall is no use here:
+ * a slow machine draws few pictures, and the game then takes longer by design.
+ */
+export async function wakeUp(page: Page): Promise<number> {
   await page.click('.film-skip');
-  // The first interactive moment must arrive within ~30 seconds.
-  await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && window.__ka3.ui.dialogue.open, null, { timeout: 30_000 });
+  await page.waitForFunction(() => !!window.__ka3.scene && !window.__ka3.scene.attract, null, { timeout: 60_000 });
+  const clock = await page.evaluateHandle(() => window.__ka3.scene.time.delayedCall(1e9, () => undefined));
+  await page.waitForFunction(() => window.__ka3.state.flag('intro.done') && window.__ka3.ui.dialogue.open, null, { timeout: 120_000 });
+  const seconds = await clock.evaluate((timer: any) => {
+    const s = timer.getElapsedSeconds() as number;
+    timer.remove(false);
+    return s;
+  });
   // A few lines say where this is and why; then the player is free to move.
   await dismissDialogue(page);
-  await page.waitForFunction(() => !window.__ka3.scene?.inputLocked, null, { timeout: 5_000 });
+  await page.waitForFunction(() => !window.__ka3.scene?.inputLocked, null, { timeout: 20_000 });
+  return seconds;
 }
 
 export async function continueGame(page: Page): Promise<void> {
