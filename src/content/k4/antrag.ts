@@ -30,6 +30,9 @@ export const FUER_WEN_TEXT: Record<FuerWen, string> = { spieler3: 'Für SPIELER 
 /** What Z0TTL-77 paints on the empty side of the sign at the front door. */
 export const OFFEN: Record<FuerWen, string> = { spieler3: 'OFFEN. AUCH FÜR SPIELER 3.', naechste: 'OFFEN. FÜR DEN NÄCHSTEN.', uns: 'OFFEN. FÜR UNS. UND FÜR DICH.' };
 
+/** What his display would have liked to say about the day. It has six places, and praise tends to be long. */
+export const LOB = ['VORBIL', 'TADELL', 'UNBEAN', 'BEMERK', 'GROSSA', 'SORGFÄ'];
+
 /** The copy on the counter; `antwort` once somebody has filled in field nine. */
 export const antrag = (antwort: FuerWen | null): string[] =>
-  antwort ? [...KOPF, `+   ${FUER_WEN_TEXT[antwort]}`, '', '!UNBEANSTANDET.', '!GÜLTIG AB: MORGEN'] : [...KOPF, '~   (leer. Man sieht, dass hier viermal radiert wurde.)'];
+  antwort ? [...KOPF, `+   ${FUER_WEN_TEXT[antwort]}`, '', '!UNBEANSTANDET.', '!GÜLTIG AB: MORGEN', '', 'LOB', `   ${LOB.slice(0, 3).join('   ')}`, `   ${LOB.slice(3).join('   ')}`, '~   (Die Anzeige war jedes Mal zu kurz.)'] : [...KOPF, '~   (leer. Man sieht, dass hier viermal radiert wurde.)'];

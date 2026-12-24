@@ -31,7 +31,7 @@ export function karte(s: GameState, klang: () => void): HTMLElement {
     h('div', { class: 'k1-record-plate', text: 'KAPITEL 5' }),
     h('div', { class: 'k1-record-line', text: '„Morgen macht die Anlage auf. Es wird das letzte Kapitel. Das möchte ich auf keinen Fall verpassen.“' }),
     h('div', { class: 'k1-record-build', text: `${NAME}, schaut es sich von hinten an` }),
-    alle ? h('div', { class: 'k1-record-build', text: 'Neun Rückseiten geprüft. Das hier war die zehnte.' }) : null,
+    alle ? h('div', { class: 'k1-record-build', text: 'Neun Rückseiten geprüft. Das hier war die zehnte. Es soll noch eine elfte geben, aber die sieht man nur im Quelltext.' }) : null,
   );
   const ecke = h('button', { class: 'ecke', type: 'button', id: 'btn-wenden', 'aria-label': 'Karte umdrehen' }, h('span', { text: 'b. w.' }));
   const el = h('div', { class: 'k1-record k4-karte' }, vorn, hinten, ecke);

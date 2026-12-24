@@ -1530,6 +1530,15 @@ body.reduce-motion .ka-btn {
   color: var(--ochre);
 }
 
+/* A row of a paper has up to 54 characters. On most phones held upright that fits like this. */
+@media (max-width: 480px) {
+  .terminal-view.paper .screen {
+    padding-right: 10px;
+    padding-left: 10px;
+    letter-spacing: -0.02em;
+  }
+}
+
 /* Puzzle panel */
 
 .puzzle {
@@ -1785,6 +1794,40 @@ body.reduce-motion .ka-btn {
   grid-template-columns: 1fr;
   grid-template-rows: auto;
   grid-template-areas: 'head' 'board' 'side';
+}
+
+/* Boards full of letters or floor tiles use the whole width of a phone; only the text keeps its margins. */
+.overlay:has(> .puzzle.k1.dicht.stack) {
+  padding-left: calc(var(--safe-left) + 2px);
+  padding-right: calc(var(--safe-right) + 2px);
+}
+.puzzle.k1.dicht.stack {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.puzzle.k1.dicht.stack > .head,
+.puzzle.k1.dicht.stack > .side,
+.puzzle.k1.dicht.stack > .board-col > .board-actions,
+.puzzle.k1.dicht.stack > .board-col > .notes {
+  box-sizing: border-box;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* Held sideways, every row of dots counts, and a small phone gives the board more room than the text beside it. */
+@media (max-height: 500px) {
+  .puzzle.k1.dicht:not(.stack) {
+    padding-top: 8px;
+  }
+  .puzzle.k1.dicht:not(.stack, .has-saetze) {
+    padding-bottom: 8px;
+  }
+}
+@media (max-height: 500px) and (max-width: 800px) {
+  .puzzle.k1.dicht:not(.stack) {
+    grid-template-columns: auto minmax(200px, 1fr);
+    column-gap: 14px;
+  }
 }
 
 /* Low screens: whole sentences stay in sight, in a bar at the bottom edge, while the rest scrolls. */

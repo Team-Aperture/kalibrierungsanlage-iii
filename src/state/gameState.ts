@@ -21,6 +21,8 @@ export interface StateEvents extends Record<string, unknown> {
 
 export class GameState extends Emitter<StateEvents> {
   file: SaveFile;
+  /** Flags that already count, but only for as long as this scene is being told: see `preview`. */
+  private readonly previews = new Set<string>();
 
   constructor(file?: SaveFile) {
     super();
@@ -30,6 +32,7 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Replaces the whole save (load, delete). */
   load(file: SaveFile): void {
+    this.previews.clear();
     this.file = file;
     this.normalizeAll();
     this.emit('change', { kind: 'room', key: this.data.room });
@@ -37,6 +40,7 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Replaces one chapter's slot and makes it current (new game, chapter start, tests). */
   reset(data?: SaveData): void {
+    this.previews.clear();
     const d = data ?? defaultSave(0);
     d.k1 = normalizeK1(d.k1);
     d.k2 = normalizeK2(d.k2);
@@ -77,6 +81,7 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Switches "Fortsetzen" to another chapter's slot (creating it fresh if needed). */
   useChapter(ch: ChapterId, fresh = false): void {
+    this.previews.clear();
     // Whoever has finished a chapter can go on to the next one, even while playing this one again.
     const next = CHAPTER_IDS.find((c) => c === ch + 1);
     if (fresh && next && this.file.slots[ch]?.chapterComplete) this.file.slots[next] ??= defaultSave(next);
@@ -138,12 +143,24 @@ export class GameState extends Emitter<StateEvents> {
   }
 
   flag(key: string): boolean {
-    return this.data.flags[key] === true;
+    return this.data.flags[key] === true || this.previews.has(key);
   }
 
   setFlag(key: string, value = true): void {
-    if (this.flag(key) === value) return;
+    this.previews.delete(key);
+    if ((this.data.flags[key] === true) === value) return;
     this.data.flags[key] = value;
+    this.emit('change', { kind: 'flag', key });
+  }
+
+  /**
+   * For the middle of a scene: the room already looks as if `key` were set, but the save doesn't
+   * know it. Whoever closes the game now is told the whole scene again and not only its end.
+   * `setFlag` at the end of the scene makes it last.
+   */
+  preview(key: string): void {
+    if (this.flag(key)) return;
+    this.previews.add(key);
     this.emit('change', { kind: 'flag', key });
   }
 
@@ -183,7 +200,13 @@ export class GameState extends Emitter<StateEvents> {
     this.emit('change', { kind: 'seen', key: id });
   }
 
+  /** The world starts anew, and a scene that was being told is over. */
+  endPreviews(): void {
+    this.previews.clear();
+  }
+
   setRoom(room: RoomId, x: number, y: number, facing: Facing8): void {
+    this.previews.clear();
     this.data.room = room;
     this.data.player = { x, y, facing };
     this.emit('change', { kind: 'room', key: room });

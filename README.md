@@ -4,12 +4,13 @@
 
 <img src="docs/brand/emblem-simple.png" alt="Team_Aperture emblem" width="96" align="right">
 
-**Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Four chapters are playable:
+**Team_Aperture** — a browser-based **2.5D pixel-art adventure**, the third *Kalibrierungsanlage* game. Five chapters are playable:
 
 - **Kapitel 0 · NULLSIGNAL**, the prologue. A short film shows why you come back: an unplugged kitchen radio, the last bus, and a facility that has been dark for months. Then a screen on the wall explains that you can't come in, because you never signed out after KA-II and are therefore still there.
 - **Kapitel 1 · NACH DIR.** Someone holds the door. R-3MI and V-TGM ask you to build their next test, and four puzzles later, with two new guests, GUN1-BANDE and Z0TTL-77, you give your first hint instead of receiving one.
 - **Kapitel 2 · VIER AUGEN.** B-RADF1SH has two keys that are stuck to their plate. H1 looks twice, HATZZ has already pressed the button, and together they want to show you something they hid at the very top of the building.
 - **Kapitel 3 · NOCH EINE RUNDE.** A window in the closed wing has been blinking. Behind it lies an archive of games, five rooms for five generations, and its keeper N3-CR0W, archivist and part-time necromancer, who hasn't finished a single one of them.
+- **Kapitel 4 · BITTE WENDEN.** Tomorrow the facility opens for visitors, so everybody has painted a grand foyer overnight: columns, a fireplace, a lion, all of it plywood. Then an inspector announces himself, and SDBH-R always looks at the back first.
 
 All in-game text is German; V-TGM speaks English with German subtitles on every line.
 
@@ -120,6 +121,28 @@ Seven new puzzles and the optional eighth, none of which appears anywhere else i
 
 The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL3.md](docs/KAPITEL3.md)** (German, full of spoilers).
 
+## Chapter 4 · BITTE WENDEN
+
+**How to get there:** finish Chapter 3 (its ending offers *Weiter zu Kapitel 4*), or choose **Kapitel → Kapitel 4** in the main menu. Saves that already have Chapter 3 completed unlock it straight away.
+
+Is it still beautiful once you know how it's made? Everybody has hidden whatever they are ashamed of behind the scenery, and SDBH-R, the external inspector, came in through the back and has already seen it all. His face is a split-flap display with six places that shows what he really thinks. In his bag is an old photo of chamber 04 from KA-I, taken from behind, and that chamber has to be rebuilt by tonight, exactly as in the picture. You work your way through
+
+- a painted **foyer** and, on the other side of a painted door, **the same wall from behind**: walking through turns the whole picture over like a card;
+- a **store for signs** that went wrong;
+- a corner of **KA-II** that is still standing where it always stood;
+- **chamber 04** from KA-I as a stage set, so big that you walk across the page, and the stage behind it where somebody has to make the beam;
+- a **darkroom** in nothing but red.
+
+Seven new puzzles and an optional eighth, none of which appears anywhere else in the series. Two pairs of places can be visited in either order, and nine things have a back worth looking at.
+
+| | |
+| --- | --- |
+| ![The foyer at noon](docs/images/k4/foyer.png) | ![The same wall from behind](docs/images/k4/rueckgang.png) |
+| ![Chamber 04, rebuilt in cardboard](docs/images/k4/kammer.png) | ![The stage behind it](docs/images/k4/buehne.png) |
+| ![The old photo](docs/images/k4/foto.png) | ![The darkroom](docs/images/k4/dunkelkammer.png) |
+
+The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL4.md](docs/KAPITEL4.md)** (German, full of spoilers).
+
 ## Branding
 
 The Team_Aperture emblem (a small red robot and a taller green robot high-fiving inside a red/green ring) and the KA-III banner are pixel art generated from the same 28-colour palette as the game. There is a reusable logo system with four emblem sizes (full, simple, screen, badge), subtle light animation and a CRT boot reveal. The marks appear on:
@@ -151,11 +174,12 @@ The end-to-end suite builds the site, serves it with `vite preview` and plays it
 - **Systems**: pause, settings persistence, corrupt and incompatible saves, live resizing and orientation, reduced motion, the Canvas renderer fallback, and that the open window always gets the keys, even on a slow machine or after a click beside it.
 - **Layout checks**: no page scrolling, integer pixel scaling, touch targets at least 44 CSS px.
 - **Chapter 0**: all three stamps with mouse and keyboard and with touch only, all real complaints, a save from the first released version, reloads in the middle of two boards and between the file, the signature and the signal, and every board by touch in portrait and landscape.
+- **Chapter 4**: the whole chapter in both orders with real moves on every board (shadows are dragged, not set), everything optional, reloads in the middle of the big scenes and after one move on each of the eight boards, and every board by touch in portrait and landscape.
 - **Chapter 3**: the whole chapter in both orders with real moves on every board, everything optional, reloads in the middle of scenes, boards and the evening, and every board by touch in portrait and landscape.
 - **Chapter 2**: the whole chapter in both orders with real moves on every board, all optional finds, reloads in the middle of a board and in the middle of the big scenes, a two-chapter save from the released version, and every board by touch in portrait and landscape.
 - **Chapter 1**: both wing orders with real clicks (from an old v1 save through chapter select), the Rücksteg shortcut, a run that skips the optional workshop, the photo taken early, an early look into the Regie, a mid-prologue v1 save, repeated Schleuse 0-1 / 0-2 round trips, reloads during the hint call, the live draw and the final call, quitting to the main menu mid-scene, and every chapter-1 puzzle panel by touch in portrait and landscape.
 
-The unit tests also re-check every reference number from the chapter-1 brief (puzzle state spaces, unique solutions, shortest routes, the 36 hint cases), prove uniqueness and shortest solutions of the chapter-2 boards by independent enumeration, and walk all 14 story steps of chapter 2 to make sure every usable object can be reached and every conversation has more than one line.
+The unit tests also re-check every reference number from the chapter-1 brief (puzzle state spaces, unique solutions, shortest routes, the 36 hint cases), prove by independent enumeration that the boards of chapters 2 to 4 can be solved and, where only one answer is meant, that there is only one, and walk every story step of chapters 2 to 4 to make sure every usable object can be reached and every conversation has more than one line.
 
 Run `npx playwright install chromium` once before the first run. If a Chromium is already installed, set `PW_CHROMIUM_PATH` to its binary instead; the helper scripts in `scripts/` use it too.
 
@@ -197,7 +221,7 @@ src/audio     synthesized WebAudio sound
 scripts       helper scripts: pictures for the docs, timing, logo export
 tests/unit    Vitest
 tests/e2e     Playwright
-docs          architecture notes, chapter notes (KAPITEL0.md to KAPITEL3.md) and screenshots
+docs          architecture notes, chapter notes (KAPITEL0.md to KAPITEL4.md) and screenshots
 ```
 
 See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for the rendering decisions, the systems, and a step-by-step guide to adding rooms and chapters.

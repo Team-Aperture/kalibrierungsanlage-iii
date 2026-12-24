@@ -32,7 +32,7 @@ const KULISSEN: readonly (readonly Blende[])[] = [['palme', 'tuer', 'loewe'], BL
 const NOMEN: Record<Blende, string> = { saeule: 'Säule', palme: 'Palme', fenster: 'Fenster', tuer: 'Doppeltür', kamin: 'Kamin', loewe: 'Löwe', saeule2: 'zweite Säule' };
 
 export const NAMEN: Record<Wer, string> = { r3mi: 'R-3MI', vtgm: 'V-TGM', gun: 'GUN1-BANDE', zottl: 'Z0TTL-77', h1: 'H1', hatzz: 'HATZZ', crow: 'N3-CR0W' };
-const KURZ: Record<Wer, string> = { r3mi: 'R-3MI', vtgm: 'V-TGM', gun: 'GUN1', zottl: 'Z0TTL', h1: 'H1', hatzz: 'HATZZ', crow: 'N3-CR0W' };
+const KURZ: Record<Wer, string> = { r3mi: 'R-3MI', vtgm: 'V-TGM', gun: 'GUN1', zottl: 'Z0TTL', h1: 'H1', hatzz: 'HATZZ', crow: 'CR0W' };
 const LAUNE: Record<Wer, [string, string]> = { r3mi: ['nervous', 'happy'], vtgm: ['deadpan', 'amused'], gun: ['beide', 'beide'], zottl: ['neutral', 'grin'], h1: ['skeptisch', 'froh'], hatzz: ['erstaunt', 'froh'], crow: ['trocken', 'freude'] };
 /** The colour of the head as seen from the ceiling. */
 const HAUBE: Record<Wer, number> = { r3mi: C.S9, vtgm: C.S10, gun: C.S4, zottl: C.OCHRE, h1: C.AMBER, hatzz: C.MINT, crow: C.S5 };
@@ -197,12 +197,13 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
     );
   }
 
+  // The gap next to each of them belongs to it: that way it is wide enough for a finger on a phone.
   const hits = (): Hit[] => [
     ...reihe().wer.map((_, i): Hit => ({
       id: `k.${i}`,
       x: fx(i),
       y: FY - 15,
-      w: FW,
+      w: FW + 1,
       h: FH + 15,
       label: `${ORDNUNG[i]} Kulisse von links, ${NOMEN[KULISSEN[round][i]]}: ${p[i] ? NAMEN[p[i]!] : 'noch kein Name'}`,
       disabled: done,
@@ -212,7 +213,7 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
       id: `w.${w}`,
       x: fx(i),
       y: LEUTE,
-      w: FW,
+      w: FW + 1,
       h: KH,
       label: `${NAMEN[w]}, ${lehnt(w) === 'nase' ? 'mit der Nase an der Kulisse' : 'mit dem Rücken an der Kulisse'}${p.includes(w) ? `, steht hinter der ${ORDNUNG[p.indexOf(w)]}n` : ''}`,
       pressed: sel === w,

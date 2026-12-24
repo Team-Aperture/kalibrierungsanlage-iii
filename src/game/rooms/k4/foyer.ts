@@ -136,6 +136,8 @@ const props: PropDef[] = [
           c.say(
             ...(vorbei(state)
               ? [`Draußen ist es dunkel. Am Türgriff hängt das Schild, und die richtige Seite ist vorn: ${OFFEN[state.k4.fuerWen ?? 'naechste']}`, 'Auf der Rückseite ist jetzt ein Fisch. Man sieht ihn nur, wenn man geht. Er lächelt.']
+              : ringDone(state)
+              ? ['Draußen ist es dunkel. Im Glas spiegelt sich das ganze Foyer, und mittendrin spiegelst du dich.', 'Am Türgriff hängt ein Schild. Auf der einen Seite steht GESCHLOSSEN. Auf der anderen steht noch gar nichts.']
               : alleDa(state)
               ? ['Draußen wird es Abend. Man sieht den Weg, die Hecke und ganz hinten die Haltestelle.', 'Am Türgriff hängt ein Schild. Auf der einen Seite steht GESCHLOSSEN. Auf der anderen steht noch gar nichts.']
               : ['Die große Glastür. Neulich hing hier noch ein Zettel: WEGEN RENOVIERUNG GESCHLOSSEN. Jetzt sieht man den Weg, die Hecke und ganz hinten die Haltestelle.', 'An der Haltestelle steht genau ein Schild. Irgendwie hättest du schwören können, dass es gestern zwei waren.']),
@@ -246,8 +248,10 @@ export const foyer = k1Room({
   L: FO.L,
   W: FO.W,
   bg: FOK.bg,
+  bgs: { abend: FOK.bgAbend, nacht: FOK.bgNacht },
   lighting: FO_LIGHTING,
-  lightingKey: (s) => (alleDa(s) ? 'abend' : 'mittag'),
+  // The day goes by outside the glass door: noon, dusk when the chamber is built, and at last night.
+  lightingKey: (s) => (ringDone(s) ? 'nacht' : alleDa(s) ? 'abend' : 'mittag'),
   jobs: foyerJobs,
   props,
   // Nobody walks round the flats on this side: one goes through the door in the middle, or not at all.
@@ -267,7 +271,7 @@ export const foyer = k1Room({
   arrivals: FO.arrivals,
   exits: [
     { id: 'rueckgang', rect: { x0: FO.tuer.x0 + 6, y0: 38, x1: FO.tuer.x1 - 6, y1: 47 }, approach: { x: 167, y: 44 }, to: 'rueckgang', arrival: 'fromFoyer', active: hintenOffen },
-    { id: 'kammer', rect: { x0: FO.L - 9, y0: 114, x1: FO.L, y1: 146 }, approach: { x: FO.L - 8, y: 130 }, to: 'kammer', arrival: 'fromFoyer', active: alleDa },
+    { id: 'kammer', rect: { x0: FO.L - 13, y0: 114, x1: FO.L, y1: 146 }, approach: { x: FO.L - 8, y: 130 }, to: 'kammer', arrival: 'fromFoyer', active: alleDa },
   ],
   doors: [
     {

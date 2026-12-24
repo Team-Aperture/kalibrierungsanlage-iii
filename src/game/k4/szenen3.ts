@@ -308,7 +308,7 @@ async function feldNeun(c: ScriptCtx): Promise<void> {
     await c.wait(rm ? 100 : 700);
     await c.move('pruefer', 224, 56, 'ne');
     c.sfx('sticker', { volume: 0.6 });
-    c.state.setFlag('k4.kleber');
+    c.state.preview('k4.kleber');
     c.refresh();
     await c.say(
       N('Er geht an jeder Kulisse vorbei. Er liest jedes Wort in Bleistift und jede Karte, vorn und hinten. Und auf jedes Podest klebt er einen Aufkleber. Es dauert ziemlich lange.'),
@@ -487,7 +487,17 @@ async function abschied(c: ScriptCtx): Promise<void> {
 
     // What stands on the border.
     void c.panTo({ x: 172, y: 104, z: 22 }, rm ? 200 : 1200);
-    await Promise.all([c.move('pruefer', 178, 104, 'sw'), c.walkTo(150, 118), c.move('r3mi', 126, 112, 'se'), fly(c, 'h1', 152, 88, { face: 'se' }), fly(c, 'hatzz', 206, 84, { face: 'sw' })]);
+    await Promise.all([
+      c.move('pruefer', 178, 104, 'sw'),
+      c.walkTo(150, 118),
+      c.move('r3mi', 112, 120, 'se'),
+      c.move('vtgm', 134, 126, 'se'),
+      c.move('crow', 100, 84, 'se'),
+      c.move('gun', 197, 99, 'sw'),
+      c.move('zottl', 222, 98, 'sw'),
+      fly(c, 'h1', 149, 99, { face: 'se' }),
+      fly(c, 'hatzz', 191, 85, { face: 'sw' }),
+    ]);
     c.faceActor('pruefer');
     await c.say(
       N('Zum Schluss holt er das neue Foto von Kammer 04 heraus. Es ist inzwischen trocken. Er spitzt seinen Bleistift und schreibt etwas auf den weißen Rand, so wie auf jedes.'),

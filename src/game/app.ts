@@ -23,6 +23,7 @@ import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
 import { setBrandMotion } from '../ui/brand';
 import { goalFor } from './goal';
+import { altesFoto } from './k4/panels';
 import { aboutPanel, chapterPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
 import { reader } from '../ui/terminal';
 import { UI } from '../ui/ui';
@@ -370,6 +371,7 @@ export class GameApp {
   }
 
   private enterPlay(data: WorldSceneData): void {
+    this.state.endPreviews();
     this.mode = 'play';
     this.ui.setInGame(true);
     this.ui.setPendingItem(null);
@@ -498,6 +500,7 @@ export class GameApp {
     if (this.ui.blocking && this.mode === 'play') return;
     const p = inventoryPanel({
       items: this.state.data.inventory.slice(),
+      ansehen: { foto: () => altesFoto(this) },
       onUse: (item) => {
         this.ui.closeModal(p.el);
         if (this.mode === 'paused') this.resume();
@@ -536,6 +539,11 @@ export class GameApp {
       };
       this.ui.openModal(r);
     });
+  }
+
+  /** The letter from the back of the page (src/ui/brief.ts), one sheet after the other. */
+  async openLetter(boegen: Array<[titel: string, zeilen: string[]]>): Promise<void> {
+    for (const [titel, zeilen] of boegen) await this.openReader(titel, zeilen, true);
   }
 
   // ------------------------------------------------------------------ world flow

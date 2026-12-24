@@ -20,10 +20,10 @@ jobs:
       - run: npm test
       - run: npm run build:vite
 
-  # The browser tests play whole chapters, so they run side by side: five parts, and two
+  # The browser tests play whole chapters, so they run side by side: seven parts, and two
   # tests at a time in each (the runners have four cores, and no test depends on another).
-  # Every spec file belongs to exactly one part: a new *.desktop.spec.ts runs with Kapitel 2
-  # unless it is moved.
+  # Every spec file belongs to exactly one part: a new *.desktop.spec.ts runs with Kapitel 2,
+  # and a new *.mobile.spec.ts with the phones, unless it is moved.
   browser:
     name: browser (${{ matrix.part }})
     runs-on: ubuntu-24.04
@@ -34,11 +34,15 @@ jobs:
           - part: Kapitel 0 and 1
             files: '(chapter|k1|systems|keys)\.desktop\.spec'
           - part: Kapitel 2
-            files: '^(?!.*(chapter|k1|k3|systems|keys)\.desktop\.spec).*\.desktop\.spec'
+            files: '^(?!.*(chapter|k1|k3|k4|systems|keys)\.desktop\.spec).*\.desktop\.spec'
           - part: Kapitel 3
             files: 'k3\.desktop\.spec'
+          - part: Kapitel 4
+            files: 'k4\.desktop\.spec'
           - part: phones
-            files: '\.mobile\.spec'
+            files: '^(?!.*k4\.mobile\.spec).*\.mobile\.spec'
+          - part: phones, Kapitel 4
+            files: 'k4\.mobile\.spec'
           - part: every size
             files: '\.all\.spec'
     steps:

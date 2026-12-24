@@ -67,33 +67,37 @@ src/
     rooms/k1/  the seven chapter-1 rooms beyond Schleuse 0-2 (shared room kit in musterhalle.ts)
     rooms/k2/  Werkstatt, Prüfstrecke, Fundbüro, Lichthof and the roof (night and morning)
     rooms/k3/  the corridor of Flügel C, the archive hall and the five game rooms
+    rooms/k4/  the foyer and its back, the sign store, a corner of KA-II, chamber 04, the stage, the darkroom
+    fotos/     the photos of chapter 4, painted dot by dot (192 × 128)
     umlauf.ts  the lift that never stops, drawn live into the wall of every chapter-2 room
-    actors/    GUN1-BANDE, Z0TTL-77, R-3MI, V-TGM, B-RADF1SH, H1, HATZZ, N3-CR0W and the six mail penguins
+    actors/    GUN1-BANDE, Z0TTL-77, R-3MI, V-TGM, B-RADF1SH, H1, HATZZ, N3-CR0W, SDBH-R (with his
+               split-flap face) and the six mail penguins
     brand/     Team_Aperture emblem, KA-III banner, pulse clock, CRT boot reveal, decals
-  content/     layouts (shared by art + gameplay), item texts; content/k0 to content/k3:
+  content/     layouts (shared by art + gameplay), item texts; content/k0 to content/k4:
                conversations, notes and chapter data
   film/        the film player, its shots and the scripts of all films
   game/
     app.ts     GameApp: owns state, settings, audio, input, UI; drives Phaser
     chapters.ts chapter registry (id, title, start room) and unlock rule
     scenes/    BootScene (bakes the menu room), WorldScene (runs one room, bakes others on demand)
-    rooms/     gameplay room definitions: props, verbs, German texts, scripts; rooms/k0 to rooms/k3
+    rooms/     gameplay room definitions: props, verbs, German texts, scripts; rooms/k0 to rooms/k4
     entities/  Player, Actor (NPCs: pathfinding walk, one-shot actions, callouts)
     systems/   Veil (darkness with light holes for intro / events)
     puzzles/   pure puzzle logic: Doppelblick, Sperrgut, Die letzte Reihe, Dein erster Versuch,
                Würfel (ch. 1); puzzles/k0: the three boards of ch. 0; puzzles/k2: the seven boards
-               of ch. 2; puzzles/k3: the eight boards of ch. 3
+               of ch. 2; puzzles/k3 and puzzles/k4: the eight boards each of ch. 3 and 4
     k0/        chapter-0 story conditions, the three stamps and the signature, puzzle panels
     k1/        chapter-1 glue between scripts and puzzle panels (panels.ts), conversations (talk.ts)
     k2/        chapter-2 story conditions, the lift, the two companions, puzzle panels
     k3/        chapter-3 story conditions, the big scenes, high scores, puzzle panels
+    k4/        chapter-4 story conditions, who is where when, the scenes of the three acts, puzzle panels
     goal.ts    the "Als Nächstes" line for every point of every chapter
     script.ts  ScriptCtx: the API content is written against
     input.ts   keyboard + joystick
-  state/       SaveData types, validation/normalisation, GameState, settings; k0.ts to k3.ts: chapter data
+  state/       SaveData types, validation/normalisation, GameState, settings; k0.ts to k4.ts: chapter data
   ui/          HTML/CSS interface: boot screen, title screen, HUD, dialogue, menus, inventory,
                terminal reader, logo components; ui/k1: pixel puzzle panels + photo;
-               ui/k0, ui/k2, ui/k3: the boards of the other chapters
+               ui/k0, ui/k2, ui/k3, ui/k4: the boards of the other chapters
   audio/       WebAudio synthesiser (ambience + effects)
 ```
 
@@ -141,13 +145,24 @@ The story conditions live in `game/k2/story.ts` and are derived from saved data 
 - **People who arrive in a scene.** A scene may add somebody with `addActor` and let them walk in. As soon as the story state says that this person belongs in the room, `placeCast` leaves them where they are and gives them the interaction from their `CastSpot`.
 - **Boards are replayed, not trusted.** `state/k3.ts` stores moves, never results. On load every board plays its moves again with its own rules, and a position that can't exist starts from the beginning.
 
+### Chapter-4 rooms (`src/game/rooms/k4/common.ts`)
+
+The seven rooms use `k1Room` as it is. What is new:
+
+- **One table for everybody.** With nine people in seven rooms, `game/k4/posten.ts` derives the phase of the day from the story and lists for each phase who is in which room, where, and which way they look. `besetzung(room, ids, extra)` turns that into `CastSpot`s, so nobody can be in two rooms at once or forgotten in one.
+- **Rooms with two sides.** `wenden` names the room on the other side of the same wall. Walking through turns the whole picture over like a card instead of fading; with reduced motion it fades. Whatever is on the left on one side is on the right on the other, and the layouts are written that way.
+- **A background per light.** `bgs` gives a lighting state a background of its own; the foyer has noon, evening and night behind its glass door.
+- **Previews.** Some scenes need the room as it will look afterwards while they are still being told. `state.preview(flag)` makes the flag true for the picture without saving it, and `setFlag` at the end of the scene makes it last. Whoever closes the game in the middle hears the whole scene again instead of losing the rest of it.
+- **Photos that contain photos.** Every photo is painted once; the tiny one hanging in it is computed from the real picture before it. That is why the washing line can really be solved by comparing.
+- **A face made of six flaps.** `art/actors/klappen.ts` draws the split-flap display of the inspector, and the words come with his lines (`PR(text, WORD)`). A unit test rejects words that are too long and letters the flaps don't have.
+
 ### Films (`src/film/`)
 
 A film is a list of shots; a shot paints a palette-indexed background once and then draws its moving parts per frame, in the internal resolution of the current layout (landscape or portrait, with a safe area for the captions). Captions advance on their own after a reading time or on a tap, and *Überspringen* is always there. With reduced motion nothing drifts or shakes. The films reuse the game's sprites (`film/cast.ts`), so people look the same in both.
 
 ### World state and saving
 
-All persistent changes go through `GameState`: flags, inventory, door states (`LOCKED → POWERED → UNLOCKED → OPEN`), inspected objects, and one block per chapter (`state/k0.ts` to `state/k3.ts`: each puzzle's position and help stage, choices, things found). Saves are written on every meaningful change, every few seconds for the position, and on pause, on `visibilitychange` and on `pagehide`.
+All persistent changes go through `GameState`: flags, inventory, door states (`LOCKED → POWERED → UNLOCKED → OPEN`), inspected objects, and one block per chapter (`state/k0.ts` to `state/k4.ts`: each puzzle's position and help stage, choices, things found). Saves are written on every meaningful change, every few seconds for the position, and on pause, on `visibilitychange` and on `pagehide`.
 
 The save file is `ka3.save.v2`: one slot per chapter plus the current chapter. An old `ka3.save.v1` is migrated into slot 0 on first load and left in place untouched, so it can be recovered. Saves from before chapter 0 was rewritten are mapped onto the new one: whoever had power back then stands in the gallery with the first two boards solved, and a finished chapter stays finished. Chapter 1 unlocks once chapter 0 is complete (`chapterUnlocked`); *Kapitel* in the main menu starts or resumes any unlocked chapter, and *Neues Spiel* asks before it overwrites anything.
 
@@ -155,7 +170,7 @@ The save file is `ka3.save.v2`: one slot per chapter plus the current chapter. A
 
 ### Puzzle framework
 
-Puzzles are pure modules (`src/game/puzzles/*`) with reversible moves, and the unit tests enumerate each of them with rules of their own. All boards of all chapters use `pixelPanel` (`src/ui/k1/panel.ts`): a pixel canvas scaled by whole device pixels, real buttons over every hotspot (`data-hit`), a readout, the goal, three help stages that read the current position, and actions. Hotspots smaller than 44 CSS px grow around their centre; where grown targets would overlap (a dense board on a phone), the panel keeps the exact areas and shows a **focus-and-confirm pad** (◀ ▲ ▼ ▶ + *Wählen*) on touch devices. Actions can sit in the side column or, with `group: 'board'`, in a grid under the board. Arrow keys move between hotspots, and focus stays on the same action after every re-render. Sperrgut docks the panel to the bottom of the screen (`dock`) so the real desk stays visible in the room above it. The unit tests re-check every reference number in the brief: 4 → 2 → 1 Doppelblick layouts, 66 desk states and four shortest 11-move routes, the Reihe proof against every reply, 90 → 10 → 6 fair builds, all 36 hint cases and the 24 cube orientations.
+Puzzles are pure modules (`src/game/puzzles/*`) with reversible moves, and the unit tests enumerate each of them with rules of their own. All boards of all chapters use `pixelPanel` (`src/ui/k1/panel.ts`): a pixel canvas scaled by whole device pixels, real buttons over every hotspot (`data-hit`), a readout, the goal, three help stages that read the current position, and actions. Hotspots smaller than 44 CSS px grow around their centre; where grown targets would overlap (a dense board on a phone), the panel keeps the exact areas and shows a **focus-and-confirm pad** (◀ ▲ ▼ ▶ + *Wählen*) on touch devices. Boards made of letters or floor tiles say `exact`: they take the whole width of an upright phone, and every spot grows only halfway into the gap to its neighbour. On a phone held sideways the text stays beside such a board, and a board can bring a second, low and wide arrangement for it (`quer`). Actions can sit in the side column or, with `group: 'board'`, in a grid under the board. Arrow keys move between hotspots, and focus stays on the same action after every re-render. Sperrgut docks the panel to the bottom of the screen (`dock`) so the real desk stays visible in the room above it. The unit tests re-check every reference number in the brief: 4 → 2 → 1 Doppelblick layouts, 66 desk states and four shortest 11-move routes, the Reihe proof against every reply, 90 → 10 → 6 fair builds, all 36 hint cases and the 24 cube orientations.
 
 ## 3. Adding a chapter or room
 

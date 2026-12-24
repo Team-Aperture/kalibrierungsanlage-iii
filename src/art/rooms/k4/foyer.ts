@@ -9,6 +9,7 @@ import { Pix } from '../../../film/raster';
 import { buildShell, edgeGateBoxes, lamp, lighting, planks, sign, spot, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { television, type Picture } from '../../archiv';
+import { bayer } from '../../dither';
 import { textPixel, textWidth } from '../../font';
 import { M } from '../../materials';
 import { C } from '../../palette';
@@ -25,7 +26,8 @@ const base = [
 ];
 export const FO_LIGHTING: Record<string, LightingState> = {
   mittag: lighting('mittag', 0.4, [...base, spot(-30, 116, 74, [0.92, 0.02, -0.38], 230, 1.7, 'neutral', 0.9, 0.55)]),
-  abend: lighting('abend', 0.34, [...base, spot(-30, 116, 74, [0.92, 0.02, -0.38], 200, 0.9, 'cold', 0.9, 0.55), lamp(170, 96, 60, 120, 1.1, 'amber')]),
+  abend: lighting('abend', 0.34, [...base, spot(-30, 116, 74, [0.92, 0.02, -0.38], 200, 0.9, 'amber', 0.9, 0.55), lamp(170, 96, 60, 120, 1.1, 'amber')]),
+  nacht: lighting('nacht', 0.34, [...base, spot(-30, 116, 74, [0.92, 0.02, -0.38], 160, 0.4, 'cold', 0.9, 0.55), lamp(170, 96, 60, 120, 1.1, 'amber')]),
 };
 
 const papier = new Pix(24, 16);
@@ -79,24 +81,36 @@ const leftShader: Shader = (f) => {
   }
   return true;
 };
-/** Noon behind the glass door: a path, a hedge, and nobody on it. */
-const draussen: Shader = (f) => {
-  const u = f.u;
-  const v = f.v;
+type Zeit = 'mittag' | 'abend' | 'nacht';
+const verlauf = (t: number, farben: readonly number[], u: number, v: number): number => farben[Math.max(0, Math.min(farben.length - 1, Math.floor(t * (farben.length - 1) + bayer(u, v))))];
+/** Behind the glass door: a path, a hedge, the bus stop far away, and nobody on it. The day goes by out there. */
+const draussen = (zeit: Zeit): Shader => (f) => {
+  const u = Math.floor(f.u);
+  const v = Math.floor(f.v);
   f.mat = M.COLD;
-  if (v > 34) f.emi = v > 52 ? C.S10 : hash2(Math.floor(u / 4), Math.floor(v / 3), 4120) > 0.7 ? C.WHITE : C.S10;
-  else if (v > 14 && Math.abs(u - 24) > 5 + (34 - v) * 0.5) f.emi = fbm(u * 0.4, v * 0.4, 4121, 2) > 0.5 ? C.G2 : C.MINT;
-  else f.emi = (Math.floor(u) + Math.floor(v)) % 7 === 0 ? C.S8 : C.S9;
+  const weg = Math.abs(f.u - 24) < 5 + (34 - f.v) * 0.5;
+  if (f.v > 34) {
+    if (zeit === 'mittag') f.emi = f.v > 52 ? C.S10 : hash2(Math.floor(u / 4), Math.floor(v / 3), 4120) > 0.7 ? C.WHITE : C.S10;
+    else if (zeit === 'abend') f.emi = verlauf((f.v - 35) / 26, [C.PEACH, C.AMBER, C.SALMON, C.RED_D, C.S4], u, v);
+    else f.emi = Math.hypot(f.u - 37, f.v - 56) < 4.4 ? (Math.hypot(f.u - 38.5, f.v - 57) < 2 ? C.PEACH : C.WHITE) : hash2(u, v, 4122) > 0.975 ? C.S9 : C.S1;
+  } else if (f.v > 14 && !weg) {
+    const hell = fbm(f.u * 0.4, f.v * 0.4, 4121, 2) > 0.5;
+    f.emi = zeit === 'mittag' ? (hell ? C.G2 : C.MINT) : zeit === 'abend' ? (hell ? C.G1 : f.v > 31 ? C.OCHRE : C.G2) : hell ? C.G0 : f.v > 31 ? C.G2 : C.G1;
+  } else if (zeit === 'nacht') f.emi = verlauf(1 - f.v / 20, [C.S2, C.S3, C.BR3, C.OCHRE, C.AMBER], u, v);
+  else f.emi = (u + v) % 7 === 0 ? (zeit === 'abend' ? C.S6 : C.S8) : zeit === 'abend' ? C.S8 : C.S9;
+  // The stop at the end of the path has one sign, and it is yellow and green.
+  if (u === 30 && f.v > 31 && f.v < 39) f.emi = zeit === 'nacht' ? C.S4 : C.S6;
+  if (Math.hypot(f.u - 30.5, f.v - 40.5) < 2.7) f.emi = u === 30 && v === 40 ? C.G2 : C.AMBER;
   // Two panes, a bar, a very clean handle.
-  if (Math.abs(u - 24) < 1.2 || u < 1.4 || u > 46.6 || v > 64) f.emi = C.OCHRE;
-  if (v > 26 && v < 28 && Math.abs(Math.abs(u - 24) - 8) < 6) f.emi = C.AMBER;
-  if ((u * 1.0 + v) % 40 < 2.4 && f.emi !== C.OCHRE) f.emi = C.WHITE;
+  if (Math.abs(f.u - 24) < 1.2 || f.u < 1.4 || f.u > 46.6 || f.v > 64) f.emi = C.OCHRE;
+  if (f.v > 26 && f.v < 28 && Math.abs(Math.abs(f.u - 24) - 8) < 6) f.emi = C.AMBER;
+  if ((f.u + f.v) % 40 < 2.4 && f.emi !== C.OCHRE) f.emi = zeit === 'mittag' ? C.WHITE : zeit === 'abend' ? C.PEACH : C.S5;
   return true;
 };
 
-export function buildFoyerBg(): Surface {
+export function buildFoyerBg(zeit: Zeit = 'mittag'): Surface {
   const g = FO.glas;
-  const s = buildShell({ L, W, H, floor: floorShader, back: backShader, left: leftShader, openings: [{ wall: 'left', a0: g.y0, a1: g.y1, z0: 0, z1: g.h, inner: draussen, depth: 5 }] });
+  const s = buildShell({ L, W, H, floor: floorShader, back: backShader, left: leftShader, openings: [{ wall: 'left', a0: g.y0, a1: g.y1, z0: 0, z1: g.h, inner: draussen(zeit), depth: 5 }] });
   // The backs of the flats lean on struts; from here one only sees where they are screwed down.
   for (let i = 0; i < 7; i++) {
     const b = blendeVorn(i);
@@ -323,7 +337,7 @@ export function buildAusst(k: number, geprueft: boolean): Surface {
 }
 export const WOERTER = ['SERVUS', 'KOMME.', 'HEUTE.', 'PRÜFE.', 'ALLES.', 'SDBH-R', 'DANKE!', 'MORGEN'] as const;
 export const FOK = {
-  bg: 'fo.bg', blende: (i: number, h = false) => `fo.blende${i}${h ? 'h' : ''}`, tuer: 'fo.tuer', tresen: 'fo.tresen', tv: (w: string) => `fo.tv.${w}`, palme: 'fo.palme', lampe: (i: number) => `fo.lampe${i}`,
+  bg: 'fo.bg', bgAbend: 'fo.bg.abend', bgNacht: 'fo.bg.nacht', blende: (i: number, h = false) => `fo.blende${i}${h ? 'h' : ''}`, tuer: 'fo.tuer', tresen: 'fo.tresen', tv: (w: string) => `fo.tv.${w}`, palme: 'fo.palme', lampe: (i: number) => `fo.lampe${i}`,
   girlande: 'fo.girlande', postA: 'fo.postA', postB: 'fo.postB', lintel: 'fo.lintel', vorhang: 'fo.vorhang', ausst: (k: number, g: boolean) => `fo.ausst${k}${g ? 'g' : ''}`,
 } as const;
 const parts: [string, () => Surface, Box3][] = [
@@ -340,22 +354,24 @@ const parts: [string, () => Surface, Box3][] = [
   [FOK.vorhang, buildVorhang, FOK_VORHANG],
 ];
 export const foyerJobs = (): BakeJob[] => [
-  { key: FOK.bg, build: buildFoyerBg },
+  { key: FOK.bg, build: () => buildFoyerBg(), lights: ['mittag'] },
+  { key: FOK.bgAbend, build: () => buildFoyerBg('abend'), lights: ['abend'] },
+  { key: FOK.bgNacht, build: () => buildFoyerBg('nacht'), lights: ['nacht'] },
   ...parts.map(([key, build]) => ({ key, build })),
   { key: FOK.tuer, build: buildTuerOffen },
-  ...BLENDEN.map((_, i) => ({ key: FOK.blende(i, true), build: () => buildBlende(i, true), lights: ['abend'] })),
+  ...BLENDEN.map((_, i) => ({ key: FOK.blende(i, true), build: () => buildBlende(i, true), lights: ['nacht'] })),
   ...WOERTER.slice(1).map((w) => ({ key: FOK.tv(w), build: () => buildFtv(w) })),
-  ...AUSST.flatMap((_, k) => [false, true].map((g) => ({ key: FOK.ausst(k, g), build: () => buildAusst(k, g), lights: ['abend'] }))),
+  ...AUSST.flatMap((_, k) => [false, true].map((g) => ({ key: FOK.ausst(k, g), build: () => buildAusst(k, g), lights: ['nacht'] }))),
 ];
 export const PREVIEW = {
   lighting: FO_LIGHTING,
   items: (light?: string) =>
-    light === 'abend'
+    light === 'nacht'
       ? [
-          { key: FOK.bg, build: buildFoyerBg, bg: true },
+          { key: FOK.bg, build: () => buildFoyerBg('nacht'), bg: true },
           ...BLENDEN.map((_, i) => (i === 3 ? { key: 'd', build: buildTuerOffen, box: blendeBox(3) as number[] } : { key: `h${i}`, build: () => buildBlende(i, i % 2 === 0), box: blendeBox(i) as number[] })),
           ...parts.slice(7, -1).map(([key, build, box]) => ({ key, build, box: box as number[] })),
           ...AUSST.map((a, k) => ({ key: `a${k}`, build: () => buildAusst(k, k % 2 === 0), box: a.box as unknown as number[] })),
         ]
-      : [{ key: FOK.bg, build: buildFoyerBg, bg: true }, ...parts.map(([key, build, box]) => ({ key, build, box: box as number[] }))],
+      : [{ key: FOK.bg, build: () => buildFoyerBg(light === 'abend' ? 'abend' : 'mittag'), bg: true }, ...parts.map(([key, build, box]) => ({ key, build, box: box as number[] }))],
 };

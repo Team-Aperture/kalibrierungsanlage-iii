@@ -768,6 +768,27 @@ describe('the slot of Kapitel 3', () => {
   });
 });
 
+describe('the middle of a scene', () => {
+  it('may already show something that the save does not know yet', () => {
+    const g = new GameState();
+    g.reset(defaultSave(4));
+    g.preview('k4.sektor');
+    expect(g.flag('k4.sektor')).toBe(true);
+    expect(g.data.flags['k4.sektor']).toBeUndefined();
+    // Closed in the middle: the scene is told again from its beginning.
+    const later = new GameState(JSON.parse(JSON.stringify(g.file)));
+    expect(later.flag('k4.sektor')).toBe(false);
+    // Told to its end: now it is over for good.
+    g.setFlag('k4.sektor');
+    g.endPreviews();
+    expect(g.flag('k4.sektor')).toBe(true);
+    expect(g.data.flags['k4.sektor']).toBe(true);
+    g.preview('k4.leiter');
+    g.endPreviews();
+    expect(g.flag('k4.leiter')).toBe(false);
+  });
+});
+
 describe('the slot of Kapitel 4', () => {
   /** As the released game writes it after four chapters: no slot 4, and no `k4` anywhere. */
   const released = (): string => {

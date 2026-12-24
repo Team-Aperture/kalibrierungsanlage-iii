@@ -52,7 +52,7 @@ export async function sektorAnkunft(c: ScriptCtx): Promise<void> {
       N('R-3MI macht einen großen Schritt zurück, damit man den Haufen nicht sieht. Dabei tritt er auf das Tuch.'),
     );
     c.sfx('slat', { volume: 0.7 });
-    c.state.setFlag('k4.sektor');
+    c.state.preview('k4.sektor');
     c.refresh();
     await c.wait(rm ? 100 : 500);
     await c.say(
@@ -164,7 +164,7 @@ export async function leiterMit(c: ScriptCtx): Promise<void> {
     );
     await c.move('r3mi', 74, 82, 'nw');
     c.sfx('clank', { volume: 0.6 });
-    c.state.setFlag('k4.leiter');
+    c.state.preview('k4.leiter');
     c.scene.keepActor('r3mi');
     c.refresh();
     void c.panTo({ x: 70, y: 120, z: 18 }, rm ? 200 : 1200);
@@ -495,7 +495,7 @@ export async function alle(c: ScriptCtx): Promise<void> {
     // To their posts; H1 and HATZZ go round to the front.
     void hinaus(c, 'h1', 28, 8);
     void hinaus(c, 'hatzz', 28, 8);
-    c.state.setFlag('k4.alle');
+    c.state.preview('k4.alle');
     await aufPosten(c, 'buehne', ['r3mi', 'vtgm', 'gun', 'zottl', 'crow', 'pruefer']);
     c.app.audio.music('premiere');
     c.setFlag('k4.alle');
@@ -621,7 +621,7 @@ export async function werWar(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 150, y: 60, z: 24 }, rm ? 200 : 1300);
     await c.move('pruefer', 158, 26, 'ne');
     c.sfx('foto', { volume: 0.4 });
-    c.state.setFlag('k4.kreuz');
+    c.state.preview('k4.kreuz');
     c.refresh();
     await c.say(
       N('Dann geht er zur Wand und hängt etwas an die untere Latte. Ein Foto, nicht größer als eine Briefmarke.'),
@@ -655,7 +655,7 @@ export async function premiere(c: ScriptCtx): Promise<void> {
     );
     if (hutAuf(c.state)) await c.say(N('Vorn nehmen H1 und HATZZ die Zylinder ab. Im Theater macht man das so, sonst sieht die Reihe dahinter nichts. Es gibt keine Reihe dahinter.'));
     const gesehen = await c.hold(c.app.film('Premiere', PREMIERE));
-    c.state.setFlag('k4.foto');
+    c.state.preview('k4.foto');
     c.scene.keepActor('r3mi');
     for (const id of ['vtgm', 'gun', 'zottl', 'crow', 'pruefer'] as const) c.scene.keepActor(id);
     c.refresh();

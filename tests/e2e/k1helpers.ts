@@ -31,6 +31,8 @@ interface Snap {
   busy: boolean;
   walking: boolean;
   film: boolean;
+  /** A photo from the satchel in Kapitel 4, or two next to each other. */
+  foto: string | null;
   panel: string | null;
   modal: string | null;
   room: string;
@@ -51,6 +53,7 @@ function snap(page: Page): Promise<Snap> {
       busy: !!s?.busy,
       walking: !!s?.player?.following || !!s?.leaving,
       film: !!document.querySelector('.film'),
+      foto: document.querySelector('#k4-foto, #k4-paar')?.id ?? null,
       panel,
       modal,
       room: a.state.room,
@@ -96,7 +99,10 @@ export async function misplacedActors(page: Page): Promise<string[]> {
     // Standing on a crate or a podium is fine (Z0TTL-77 paints from one).
     const on = (a: { x: number; y: number }) => solids.some((r) => a.x > r.x0 && a.x < r.x1 && a.y > r.y0 && a.y < r.y1);
     // H1 and HATZZ hover: only something tall is in their way.
-    const tall = (s.room.props as Array<{ embedded?: boolean; interact?: unknown; box: { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number } }>).filter((p) => !p.embedded && p.box && p.box.z1 > 16 && p.box.z0 < 30).map((p) => p.box);
+    const props = s.room.props as Array<{ embedded?: boolean; texture: string | null | ((st: unknown) => string | null); box: { x0: number; y0: number; z0: number; x1: number; y1: number; z1: number } }>;
+    // What is only there later in the story (or not any more) is in nobody's way.
+    const gone = (p: (typeof props)[number]) => typeof p.texture === 'function' && p.texture(window.__ka3.state) === null;
+    const tall = props.filter((p) => !p.embedded && p.box && p.box.z1 > 16 && p.box.z0 < 30 && !gone(p)).map((p) => p.box);
     const hovers = (id: string) => id === 'h1' || id === 'hatzz';
     const out: string[] = [];
     for (const [id, { actor: a }] of s.actors as Map<string, { actor: { x: number; y: number; z: number; walking: boolean; visible: boolean } }>) {
@@ -149,6 +155,22 @@ async function answer(page: Page, o: PlayOpts): Promise<string[]> {
       if (o.touch) await page.locator('.dialogue').tap();
       else await page.keyboard.press('Enter');
       await page.waitForTimeout(120);
+      quiet = 0;
+      continue;
+    }
+    if (s.foto) {
+      // Every photo is turned over once before it goes back; then there is a button to go on.
+      const box = page.locator(`#${s.foto}`);
+      const press = async (name: RegExp) => {
+        const b = box.getByRole('button', { name });
+        await (o.touch ? b.tap() : b.click());
+      };
+      const sides = await box.locator('canvas').evaluateAll((all) => all.map((c) => c.getAttribute('aria-label') ?? ''));
+      seen.push(`<${s.foto}> ${sides.join(' | ')}`);
+      if (!(await box.getByRole('button', { name: /Weiter/ }).isVisible())) await press(/Umdrehen/);
+      await expect(box.getByRole('button', { name: /Weiter/ })).toBeVisible();
+      await press(/Weiter/);
+      await expect(box).toHaveCount(0);
       quiet = 0;
       continue;
     }
@@ -337,9 +359,14 @@ export async function checkPanel(page: Page): Promise<{ pad: boolean }> {
     const name = (el: Element) => el.getAttribute('aria-label') ?? el.textContent ?? '';
     const pad = !!document.querySelector('.puzzle.k1 .cursor-pad') && getComputedStyle(document.querySelector('.puzzle.k1 .cursor-pad')!).display !== 'none';
     const tiles = [...document.querySelectorAll<HTMLElement>('.puzzle.k1 .tile-btn')].map((el) => ({ el, b: el.getBoundingClientRect() })).filter((t) => t.b.width > 0);
+    // Letters and floor tiles side by side can't be 44 px wide each: there it is the 24 px of WCAG 2.5.8, and a wrong tap costs nothing.
+    const dicht = !!document.querySelector('.puzzle.k1.dicht');
+    const min = dicht ? 23.5 : 43.5;
     for (let i = 0; i < tiles.length; i++) {
       const a = tiles[i].b;
-      if (!pad && (a.width < 43.5 || a.height < 43.5)) bad.push(`small ${name(tiles[i].el)} ${a.width.toFixed(0)}×${a.height.toFixed(0)}`);
+      // A joint of the ruler may be small: the button with its number under the board does the same.
+      const button = dicht && document.querySelector(`#k1-act-${CSS.escape((tiles[i].el.dataset.hit ?? '').replace('.', ''))}`);
+      if (!pad && !button && (a.width < min || a.height < min)) bad.push(`small ${name(tiles[i].el)} ${a.width.toFixed(0)}×${a.height.toFixed(0)}`);
       if (a.left < -1 || a.right > vw + 1) bad.push(`outside ${name(tiles[i].el)}`);
       for (let j = i + 1; j < tiles.length; j++) {
         const b = tiles[j].b;

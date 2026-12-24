@@ -467,7 +467,7 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
       N('Z0TTL-77 ist schon halb durch die Tür links, bevor jemand „Lager“ sagen kann.'),
       PR('„Fangen wir mit dem an, was am schnellsten weggelaufen ist.“', 'WITZIG'),
     );
-    c.state.setFlag('k4.treffen');
+    c.state.preview('k4.treffen');
     await aufPosten(c, 'rueckgang', ['r3mi', 'gun', 'h1', 'hatzz', 'pruefer']);
     c.setFlag('k4.treffen');
     await c.followPlayer(rm ? 200 : 700);
@@ -594,7 +594,7 @@ export async function schildGemalt(c: ScriptCtx): Promise<void> {
     void c.act('zottl', 'draw');
     c.sfx('hiss', { volume: 0.3, rate: 1.5 });
     await c.wait(rm ? 200 : 1300);
-    c.state.setFlag('k4.schild');
+    c.state.preview('k4.schild');
     c.refresh();
     await c.say(
       N('Z0TTL-77 malt so schnell, dass man vom Pinsel fast nur das Geräusch sieht.'),
@@ -792,7 +792,7 @@ export async function halbzeit(c: ScriptCtx): Promise<void> {
     c.actor('r3mi')?.teleport(319, 12, 'sw');
     // The places of the next part are elsewhere; for this scene everybody stays.
     for (const id of ['r3mi', 'gun', 'zottl', 'h1', 'hatzz'] as const) c.scene.keepActor(id);
-    c.state.setFlag('k4.zwei');
+    c.state.preview('k4.zwei');
     c.refresh();
     await c.move('r3mi', 232, 62, 'sw');
     await c.say(

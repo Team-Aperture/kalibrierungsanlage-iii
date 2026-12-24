@@ -146,6 +146,13 @@ describe('exits', () => {
         expect(nav.isWalkableCell(c.c, c.r)).toBe(true);
         expect(inRect(exit.rect, nav.center(c.c, c.r))).toBe(true);
       });
+      it(`${id} → ${exit.to}: whoever stops a little short of the approach point is through all the same`, () => {
+        const { x0, y0, x1, y1 } = exit.rect;
+        const { bounds: b } = room;
+        // From how far off the walk counts as finished; sides that lie on the wall can't be come from.
+        const sides = [x0 > b.x0 + 1 && exit.approach.x - x0, y0 > b.y0 + 1 && exit.approach.y - y0, x1 < b.x1 - 1 && x1 - exit.approach.x, y1 < b.y1 - 1 && y1 - exit.approach.y];
+        for (const s of sides) if (s !== false) expect(s).toBeGreaterThanOrEqual(2);
+      });
       it(`${id} → ${exit.to}: the arrival in the target room is outside its exits`, () => {
         const target = ROOMS[exit.to];
         const a = target.arrivals[exit.arrival];

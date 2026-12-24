@@ -24,6 +24,8 @@ export interface FotoOpts extends FotoBlatt {
   reducedMotion: boolean;
   /** It has been turned over before (looking at it again). */
   bekannt?: boolean;
+  /** The words on the last button, if it doesn't go on with a conversation. */
+  zu?: string;
   onTurn: () => void;
   onClose: () => void;
 }
@@ -54,7 +56,7 @@ export function fotoAnsicht(o: FotoOpts): Modal {
   blatt.style.setProperty('--fw', `${FW * k}px`);
   blatt.style.setProperty('--fh', `${FH * k}px`);
   blatt.style.setProperty('--fr', `${Math.round(RAND * k)}px`);
-  const weiter = button('Weiter', () => o.onClose(), { key: 'Esc' });
+  const weiter = button(o.zu ?? 'Weiter', () => o.onClose(), { key: 'Esc' });
   let gedreht = false;
   let seitdem = performance.now();
   const zeigen = (): void => {

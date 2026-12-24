@@ -17,6 +17,7 @@ import { versteckPanel } from '../../ui/k4/versteck';
 import { zollstockPanel } from '../../ui/k4/zollstock';
 import { zweiPanel } from '../../ui/k4/zwei';
 import { SEKTOR_RUNDEN } from '../../state/k4';
+import type { GameApp } from '../app';
 import { helpTo, showPanel } from '../k1/panels';
 import { BUEHNE, RAEUME } from '../puzzles/k4/standpunkt';
 import type { ScriptCtx } from '../script';
@@ -94,6 +95,13 @@ function vorzeigen(c: ScriptCtx, bau: (zu: () => void) => Modal): Promise<void> 
 /** Holds a photo up to the player. */
 export const zeigeFoto = (c: ScriptCtx, welches: Blatt, bekannt = false): Promise<void> =>
   vorzeigen(c, (onClose) => fotoAnsicht({ ...BLAETTER[welches](), reducedMotion: c.settings.reducedMotion, bekannt, onTurn: () => c.sfx('wenden'), onClose }));
+
+/** The old photo, taken out of the bag. The player keeps it, so it can be turned over at any time. */
+export function altesFoto(app: GameApp): void {
+  const m = fotoAnsicht({ ...BLAETTER.kammer(), reducedMotion: app.settings.reducedMotion, bekannt: true, zu: 'Einstecken', onTurn: () => app.audio.sfx('wenden'), onClose: () => app.ui.closeModal(m.el) });
+  app.audio.sfx('paper');
+  app.ui.openModal(m);
+}
 
 /** The old print of Kammer 04 next to the new one; `rand` is what is pencilled on the new one's border. */
 export const zeigePaar = (c: ScriptCtx, rand = ''): Promise<void> =>

@@ -21,15 +21,18 @@ export interface StandpunktOpts extends BoardOpts {
   onSolved: () => void;
 }
 
-const W = 206;
 const K = 17;
-/** The two pictures. */
+/** The plan is at most this wide and this high, with the back wall on top. */
+const PW = 206;
+const PH = 6 + 9 * K + 1;
+/** The two pictures, and how far under its title each of them starts. */
 const BW = 101;
 const BH = 50;
 const BY = 7;
-const WAND_Y = BY + BH + 2;
-const PLAN_Y = WAND_Y + 6;
-const H = PLAN_Y + 9 * K + 1;
+/** Where everything is: both pictures side by side over the plan, or, on a phone held sideways, one above the other next to it. */
+interface Lage { w: number; h: number; plan: number; wand: number; bilder: [[number, number], [number, number]] }
+const HOCH: Lage = { w: PW, h: BY + BH + 2 + PH, plan: 0, wand: BY + BH + 2, bilder: [[1, 0], [PW - 1 - BW, 0]] };
+const QUER: Lage = { w: BW + 6 + PW, h: 8 + PH, plan: BW + 6, wand: 8, bilder: [[1, 0], [1, BY + BH + 9]] };
 
 /** Name, and the same name after „neben“ or „vor“. */
 export const DINGE: Record<DingArt, [string, string, string]> = {
@@ -100,20 +103,24 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
   let done = false;
   let doneAt = 0;
 
+  let lage = HOCH;
+
   const r = () => o.raeume[round];
-  const px0 = () => Math.floor((W - r().w * K) / 2);
-  const mitte = (p: Punkt) => ({ x: px0() + p.x * K + 8, y: PLAN_Y + p.y * K + 8 });
+  const px0 = () => lage.plan + Math.floor((PW - r().w * K) / 2);
+  const py0 = () => lage.wand + 6;
+  const mitte = (p: Punkt) => ({ x: px0() + p.x * K + 8, y: py0() + p.y * K + 8 });
+  const zweitesBild = () => (lage === QUER ? 'Links unten' : 'Rechts oben');
 
   // ------------------------------------------------------------------ the pictures
 
-  function bild(b: Buf, x0: number, von: Punkt | null, titel: string, farbe: number): void {
-    text(b, titel, x0 + 1, 1, farbe);
-    const y0 = BY;
+  function bild(b: Buf, [x0, yt]: [number, number], von: Punkt | null, titel: string, farbe: number): void {
+    text(b, titel, x0 + 1, yt + 1, farbe);
+    const y0 = yt + BY;
     const clip: [number, number, number, number] = [x0, y0, x0 + BW, y0 + BH];
     if (!von) {
       dither(b, x0, y0, BW, BH, C.S2, C.S1, 0.5);
       frame(b, x0, y0, BW, BH, C.S5);
-      textC(b, 'TIPP UNTEN AUF', x0 + BW / 2, y0 + 18, C.S8);
+      textC(b, lage === QUER ? 'TIPP RECHTS AUF' : 'TIPP UNTEN AUF', x0 + BW / 2, y0 + 18, C.S8);
       textC(b, 'EIN FREIES FELD', x0 + BW / 2, y0 + 26, C.S8);
       return;
     }
@@ -168,22 +175,23 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
   function plan(b: Buf, focus: string | null): void {
     const { w, h, spiegel } = r();
     const x0 = px0();
-    rect(b, 0, WAND_Y - 1, W, H - WAND_Y + 1, C.VOID);
+    const wy = lage.wand;
+    rect(b, lage.plan, wy - 1, PW, PH + 1, C.VOID);
     // The back wall with the mirror on it.
-    rect(b, x0 - 1, WAND_Y, w * K + 2, 5, C.S5);
-    rect(b, x0 - 1, WAND_Y, w * K + 2, 1, C.S7);
+    rect(b, x0 - 1, wy, w * K + 2, 5, C.S5);
+    rect(b, x0 - 1, wy, w * K + 2, 1, C.S7);
     if (spiegel) {
       const m0 = Math.round(x0 + (spiegel.x0 + 0.5) * K);
       const m1 = Math.round(x0 + (spiegel.x1 + 0.5) * K);
-      rect(b, m0, WAND_Y, m1 - m0, 6, C.MINT);
-      rect(b, m0, WAND_Y + 2, m1 - m0, 2, C.CYAN);
-      for (const x of [m0, m1 - 1]) rect(b, x, WAND_Y, 1, 6, C.WHITE);
-      if (mitSpiegel || focus === 'spiegel') frame(b, m0 - 1, WAND_Y - 1, m1 - m0 + 2, 8, C.WHITE);
+      rect(b, m0, wy, m1 - m0, 6, C.MINT);
+      rect(b, m0, wy + 2, m1 - m0, 2, C.CYAN);
+      for (const x of [m0, m1 - 1]) rect(b, x, wy, 1, 6, C.WHITE);
+      if (mitSpiegel || focus === 'spiegel') frame(b, m0 - 1, wy - 1, m1 - m0 + 2, 8, C.WHITE);
     }
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++) {
         const qx = x0 + x * K;
-        const qy = PLAN_Y + y * K;
+        const qy = py0() + y * K;
         dither(b, qx, qy, K - 1, K - 1, C.S2, (x + y) % 2 ? C.S3 : C.S2, 0.7);
         if (frei(r(), { x, y })) px(b, qx + 8, qy + 8, C.S5);
       }
@@ -207,7 +215,7 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     });
     for (const d of r().dinge) {
       const qx = x0 + d.x * K;
-      const qy = PLAN_Y + d.y * K;
+      const qy = py0() + d.y * K;
       const f = FORM[d.id];
       const an = wahl === d.id;
       rect(b, qx, qy, K - 1, K - 1, an ? C.BR3 : C.S4);
@@ -217,7 +225,7 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     }
     if (focus?.startsWith('t.')) {
       const [, x, y] = focus.split('.').map(Number);
-      if (frei(r(), { x, y })) frame(b, x0 + x * K, PLAN_Y + y * K, K - 1, K - 1, C.S8);
+      if (frei(r(), { x, y })) frame(b, x0 + x * K, py0() + y * K, K - 1, K - 1, C.S8);
     }
     if (ort) {
       const m = mitte(ort);
@@ -235,17 +243,18 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
   }
 
   function draw(b: Buf, _t: number, focus: string | null): void {
-    bild(b, 1, r().ort, o.kreuz ? 'NACH DEM FOTO' : 'SEINE SKIZZE', C.AMBER);
-    bild(b, W - 1 - BW, ort, ort && done ? 'GENAU GLEICH' : 'VON HIER AUS', done ? C.MINT : ort ? C.S10 : C.S8);
+    const [links, rechts] = lage.bilder;
+    bild(b, links, r().ort, o.kreuz ? 'NACH DEM FOTO' : 'SEINE SKIZZE', C.AMBER);
+    bild(b, rechts, ort, ort && done ? 'GENAU GLEICH' : 'VON HIER AUS', done ? C.MINT : ort ? C.S10 : C.S8);
     plan(b, focus);
     if (done) {
-      check(b, W - 10, 0, C.MINT);
+      check(b, rechts[0] + BW - 9, rechts[1], C.MINT);
       // The shutter.
       const k = (performance.now() - doneAt) / 260;
       if (k < 1 && !o.reducedMotion) {
         const h = Math.round((BH / 2) * Math.sin(k * Math.PI));
-        rect(b, W - 1 - BW, BY, BW, h, C.VOID);
-        rect(b, W - 1 - BW, BY + BH - h, BW, h, C.VOID);
+        rect(b, rechts[0], rechts[1] + BY, BW, h, C.VOID);
+        rect(b, rechts[0], rechts[1] + BY + BH - h, BW, h, C.VOID);
       }
     }
   }
@@ -365,7 +374,7 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
         out.push({
           id: `t.${x}.${y}`,
           x: px0() + x * K,
-          y: PLAN_Y + y * K,
+          y: py0() + y * K,
           w: K,
           h: K,
           label: d ? `${DINGE[d.id][0]}${d.nurSpiegel ? ' (auf dem Bild nur im Spiegel)' : ''}, Reihe ${y + 1}, Feld ${x + 1}` : `Freies Feld, Reihe ${y + 1} von der Wand, Feld ${x + 1} von links${ort?.x === x && ort.y === y ? ', hier steht die Kamera' : ''}`,
@@ -379,7 +388,7 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
       out.push({
         id: 'spiegel',
         x: m0 - 3,
-        y: WAND_Y - 7,
+        y: lage.wand - 7,
         w: Math.round((spiegel.x1 - spiegel.x0) * K) + 6,
         h: 13,
         label: 'Spiegel an der Wand',
@@ -405,7 +414,7 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     if (wahl) return [mitSpiegel ? `${DINGE[wahl][0]}, dann der Spiegel. Und welches Ding sieht man darin?` : `${DINGE[wahl][0]} ist ausgewählt. Tipp jetzt auf das Ding, das auf dem Bild genau davor oder dahinter steht.`];
     if (!schnuere.length && !ort) return ['Welche zwei Dinge stehen auf dem Bild links oben genau hintereinander?'];
     if (!ort) return ['Die Kamera stand irgendwo auf der Schnur. Mit einer zweiten Schnur weißt du genau, wo.'];
-    return ['Rechts oben siehst du, wie es von hier aus aussieht. Sind beide Bilder gleich?'];
+    return [`${zweitesBild()} siehst du, wie es von hier aus aussieht. Sind beide Bilder gleich?`];
   }
 
   function helpText(stage: number): string {
@@ -413,7 +422,7 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     const d = r().deckung[stage - 1];
     if (d.spiegel) return `Im Spiegel sieht man den ${DINGE[d.hinten][0]}, und ${DINGE[d.vorn][1]} steht genau davor. Also: ${DINGE[d.vorn][0]} antippen, dann den Spiegel, dann den ${DINGE[d.hinten][0]} vorn links auf dem Plan.`;
     const paar = `${DINGE[d.vorn][1][0].toUpperCase()}${DINGE[d.vorn][1].slice(1)} steht auf dem Bild genau vor ${DINGE[d.hinten][2]}.`;
-    return stage === 1 ? `${paar} Tipp unten beide an: Irgendwo auf dieser Schnur stand die Kamera.` : `${paar} Diese zweite Schnur kreuzt die erste nur an einer Stelle.`;
+    return stage === 1 ? `${paar} Tipp beide auf dem Plan an: Irgendwo auf dieser Schnur stand die Kamera.` : `${paar} Diese zweite Schnur kreuzt die erste nur an einer Stelle.`;
   }
 
   const help = helpOf(o, helpText);
@@ -422,14 +431,15 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     tag: '◤ STANDPUNKT',
     title: () => (o.kreuz ? 'WO STAND DIE KAMERA?' : ['ÜBUNG MIT KISTE UND EIMER', 'WO HAST DU GESTANDEN?'][round]),
     aria: 'Herausfinden, wo die Kamera stand',
-    w: W,
-    h: H,
+    w: HOCH.w,
+    h: HOCH.h,
+    quer: { w: QUER.w, h: QUER.h, an: (quer) => void (lage = quer ? QUER : HOCH) },
     goal: () => (o.kreuz ? 'Finde das Feld, von dem aus die Bühne genau so aussieht wie auf dem alten Foto.' : 'Finde das Feld, von dem aus der Raum genau so aussieht wie auf der Skizze.'),
     steps: () => [
       'Such auf dem Bild links oben zwei Dinge, die genau hintereinander stehen: vorn das niedrige, dahinter das hohe.',
-      'Tipp beide unten auf dem Plan an. Durch sie läuft jetzt eine Schnur, und irgendwo darauf stand die Kamera.',
+      `Tipp beide ${lage === QUER ? 'rechts daneben' : 'unten'} auf dem Plan an. Durch sie läuft jetzt eine Schnur, und irgendwo darauf stand die Kamera.`,
       ...(o.kreuz ? ['Der Spiegel: Tipp auf das Ding davor, dann auf den Spiegel, dann auf das Ding, das man darin sieht. Die Schnur prallt ab wie Licht.'] : []),
-      'Wo sich zwei Schnüre kreuzen, stellst du die Kamera auf. Rechts oben siehst du, wie es von dort aussieht.',
+      `Wo sich zwei Schnüre kreuzen, stellst du die Kamera auf. ${zweitesBild()} siehst du, wie es von dort aussieht.`,
     ],
     draw,
     hits,

@@ -221,7 +221,7 @@ export const rueckgang = k1Room({
     { id: 'schilder', rect: { x0: 0, y0: RG.schilder.y0 + 3, x1: 8, y1: RG.schilder.y1 - 3 }, approach: { x: 5, y: 64 }, to: 'schilder', arrival: 'fromRueckgang', active: getroffen },
     { id: 'dunkelkammer', rect: { x0: RG.dunkel.x0 + 3, y0: 0, x1: RG.dunkel.x1 - 3, y1: 9 }, approach: { x: 17, y: 6 }, to: 'dunkelkammer', arrival: 'fromRueckgang', active: fotografiert },
     { id: 'sektor', rect: { x0: RG.sektor.x0 + 3, y0: 0, x1: RG.sektor.x1 - 3, y1: 9 }, approach: { x: 319, y: 6 }, to: 'sektor', arrival: 'fromRueckgang', active: zweiteHaelfte },
-    { id: 'buehne', rect: { x0: RG.L - 9, y0: RG.buehne.y0 + 3, x1: RG.L, y1: RG.buehne.y1 - 3 }, approach: { x: RG.L - 8, y: 69 }, to: 'buehne', arrival: 'fromRueckgang', active: zweiteHaelfte },
+    { id: 'buehne', rect: { x0: RG.L - 13, y0: RG.buehne.y0 + 3, x1: RG.L, y1: RG.buehne.y1 - 3 }, approach: { x: RG.L - 8, y: 69 }, to: 'buehne', arrival: 'fromRueckgang', active: zweiteHaelfte },
   ],
   doors: [
     {
