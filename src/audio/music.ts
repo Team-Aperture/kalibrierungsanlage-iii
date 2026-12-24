@@ -4,7 +4,7 @@
  * open door. The films quote it, and Kapitel 2 lets it play out on the roof.
  */
 
-export type Track = 'none' | 'erinnerung' | 'fahrt' | 'teich' | 'ankunft' | 'umlauf' | 'dach' | 'archiv' | 'tasche' | 'gruft' | 'spiel' | 'kulisse' | 'mikro' | 'zuzweit' | 'abspann';
+export type Track = 'none' | 'erinnerung' | 'fahrt' | 'teich' | 'ankunft' | 'umlauf' | 'dach' | 'archiv' | 'tasche' | 'gruft' | 'spiel' | 'kulisse' | 'mikro' | 'zuzweit' | 'abspann' | 'foyer' | 'rueckgang' | 'pruefer' | 'premiere' | 'dunkel' | 'ring' | 'mitternacht';
 
 type Voice = 'box' | 'pad' | 'bass' | 'pluck' | 'flute' | 'chip' | 'thin' | 'organ';
 
@@ -99,6 +99,26 @@ const SHANTY_CHORDS: Array<[number, number[]]> = [[38, [57, 62, 65]], [38, [57, 
 /** The microgames: nothing lasts longer than a bar. */
 const HURRY: Note[] = [[0, 76], [0.5, 76], [1.5, 79], [2, 83], [3, 81], [4, 74], [4.5, 74], [5.5, 78], [6, 81], [7, 79], [8, 72], [8.5, 72], [9.5, 76], [10, 79], [11, 84], [12, 83], [12.5, 81], [13, 79], [13.5, 78], [14, 79]].map(([t, m]): Note => [t, m, 0.3]);
 
+// ---- Kapitel 4: a room and its back. The same tune, once from the front and once from behind.
+
+/** A tune read from right to left. */
+const backwards = (n: Note[], beats = 48): Note[] => n.map(([t, m, d, v]): Note => [(beats - t - d + beats) % beats, m, d, v]).sort((a, b) => a[0] - b[0]);
+/** The same tune again, `by` beats later, in the same loop. */
+const later = (n: Note[], by: number, beats = 48): Note[] => n.map(([t, m, d, v]): Note => [(t + by) % beats, m, d, v]).sort((a, b) => a[0] - b[0]);
+
+/** The inspector: plucked, exact, always a little earlier than expected. */
+const CHECK: Note[] = [
+  [0, 62], [0.5, 65], [1, 69], [1.5, 68], [2, 69], [3, 65], [3.5, 62],
+  [4, 60], [4.5, 64], [5, 67], [5.5, 66], [6, 67], [7, 64], [7.5, 60],
+  [8, 58], [8.5, 62], [9, 65], [9.5, 70], [10, 69], [11, 65], [11.5, 67],
+  [12, 69], [13, 68], [13.5, 69], [14, 73], [15, 69],
+  [16, 74], [16.5, 72], [17, 69], [17.5, 68], [18, 69], [19, 65], [19.5, 62],
+  [20, 72], [20.5, 70], [21, 67], [21.5, 66], [22, 67], [23, 64], [23.5, 60],
+  [24, 70], [24.5, 69], [25, 65], [25.5, 62], [26, 64], [26.5, 65], [27, 67], [27.5, 69],
+  [28, 62], [29, 57], [30, 62], [30.5, 74],
+].map(([t, m]): Note => [t, m, 0.3]);
+const CHECK_ROOTS = [38, 36, 34, 33, 38, 36, 34, 38];
+
 const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
   // A music box in an empty house.
   erinnerung: { bpm: 76, beats: 48, parts: [{ voice: 'box', gain: 0.16, notes: THEME }, { voice: 'pad', gain: 0.045, notes: chords() }] },
@@ -146,6 +166,37 @@ const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
   mikro: { bpm: 168, beats: 16, parts: [{ voice: 'chip', gain: 0.022, notes: HURRY }, { voice: 'bass', gain: 0.08, notes: bounce([40, 38, 36, 43]) }] },
   // Two voices, the same tune, and the second one follows a bar behind.
   zuzweit: { bpm: 96, beats: 48, parts: [{ voice: 'chip', gain: 0.024, notes: THEME }, { voice: 'thin', gain: 0.02, notes: THEME.map(([t, m, d]): Note => [(t + 3) % 48, m - 12, d]) }, { voice: 'bass', gain: 0.08, notes: bass() }] },
+  // Kapitel 4: the best music for the best side of the house …
+  foyer: { bpm: 100, beats: 48, parts: [{ voice: 'pluck', gain: 0.045, notes: waltz() }, { voice: 'bass', gain: 0.09, notes: bass() }, { voice: 'box', gain: 0.075, notes: THEME }, { voice: 'pad', gain: 0.03, notes: chords() }] },
+  // … and what it sounds like to somebody standing behind it.
+  rueckgang: { bpm: 92, beats: 48, parts: [{ voice: 'pluck', gain: 0.05, notes: backwards(THEME) }, { voice: 'bass', gain: 0.09, notes: backwards(bass()) }, { voice: 'pluck', gain: 0.02, notes: backwards(waltz()) }] },
+  pruefer: { bpm: 108, beats: 32, parts: [{ voice: 'pluck', gain: 0.06, notes: CHECK }, { voice: 'bass', gain: 0.1, notes: CHECK_ROOTS.flatMap((r, bar) => [0, 2, 3].map((b): Note => [bar * 4 + b, b === 2 ? r + 7 : r, 0.5])) }, { voice: 'flute', gain: 0.022, notes: CHECK.filter(([t]) => t % 4 === 0).map(([t, m]): Note => [t, m, 2.4]) }] },
+  // Curtain up.
+  premiere: {
+    bpm: 138,
+    beats: 48,
+    parts: [
+      { voice: 'flute', gain: 0.06, notes: THEME },
+      { voice: 'pluck', gain: 0.05, notes: waltz() },
+      { voice: 'bass', gain: 0.12, notes: bass() },
+      { voice: 'box', gain: 0.04, notes: arpeggio() },
+      { voice: 'pad', gain: 0.035, notes: chords() },
+    ],
+  },
+  dunkel: { bpm: 60, beats: 48, parts: [{ voice: 'pad', gain: 0.06, notes: shift(chords(), -12) }, { voice: 'box', gain: 0.06, notes: backwards(THEME) }] },
+  // One tune, three times, each a few bars behind the last: it never quite begins and never quite ends.
+  ring: {
+    bpm: 84,
+    beats: 48,
+    parts: [
+      { voice: 'pad', gain: 0.055, notes: chords() },
+      { voice: 'box', gain: 0.08, notes: THEME },
+      { voice: 'flute', gain: 0.045, notes: later(THEME, 24) },
+      { voice: 'thin', gain: 0.012, notes: shift(later(THEME, 12), 12) },
+      { voice: 'bass', gain: 0.1, notes: bass() },
+    ],
+  },
+  mitternacht: { bpm: 66, beats: 48, parts: [{ voice: 'pad', gain: 0.055, notes: chords() }, { voice: 'box', gain: 0.1, notes: THEME }, { voice: 'box', gain: 0.03, notes: shift(later(THEME, 1), 12) }] },
   abspann: {
     bpm: 88,
     beats: 48,

@@ -124,6 +124,21 @@ test('the films of Kapitel 2: every beat fits the screen', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the films of Kapitel 4: every beat fits the screen', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = collectErrors(page);
+  await boot(page);
+  const all: string[] = [];
+  for (const first of ['b4-halt', 'premiere', 'rundherum', 'm4-monde']) {
+    await page.evaluate((id) => window.__ka3.debugFilm(id, 0, false), first);
+    all.push(...(await watchFilm(page)));
+    await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
+  }
+  const text = all.join(' ');
+  for (const part of ['FAHRRÄDER: 2. SCHILDER: 1.', 'Auf der Fußmatte steht TSCHÜSS', 'Er sieht zurück', 'Das dachtest du jedenfalls', 'mit dem du angefangen hast', 'Hinter dem anderen ist niemand', 'HEUTE']) expect(text).toContain(part);
+  expect(errors).toEqual([]);
+});
+
 test('the films of Kapitel 3: every beat fits the screen', async ({ page }) => {
   test.setTimeout(180_000);
   const errors = collectErrors(page);

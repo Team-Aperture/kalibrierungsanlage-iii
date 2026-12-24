@@ -12,14 +12,17 @@ import { defaultFile, defaultSave, normalize } from './save';
 import { normalizeK1 } from './k1';
 import { normalizeK2 } from './k2';
 import { normalizeK3 } from './k3';
-import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type K1Data, type K2Data, type K3Data, type RoomId, type SaveData, type SaveFile } from './types';
+import { normalizeK4 } from './k4';
+import { CHAPTER_IDS, type ChapterId, type DoorState, type ItemId, type K0Data, type K1Data, type K2Data, type K3Data, type K4Data, type RoomId, type SaveData, type SaveFile } from './types';
 
 export interface StateEvents extends Record<string, unknown> {
-  change: { kind: 'flag' | 'item' | 'door' | 'seen' | 'room' | 'k0' | 'k1' | 'k2' | 'k3'; key: string };
+  change: { kind: 'flag' | 'item' | 'door' | 'seen' | 'room' | 'k0' | 'k1' | 'k2' | 'k3' | 'k4'; key: string };
 }
 
 export class GameState extends Emitter<StateEvents> {
   file: SaveFile;
+  /** Flags that already count, but only for as long as this scene is being told: see `preview`. */
+  private readonly previews = new Set<string>();
 
   constructor(file?: SaveFile) {
     super();
@@ -29,6 +32,7 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Replaces the whole save (load, delete). */
   load(file: SaveFile): void {
+    this.previews.clear();
     this.file = file;
     this.normalizeAll();
     this.emit('change', { kind: 'room', key: this.data.room });
@@ -36,10 +40,12 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Replaces one chapter's slot and makes it current (new game, chapter start, tests). */
   reset(data?: SaveData): void {
+    this.previews.clear();
     const d = data ?? defaultSave(0);
     d.k1 = normalizeK1(d.k1);
     d.k2 = normalizeK2(d.k2);
     d.k3 = normalizeK3(d.k3);
+    d.k4 = normalizeK4(d.k4);
     normalize(d);
     this.file.slots[d.chapter] = d;
     this.file.current = d.chapter;
@@ -53,6 +59,7 @@ export class GameState extends Emitter<StateEvents> {
         s.k1 = normalizeK1(s.k1);
         s.k2 = normalizeK2(s.k2);
         s.k3 = normalizeK3(s.k3);
+        s.k4 = normalizeK4(s.k4);
         normalize(s);
       }
     }
@@ -74,6 +81,7 @@ export class GameState extends Emitter<StateEvents> {
 
   /** Switches "Fortsetzen" to another chapter's slot (creating it fresh if needed). */
   useChapter(ch: ChapterId, fresh = false): void {
+    this.previews.clear();
     // Whoever has finished a chapter can go on to the next one, even while playing this one again.
     const next = CHAPTER_IDS.find((c) => c === ch + 1);
     if (fresh && next && this.file.slots[ch]?.chapterComplete) this.file.slots[next] ??= defaultSave(next);
@@ -118,6 +126,14 @@ export class GameState extends Emitter<StateEvents> {
     this.emit('change', { kind: 'k3', key });
   }
 
+  get k4(): K4Data {
+    return this.data.k4;
+  }
+
+  k4Changed(key: string): void {
+    this.emit('change', { kind: 'k4', key });
+  }
+
   k2Changed(key: string): void {
     this.emit('change', { kind: 'k2', key });
   }
@@ -127,12 +143,24 @@ export class GameState extends Emitter<StateEvents> {
   }
 
   flag(key: string): boolean {
-    return this.data.flags[key] === true;
+    return this.data.flags[key] === true || this.previews.has(key);
   }
 
   setFlag(key: string, value = true): void {
-    if (this.flag(key) === value) return;
+    this.previews.delete(key);
+    if ((this.data.flags[key] === true) === value) return;
     this.data.flags[key] = value;
+    this.emit('change', { kind: 'flag', key });
+  }
+
+  /**
+   * For the middle of a scene: the room already looks as if `key` were set, but the save doesn't
+   * know it. Whoever closes the game now is told the whole scene again and not only its end.
+   * `setFlag` at the end of the scene makes it last.
+   */
+  preview(key: string): void {
+    if (this.flag(key)) return;
+    this.previews.add(key);
     this.emit('change', { kind: 'flag', key });
   }
 
@@ -172,7 +200,13 @@ export class GameState extends Emitter<StateEvents> {
     this.emit('change', { kind: 'seen', key: id });
   }
 
+  /** The world starts anew, and a scene that was being told is over. */
+  endPreviews(): void {
+    this.previews.clear();
+  }
+
   setRoom(room: RoomId, x: number, y: number, facing: Facing8): void {
+    this.previews.clear();
     this.data.room = room;
     this.data.player = { x, y, facing };
     this.emit('change', { kind: 'room', key: room });

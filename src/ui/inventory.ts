@@ -8,6 +8,8 @@ import type { Modal } from './ui';
 
 export interface InventoryOpts {
   items: ItemId[];
+  /** Items one can take out and look at closely, and what happens then. */
+  ansehen?: Partial<Record<ItemId, () => void>>;
   onUse: (item: ItemId) => void;
   onClose: () => void;
 }
@@ -17,12 +19,14 @@ export function inventoryPanel(o: InventoryOpts): Modal {
   const grid = h('div', { class: 'items', role: 'listbox', 'aria-label': 'Gegenstände' });
   const desc = h('div', { class: 'desc', 'aria-live': 'polite' });
   const useBtn = button('Benutzen mit …', () => selected && o.onUse(selected), { cls: 'mint' });
+  const lookBtn = button('Ansehen', () => selected && o.ansehen?.[selected]?.(), { cls: 'mint' });
   const render = () => {
     grid.innerHTML = '';
     if (!o.items.length) {
       grid.append(h('div', { class: 'empty', text: 'Keine Gegenstände.' }));
       desc.textContent = '';
       useBtn.disabled = true;
+      lookBtn.hidden = true;
       return;
     }
     for (const id of o.items) {
@@ -38,6 +42,7 @@ export function inventoryPanel(o: InventoryOpts): Modal {
     }
     desc.textContent = selected ? ITEMS[selected].description : '';
     useBtn.disabled = !selected;
+    lookBtn.hidden = !selected || !o.ansehen?.[selected];
   };
   render();
   const close = button('Schließen', o.onClose, { key: 'Esc' });
@@ -47,7 +52,7 @@ export function inventoryPanel(o: InventoryOpts): Modal {
     h('h2', { text: 'INVENTAR' }),
     grid,
     desc,
-    h('div', { class: 'button-row' }, useBtn, close),
+    h('div', { class: 'button-row' }, lookBtn, useBtn, close),
   );
   (grid.querySelector('button') as HTMLElement | null)?.setAttribute('data-autofocus', '');
   return { el: h('div', { class: 'overlay', id: 'inventory' }, panel), closable: true };

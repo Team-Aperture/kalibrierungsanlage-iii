@@ -182,7 +182,7 @@ function reifen(p: Pix, a: number): void {
 // The stop, from June to November
 // ---------------------------------------------------------------------------
 
-type Monat = 'juni' | 'juli' | 'august' | 'september' | 'oktober' | 'november';
+type Monat = 'juni' | 'juli' | 'august' | 'september' | 'oktober' | 'november' | 'vormittag';
 
 interface Abend {
   sky: Ramp;
@@ -192,6 +192,8 @@ interface Abend {
   licht: number;
   /** What hangs on the tree: colours, how much of it, how far around. */
   crown?: [number[], number, number];
+  /** Broad daylight on top of `day`, which only knows evenings. */
+  hell?: number;
 }
 
 const NACHT: Ramp = [C.S1, C.S2, C.S3, C.S4, C.BR2, C.BR3, C.BR4];
@@ -202,9 +204,11 @@ const ABEND: Record<Monat, Abend> = {
   september: { sky: NACHT, day: 0, licht: 0.05, crown: [[C.OCHRE, C.BR4, C.G1, C.BR3], 105, 28] },
   oktober: { sky: NACHT, day: 0, licht: 0, crown: [[C.BR3, C.BR4, C.OCHRE, C.RED_D], 46, 26] },
   november: { sky: [C.S1, C.S1, C.S2, C.S3, C.S3, C.S4, C.S5], day: 0, licht: 0 },
+  // Kapitel 4: broad daylight, for once.
+  vormittag: { sky: [C.S7, C.S8, C.S9, C.S9, C.S10, C.S10, C.PEACH, C.WHITE], day: 1, licht: 0.24, hell: 1 },
 };
 
-interface Stage {
+export interface Stage {
   /** Middle of the stop in the picture, and the line of the kerb. */
   m: number;
   road: number;
@@ -215,10 +219,11 @@ interface Stage {
 }
 
 /** `wide`: how much more there is on either side, for a camera that moves. */
-function stage(s: Size, monat: Monat, wide = 0): Stage {
+export function stage(s: Size, monat: Monat, wide = 0): Stage {
   const { H } = s;
   const W = s.W + wide * 2;
-  const { sky, day, licht, crown } = ABEND[monat];
+  const { sky, day, licht, crown, hell = 0 } = ABEND[monat];
+  const land = hell ? RAMP.steel : RAMP.steelDark;
   const road = s.portrait ? Math.round(H * 0.78) : s.safe - 22;
   const m = Math.round(s.W * (s.portrait ? 0.46 : 0.5)) + wide;
   const back = layer(W, H, (p) => {
@@ -227,20 +232,20 @@ function stage(s: Size, monat: Monat, wide = 0): Stage {
       const v = y / hz;
       const cloud = Math.max(0, fbm(x * 0.012, y * 0.05, 131, 4) - 0.47);
       const glow = day ? Math.max(0, 1 - Math.hypot((x - W * 0.24) / (W * 0.7), (y - hz) / (hz * 0.8))) * day : 0;
-      if (monat !== 'november' && v < 0.5 - day * 0.3 && cloud < 0.02 && hash2(x, y, 132) < 0.0022 - day * 0.001) return C.S9;
-      return quantize(0.05 + v * v * 0.48 + glow * 0.36 + cloud * (0.3 + glow), sky, x, y);
+      if (monat !== 'november' && monat !== 'vormittag' && v < 0.5 - day * 0.3 && cloud < 0.02 && hash2(x, y, 132) < 0.0022 - day * 0.001) return C.S9;
+      return quantize(0.05 + hell * 0.14 + v * v * 0.48 + glow * 0.36 * (1 - hell * 0.55) + cloud * (0.3 + glow + hell * 0.3), sky, x, y);
     });
-    hills(p, hz + 2, 34, 0.011, 133, 0.24 + day * 0.14, { rim: 0.1, ramp: RAMP.steelDark });
+    hills(p, hz + 2, 34, 0.011, 133, 0.24 + day * 0.14 + hell * 0.26, { rim: 0.1, ramp: land });
     // The facility on its hill, a little darker every month.
     const hx = Math.round(m + (s.portrait ? 6 : 26));
     // Low enough for the top of the tower to stay in the picture on a flat screen.
     const foot = s.portrait ? hz - 38 : Math.max(hz - 46, Math.min(hz + 4, 100));
     for (let x = 0; x < W; x++) {
       const y0 = Math.round(hz + 4 - (hz + 4 - foot) * Math.min(1, 1.18 * Math.exp(-(((x - hx) / 205) ** 2))));
-      for (let y = y0; y < hz + 8; y++) p.set(x, y, quantize(0.2 + day * 0.16 + (y === y0 ? 0.12 : 0) + (fbm(x * 0.05, y * 0.05, 134, 2) - 0.5) * 0.08, RAMP.steelDark, x, y));
+      for (let y = y0; y < hz + 8; y++) p.set(x, y, quantize(0.2 + day * 0.16 + (y === y0 ? 0.12 : 0) + (fbm(x * 0.05, y * 0.05, 134, 2) - 0.5) * (hell ? 0.5 : 0.08), hell ? [C.G0, C.G0, C.G1, C.G1, C.G2] : RAMP.steelDark, x, y));
     }
     const house = new Pix(FAC_W, FAC_H);
-    facility(house, 0.24 + day * 0.14);
+    facility(house, 0.24 + day * 0.14 + hell * 0.3);
     for (const w of PANES) {
       if (w.k >= licht && !(w.w > 20 && licht > 0.8)) continue;
       house.rect(w.x, w.y, w.w, w.h, w.c);
@@ -248,16 +253,16 @@ function stage(s: Size, monat: Monat, wide = 0): Stage {
     }
     p.each(hx - 125, foot - 112, FAC_W, 114, (x, y) => house.get(x - hx + 125, y - foot + 112));
     p.rect(hx - 125 + 173, foot - 112 + 3, 3, 2, C.RED);
-    const top = hills(p, road - 12, 12, 0.02, 135, 0.15 + day * 0.12, { rim: 0.08, ramp: RAMP.steelDark });
+    const top = hills(p, road - 12, 12, 0.02, 135, 0.15 + day * 0.12 + hell * 0.2, { rim: 0.08, ramp: hell ? [C.S1, C.G0, C.G0, C.G1, C.G2] : RAMP.steelDark });
     for (let i = 0; i < Math.round(W / 11); i++) {
       const x = hash2(i, 1, 136) * W;
-      fir(p, x, top(x) + 3, 14 + hash2(i, 2, 136) * 20, day > 0.5 ? C.S3 : hash2(i, 3, 136) > 0.5 ? C.S1 : C.S2, i);
+      fir(p, x, top(x) + 3, 14 + hash2(i, 2, 136) * 20, hell ? C.G0 : day > 0.5 ? C.S3 : hash2(i, 3, 136) > 0.5 ? C.S1 : C.S2, i);
     }
     // The road, seen across the pavement.
     p.each(0, road - 12, W, 12, (x, y) => {
       if (y === road - 12) return C.S4;
       if (y === road - 7 && (x + 7) % 26 < 13) return C.S6;
-      return quantize(0.22 + day * 0.12 + (fbm(x * 0.03, y * 0.25, 139, 3) - 0.5) * 0.16, RAMP.steelDark, x, y);
+      return quantize(0.22 + day * 0.12 + hell * 0.12 + (fbm(x * 0.03, y * 0.25, 139, 3) - 0.5) * 0.16, land, x, y);
     });
   });
   const front = layer(W, H, (p) => {
@@ -280,7 +285,7 @@ function stage(s: Size, monat: Monat, wide = 0): Stage {
       for (let x = 0; x < W; x++) {
         const u = (x - m) / w + (row % 2) / 2 + 400;
         const lamp = day < 0.5 ? Math.max(0, 1 - Math.hypot((x - sx - 34) / 62, (d - 3) / 17)) * 0.42 : 0;
-        const v = 0.33 + day * 0.14 - Math.min(0.14, d * 0.0022) + (hash2(Math.floor(u), row, 140) - 0.5) * 0.05 + (fbm(x * 0.05, y * 0.12, 141, 2) - 0.5) * 0.08 + lamp;
+        const v = 0.33 + day * 0.14 + hell * 0.2 - Math.min(0.14, d * 0.0022) + (hash2(Math.floor(u), row, 140) - 0.5) * 0.05 + (fbm(x * 0.05, y * 0.12, 141, 2) - 0.5) * 0.08 + lamp;
         p.set(x, y, quantize(joint || (u % 1) * w < 1 ? v - 0.11 : v, RAMP.steel, x, y));
       }
     }
@@ -331,7 +336,7 @@ function leaves(g: G, W: number, y1: number, t: number): void {
 }
 
 /** Camera 9's own lettering, kept away from the button that skips the film. */
-function overlay(s: Size, date: string, ein = false): (g: G, n: Now, zahl?: number) => void {
+export function overlay(s: Size, date: string, ein = false): (g: G, n: Now, zahl?: number) => void {
   const base = (zahl: number | null) =>
     layer(150, 34, (p) => {
       // On a dark plate, or nobody can read it in front of a lit shelter.
@@ -360,7 +365,7 @@ function zoom(g: G, s: Size, st: Stage, cx: number, draw: () => void): void {
   g.restore();
 }
 
-const buses = () => {
+export const buses = () => {
   const bus = (open: boolean, look: Blick, rider = false) => layer(BUS_W, BUS_H, (p) => busSeite(p, { open, look, rider }));
   return {
     wartet: bus(true, 'tuer'),
@@ -376,18 +381,18 @@ const buses = () => {
 type Busse = ReturnType<typeof buses>;
 
 /** Where things stand around the door. */
-const spots = (st: Stage) => {
+export const spots = (st: Stage) => {
   const door = st.m + 23;
   const by = st.road + 1 - BUS_H;
   return { bx: door - TUER.x - 13, by, door, step: by + TUER.step, kerb: door - 33, ground: st.road + 9 };
 };
 
 /** How far the bus still has to go when it arrives, and how far it has got when it leaves. */
-const arrive = (st: Stage, k: number) => -Math.round((1 - k) * (spots(st).bx + BUS_W + 96));
-const leave = (s: Size, st: Stage, sec: number) => Math.min(s.W - spots(st).bx + 20, Math.round(Math.max(0, sec) ** 2 * 48));
+export const arrive = (st: Stage, k: number) => -Math.round((1 - k) * (spots(st).bx + BUS_W + 96));
+export const leave = (s: Size, st: Stage, sec: number) => Math.min(s.W - spots(st).bx + 20, Math.round(Math.max(0, sec) ** 2 * 48));
 
 /** The whole stop with the bus between the two layers. `dx` is how far the bus is from its place, `null` that it is gone. */
-function szene(g: G, st: Stage, b: Busse, img: HTMLCanvasElement, dx: number | null, offen: boolean): void {
+export function szene(g: G, st: Stage, b: Busse, img: HTMLCanvasElement, dx: number | null, offen: boolean): void {
   const at = spots(st);
   g.drawImage(st.back, 0, 0);
   if (dx !== null) {

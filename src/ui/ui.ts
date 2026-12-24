@@ -402,8 +402,9 @@ export class UI {
       // Something newer is on top, or the player has already moved on.
       if (this.modals[this.modals.length - 1]?.el !== m.el || (at !== home && m.el.contains(at))) return;
       // What the window marks, not simply its first button: a question must never preselect "yes".
+      // A hidden button is passed over, because it cannot take the focus.
       const find = (sel: string) => m.el.querySelector<HTMLElement>(sel);
-      (find('[data-autofocus]:not(:disabled)') ?? find('button:not(:disabled), [tabindex="0"]'))?.focus({ preventScroll: true });
+      (find('[data-autofocus]:not(:disabled)') ?? find('button:not(:disabled):not([hidden]), [tabindex="0"]'))?.focus({ preventScroll: true });
     });
   }
 

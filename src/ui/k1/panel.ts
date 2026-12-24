@@ -126,7 +126,8 @@ export interface Hit {
   label: string;
   disabled?: boolean;
   pressed?: boolean;
-  onClick: () => void;
+  /** `at` is where on the board the finger or the mouse was; undefined when a key pressed it. */
+  onClick: (at?: { x: number; y: number }) => void;
 }
 
 export interface Action {
@@ -156,6 +157,8 @@ export interface PanelSpec {
   aria: string;
   w: number;
   h: number;
+  /** A second arrangement, low and wide, for a phone held sideways. `an` tells the board which of the two it draws from now on. */
+  quer?: { w: number; h: number; an: (quer: boolean) => void };
   /** The aim in one sentence. */
   goal: () => string;
   /** How it works: at most a handful of short sentences, shown as numbered steps. */
@@ -164,6 +167,8 @@ export interface PanelSpec {
   draw: (b: Buf, t: number, focus: string | null) => void;
   hits: () => Hit[];
   readout: () => Array<string | [string, 'ok' | 'err']>;
+  /** What has been said or found out, always in view right under the board. */
+  notes?: () => Array<string | [string, 'ok' | 'err']>;
   actions: () => Action[];
   help?: HelpSpec;
   onClose: () => void;
@@ -179,6 +184,13 @@ export interface PanelSpec {
   onFocus?: (id: string | null) => void;
   /** Arrow keys steer something on the board instead of moving between spots. */
   onArrow?: (dir: 'up' | 'down' | 'left' | 'right') => void;
+  /**
+   * Letters or floor tiles side by side: no cursor pad on a phone, a wrong tap costs nothing there. The spots grow only
+   * into free space, and on a phone held upright the board gets the whole width of the screen.
+   */
+  exact?: boolean;
+  /** Something can be pulled over the board; `start` says whether there is anything at that point. */
+  drag?: { start: (x: number, y: number) => boolean; move: (x: number, y: number) => void; end?: () => void };
 }
 
 export interface PixelPanel extends Modal {
@@ -193,9 +205,10 @@ export interface PixelPanel extends Modal {
 export function pixelPanel(spec: PanelSpec): PixelPanel {
   const canvas = h('canvas', { width: spec.w, height: spec.h, 'aria-hidden': 'true' }) as HTMLCanvasElement;
   const g = canvas.getContext('2d')!;
-  const img = g.createImageData(spec.w, spec.h);
-  const u32 = new Uint32Array(img.data.buffer);
-  const buf: Buf = { w: spec.w, h: spec.h, d: new Uint8Array(spec.w * spec.h) };
+  let img = g.createImageData(spec.w, spec.h);
+  let u32 = new Uint32Array(img.data.buffer);
+  let buf: Buf = { w: spec.w, h: spec.h, d: new Uint8Array(spec.w * spec.h) };
+  let quer = false;
   const boardWrap = h('div', { class: 'board-wrap' }, canvas);
   const readout = h('div', { class: 'readout', role: 'status', 'aria-live': 'polite' });
   const goalEl = h('div', { class: 'goal' });
@@ -204,6 +217,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const helpBox = h('div', { class: 'hint-box', 'aria-live': 'polite' });
   const actionRow = h('div', { class: 'button-row' });
   const boardActions = h('div', { class: 'board-actions' });
+  const notesEl = spec.notes ? h('div', { class: 'notes' }) : null;
   const helpBtn = spec.help ? button('', () => revealHelp(), { key: 'H' }) : null;
   const closeBtn = button('Schließen', () => !spec.finishing?.() && spec.onClose(), { key: 'Esc' });
   const hitEls = new Map<string, HTMLButtonElement>();
@@ -271,12 +285,31 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const titleEl = h('span', { text: titleOf() });
   const head = h('div', { class: 'head' }, h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), titleEl), goalEl);
   const side = h('div', { class: 'side' }, pad, readout, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
-  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}${spec.keys ? ` has-${spec.keys}` : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions), side);
+  const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}${spec.exact ? ' dicht' : ''}${spec.keys ? ` has-${spec.keys}` : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions, notesEl), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
+
+  /** Turns the board into its other arrangement. The spots keep their names, only their places change. */
+  function drehe(jetzt: boolean): void {
+    quer = jetzt;
+    spec.quer!.an(quer);
+    const { w, h: hh } = quer ? spec.quer! : spec;
+    canvas.width = w;
+    canvas.height = hh;
+    img = g.createImageData(w, hh);
+    u32 = new Uint32Array(img.data.buffer);
+    buf = { w, h: hh, d: new Uint8Array(w * hh) };
+    hits = spec.hits();
+    renderSide();
+    draw();
+  }
 
   function layout(): void {
     const dpr = window.devicePixelRatio || 1;
-    const narrow = window.innerWidth < 760 || window.innerHeight > window.innerWidth;
+    const portrait = window.innerHeight > window.innerWidth;
+    const low = !portrait && window.innerHeight <= 500;
+    // Boards full of small spots on a phone held sideways: the text stays beside them for as long as there is any room for it.
+    const narrow = portrait || window.innerWidth < (spec.exact && low ? 700 : 760);
+    if (spec.quer && low !== quer) drehe(low);
     root.classList.toggle('stack', narrow && !spec.dock);
     let maxW: number;
     let maxH: number;
@@ -285,15 +318,16 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       maxH = window.innerHeight * (narrow ? 0.34 : window.innerHeight < 520 ? 0.66 : 0.46);
     } else {
       // Beside the board the side column keeps room for its text (the panel is at most 1040 px).
-      maxW = narrow ? Math.min(window.innerWidth - 32, 640) : Math.min(window.innerWidth * 0.56, 620);
-      maxH = narrow ? window.innerHeight * 0.58 : window.innerHeight - 60;
+      maxW = narrow ? Math.min(window.innerWidth - (spec.exact ? 16 : 32), 640) : Math.min(window.innerWidth * (spec.exact && low ? 0.58 : 0.56), 620);
+      if (spec.exact && low) maxH = window.innerHeight - (narrow ? 24 : 44);
+      else maxH = narrow ? window.innerHeight * 0.58 : window.innerHeight - 60;
       // Low screens: sentences sit in a bar at the bottom edge, and the board fits above it.
-      if (!narrow && spec.keys === 'saetze' && window.innerHeight <= 500) maxH -= 58;
+      if (!narrow && spec.keys === 'saetze' && window.innerHeight <= 500) maxH -= spec.exact ? 54 : 58;
     }
-    const k = Math.max(1, Math.floor(Math.min((maxW * dpr) / spec.w, (maxH * dpr) / spec.h)));
+    const k = Math.max(1, Math.floor(Math.min((maxW * dpr) / buf.w, (maxH * dpr) / buf.h)));
     css = k / dpr;
-    canvas.style.width = `${spec.w * css}px`;
-    canvas.style.height = `${spec.h * css}px`;
+    canvas.style.width = `${buf.w * css}px`;
+    canvas.style.height = `${buf.h * css}px`;
     placeHits();
   }
 
@@ -305,11 +339,68 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     return { x: (hit.x + hit.w / 2) * css - w / 2, y: (hit.y + hit.h / 2) * css - hh / 2, w, h: hh };
   }
 
+  /** The same for boards full of small spots: they grow as well, but only halfway into the gap to the next one. */
+  function eingepasst(): Array<{ x: number; y: number; w: number; h: number }> {
+    const kern = hits.map((q) => ({ x0: q.x * css, y0: q.y * css, x1: (q.x + q.w) * css, y1: (q.y + q.h) * css }));
+    const out = hits.map(grown).map((q) => ({ x0: q.x, y0: q.y, x1: q.x + q.w, y1: q.y + q.h }));
+    for (let i = 0; i < kern.length; i++)
+      for (let j = i + 1; j < kern.length; j++) {
+        const a = kern[i];
+        const b = kern[j];
+        const dx = Math.max(b.x0 - a.x1, a.x0 - b.x1);
+        const dy = Math.max(b.y0 - a.y1, a.y0 - b.y1);
+        if (Math.max(dx, dy) < 0) {
+          // Two that lie on top of each other stay as they are drawn.
+          out[i] = { ...a };
+          out[j] = { ...b };
+        } else if (dx >= dy) {
+          const [l, r] = a.x0 < b.x0 ? [i, j] : [j, i];
+          const mitte = (kern[l].x1 + kern[r].x0) / 2;
+          out[l].x1 = Math.min(out[l].x1, mitte);
+          out[r].x0 = Math.max(out[r].x0, mitte);
+        } else {
+          const [o, u] = a.y0 < b.y0 ? [i, j] : [j, i];
+          const mitte = (kern[o].y1 + kern[u].y0) / 2;
+          out[o].y1 = Math.min(out[o].y1, mitte);
+          out[u].y0 = Math.max(out[u].y0, mitte);
+        }
+      }
+    return out.map((q) => ({ x: q.x0, y: q.y0, w: q.x1 - q.x0, h: q.y1 - q.y0 }));
+  }
+
+  /** Where on the board (in its own dots) something was pointed at. */
+  function spot(e: MouseEvent): { x: number; y: number } {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / css, y: (e.clientY - r.top) / css };
+  }
+  if (spec.drag) {
+    const { start, move, end } = spec.drag;
+    let on = false;
+    boardWrap.addEventListener('pointerdown', (e) => {
+      if (e.button || spec.finishing?.()) return;
+      const p = spot(e);
+      on = start(p.x, p.y);
+      if (on) boardWrap.setPointerCapture(e.pointerId);
+    });
+    boardWrap.addEventListener('pointermove', (e) => {
+      if (!on) return;
+      const p = spot(e);
+      move(p.x, p.y);
+    });
+    for (const n of ['pointerup', 'pointercancel'] as const)
+      boardWrap.addEventListener(n, () => {
+        if (on) end?.();
+        on = false;
+      });
+    // Pulling something must not scroll the page; everywhere else a finger still may.
+    boardWrap.addEventListener('touchmove', (e) => on && e.preventDefault(), { passive: false });
+  }
+
   function placeHits(): void {
-    const rects = hits.map(grown);
+    const rects = spec.exact ? eingepasst() : hits.map(grown);
     // If grown targets would cover each other, keep the exact areas and offer the pad.
     let overlap = false;
-    for (let i = 0; i < rects.length && !overlap; i++)
+    for (let i = 0; i < rects.length && !overlap && !spec.exact; i++)
       for (let j = i + 1; j < rects.length; j++) {
         const a = rects[i];
         const b = rects[j];
@@ -355,7 +446,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           const cur = hits.find((x) => x.id === id);
-          if (cur && !cur.disabled) cur.onClick();
+          if (cur && !cur.disabled) cur.onClick(e.detail ? spot(e) : undefined);
         });
         el.addEventListener('focus', () => {
           focus = id;
@@ -446,11 +537,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
 
   function renderSide(): void {
     renderGuide();
-    readout.innerHTML = '';
-    for (const r of spec.readout()) {
-      if (typeof r === 'string') readout.append(h('div', { text: r }));
-      else readout.append(h('div', { class: r[1], text: r[0] }));
-    }
+    const line = (r: string | [string, 'ok' | 'err']) => (typeof r === 'string' ? h('div', { text: r }) : h('div', { class: r[1], text: r[0] }));
+    readout.replaceChildren(...spec.readout().map(line));
+    notesEl?.replaceChildren(...spec.notes!().map(line));
     // Buttons are rebuilt on every change: keep keyboard focus on the same one.
     const active = document.activeElement as HTMLElement | null;
     const keep = active && (actionRow.contains(active) || boardActions.contains(active)) ? active : null;

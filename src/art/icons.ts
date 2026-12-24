@@ -216,6 +216,50 @@ const MAPS: Record<string, { rows: string[]; colors: Record<string, number> }> =
     ],
     colors: { k: 1, b: 26, a: 15, w: 10 },
   },
+  // A mirror on a stick.
+  spiegel: {
+    rows: [
+      '................',
+      '......kkkkk.....',
+      '.....kssssskk...',
+      '....kswwcccck...',
+      '....kswccccmk...',
+      '....ksccccmmk...',
+      '....ksccccmmk...',
+      '....kscccmmmk...',
+      '.....kkccmkk....',
+      '....kkkkkkk.....',
+      '...kabk.........',
+      '..kabk..........',
+      '.kabk...........',
+      'kabk............',
+      'kbk.............',
+      '.k..............',
+    ],
+    colors: { k: 1, s: 9, w: 27, c: 25, m: 24, a: 15, b: 13 },
+  },
+  // The oldest photo: Kammer 04 from behind, in eleven by seven dots.
+  foto: {
+    rows: [
+      '................',
+      '.kkkkkkkkkkkkkk.',
+      'kwwwwwwwwwwwwwwk',
+      'kwooonnnnnnbssbk',
+      'kwbnnppppppbssbk',
+      'kwbngnnngnnbobbk',
+      'kwbngnccrwnbbbbk',
+      'kwbngnnnnwnbssbk',
+      'kwbbbbbbbsbbssbk',
+      'kwbwrbbbbsbbbbbk',
+      'kwwwwwwwwwwwwwwk',
+      'kwwwwmmmmmmwwwwk',
+      'kwwwwwwwwwwwwwwk',
+      '.kkkkkkkkkkkkkk.',
+      '................',
+      '................',
+    ],
+    colors: { k: 1, w: 27, o: 16, n: 3, b: 13, s: 8, p: 20, g: 23, c: 25, r: 18, m: 7 },
+  },
 };
 
 export function iconCanvas(id: string): HTMLCanvasElement {

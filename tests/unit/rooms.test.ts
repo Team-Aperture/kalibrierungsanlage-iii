@@ -15,6 +15,7 @@ import type { ChapterId, RoomId } from '../../src/state/types';
 import { atK0, K0_STEPS, k0Step } from './k0steps';
 import { atK2, K2_STEPS } from './k2steps';
 import { atK3, K3_STEPS, k3Step } from './k3steps';
+import { atK4, K4_STEPS, k4Step } from './k4steps';
 import { crowStage } from '../../src/content/k3/talks';
 
 function state(mut: (d: ReturnType<typeof defaultSave>) => void = () => undefined, chapter: ChapterId = 0): GameState {
@@ -55,13 +56,17 @@ const K2_ROOMS: RoomId[] = ['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', '
 const openK3 = () => atK3(K3_STEPS.length - 1);
 const K3_ROOMS: RoomId[] = ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'];
 
+const openK4 = () => atK4(K4_STEPS.length - 1);
+const K4_ROOMS: RoomId[] = ['foyer', 'rueckgang', 'schilder', 'sektor', 'kammer', 'buehne', 'dunkelkammer'];
+
 const CH0 = new Set(['wartungszelle', 'pausenraum']);
+const CH4 = new Set<string>(K4_ROOMS);
 const CH3 = new Set<string>(K3_ROOMS);
 const CH2 = new Set<string>(K2_ROOMS);
 
 describe('room layouts', () => {
   for (const [id, room] of Object.entries(ROOMS)) {
-    const st = CH0.has(id) ? state(id === 'pausenraum' ? solved : undefined) : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
+    const st = CH0.has(id) ? state(id === 'pausenraum' ? solved : undefined) : id === 'schleuse' ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : CH4.has(id) ? openK4() : openK1();
     describe(id, () => {
       it('arrival points are free', () => {
         const world = { bounds: room.bounds, solids: room.solids(st) };
@@ -134,12 +139,19 @@ describe('exits', () => {
     for (const exit of room.exits ?? []) {
       it(`${id} → ${exit.to}: the approach point lies in a reachable cell inside the exit`, () => {
         expect(inRect(exit.rect, exit.approach)).toBe(true);
-        const s = CH0.has(id) || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : openK1();
+        const s = CH0.has(id) || (id === 'schleuse' && exit.to !== 'vorraum') ? state(solved) : CH2.has(id) ? openK2() : CH3.has(id) ? openK3() : CH4.has(id) ? openK4() : openK1();
         const world = { bounds: room.bounds, solids: room.solids(s) };
         const nav = new NavGrid(world, PLAYER_RADIUS, 4);
         const c = nav.cellOf(exit.approach.x, exit.approach.y);
         expect(nav.isWalkableCell(c.c, c.r)).toBe(true);
         expect(inRect(exit.rect, nav.center(c.c, c.r))).toBe(true);
+      });
+      it(`${id} → ${exit.to}: whoever stops a little short of the approach point is through all the same`, () => {
+        const { x0, y0, x1, y1 } = exit.rect;
+        const { bounds: b } = room;
+        // From how far off the walk counts as finished; sides that lie on the wall can't be come from.
+        const sides = [x0 > b.x0 + 1 && exit.approach.x - x0, y0 > b.y0 + 1 && exit.approach.y - y0, x1 < b.x1 - 1 && x1 - exit.approach.x, y1 < b.y1 - 1 && y1 - exit.approach.y];
+        for (const s of sides) if (s !== false) expect(s).toBeGreaterThanOrEqual(2);
       });
       it(`${id} → ${exit.to}: the arrival in the target room is outside its exits`, () => {
         const target = ROOMS[exit.to];
@@ -176,6 +188,7 @@ describe('whatever can be used can also be looked at', () => {
   });
   it('in Kapitel 2', () => expect(silent(['werkstatt', 'vorablauf', 'fundbuero', 'lichthof', 'dach'], K2_STEPS.map((step, i) => [step.name, atK2(i)]))).toEqual([]));
   it('in Kapitel 3', () => expect(silent(['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'], K3_STEPS.map((step, i) => [step.name, atK3(i)]))).toEqual([]));
+  it('in Kapitel 4', () => expect(silent(K4_ROOMS, K4_STEPS.map((step, i) => [step.name, atK4(i)]))).toEqual([]));
 });
 
 describe('Kapitel 0, step by step', () => {
@@ -278,6 +291,60 @@ describe('Kapitel 2, step by step', () => {
     const room = ROOMS.lichthof;
     expect(isFree({ bounds: room.bounds, solids: room.solids(s) }, room.arrivals.fromRoof.x, room.arrivals.fromRoof.y, PLAYER_RADIUS)).toBe(true);
   });
+});
+
+describe('Kapitel 4, step by step', () => {
+  const start: Record<string, string> = { foyer: 'start', rueckgang: 'fromFoyer', schilder: 'fromRueckgang', sektor: 'fromRueckgang', kammer: 'fromBuehne', buehne: 'fromRueckgang', dunkelkammer: 'fromRueckgang' };
+  /** The rooms somebody can be in after a step. */
+  const openRooms = (i: number): RoomId[] =>
+    K4_ROOMS.filter((r) => {
+      const from = { foyer: 'everybody hides', rueckgang: 'found', schilder: 'the inspector', sektor: 'half way', kammer: 'half way', buehne: 'half way', dunkelkammer: 'the picture' }[r as 'foyer'];
+      return i >= k4Step(from);
+    });
+
+  /** After these steps the next scene starts as soon as one is in the room. */
+  const quiet: Record<string, RoomId[]> = {
+    'the ruler': ['rueckgang'],
+    'the handles': ['rueckgang'],
+    'the boards': ['buehne'],
+    'the wall': ['buehne'],
+    shadows: K4_ROOMS,
+    'red light': K4_ROOMS,
+    'the verdict': K4_ROOMS,
+  };
+
+  for (const [i, step] of K4_STEPS.entries()) {
+    it(`${step.name}: everything that can be used can be reached`, () => {
+      const s = atK4(i);
+      for (const id of openRooms(i)) {
+        const room = ROOMS[id];
+        s.data.room = id;
+        const from = room.arrivals[start[id]];
+        const world = { bounds: room.bounds, solids: room.solids(s) };
+        expect(isFree(world, from.x, from.y, PLAYER_RADIUS), `${id}: ${start[id]}`).toBe(true);
+        for (const p of room.props) {
+          if (!p.interact || (p.interact.enabled && !p.interact.enabled(s))) continue;
+          const ok = p.interact.points.some((pt) => reachable(room, s, from, pt, p.interact!.reach ?? 10));
+          expect(ok, `${id}: ${p.id}`).toBe(true);
+        }
+        for (const e of room.exits ?? []) if (e.active?.(s) ?? true) {
+          const nav = new NavGrid(world, PLAYER_RADIUS, 4);
+          const c = nav.cellOf(e.approach.x, e.approach.y);
+          expect(reachable(room, s, from, nav.center(c.c, c.r), 0), `${id} → ${e.to}`).toBe(true);
+        }
+      }
+    });
+    it(`${step.name}: the goal line says something short`, () => {
+      const s = atK4(i);
+      for (const id of openRooms(i)) {
+        s.data.room = id;
+        const goal = goalFor(s);
+        // Only where a scene is about to start by itself there is nothing to say.
+        if (goal === null) expect(quiet[step.name]?.includes(id), `${step.name}, ${id}: no goal`).toBe(true);
+        else expect(goal.length, goal).toBeLessThanOrEqual(95);
+      }
+    });
+  }
 });
 
 describe('Kapitel 3, step by step', () => {

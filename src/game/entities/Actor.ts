@@ -14,6 +14,7 @@ import { drawText, textWidth } from '../../art/font';
 import { C, PALETTE_U32 } from '../../art/palette';
 import { hasHat } from '../../art/actors/hut';
 import { Hat } from './Hat';
+import { Klappen } from './Klappen';
 
 export type ActorFacing = 'se' | 'sw' | 'ne' | 'nw';
 
@@ -35,6 +36,18 @@ export interface ActorOpts {
   speed?: number;
   /** Floor height (actors seen below a gallery stand at a negative z). */
   z?: number;
+}
+
+/** How far a figure reaches above its feet in the picture, so that a bubble sits on the head and not on the face. */
+const tops = new WeakMap<ActorFrames, number>();
+function headroom(a: ActorFrames): number {
+  let top = tops.get(a);
+  if (top === undefined) {
+    const f = a.frames[a.anims.idle_sw?.frames[0] ?? 0];
+    top = a.ay - Math.floor(f.findIndex((c) => c !== 255) / a.w) + 3;
+    tops.set(a, top);
+  }
+  return top;
 }
 
 /** The texture of a tiny pixel-text bubble, built once per text. */
@@ -103,6 +116,8 @@ export class Actor {
   visible = true;
   /** H1's and HATZZ's tall hats; not there until somebody finds them. */
   readonly hat: Hat | null;
+  /** The inspector's face. */
+  readonly klappen: Klappen | null;
   /** Hats stand still with reduced motion. */
   calm = false;
   /** Sitting on the floor until the next step; only for those who have a picture of it. */
@@ -125,6 +140,7 @@ export class Actor {
     this.shadow = scene.add.image(0, 0, 'player.shadow').setOrigin(0.5, 0.5).setDepth(6);
     this.sprite = scene.add.sprite(0, 0, actorTexture(o.kind, this.level), 0).setOrigin(this.frames.ax / this.frames.w, this.frames.ay / this.frames.h);
     this.hat = hasHat(o.kind) ? new Hat(scene, o.kind, o.id) : null;
+    this.klappen = this.frames.display ? new Klappen(scene, o.id) : null;
     this.syncBox();
     this.applyFrame();
   }
@@ -277,12 +293,14 @@ export class Actor {
     if (!v) {
       this.calloutObj?.setVisible(false);
       this.hat?.img.setVisible(false);
+      this.klappen?.img.setVisible(false);
     }
   }
 
   /** `four` are the colours of a monochrome room. */
   setLightLevel(level: number, four: readonly number[] | null = null): void {
     this.hat?.light(level, four);
+    this.klappen?.light(level, four);
     if (level === this.level) return;
     this.level = level;
     this.applyFrame();
@@ -359,6 +377,10 @@ export class Actor {
     }
     const head = this.hat && this.frames.heads?.[this.frame];
     if (head) this.hat!.update(dt, this.sprite.x + head[0], this.sprite.y + head[1], head[2], this.visible, this.calm);
+    if (this.klappen) {
+      const at = this.frames.display![this.frame];
+      this.klappen.update(dt, this.sprite.x + (at?.[0] ?? 0), this.sprite.y + (at?.[1] ?? 0), at?.[2] ?? 0, this.visible && !!at, this.calm, this.action === 'talk');
+    }
     if (this.calloutObj?.visible) {
       this.calloutTimer -= dt;
       if (this.calloutTimer <= 0) this.calloutObj.setVisible(false);
@@ -366,10 +388,18 @@ export class Actor {
     }
   }
 
+  /** Stays with the back to us even while speaking. Only for somebody who was asked to turn round. */
+  keepsBack = false;
+
+  /** Where the top of the figure is, for everything that should float above it. */
+  get top(): number {
+    return headroom(this.frames);
+  }
+
   private placeCallout(): void {
     if (!this.calloutObj) return;
-    const s = toScreen(this.x, this.y, this.z + this.height + 4);
-    this.calloutObj.setPosition(Math.round(s.sx), Math.round(s.sy));
+    const s = toScreen(this.x, this.y, this.z);
+    this.calloutObj.setPosition(Math.round(s.sx), Math.round(s.sy - this.top));
   }
 
   private applyFrame(): void {
@@ -399,6 +429,7 @@ export class Actor {
     this.sprite.destroy();
     this.shadow.destroy();
     this.hat?.destroy();
+    this.klappen?.destroy();
     this.calloutObj?.destroy();
   }
 }

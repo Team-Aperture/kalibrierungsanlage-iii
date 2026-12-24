@@ -20,6 +20,13 @@ import { kulisse } from './k3/kulisse';
 import { mikro } from './k3/mikro';
 import { spielhalle } from './k3/spielhalle';
 import { tasche } from './k3/tasche';
+import { buehne } from './k4/buehne';
+import { dunkelkammer } from './k4/dunkelkammer';
+import { foyer } from './k4/foyer';
+import { kammer } from './k4/kammer';
+import { rueckgang } from './k4/rueckgang';
+import { schilder } from './k4/schilder';
+import { sektor } from './k4/sektor';
 import { schleuse } from './schleuse';
 import type { RoomDef } from './types';
 import { wartungszelle } from './wartungszelle';
@@ -52,4 +59,12 @@ export const ROOMS: Record<RoomId, RoomDef> = {
   spielhalle,
   kulisse,
   mikro,
+  // Kapitel 4
+  foyer,
+  rueckgang,
+  schilder,
+  sektor,
+  kammer,
+  buehne,
+  dunkelkammer,
 };

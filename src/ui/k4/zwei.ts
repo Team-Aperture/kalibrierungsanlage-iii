@@ -1,0 +1,261 @@
+/**
+ * RÄTSEL 5 „Zwei Seiten“: the same wall twice, from the front and from behind. Every board has a
+ * letter on each side; whatever is touched lights up in both pictures, so that it is always
+ * clear which back belongs to which front.
+ */
+
+import { C } from '../../art/palette';
+import { bretter, fertig, hintenRichtig, liest, plaetze, tausche, vornRichtig, WAENDE, type Hang } from '../../game/puzzles/k4/zweiseiten';
+import { check, dither, frame, pixelPanel, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
+import { big, helpOf, type BoardOpts } from '../k2/draw';
+
+export interface ZweiOpts extends BoardOpts {
+  round: number;
+  hang: Hang;
+  /** Shows the old photo; the last round needs what is written on it. */
+  foto?: () => void;
+  onChange: (round: number, h: Hang) => void;
+  onSolved: () => void;
+}
+
+const W = 206;
+const TW = 13;
+const TH = 19;
+const H = 128;
+
+export function zweiPanel(o: ZweiOpts): PixelPanel {
+  let round = o.round;
+  let hang = o.hang.slice();
+  let sel: number | null = null;
+  let done = false;
+  let note: [string, 'ok' | 'err'] | null = null;
+
+  const w = () => WAENDE[round];
+  const zeilen = () => w().vorn.length;
+
+  interface Platz {
+    i: number;
+    x: number;
+    y: number;
+    reihe: number;
+  }
+  /** Where every place is drawn, on the front or (mirrored) on the back. */
+  function orte(hinten: boolean): Platz[] {
+    const out: Platz[] = [];
+    let at = 0;
+    const hoehe = zeilen() * (TH + 2) - 2;
+    const y0 = (hinten ? 63 : 0) + 11 + Math.floor((2 * (TH + 2) - 2 - hoehe) / 2);
+    w().vorn.forEach((r, reihe) => {
+      const n = r.length;
+      const x0 = Math.floor((W - n * TW) / 2);
+      for (let k = 0; k < n; k++) out.push({ i: at + k, x: x0 + (hinten ? n - 1 - k : k) * TW, y: y0 + reihe * (TH + 2), reihe });
+      at += n;
+    });
+    return out;
+  }
+
+  /** Two boards that belong in each other's place, for the last help. */
+  function tipp(): [number, number] | null {
+    const b = bretter(w());
+    const falsch = (i: number, k: number) => b[k].vorn !== b[i].vorn || b[k].hinten !== b[i].hinten;
+    const i = hang.findIndex((k, q) => falsch(q, k));
+    if (i < 0) return null;
+    const passend = hang.map((k, q) => ({ k, q })).filter(({ k, q }) => q !== i && !falsch(i, k) && falsch(q, k));
+    // Rather one that puts both boards right at once.
+    const beide = passend.find(({ q }) => !falsch(q, hang[i]));
+    return [i, (beide ?? passend[0]).q];
+  }
+
+  function tafel(b: Buf, p: Platz, hinten: boolean, focus: string | null): void {
+    const brett = bretter(w())[hang[p.i]];
+    const soll = bretter(w())[p.i];
+    const c = hinten ? brett.hinten : brett.vorn;
+    const falsch = !hinten && brett.vorn !== soll.vorn;
+    const bg = hinten ? C.PEACH : falsch ? C.RED_D : p.reihe ? C.G0 : C.S3;
+    rect(b, p.x, p.y, TW, TH, C.VOID);
+    rect(b, p.x, p.y, TW - 1, TH - 1, bg);
+    rect(b, p.x, p.y, TW - 1, 1, hinten ? C.WHITE : falsch ? C.RED : p.reihe ? C.G2 : C.S6);
+    if (hinten) rect(b, p.x, p.y + TH - 2, TW - 1, 1, C.OCHRE);
+    rect(b, p.x + 6, p.y + 2, 1, 1, hinten ? C.RED : C.S9);
+    if (c !== ' ') big(b, c, p.x + 3, p.y + 6, hinten ? (p.reihe ? C.RED_D : C.VOID) : falsch ? C.WHITE : p.reihe ? C.MINT : C.WHITE, 2);
+    const zeig = focus === `v.${p.i}` || focus === `h.${p.i}`;
+    if (sel === p.i) {
+      frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.WHITE);
+      frame(b, p.x, p.y, TW - 1, TH - 1, C.AMBER);
+    } else if (zeig) frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.WHITE);
+    if (!done && help.stage() >= 3 && tipp()?.includes(p.i)) {
+      frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.CYAN);
+      rect(b, p.x + 4, p.y - 2, 4, 2, C.CYAN);
+    }
+  }
+
+  function draw(b: Buf, _t: number, focus: string | null): void {
+    // The page from the front, the timber from behind.
+    dither(b, 0, 0, W, 61, C.S1, C.S2, 0.35);
+    dither(b, 0, 63, W, H - 63, C.BR0, C.BR1, 0.5);
+    for (let r = 0; r < zeilen(); r++) {
+      const y = orte(true).find((p) => p.reihe === r)!.y;
+      rect(b, 0, y + 6, W, 5, C.BR2);
+      rect(b, 0, y + 6, W, 1, C.BR3);
+      rect(b, 0, y + 11, W, 1, C.VOID);
+    }
+    rect(b, 0, 61, W, 2, C.VOID);
+    text(b, 'VON VORN', 3, 3, vornRichtig(w(), hang) ? C.MINT : C.SALMON);
+    if (vornRichtig(w(), hang)) check(b, 38, 2, C.MINT);
+    text(b, 'VON HINTEN', 3, 66, done ? C.MINT : C.OCHRE);
+    if (done) check(b, 46, 65, C.MINT);
+    textC(b, 'HINTEN LÄUFT ALLES ANDERSHERUM', W / 2, H - 9, C.OCHRE);
+    // Front and back of the same board belong together.
+    const an = sel ?? (focus && /^[vh]\./.test(focus) ? Number(focus.slice(2)) : null);
+    if (an !== null && !done) {
+      const p = orte(false).find((q) => q.i === an)!;
+      const q = orte(true).find((r) => r.i === an)!;
+      const [x0, y0, x1, y1] = [p.x + 6, p.y + TH, q.x + 6, q.y - 1];
+      for (let y = y0; y <= y1; y++) if (y % 3 < 2) rect(b, Math.round(x0 + ((x1 - x0) * (y - y0)) / Math.max(1, y1 - y0)), y, 1, 1, sel === an ? C.AMBER : C.S8);
+    }
+    for (const p of orte(false)) tafel(b, p, false, focus);
+    for (const p of orte(true)) tafel(b, p, true, focus);
+  }
+
+  function finish(): void {
+    done = true;
+    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 350);
+    window.setTimeout(
+      () => {
+        if (round === WAENDE.length - 1) {
+          o.onSolved();
+          return;
+        }
+        round++;
+        help.fresh();
+        hang = anfangsHang();
+        done = false;
+        note = null;
+        o.onChange(round, hang);
+        panel.update();
+      },
+      o.reducedMotion ? 2000 : 2800,
+    );
+  }
+
+  const anfangsHang = (): Hang => {
+    const h = Array.from({ length: plaetze(w()) }, (_, i) => i);
+    for (const [a, b] of w().tausch) [h[a], h[b]] = [h[b], h[a]];
+    return h;
+  };
+
+  function tippe(i: number): void {
+    note = null;
+    if (sel === null) {
+      sel = i;
+      o.sfx('blip', { volume: 0.5 });
+    } else if (sel === i) {
+      sel = null;
+      o.sfx('click', { volume: 0.4 });
+    } else {
+      const b = bretter(w());
+      const gleich = b[hang[sel]].vorn === b[hang[i]].vorn;
+      const vorher = vornRichtig(w(), hang);
+      hang = tausche(hang, sel, i);
+      sel = null;
+      o.sfx('klack', { volume: 0.6 });
+      o.onChange(round, hang);
+      if (fertig(w(), hang)) finish();
+      else if (!vornRichtig(w(), hang) && vorher) note = ['Jetzt stimmt es vorn nicht mehr. Die roten Buchstaben sind am falschen Platz.', 'err'];
+      else if (gleich && vornRichtig(w(), hang)) note = ['Vorn sieht man keinen Unterschied. Hinten schon!', 'ok'];
+    }
+    panel.update();
+  }
+
+  const zeige = (c: string) => (c === ' ' ? 'nichts' : c === '?' ? 'ein Fragezeichen' : /\d/.test(c) ? `eine ${c}` : `ein ${c}`);
+
+  const hits = (): Hit[] =>
+    [false, true].flatMap((hinten) =>
+      orte(hinten).map((p): Hit => {
+        const b = bretter(w())[hang[p.i]];
+        return {
+          id: `${hinten ? 'h' : 'v'}.${p.i}`,
+          x: p.x,
+          y: p.y,
+          w: TW,
+          h: TH + 1,
+          label: `${hinten ? 'Von hinten' : 'Von vorn'}, Reihe ${p.reihe + 1}: vorn ${zeige(b.vorn)}, hinten ${zeige(b.hinten)}`,
+          pressed: sel === p.i,
+          disabled: done,
+          onClick: () => tippe(p.i),
+        };
+      }),
+    );
+
+  function readout(): Array<string | [string, 'ok' | 'err']> {
+    const l = liest(w(), hang);
+    const vorn = l.vorn.join(' / ');
+    const hinten = l.hinten.join(' / ');
+    if (done) return [[`Vorn: ${vorn}.`, 'ok'], [`Hinten: ${hinten}${/\?$/.test(hinten) ? '' : '.'}`, 'ok']];
+    const out: Array<string | [string, 'ok' | 'err']> = [];
+    if (note) out.push(note);
+    if (sel !== null) {
+      const b = bretter(w())[hang[sel]];
+      out.push(`Diese Tafel hat vorn ${zeige(b.vorn)} und hinten ${zeige(b.hinten)}. Womit soll sie tauschen?`);
+    }
+    out.push([`${vornRichtig(w(), hang) ? '✓' : '✗'} Vorn steht: ${vorn}`, vornRichtig(w(), hang) ? 'ok' : 'err']);
+    out.push([`✗ Hinten steht: ${hinten}${round === 2 ? ` (${hintenRichtig(w(), hang)} von ${plaetze(w())} richtig)` : ''}`, 'err']);
+    return out;
+  }
+
+  function helpText(stage: number): string {
+    if (stage === 1) return 'Such zwei Tafeln, auf denen vorn derselbe Buchstabe steht. Wenn die beiden tauschen, sieht man vorn keinen Unterschied. Hinten schon.';
+    if (stage === 3) return tipp() ? 'Ich habe dir zwei Tafeln markiert, vorn und hinten. Tausch die beiden.' : 'Es stimmt schon alles.';
+    return [
+      'Hinten soll HALLO stehen. Das zweite L und das A sind vertauscht. Vorn steht auf beiden ein T.',
+      'Hinten wird es ein Satz mit drei Wörtern. Er fängt mit DU an und hört mit MIR auf.',
+      'Hinten muss genau das stehen, was auf dem Foto zu lesen ist: NOCH EINE, und darunter RUNDE MIT DIR ?',
+    ][round];
+  }
+
+  const help = helpOf(o, helpText);
+  const panel = pixelPanel({
+    id: 'zwei',
+    tag: '◤ ZWEI SEITEN',
+    title: () => ['EIN KLEINES SCHILD ZUM ÜBEN', 'DIE AUFSCHRIFT VOM KNOPF', 'DIE GROSSE ÜBERSCHRIFT'][round],
+    aria: 'Tafeln tauschen, bis beide Seiten stimmen',
+    w: W,
+    h: H,
+    goal: () =>
+      [
+        'Vorn soll MITTE stehen und hinten HALLO. Vorn stimmt es schon.',
+        'Vorn stimmt es schon: STRAHL SENDEN. Hinten soll daraus auch ein Satz werden.',
+        'Vorn stimmt es schon. Hinten soll das stehen, was auf dem alten Foto zu lesen ist.',
+      ][round],
+    steps: () => [
+      'Jede Tafel hat zwei Seiten: vorn einen Buchstaben und hinten einen anderen.',
+      'Oben siehst du die Wand von vorn, unten dieselben Tafeln von hinten. Dort läuft alles andersherum.',
+      'Tipp zwei Tafeln an, dann tauschen sie die Plätze. Vorn darf sich dabei am Ende nichts verändern.',
+    ],
+    draw,
+    hits,
+    readout,
+    actions: () => [
+      ...(round === 2 && o.foto ? [{ id: 'foto', label: 'Foto ansehen', disabled: done, onClick: o.foto }] : []),
+      {
+        id: 'reset',
+        label: 'Von vorn',
+        disabled: done,
+        onClick: () => {
+          hang = anfangsHang();
+          sel = null;
+          note = null;
+          o.sfx('click');
+          o.onChange(round, hang);
+          panel.update();
+        },
+      },
+    ],
+    help,
+    exact: true,
+    onClose: o.onClose,
+    reducedMotion: o.reducedMotion,
+    finishing: () => done,
+  });
+  return panel;
+}

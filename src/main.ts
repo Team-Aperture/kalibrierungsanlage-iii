@@ -6,6 +6,7 @@ import { loadSave } from './state/save';
 import { loadSettings } from './state/settings';
 import { showBootScreen } from './ui/boot';
 import { setBrandMotion } from './ui/brand';
+import { briefHinlegen } from './ui/brief';
 
 const params = new URLSearchParams(location.search);
 
@@ -29,6 +30,7 @@ async function boot(): Promise<void> {
     (window as unknown as { __ka3: unknown }).__ka3 = app;
   }
   app.start();
+  briefHinlegen((boegen) => void app.openLetter(boegen));
 }
 
 void boot();

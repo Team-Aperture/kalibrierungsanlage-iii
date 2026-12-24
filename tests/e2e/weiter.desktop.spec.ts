@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { fairArrangements } from '../../src/game/puzzles/versuch';
 import { defaultSave } from '../../src/state/save';
 import { atK2, K2_STEPS } from '../unit/k2steps';
+import { atK3, K3_STEPS } from '../unit/k3steps';
 import { boot, collectErrors, info } from './helpers';
 import { flag, play, use, waitReady } from './k1helpers';
 import { arrive, LONG } from './k3route';
@@ -22,7 +23,7 @@ async function free(page: Page): Promise<void> {
   expect(s).toEqual({ cinematic: false, locked: false, forced: null, known: true });
 }
 
-test('one chapter after the other in a single sitting: 1 into 2, 2 into 3, and 3 from the start again', async ({ page }) => {
+test('one chapter after the other in a single sitting: 1 into 2, 2 into 3, 3 into 4, and 3 from the start again', async ({ page }) => {
   test.setTimeout(900_000);
   const errors = collectErrors(page);
   await boot(page);
@@ -58,6 +59,24 @@ test('one chapter after the other in a single sitting: 1 into 2, 2 into 3, and 3
     await page.click('#btn-next', PRESS);
     await arrive(page, [], 'drei');
     await free(page);
+  });
+
+  await test.step('the television goes off, and Kapitel 4 begins', async () => {
+    const d = atK3(K3_STEPS.findIndex((s) => s.name === 'evening')).data;
+    await page.evaluate(([f, k]) => window.__ka3.debugK3('archiv', { flags: f, k3: k, arrival: 'saved' }), [d.flags, d.k3] as const);
+    await waitReady(page);
+    await use(page, 'fernseher', undefined, { choose: ['mehr'], until: ended(page), ...LONG });
+    await expect(page.locator('#ending')).toContainText('KAPITEL 3 ABGESCHLOSSEN');
+    await page.click('#btn-next', PRESS);
+    await play(page, LONG);
+    expect((await info(page)).room).toBe('foyer');
+    expect(await flag(page, 'k4.intro')).toBe(true);
+    await free(page);
+    // The first thing one does there works, and there is no way past it.
+    await use(page, 'blende.3', undefined, { panel: true });
+    await expect(page.locator('#k1-versteck')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => window.__ka3.scene.room.exits.filter((e: { active?: (s: unknown) => boolean }) => !e.active || e.active(window.__ka3.state)).length)).toBe(0);
   });
 
   await test.step('Kapitel 3 from the start: nothing of the last time is left', async () => {

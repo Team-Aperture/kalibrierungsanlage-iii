@@ -84,11 +84,11 @@ export function swim(g: G, cv: HTMLCanvasElement, x: number, y: number, t: numbe
   }
 }
 
-const UW = 104;
-const UH = 128;
+export const UW = 104;
+export const UH = 128;
 
 /** Surfaced and looking at somebody: the head from the front, the body hanging down behind. */
-function welsUp(p: Pix, eyes: boolean): void {
+export function welsUp(p: Pix, eyes: boolean): void {
   // Body: a tapering curve down to the right.
   for (let i = 60; i >= 0; i--) {
     const k = i / 60;

@@ -56,4 +56,14 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
     description:
       'Schwere Messingmarken mit einer Krähe auf der einen und den Worten NOCH EINE RUNDE auf der anderen Seite. N3-CR0W gibt dir für jedes gerettete Spiel eine. „Man kann sie nicht kaufen“, sagt er. „Man kann damit auch nichts kaufen. Es ist ein sehr stabiles System.“',
   },
+  spiegel: {
+    name: 'Spiegel am Stab',
+    description:
+      'Ein runder Spiegel an einem ausziehbaren Stab, so einer wie beim Zahnarzt, nur viel größer. Damit siehst du, was hinter den Dingen ist. Er hat ihn dir geliehen und gesagt, er habe noch einen. Für den Ersatzspiegel hat er übrigens auch einen.',
+  },
+  foto: {
+    name: 'Das alte Foto',
+    description:
+      'Vorne Kammer 04, wie du sie kennst, mit einem ganz kleinen „b. w.“ in der Ecke. Hinten Kammer 04, wie sie niemand kennt. Auf dem Rand steht mit Bleistift MORGEN. Die Ecken sind rund vom vielen Herumtragen. Wer es gemacht hat, weiß niemand.',
+  },
 };

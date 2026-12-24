@@ -42,6 +42,8 @@ export interface Now {
   /** Seconds since the beat began. */
   bt: number;
   still: boolean;
+  /** A camera may flash. */
+  blitz: boolean;
   /** 0→1 over `dur` seconds, starting `delay` seconds into beat `beat` (1 at once when still). */
   ease: (beat: number, dur: number, delay?: number) => number;
 }
@@ -65,6 +67,8 @@ export interface FilmOpts {
   shots: Shot[];
   audio: AudioEngine;
   reducedMotion: boolean;
+  /** Whether the screen may flicker. */
+  flicker?: boolean;
   /** Characters per second the captions are timed for (0 = very quick reader). */
   textSpeed: number;
   skipLabel?: string;
@@ -230,6 +234,7 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
         beat,
         bt: o.reducedMotion ? 9 : bt,
         still: o.reducedMotion,
+        blitz: !o.reducedMotion && o.flicker !== false,
         ease: (b, dur, delay = 0) => {
           if (beat < b || started[b] === undefined) return 0;
           if (o.reducedMotion) return 1;

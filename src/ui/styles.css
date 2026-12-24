@@ -253,6 +253,10 @@ body.reduce-motion .hud-goal.fresh {
   }
 }
 
+.btn[hidden] {
+  display: none;
+}
+
 .btn:focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 2px;
@@ -649,6 +653,8 @@ body.reduce-motion .dialogue .portrait canvas.hut.pop {
 .dialogue.who-h1hatzz .speaker { color: #ffd9a0; }
 .dialogue.who-crow { border-left-color: #9fb4c9; }
 .dialogue.who-crow .speaker { color: #c3d4e6; }
+.dialogue.who-pruefer { border-left-color: #f3f1ea; }
+.dialogue.who-pruefer .speaker { width: fit-content; padding: 0 7px; border-radius: 8px; background: #f3f1ea; color: #14634a; }
 .dialogue.who-anlage { border-left-color: var(--mint); }
 .dialogue.who-anlage .speaker { color: var(--mint); }
 .dialogue.who-zettel { border-left-color: var(--amber); border-left-style: dashed; }
@@ -1524,6 +1530,15 @@ body.reduce-motion .ka-btn {
   color: var(--ochre);
 }
 
+/* A row of a paper has up to 54 characters. On most phones held upright that fits like this. */
+@media (max-width: 480px) {
+  .terminal-view.paper .screen {
+    padding-right: 10px;
+    padding-left: 10px;
+    letter-spacing: -0.02em;
+  }
+}
+
 /* Puzzle panel */
 
 .puzzle {
@@ -1574,6 +1589,36 @@ body.reduce-motion .ka-btn {
 
 .puzzle .board-actions .btn:only-child {
   grid-column: 1 / -1;
+}
+
+/* What everybody has said: stays next to the board, as wide as the board. */
+.puzzle .notes {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  margin-top: 8px;
+  padding: 8px 10px 8px 12px;
+  border-left: 3px solid var(--s6, #374259);
+  background: rgba(33, 42, 59, 0.45);
+  color: #c9cfdc;
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+.puzzle .notes:empty {
+  display: none;
+}
+
+.puzzle .notes > div + div {
+  margin-top: 5px;
+}
+
+.puzzle .notes .ok {
+  color: var(--mint, #52d39c);
+}
+
+.puzzle .notes .err {
+  color: #ff7a6b;
 }
 
 /* A whole row of short keys, such as the digits of the four-eyes lock. */
@@ -1749,6 +1794,40 @@ body.reduce-motion .ka-btn {
   grid-template-columns: 1fr;
   grid-template-rows: auto;
   grid-template-areas: 'head' 'board' 'side';
+}
+
+/* Boards full of letters or floor tiles use the whole width of a phone; only the text keeps its margins. */
+.overlay:has(> .puzzle.k1.dicht.stack) {
+  padding-left: calc(var(--safe-left) + 2px);
+  padding-right: calc(var(--safe-right) + 2px);
+}
+.puzzle.k1.dicht.stack {
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.puzzle.k1.dicht.stack > .head,
+.puzzle.k1.dicht.stack > .side,
+.puzzle.k1.dicht.stack > .board-col > .board-actions,
+.puzzle.k1.dicht.stack > .board-col > .notes {
+  box-sizing: border-box;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* Held sideways, every row of dots counts, and a small phone gives the board more room than the text beside it. */
+@media (max-height: 500px) {
+  .puzzle.k1.dicht:not(.stack) {
+    padding-top: 8px;
+  }
+  .puzzle.k1.dicht:not(.stack, .has-saetze) {
+    padding-bottom: 8px;
+  }
+}
+@media (max-height: 500px) and (max-width: 800px) {
+  .puzzle.k1.dicht:not(.stack) {
+    grid-template-columns: auto minmax(200px, 1fr);
+    column-gap: 14px;
+  }
 }
 
 /* Low screens: whole sentences stay in sight, in a bar at the bottom edge, while the rest scrolls. */
@@ -2045,6 +2124,112 @@ body.reduce-motion .ending .k1-record {
   transition: none;
 }
 
+/* Kapitel 4: a photo with two sides. */
+
+.panel.foto4-panel {
+  width: auto;
+  max-width: calc(100vw - 20px);
+  padding: 16px 16px 14px;
+  text-align: center;
+  background: #14120f;
+  border-color: #4a3c2a;
+}
+
+.foto4-raum {
+  perspective: 1100px;
+  display: flex;
+  justify-content: center;
+}
+
+.foto4 {
+  position: relative;
+  box-sizing: content-box;
+  width: var(--fw);
+  height: calc(var(--fh) + var(--fr) * 2.4);
+  padding: var(--fr) var(--fr) 0;
+  background: #f3f1ea;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: transform 0.17s ease-in;
+}
+
+.foto4.alt {
+  background: #ddd0b4;
+  border-radius: 9px;
+}
+
+.foto4.kante {
+  transform: rotateY(90deg);
+}
+
+.foto4 .seite {
+  line-height: 0;
+}
+
+.foto4 .hinten,
+.foto4.gedreht .vorn {
+  display: none;
+}
+
+.foto4.gedreht .hinten {
+  display: block;
+}
+
+.foto4 canvas {
+  display: block;
+  width: var(--fw);
+  height: var(--fh);
+  image-rendering: pixelated;
+}
+
+.foto4 .rand {
+  height: calc(var(--fr) * 2.4);
+  line-height: calc(var(--fr) * 2.4);
+  font-family: var(--font-crt);
+  font-size: clamp(15px, calc(var(--fr) * 1.5), 26px);
+  letter-spacing: 0.12em;
+  color: #47506a;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.foto4-panel .button-row {
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.foto4-panel:focus {
+  outline: none;
+}
+
+body.reduce-motion .foto4 {
+  transition: none;
+}
+
+.foto4-paar {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.foto4-paar.hoch {
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.foto4-paar .foto4 {
+  cursor: default;
+}
+
+.foto4-titel {
+  font-family: var(--font-crt);
+  font-size: 17px;
+  line-height: 20px;
+  letter-spacing: 0.18em;
+  color: #d8c79c;
+}
+
 /* Chapter-1 ending: the first hint the player gave, kept like an entry in a logbook. */
 
 .ending .k1-record {
@@ -2088,6 +2273,97 @@ body.reduce-motion .ending .k1-record {
   letter-spacing: 0.12em;
   color: var(--text-dim);
   margin-top: 6px;
+}
+
+/* Kapitel 4: the card has a back, and the corner turns it round. */
+
+.ending .k4-karte {
+  position: relative;
+  display: grid;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.k4-karte .seite {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 58px 14px;
+  border: 1px solid #1a3d30;
+  background: #0b1512;
+  transition:
+    transform 0.16s ease-out 0.16s,
+    visibility 0s 0.16s;
+}
+
+.k4-karte .seite.hinten {
+  background: #cfc6ae;
+  border-color: #8d8468;
+  color: #2c281d;
+}
+
+.k4-karte .seite .k1-record-build {
+  color: #8fa7a0;
+}
+
+.k4-karte .seite.hinten .k1-record-label,
+.k4-karte .seite.hinten .k1-record-build {
+  color: #5d543c;
+}
+
+.k4-karte .seite.hinten .k1-record-plate {
+  color: #1d1a12;
+}
+
+.k4-karte .seite.hinten,
+.k4-karte.gewendet .seite:not(.hinten) {
+  transform: scaleX(0);
+  visibility: hidden;
+  transition:
+    transform 0.16s ease-in,
+    visibility 0s 0.16s;
+}
+
+.k4-karte.gewendet .seite.hinten {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.16s ease-out 0.16s;
+}
+
+.k4-karte .ecke {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: end;
+  z-index: 1;
+  min-width: 52px;
+  min-height: 44px;
+  padding: 0 8px 6px 14px;
+  border: 0;
+  background: none;
+  color: var(--amber);
+  font-family: var(--font-crt);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.k4-karte .ecke span {
+  border-bottom: 1px dotted currentColor;
+}
+
+.k4-karte.gewendet .ecke {
+  color: #6b2f1c;
+}
+
+.k4-karte .ecke:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -4px;
+}
+
+body.reduce-motion .k4-karte .seite,
+body.reduce-motion .k4-karte.gewendet .seite.hinten {
+  transition: none;
 }
 
 @media (max-height: 520px) {

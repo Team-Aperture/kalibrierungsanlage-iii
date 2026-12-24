@@ -12,6 +12,7 @@ import { ECHTE, validateK0 } from '../state/k0';
 import { validateK1 } from '../state/k1';
 import { MAENGEL, validateK2 } from '../state/k2';
 import { EIER, validateK3 } from '../state/k3';
+import { RUECKSEITEN, validateK4 } from '../state/k4';
 import { loadSettings, saveSettings } from '../state/settings';
 import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
 import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
@@ -22,6 +23,7 @@ import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
 import { setBrandMotion } from '../ui/brand';
 import { goalFor } from './goal';
+import { altesFoto } from './k4/panels';
 import { aboutPanel, chapterPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
 import { reader } from '../ui/terminal';
 import { UI } from '../ui/ui';
@@ -159,6 +161,7 @@ export class GameApp {
 
   sceneReady(scene: WorldScene): void {
     this.scene = scene;
+    if (this.cardTurn) void this.turnPicture(false).then(() => (this.cardTurn = null));
     // Whatever was in reach in the last room is not in reach here.
     this.ui.setFocus(null);
     // Pre-warm the rooms next door while this one is being played.
@@ -327,6 +330,7 @@ export class GameApp {
       shots,
       audio: this.audio,
       reducedMotion: this.settings.reducedMotion,
+      flicker: this.settings.flicker,
       textSpeed: this.settings.textSpeed,
       open: (m) => this.ui.openModal(m),
       close: (el) => this.ui.closeModal(el),
@@ -367,6 +371,7 @@ export class GameApp {
   }
 
   private enterPlay(data: WorldSceneData): void {
+    this.state.endPreviews();
     this.mode = 'play';
     this.ui.setInGame(true);
     this.ui.setPendingItem(null);
@@ -495,6 +500,7 @@ export class GameApp {
     if (this.ui.blocking && this.mode === 'play') return;
     const p = inventoryPanel({
       items: this.state.data.inventory.slice(),
+      ansehen: { foto: () => altesFoto(this) },
       onUse: (item) => {
         this.ui.closeModal(p.el);
         if (this.mode === 'paused') this.resume();
@@ -535,6 +541,11 @@ export class GameApp {
     });
   }
 
+  /** The letter from the back of the page (src/ui/brief.ts), one sheet after the other. */
+  async openLetter(boegen: Array<[titel: string, zeilen: string[]]>): Promise<void> {
+    for (const [titel, zeilen] of boegen) await this.openReader(titel, zeilen, true);
+  }
+
   // ------------------------------------------------------------------ world flow
 
   async changeRoom(room: RoomId, arrival: string): Promise<void> {
@@ -543,10 +554,17 @@ export class GameApp {
     const scene = this.scene;
     scene.lockInput(true);
     const a = ROOMS[room].arrivals[arrival] ?? ROOMS[room].arrivals.start;
-    await new Promise<void>((resolve) => {
-      scene.cameras.main.fadeOut(this.settings.reducedMotion ? 150 : 500, 7, 8, 13);
-      scene.cameras.main.once('camerafadeoutcomplete', () => resolve());
-    });
+    // Two rooms that are the two sides of one wall: the whole picture turns over like a card.
+    const wenden = scene.room.wenden === room && !this.settings.reducedMotion;
+    if (wenden) {
+      this.audio.sfx('wenden', { volume: 0.6 });
+      await this.turnPicture(true);
+    } else {
+      await new Promise<void>((resolve) => {
+        scene.cameras.main.fadeOut(this.settings.reducedMotion ? 150 : 500, 7, 8, 13);
+        scene.cameras.main.once('camerafadeoutcomplete', () => resolve());
+      });
+    }
     if (!isBaked(room)) {
       this.ui.loading(true);
       await bakeRoom(scene, room, (p) => this.ui.loading(true, p));
@@ -555,7 +573,20 @@ export class GameApp {
     this.state.setRoom(room, a.x, a.y, a.facing);
     this.persistNow();
     this.transitioning = false;
-    this.startWorld({ roomId: room, arrival });
+    this.startWorld({ roomId: room, arrival, wenden });
+  }
+
+  private cardTurn: Animation | null = null;
+
+  /** Half a turn of the picture about its upright axis: out of sight, or back into it. */
+  private async turnPicture(out: boolean): Promise<void> {
+    const ms = 280;
+    const side = (deg: number): Keyframe => ({ transform: `perspective(1200px) rotateY(${deg}deg)` });
+    const before = this.cardTurn;
+    this.cardTurn = this.game.canvas.animate?.(out ? [side(0), side(90)] : [side(-90), side(0)], { duration: ms, easing: out ? 'ease-in' : 'ease-out', fill: out ? 'forwards' : 'none' }) ?? null;
+    before?.cancel();
+    // A clock instead of the animation's own promise: that one stands still in a hidden tab.
+    await new Promise((resolve) => window.setTimeout(resolve, ms));
   }
 
   ambience(name: Ambience): void {
@@ -611,6 +642,7 @@ export class GameApp {
       1: () => [`HILFE GEHOLT ${slot.hintsUsed}`, 'HINWEIS GEGEBEN 1'],
       2: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `MÄNGEL GEFUNDEN ${slot.k2.maengel.length}/${MAENGEL.length}`],
       3: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `OSTEREIER GEFUNDEN ${slot.k3.eier.length}/${EIER.length}`],
+      4: () => [`HILFE GEHOLT ${slot.hintsUsed}`, `RÜCKSEITEN GEPRÜFT ${slot.k4.rueckseiten.length}/${RUECKSEITEN.length}`],
     }[id]();
     const p = endingPanel({
       label: def.label,
@@ -687,10 +719,16 @@ export class GameApp {
     this.debugChapter(3, room, patch.flags, patch.k3, patch.arrival);
   }
 
-  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string): void {
+  /** And for chapter 4. */
+  debugK4(room: RoomId, patch: { flags?: Record<string, boolean>; k4?: Record<string, unknown>; arrival?: string; inventory?: ItemId[] } = {}): void {
+    this.debugChapter(4, room, patch.flags, patch.k4, patch.arrival, patch.inventory);
+  }
+
+  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string, inventory: ItemId[] = []): void {
     const d = defaultSave(id);
+    d.inventory.push(...inventory);
     Object.assign(d.flags, flags);
-    const k = [d.k0, d.k1, d.k2, d.k3][id] as unknown as Record<string, unknown>;
+    const k = [d.k0, d.k1, d.k2, d.k3, d.k4][id] as unknown as Record<string, unknown>;
     for (const [key, v] of Object.entries(data)) {
       const cur = k[key];
       k[key] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' ? { ...(cur as object), ...(v as object) } : v;
@@ -699,7 +737,8 @@ export class GameApp {
     if (id === 0) d.k0 = validateK0(d.k0);
     else if (id === 1) d.k1 = validateK1(d.k1);
     else if (id === 2) d.k2 = validateK2(d.k2);
-    else d.k3 = validateK3(d.k3);
+    else if (id === 3) d.k3 = validateK3(d.k3);
+    else d.k4 = validateK4(d.k4);
     d.room = room;
     this.ui.closeAll();
     this.state.load(defaultFile());
