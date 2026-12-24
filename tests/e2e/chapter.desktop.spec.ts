@@ -10,9 +10,9 @@ test('Kapitel 0: moving, looking, the bag, and a board that survives everything'
   test.setTimeout(420_000);
   const errors = collectErrors(page);
   await boot(page);
-  const t0 = Date.now();
-  await newGame(page);
-  expect(Date.now() - t0, 'first interactive moment').toBeLessThan(30_000);
+  const opening = await newGame(page);
+  expect(opening, 'seconds until the first interactive moment').toBeGreaterThan(3);
+  expect(opening, 'seconds until the first interactive moment').toBeLessThan(20);
   expect((await info(page)).renderer).toBe('webgl');
 
   await test.step('keyboard movement in all directions', async () => {
