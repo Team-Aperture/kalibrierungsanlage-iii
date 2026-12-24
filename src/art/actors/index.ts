@@ -139,23 +139,21 @@ export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): Actor
   if (scene.textures.exists(actorTexture(kind, 0))) return a;
   const cols = Math.min(16, a.frames.length);
   const rows = Math.ceil(a.frames.length / cols);
+  // Kept outside the canvas: asking it for its width once per pixel costs more than painting the pixel.
+  const width = cols * a.w;
   ACTOR_LIGHT_STEPS.forEach((steps, level) => {
     const cv = document.createElement('canvas');
-    cv.width = cols * a.w;
+    cv.width = width;
     cv.height = rows * a.h;
     const ctx = cv.getContext('2d')!;
     const img = ctx.createImageData(cv.width, cv.height);
     const u32 = new Uint32Array(img.data.buffer);
+    // What every colour of the palette turns into at this brightness, looked up once instead of for every pixel.
+    const lit = new Uint32Array(256);
+    relit(a, Uint8Array.from(PALETTE_U32, (_v, c) => c), steps).forEach((to, c) => (lit[c] = PALETTE_U32[to]));
     a.frames.forEach((f, i) => {
-      const px = relit(a, f, steps);
-      const ox = (i % cols) * a.w;
-      const oy = Math.floor(i / cols) * a.h;
-      for (let y = 0; y < a.h; y++) {
-        for (let x = 0; x < a.w; x++) {
-          const c = px[y * a.w + x];
-          if (c !== 255) u32[(oy + y) * cv.width + ox + x] = PALETTE_U32[c];
-        }
-      }
+      const at = Math.floor(i / cols) * a.h * width + (i % cols) * a.w;
+      for (let y = 0, k = 0; y < a.h; y++) for (let x = 0; x < a.w; x++, k++) u32[at + y * width + x] = lit[f[k]];
     });
     ctx.putImageData(img, 0, 0);
     const tex = scene.textures.addCanvas(actorTexture(kind, level), cv)!;

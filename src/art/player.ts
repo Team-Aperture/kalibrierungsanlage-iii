@@ -282,7 +282,8 @@ export function renderPlayerSheet(level: number, silhouette = false): HTMLCanvas
   const cols = FRAMES_PER_DIR;
   const rows = FACINGS.length;
   const cv = document.createElement('canvas');
-  cv.width = cols * PLAYER_W;
+  const width = cols * PLAYER_W;
+  cv.width = width;
   cv.height = rows * PLAYER_H;
   const ctx = cv.getContext('2d')!;
   const img = ctx.createImageData(cv.width, cv.height);
@@ -305,7 +306,7 @@ export function renderPlayerSheet(level: number, silhouette = false): HTMLCanvas
           const m = c.px[y * PLAYER_W + sx] as P;
           if (m === P.EMPTY) continue;
           const color = silhouette ? (m === P.OUTLINE ? 5 : 8) : colorOf(m, mirror ? -c.lum[y * PLAYER_W + sx] : c.lum[y * PLAYER_W + sx], level);
-          u32[(d * PLAYER_H + y) * cv.width + f * PLAYER_W + x] = PALETTE_U32[color];
+          u32[(d * PLAYER_H + y) * width + f * PLAYER_W + x] = PALETTE_U32[color];
         }
       }
     }
