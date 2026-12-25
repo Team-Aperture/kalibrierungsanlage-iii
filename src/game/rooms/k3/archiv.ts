@@ -206,7 +206,7 @@ const props: PropDef[] = [
       verbs: () => [
         look(async (c) =>
           c.say(
-            N('Die Bücher und die Spiele liegen im selben Stapel. „Gleichmut für jeden Tag“, „Panzerknacken 3“, „Von der Kürze des Lebens“, „Die schönsten Schummelcodes“, „Über die Ruhe“, „Noch mehr Schummelcodes“.'),
+            N('Die Bücher und die Spiele liegen im selben Stapel. „Gelassenheit für jeden Tag“, „Panzerknacken 3“, „Von der Kürze des Lebens“, „Die schönsten Schummelcodes“, „Über die Ruhe“, „Noch mehr Schummelcodes“.'),
             H1('„Das ist nicht alphabetisch.“', 'skeptisch'),
             CR('„Das ist nach Stimmung sortiert. Von unten nach oben wird es zuversichtlicher.“', 'trocken'),
           ),

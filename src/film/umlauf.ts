@@ -12,6 +12,7 @@ import { aufzug } from './shots/aufzug';
 import { bullauge } from './shots/bullauge';
 import { at, du, fahrgast, glide, HALF, haus, huete, LOOP, opposite, SEAT, WALL, type HouseLook, type Level, type Ride } from './shots/haus';
 import { morgen } from './shots/morgen';
+import { sonne } from './shots/sonne';
 import { teichHut } from './shots/teich';
 
 /** Seconds a beat stays, for a ride that should arrive with the last word. */
@@ -287,6 +288,18 @@ export const MORGEN: Shot[] = [
       { text: 'Heute hält er an. Er macht sogar den Motor aus. Dann beugt er sich nach vorn und guckt den Hang hinauf.', ms: 7600 },
       { text: 'Oben auf dem Dach steht in riesigen gelben Buchstaben, was hier ist.', ms: 6200 },
       { text: 'Er schaltet das Fernlicht ein und wieder aus. Und dann noch einmal. Unter Busfahrern heißt das ungefähr: Na also.', ms: 7400, sfx: [['click', 900], ['click', 1700], ['click', 2500], ['click', 3300]] },
+    ],
+  },
+  {
+    id: 'sonne',
+    ambience: 'wind',
+    make: sonne,
+    beats: [
+      { text: 'Das Licht kommt nicht auf einmal. Erst sind es nur die Berge ganz hinten und dann die ersten Baumspitzen.', ms: 6800 },
+      { text: 'Dann ist es der halbe Wald.', ms: 5200 },
+      { text: 'Und dann steht die Sonne genau hinter den Buchstaben. Man merkt es zuerst am Kopf, dann an den Schultern, und dann ist es überall warm.', ms: 8600 },
+      { ms: 4600 },
+      { text: 'R-3MI dreht sich trotzdem einmal um. Danach sieht er eine ganze Weile nur noch die Sonne.', ms: 6400 },
     ],
   },
 ];

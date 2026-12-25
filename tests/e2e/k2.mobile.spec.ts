@@ -125,4 +125,59 @@ test.describe('Kapitel 2 on a phone, touch only', () => {
     expect(await flag(page, 'k2.da')).toBe(true);
     expect(errors).toEqual([]);
   });
+
+  test('the sunrise: three of them hide the bench, and every one of them knows what to wait for', async ({ page }) => {
+    test.setTimeout(300_000);
+    const errors = collectErrors(page);
+    const DONE = { ...AWAKE, ...GOODS, leuchter: { solved: true, round: 1 }, schloss: { solved: true, round: 2 }, buehne: { solved: true, trips: [] }, log: { entry: 0, trade: 'schraube' } };
+    await seedK2(page, 'dach', [...SEEN, 'k2.leuchter', 'k2.linsen.drin', 'k2.tuer', 'k2.remi', 'k2.alle', 'k2.da', 'k2.dose.auf', 'k2.dose'], DONE);
+    await expect(page.locator('.hud-goal')).toContainText('Geh zur Bank');
+    await page.evaluate(() => void window.__ka3.scene.walkTo(150, 96));
+    await waitReady(page);
+
+    // A finger on the bench lands on whoever sits there. That has to be as good as the bench itself.
+    const seat = (dx: number) =>
+      page.evaluate((d) => {
+        const s = window.__ka3.scene;
+        const r = window.__ka3.game.canvas.getBoundingClientRect();
+        const { hotspot: h } = s.room.props.find((p: { id: string }) => p.id === 'bench').interact;
+        const view = s.cameras.main.worldView;
+        const at = s.worldToCanvas({ x: h.x + d, y: h.y, z: 16 });
+        return { id: s.pickAt(at.x + view.x, at.y + view.y, true)?.id as string, x: r.left + (at.x * r.width) / s.scale.width, y: r.top + (at.y * r.height) / s.scale.height };
+      }, dx);
+    const offer = page.locator('.dialogue .choices button[data-choice="offer"]');
+    for (const [dx, who] of [[-18, 'vtgm'], [0, 'zottl'], [18, 'gun']] as const) {
+      // The camera takes a moment to come to rest.
+      await expect.poll(async () => { const a = await seat(dx); await page.waitForTimeout(250); const b = await seat(dx); return Math.hypot(a.x - b.x, a.y - b.y); }).toBeLessThan(1);
+      const q = await seat(dx);
+      expect(q.id).toBe(`actor:${who}`);
+      await page.touchscreen.tap(q.x, q.y);
+      await expect(page.locator('.dialogue')).toBeVisible();
+      const said = await play(page, { ...T, until: () => offer.isVisible() });
+      expect(said.length, `${who} says something first`).toBeGreaterThan(0);
+      await expect(offer).toContainText('Mit auf die Sonne warten');
+      // The buttons ignore a finger that is still tapping the text away.
+      await page.waitForTimeout(350);
+      if (who === 'gun') await offer.tap();
+      else {
+        await page.locator('.dialogue .choices button[data-choice="bye"]').tap();
+        await waitReady(page);
+      }
+    }
+    const said = await play(page, { ...T, until: async () => (await page.locator('.film').count()) > 0, timeout: 120_000 });
+    expect(said.join(' ')).toContain('Auf die Bank passen drei Leute');
+
+    // Dawn from the road first, then the sun on the roof. Every tap is one sentence further.
+    const film = page.locator('.film');
+    for (const line of ['der erste Bus des Tages', 'Heute hält er an', 'in riesigen gelben Buchstaben', 'Na also', 'Das Licht kommt nicht auf einmal', 'der halbe Wald', 'genau hinter den Buchstaben']) {
+      await expect(film).toContainText(line, { timeout: 15_000 });
+      await page.waitForTimeout(450);
+      await film.tap({ position: { x: 60, y: 260 } });
+    }
+    await page.waitForTimeout(450);
+    await film.tap({ position: { x: 60, y: 260 } });
+    await expect(film).toContainText('R-3MI dreht sich trotzdem einmal um');
+    await play(page, { ...T, until: () => flag(page, 'k2.schluss'), timeout: 240_000 });
+    expect(errors).toEqual([]);
+  });
 });

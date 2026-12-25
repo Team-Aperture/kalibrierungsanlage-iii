@@ -203,8 +203,8 @@ Alle sieben, 15 Fahrten: ↑ du + GUN1, ↓ du, ↑ du + R-3MI, ↓ du, ↑ du +
 
 ## Was wirklich getestet wurde
 
-Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. **Ein Mensch hat
-Kapitel 2 noch nicht gespielt.**
+Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. Inzwischen haben
+auch Menschen das ganze Kapitel gespielt. Was dabei aufgefallen ist, steht ganz unten.
 
 * **Rätsel** (`tests/unit/k2.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine.
   Die kürzesten Wege stimmen mit der Tabelle oben überein. Sackgassen werden erkannt.
@@ -215,7 +215,8 @@ Kapitel 2 noch nicht gespielt.**
   Abdruck, das Regal, der Pappknopf, am Ende *Weiter umsehen* und noch einmal zurück zum Abschluss.
 * **Mitten in den großen Szenen neu geladen:** wenn R-3MI aussteigt, wenn alle zur Bühne kommen, wenn oben schon alle warten,
   beim Eintrag ins Logbuch und zweimal beim Sonnenaufgang. Danach geht es jedes Mal richtig weiter, und niemand steht doppelt da.
-* **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende.
+* **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende. Dazu der Sonnenaufgang mit einem Finger genau
+  auf der Bank, wo V-TGM, Z0TTL-77 und GUN1-BANDE sitzen.
 * **Die Hüte** (`tests/unit/hut.test.ts`, `tests/e2e/hut.desktop.spec.ts`): gefunden mit allen im Raum und mit fertigem Spielstand
   vom Dach aus, ab- und aufgesetzt, die erste Fahrt mit Film bis zum Ende, die zweite ohne, und mit Hut nach Kapitel 3. Kein Hut
   ragt durch die Decke der Kabine, und keiner wird am Bildrand abgeschnitten.
@@ -237,6 +238,14 @@ Dabei gefunden und behoben:
 * Bei Rückfragen war *Ja* vorausgewählt statt *Abbrechen*: Zweimal Enter auf *Neues Spiel*, und alle Kapitel haben von vorn
   begonnen. Jetzt ist *Abbrechen* ausgewählt, in der Kapitelliste das Kapitel, das als Nächstes dran ist. Außerdem schließt Esc
   die Einstellungen auch dann, wenn gerade ein Regler ausgewählt ist.
+
+Beim Betatest auf dem Handy aufgefallen:
+
+* „Geh zur Bank und warte mit den anderen auf die Sonne“: Auf der Bank sitzen drei Leute, und die verdecken sie vollständig.
+  Wer die Bank antippen wollte, hat jedes Mal nur mit jemandem geredet. Jetzt bieten alle auf dem Dach nach dem Reden als
+  Erstes *Mit auf die Sonne warten* an.
+* Der Sonnenaufgang wurde nur erzählt. Jetzt sieht man ihn: von der Bank aus, erst die Berge, dann den Wald, und am Ende
+  kommt das Licht bei allen an (`src/film/shots/sonne.ts`).
 
 Nicht getestet: echte Geräte, der Ton (er wurde nie gehört, nur ausgelöst), Vorlesehilfen, Handys schmaler als 360 Pixel. Und ob die
 Rätsel beim ersten Mal genau richtig schwer sind, kann kein Test sagen.

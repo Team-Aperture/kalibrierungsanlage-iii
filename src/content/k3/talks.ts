@@ -256,7 +256,7 @@ const CROW_TOPICS: Topic[] = [
     id: 'cr.buch',
     label: '„Was ist das für ein Buch, das du immer dabeihast?“',
     lines: [
-      CR('„‚Gleichmut für jeden Tag‘. Eine Seite pro Tag, dreihundertfünfundsechzig Stück. Und eine Seite für Schaltjahre, auf der steht: ‚Geschenkt.‘“'),
+      CR('„‚Gelassenheit für jeden Tag‘. Eine Seite pro Tag, dreihundertfünfundsechzig Stück. Und eine Seite für Schaltjahre, auf der steht: ‚Geschenkt.‘“'),
       ME('„Und das liest du jeden Morgen?“'),
       CR('„Seit elf Jahren. Man sollte meinen, dass ich es inzwischen auswendig kann.“'),
       H1('„Und? Kannst du?“'),

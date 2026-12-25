@@ -28,6 +28,12 @@ export interface Topic {
   lines: Line[] | ((s: GameState) => Line[]);
 }
 
+/** What the story is waiting for. It stands above the questions, so nobody has to find the right spot for it. */
+export interface Offer {
+  label: string;
+  run: (c: ScriptCtx) => Promise<void>;
+}
+
 const heard = (id: string) => `talk.${id}`;
 const turn = new Map<string, number>();
 
@@ -41,7 +47,7 @@ export function openTopics(s: GameState, topics: Topic[]): Topic[] {
   return topics.filter((t) => (t.again || !s.flag(heard(`ask.${t.id}`))) && (!t.when || t.when(s)));
 }
 
-export async function talk(c: ScriptCtx, stage: Stage, topics: Topic[] = []): Promise<void> {
+export async function talk(c: ScriptCtx, stage: Stage, topics: Topic[] = [], offer?: Offer): Promise<void> {
   const s = c.state;
   const n = nextScene(s, stage);
   if (n !== null) {
@@ -52,21 +58,25 @@ export async function talk(c: ScriptCtx, stage: Stage, topics: Topic[] = []): Pr
     turn.set(stage.id, k + 1);
     if (stage.repeats.length) await c.say(...stage.repeats[k % stage.repeats.length]);
   }
-  await ask(c, topics);
+  await ask(c, topics, undefined, offer);
 }
 
 /**
  * Offers questions until the player wants to go on (also in the middle of a scene).
  * Resolves with true if the player said `bye`, false if there was nothing left to ask.
  */
-export async function ask(c: ScriptCtx, topics: Topic[], bye = '„Bis später.“'): Promise<boolean> {
+export async function ask(c: ScriptCtx, topics: Topic[], bye = '„Bis später.“', offer?: Offer): Promise<boolean> {
   const s = c.state;
   for (;;) {
     // New questions come first; the ones that can be repeated fill up the rest.
     const all = openTopics(s, topics);
-    const open = [...all.filter((t) => !t.again), ...all.filter((t) => t.again)].slice(0, 3);
-    if (!open.length) return false;
-    const pick = await c.choose([...open.map((t) => ({ id: t.id, label: t.label })), { id: 'bye', label: bye }]);
+    const open = [...all.filter((t) => !t.again), ...all.filter((t) => t.again)].slice(0, offer ? 2 : 3);
+    if (!open.length && !offer) return false;
+    const pick = await c.choose([...(offer ? [{ id: 'offer', label: offer.label }] : []), ...open.map((t) => ({ id: t.id, label: t.label })), { id: 'bye', label: bye }]);
+    if (offer && pick === 'offer') {
+      await offer.run(c);
+      return true;
+    }
     const t = open.find((x) => x.id === pick);
     if (!t) return true;
     await c.say(...(typeof t.lines === 'function' ? t.lines(s) : t.lines));

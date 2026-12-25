@@ -18,7 +18,7 @@ import { MORGEN } from '../../../film/umlauf';
 import type { GameState } from '../../../state/gameState';
 import { MAENGEL, TRADES } from '../../../state/k2';
 import type { Trade } from '../../../state/types';
-import { talk, type Stage, type Topic } from '../../k1/talk';
+import { talk, type Offer, type Stage, type Topic } from '../../k1/talk';
 import { welsHut } from '../../k2/hut';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
@@ -31,6 +31,8 @@ const told = (s: GameState): boolean => s.flag('k2.da');
 /** The book has a third entry and the tin is back in its place. */
 const found = (s: GameState): boolean => s.flag('k2.dose');
 const over = (s: GameState): boolean => s.flag('k2.schluss');
+/** Three of them sit on the bench, and whoever taps on it hits one of them: so they all know what it is about. */
+const waiting = (s: GameState): Offer | undefined => (found(s) && !dawn(s) ? { label: 'Mit auf die Sonne warten', run: sunrise } : undefined);
 
 const VENT = DA.vents[0];
 const BENCH = { x: (DA.bench[0] + DA.bench[3]) / 2, y: DA.bench[4] + 14 };
@@ -85,7 +87,7 @@ function spot(id: Who, name: string, stage: (s: GameState) => Stage, topics: Top
     at: (s) => PLACES[id][phase(s)],
     interact: {
       name,
-      verbs: () => [
+      verbs: ({ state }) => [
         {
           id: 'talk',
           label: 'Reden',
@@ -93,9 +95,10 @@ function spot(id: Who, name: string, stage: (s: GameState) => Stage, topics: Top
           run: async (c) => {
             c.look(id);
             c.faceActor(id);
-            await talk(c, stage(c.state), topics);
+            await talk(c, stage(c.state), topics, waiting(c.state));
           },
         },
+        ...(waiting(state) ? [{ id: 'use', ...waiting(state)! }] : []),
       ],
     },
   };
@@ -336,6 +339,8 @@ async function sunrise(c: ScriptCtx): Promise<void> {
 /** You, H1 and HATZZ in front of the bench. */
 const gather = (c: ScriptCtx): Promise<unknown> =>
   Promise.all([
+    // Whoever was talking to you just now turns back to the forest.
+    ...(Object.keys(PLACES) as Who[]).map(async (id) => c.actor(id)?.face(PLACES[id][phase(c.state)].facing)),
     c.walkTo(122, 86).then(() => c.face('S')),
     fly(c, 'h1', 102, 94, { face: 'sw' }),
     fly(c, 'hatzz', 168, 92, { face: 'sw' }),
@@ -352,8 +357,7 @@ async function morning(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: BENCH.x - 6, y: BENCH.y, z: 18 }, rm ? 200 : 700);
     await gather(c);
     await c.say(
-      N('Das Licht kommt nicht auf einmal. Erst sind es nur die Baumspitzen, dann der halbe Wald. Und dann steht die Sonne genau hinter den Buchstaben, und vor der Bank liegt ein Schatten.'),
-      N('Er ist neunzehn Buchstaben lang. Und von hier aus steht er richtig herum.'),
+      N('Die Sonne steht jetzt genau hinter den Buchstaben, und vor der Bank liegt ein Schatten. Er ist neunzehn Buchstaben lang. Und von hier aus steht er richtig herum.'),
       ME('„KALIBRIERUNGSANLAGE.“'),
       RM('„Die Bank steht gar nicht falsch herum.“', 'soft'),
       BF('„Hm.“', 'schmunzeln'),
@@ -651,7 +655,7 @@ const props: PropDef[] = [
       hotspot: { x: BENCH.x, y: 40, z: 28 },
       verbs: ({ state: s }) =>
         found(s) && !dawn(s)
-          ? [{ id: 'use', label: 'Mit auf die Sonne warten', primary: true, run: sunrise }, { ...say('Eine Bank, auf dem Dach, mit dem Rücken zum Schild. Sie ist für drei Personen gebaut. Das wird heute knapp.'), primary: false }]
+          ? [{ id: 'use', primary: true, ...waiting(s)! }, { ...say('Eine Bank, auf dem Dach, mit dem Rücken zum Schild. Sie ist für drei Personen gebaut. Das wird heute knapp.'), primary: false }]
           : [say(dawn(s) ? 'Die Bank ist noch warm. Auf der Lehne steht jetzt mit Kreide: „MAX. 3 PERSONEN. ES WAREN 9.“' : 'Eine Bank, auf dem Dach, mit dem Rücken zum Schild. Wer hier sitzt, hat die ganze Nacht vor sich. Vielleicht steht sie auch einfach falsch herum.')],
     },
   },
@@ -734,6 +738,7 @@ export const dach = k2Room({
   jobs: dachJobs,
   pad: { top: 56, bottom: 0 },
   lift: false,
+  offer: waiting,
   props,
   solids: () => [rect(STAIRS_BOX), rect(PLATTE_BOX), rect(TANK_BOX), rect(DBENCH_BOX), rect(TIN_BOX), ...DA.vents.map((b) => rect(b)), { x0: DA.mast.x - 4, y0: DA.mast.y - 4, x1: DA.mast.x + 4, y1: DA.mast.y + 4 }],
   arrivals: DA.arrivals,
