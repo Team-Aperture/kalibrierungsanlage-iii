@@ -145,6 +145,8 @@ selbst), der **Zwischenspeicher** und alles, was herumsteht.
 | Kulisse | unter der Ruderbank |
 | Mikro | im Riesenschuh |
 
+Gefunden ist ein Ei, sobald man sein Versteck untersucht. Wer es sieht, kann es auch direkt antippen.
+
 Wer in Kapitel 2 den Abdruck gelöst hat, hat noch den **Rohling** in der Tasche. Er passt an die Kette vom DUNKELPROTOKOLL, nachdem
 H1 und HATZZ kurz hingesehen haben. Ohne Rohling hat N3-CR0W den Schlüssel als Lesezeichen im Buch.
 

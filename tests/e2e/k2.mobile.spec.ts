@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, info } from './helpers';
+import { collectErrors, finger, info } from './helpers';
 import { act, afterPanel, checkPanel, flag, hit, lineIs, play, use, waitReady } from './k1helpers';
 import { k2, seedK2, solveChandelier, solveCourse, solveLockers, solvePins, solvePlatform, solvePrints, solveScrews } from './k2helpers';
 
@@ -136,20 +136,10 @@ test.describe('Kapitel 2 on a phone, touch only', () => {
     await waitReady(page);
 
     // A finger on the bench lands on whoever sits there. That has to be as good as the bench itself.
-    const seat = (dx: number) =>
-      page.evaluate((d) => {
-        const s = window.__ka3.scene;
-        const r = window.__ka3.game.canvas.getBoundingClientRect();
-        const { hotspot: h } = s.room.props.find((p: { id: string }) => p.id === 'bench').interact;
-        const view = s.cameras.main.worldView;
-        const at = s.worldToCanvas({ x: h.x + d, y: h.y, z: 16 });
-        return { id: s.pickAt(at.x + view.x, at.y + view.y, true)?.id as string, x: r.left + (at.x * r.width) / s.scale.width, y: r.top + (at.y * r.height) / s.scale.height };
-      }, dx);
+    const seat = await page.evaluate(() => window.__ka3.scene.room.props.find((p: { id: string }) => p.id === 'bench').interact.hotspot as { x: number; y: number });
     const offer = page.locator('.dialogue .choices button[data-choice="offer"]');
     for (const [dx, who] of [[-18, 'vtgm'], [0, 'zottl'], [18, 'gun']] as const) {
-      // The camera takes a moment to come to rest.
-      await expect.poll(async () => { const a = await seat(dx); await page.waitForTimeout(250); const b = await seat(dx); return Math.hypot(a.x - b.x, a.y - b.y); }).toBeLessThan(1);
-      const q = await seat(dx);
+      const q = await finger(page, { x: seat.x + dx, y: seat.y, z: 16 });
       expect(q.id).toBe(`actor:${who}`);
       await page.touchscreen.tap(q.x, q.y);
       await expect(page.locator('.dialogue')).toBeVisible();

@@ -13,7 +13,7 @@ import { openDunkel, openSpring } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, vierOffen, vtgmInHalle, turn, visitorSpot } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, k3Room, look, rect, right, say, spielmarken, springDone, staged, turn, vierOffen, visitorSpot, vtgmInHalle, withEgg } from './common';
 
 const CROW = { x: 192, y: 62, facing: 'sw' as const };
 const VTGM = { x: 56, y: 44, facing: 'sw' as const };
@@ -381,7 +381,7 @@ const props: PropDef[] = [
       verbs: () => [look(async (c) => c.say(N('Sieben Plüschwelse, eine Teekanne und eine gestrickte Krähe. Auf der Krähe klebt: „Unverkäuflich. Hat jemand mal für mich gewonnen.“'), HZ('„Wer denn?“'), CR('„Jemand, der gerade da war.“', 'freude')))],
     },
   },
-  { id: 'greifer', box: box(CLAW_BOX), texture: () => SPK.claw, interact: { name: 'Greifautomat', points: [{ x: 282, y: 52 }, { x: 254, y: 26 }], hotspot: { x: 282, y: 25, z: 66 }, reach: 14, verbs: () => [say('GREIFER. Drinnen liegen lauter Plüschtiere, und alle gucken dich an. An der Seite ist eine Klappe. Sie ist nicht abgeschlossen. Das hat offenbar noch niemand probiert.')] } },
+  { id: 'greifer', box: box(CLAW_BOX), texture: () => SPK.claw, interact: { name: 'Greifautomat', points: [{ x: 282, y: 52 }, { x: 254, y: 26 }], hotspot: { x: 282, y: 25, z: 66 }, reach: 14, verbs: () => [withEgg('spielhalle', say('GREIFER. Drinnen liegen lauter Plüschtiere, und alle gucken dich an. An der Seite ist eine Klappe. Sie ist nicht abgeschlossen. Das hat offenbar noch niemand probiert.'))] } },
   eggProp('spielhalle', SEGG_BOX, SPK.egg, [{ x: 282, y: 52 }, { x: 254, y: 26 }], { x: SP.egg.x, y: SP.egg.y, z: 34 }),
   {
     id: 'rekorde',

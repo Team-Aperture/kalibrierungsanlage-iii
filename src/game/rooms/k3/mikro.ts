@@ -12,7 +12,7 @@ import { openMikro } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { abend, anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, gunInHalle, k3Room, look, mikroDone, rect, say, spielmarken, staged, visitorSpot } from './common';
+import { abend, anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVerbs, gunInHalle, k3Room, look, mikroDone, rect, say, spielmarken, staged, visitorSpot, withEgg } from './common';
 
 const CROW = { x: 66, y: 62, facing: 'sw' as const };
 const GUN = { x: 176, y: 92, facing: 'sw' as const };
@@ -122,7 +122,7 @@ const props: PropDef[] = [
     id: 'schuh',
     box: box(SHOE_BOX),
     texture: () => MIK.shoe,
-    interact: { name: 'Riesenschuh', points: [{ x: 221, y: 56 }, { x: 188, y: 34 }], hotspot: { x: 221, y: 33, z: 44 }, reach: 14, verbs: () => [look(async (c) => c.say(N('Ein Schnürschuh, so lang wie ein Sofa. Er ist sehr ordentlich zugebunden.'), ME('„Wo ist denn der zweite?“'), R('„Wir fragen uns eher, wo der Fuß ist.“')))] },
+    interact: { name: 'Riesenschuh', points: [{ x: 221, y: 56 }, { x: 188, y: 34 }], hotspot: { x: 221, y: 33, z: 44 }, reach: 14, verbs: () => [withEgg('mikro', look(async (c) => c.say(N('Ein Schnürschuh, so lang wie ein Sofa. Er ist sehr ordentlich zugebunden.'), ME('„Wo ist denn der zweite?“'), R('„Wir fragen uns eher, wo der Fuß ist.“'))))] },
   },
   eggProp('mikro', MEGG_BOX, MIK.egg, [{ x: 221, y: 56 }, { x: 188, y: 34 }], { x: MI.egg.x, y: MI.egg.y, z: 42 }),
   {

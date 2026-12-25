@@ -141,7 +141,8 @@ export function eggProp(id: EiId, b: Box3, key: string, points: Vec2[], hotspot:
       hotspot,
       reach: 12,
       enabled: (s) => !s.k3.eier.includes(id),
-      aside: true,
+      // Nobody is told that it is there, but whoever sees it can touch it, whatever it lies in.
+      aside: 'bar',
       verbs: () => [
         { id: 'take', label: 'Ei nehmen', primary: true, run: (c) => findEgg(c, id) },
         { id: 'look', label: 'Untersuchen', run: async (c) => c.say(EI_TEXT[id].look) },
@@ -149,6 +150,15 @@ export function eggProp(id: EiId, b: Box3, key: string, points: Vec2[], hotspot:
     },
   };
 }
+
+/** What an egg is hidden in: whoever takes a close look at it finds the egg as well. */
+export const withEgg = (id: EiId, v: Verb): Verb => ({
+  ...v,
+  run: async (c) => {
+    await v.run(c);
+    await findEgg(c, id);
+  },
+});
 
 async function findEgg(c: ScriptCtx, id: EiId): Promise<void> {
   const k = c.state.k3;

@@ -14,7 +14,7 @@ import { antworten, CROW_HUB, CROW_TV, danach, passwortAuf, RM_TV, schluss, SEAT
 import { dreiSzene, einsSzene, fuenfSzene, GUN_HUB, RM_HUB, VT_HUB, ZO_HUB } from '../../k3/zwischen';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
-import { abend, besuch, besuchFrueh, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, gunInHalle, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, visitorSpot, vorbei, vtgmInHalle, zottlInHalle, zwei, type CrowPlace } from './common';
+import { abend, besuch, besuchFrueh, box, crowSpot, duoDone, eggProp, enthuellt, fuenfOffen, gesendet, gruftDone, gunInHalle, k3Room, kontrastDone, look, metCrow, mikroDone, passwortDone, rect, spielmarken, springDone, verbenDone, vier, vierOffen, visitorSpot, vorbei, vtgmInHalle, withEgg, zottlInHalle, zwei, type CrowPlace } from './common';
 
 const crowAt = (s: GameState): CrowPlace => {
   if (vorbei(s)) return { ...SEAT2, facing: 'ne' };
@@ -225,7 +225,7 @@ const props: PropDef[] = [
       hotspot: { x: 74, y: 224, z: 44 },
       reach: 13,
       verbs: () => [
-        look(async (c) =>
+        withEgg('archiv', look(async (c) =>
           c.say(
             N('Kassetten, Rücken an Rücken, alle handbeschriftet. „Wels“, „Wels 2“, „Wels gegen Hecht“, „Traktor bei Nacht“, „Das Formular“, „Das Formular kehrt zurück“, „Nicht spielen“, „Doch spielen“.'),
             HZ('„Was ist denn ‚NICHT SPIELEN‘?“', 'froh'),
@@ -237,7 +237,7 @@ const props: PropDef[] = [
             ME('„Und die vierzigste?“'),
             CR('„Führt zum Anfang zurück. Er hat mir geschrieben, das sei die Stelle, auf die er am stolzesten ist.“', 'freude'),
           ),
-        ),
+        )),
       ],
     },
   },

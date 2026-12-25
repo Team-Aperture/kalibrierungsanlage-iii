@@ -258,7 +258,8 @@ export async function fuenfSzene(c: ScriptCtx): Promise<void> {
   if (c.actor('zottl')) void c.move('zottl', ZO_HUB.x, ZO_HUB.y, ZO_HUB.facing);
 }
 export const GUN_HUB = { x: 232, y: 178, facing: 'ne' as const };
-export const ZO_HUB = { x: 312, y: 128, facing: 'ne' as const };
+/** Beside the pile of books, not in the doorway: a finger on Z0TTL-77 would take the door. */
+export const ZO_HUB = { x: 324, y: 100, facing: 'ne' as const };
 
 /** In the evening the card of the cabinet for two gets its cross as well; he makes it himself. */
 export function karteAmAbend(c: ScriptCtx): Line[] {

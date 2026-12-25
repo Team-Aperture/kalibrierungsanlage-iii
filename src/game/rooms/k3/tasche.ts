@@ -11,7 +11,7 @@ import { openKontrast } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, kontrastDone, look, rect, spielmarken, staged, turn } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, kontrastDone, look, rect, spielmarken, staged, turn, withEgg } from './common';
 
 const CROW = { x: 134, y: 92, facing: 'sw' as const };
 const AT = { x: 110, y: 104 };
@@ -175,7 +175,7 @@ const props: PropDef[] = [
         points: around(buttonBox(i), 9),
         hotspot: { x: TA.buttons[i].x, y: TA.buttons[i].y, z: 14 },
         reach: 12,
-        verbs: () => [say_(i ? 'Ein runder Knopf mit einem A. Daneben ist noch ein Knopf. Der ist auch rund.' : 'Ein runder Knopf mit einem B. Auf dem Gerät von damals hieß B immer „zurück“. Hier ist es ein ganz guter Sitzplatz.')],
+        verbs: () => [i ? withEgg('tasche', say_('Ein runder Knopf mit einem A. Daneben ist noch ein Knopf. Der ist auch rund.')) : say_('Ein runder Knopf mit einem B. Auf dem Gerät von damals hieß B immer „zurück“. Hier ist es ein ganz guter Sitzplatz.')],
       },
     }),
   ),

@@ -670,7 +670,7 @@ export class WorldScene extends Phaser.Scene {
     for (let i = this.sorted.length - 1; i >= 0; i--) {
       const e = this.sorted[i];
       if (!this.isInteractive(e) || !inHull(e.hull, wx, wy)) continue;
-      if (e.prop!.interact!.aside) aside ??= e;
+      if (e.prop!.interact!.aside === true) aside ??= e;
       else {
         best = e;
         break;
@@ -680,7 +680,7 @@ export class WorldScene extends Phaser.Scene {
     const tol = touch ? 9 : 2;
     let bestD = tol;
     for (const e of this.entries) {
-      if (!this.isInteractive(e) || e.prop!.interact!.aside) continue;
+      if (!this.isInteractive(e) || e.prop!.interact!.aside === true) continue;
       const d = hullDist(e.hull, wx, wy);
       if (d < bestD) {
         bestD = d;

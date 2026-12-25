@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boot, collectErrors } from './helpers';
-import { act, afterPanel, checkPanel, expectHostsOnHallFloor, hit, k1, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
+import { boot, collectErrors, finger } from './helpers';
+import { act, afterPanel, checkPanel, expectHostsOnHallFloor, flag, hit, k1, play, solveDoppelblick, solveReihe, use, waitReady } from './k1helpers';
 import { helpfulMove, type DeskState } from '../../src/game/puzzles/sperrgut';
 import { cellIndex, trueLayout } from '../../src/game/puzzles/doppelblick';
 import { decoys, fairArrangements, type Head } from '../../src/game/puzzles/versuch';
@@ -151,6 +151,23 @@ test.describe('Kapitel 1 on a phone, touch only', () => {
     await tapAct(page, 'send');
     await afterPanel(page, { touch: true });
     expect((await k1(page)).hint.sent).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('behind the shelf: a finger on the welded rail means the rail, and the shelf itself leads to it', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    for (const id of ['guide', 'rack']) {
+      await seed(page, 'ruecksteg');
+      await expect(page.locator('.hud-goal')).toContainText('Regal von hinten');
+      const at = await page.evaluate((i) => window.__ka3.scene.room.props.find((p: { id: string }) => p.id === i).interact.hotspot as { x: number; y: number; z: number }, id);
+      const q = await finger(page, at);
+      expect(q.id).toBe(id);
+      await page.touchscreen.tap(q.x, q.y);
+      const said = await play(page, { touch: true, choose: ['mark'], until: () => flag(page, 'k1.chalk') });
+      await waitReady(page);
+      expect(await flag(page, 'k1.chalk'), said.join(' ')).toBe(true);
+    }
     expect(errors).toEqual([]);
   });
 

@@ -135,3 +135,26 @@ export async function holdKey(page: Page, key: string, ms: number): Promise<void
   await page.keyboard.up(key);
   await page.waitForTimeout(120);
 }
+
+/** Where a point of the room is on the glass once the camera has come to rest, and what a finger there would hit. */
+export async function finger(page: Page, at: { x: number; y: number; z: number }): Promise<{ id: string | undefined; x: number; y: number }> {
+  const look = () =>
+    page.evaluate((w) => {
+      const s = window.__ka3.scene;
+      const r = window.__ka3.game.canvas.getBoundingClientRect();
+      const view = s.cameras.main.worldView;
+      const q = s.worldToCanvas(w);
+      return { id: s.pickAt(q.x + view.x, q.y + view.y, true)?.id as string | undefined, x: r.left + (q.x * r.width) / s.scale.width, y: r.top + (q.y * r.height) / s.scale.height };
+    }, at);
+  let last = await look();
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(250);
+      const next = await look();
+      const moved = Math.hypot(next.x - last.x, next.y - last.y);
+      last = next;
+      return moved;
+    })
+    .toBeLessThan(1);
+  return last;
+}
