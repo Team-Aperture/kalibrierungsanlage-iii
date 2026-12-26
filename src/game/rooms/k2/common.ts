@@ -9,8 +9,9 @@ import { LIFT } from '../../../content/rooms/k2.layout';
 import { MANGEL_TEXT } from '../../../content/k2/maengel';
 import { keyTalk } from '../../../content/k2/talks';
 import { MAENGEL, type MangelId } from '../../../state/k2';
+import type { GameState } from '../../../state/gameState';
 import type { RoomId } from '../../../state/types';
-import { talk } from '../../k1/talk';
+import { talk, type Offer } from '../../k1/talk';
 import type { ScriptCtx } from '../../script';
 import type { PropDef, RoomDef, RoomHooks } from '../types';
 import { k1Room, type K1RoomSpec } from '../k1/common';
@@ -61,7 +62,8 @@ function liftProp(id: RoomId): PropDef {
   };
 }
 
-export function k2Room(spec: K1RoomSpec & { lift?: boolean }): RoomDef {
+/** `offer`: what H1 and HATZZ propose after a talk, if the story is waiting for something here. */
+export function k2Room(spec: K1RoomSpec & { lift?: boolean; offer?: (s: GameState) => Offer | undefined }): RoomDef {
   const hasLift = spec.lift !== false;
   return k1Room({
     ...spec,
@@ -85,7 +87,7 @@ export function k2Room(spec: K1RoomSpec & { lift?: boolean }): RoomDef {
           (id) => ({
             name: id === 'h1' ? 'H1' : 'HATZZ',
             reach: 12,
-            verbs: ({ state }) => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id) }, ...hutVerbs(state)],
+            verbs: ({ state }) => [{ id: 'talk', label: 'Reden', primary: true, run: (c) => chat(c, id, spec.offer?.(c.state)) }, ...hutVerbs(state)],
           }),
           last,
         );
@@ -117,11 +119,11 @@ export function k2Room(spec: K1RoomSpec & { lift?: boolean }): RoomDef {
   });
 }
 
-async function chat(c: ScriptCtx, id: KeyId): Promise<void> {
+async function chat(c: ScriptCtx, id: KeyId, offer?: Offer): Promise<void> {
   c.look(id);
   c.faceActor(id);
   const { stage, topics } = keyTalk(c.state, id);
-  await talk(c, stage, topics);
+  await talk(c, stage, topics, offer);
 }
 
 /** Looks at one of the seven oddities; the first time it goes onto the list. */

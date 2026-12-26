@@ -50,7 +50,7 @@ Wer da antwortet, bleibt offen, und über die nächsten Kapitel wird nichts verr
 
 * **N3-CR0W** (Krähe in dunkler Kutte, Stab mit zwei Antennen): ruhig, trocken, genau. „Er“. Sagt einen Satz erst, wenn er fertig
   gedacht ist. Witzig, weil er es ernst meint. Er wird nie ausgelacht und muss sich für nichts rechtfertigen.
-* Sein Buch heißt **„Gleichmut für jeden Tag“** und ist erfunden. Alle Sätze daraus sind für dieses Spiel geschrieben und nicht zitiert.
+* Sein Buch heißt **„Gelassenheit für jeden Tag“** und ist erfunden. Alle Sätze daraus sind für dieses Spiel geschrieben und nicht zitiert.
 * **R-3MI** macht sich Sorgen, hat sein Brot wiedergefunden und liebt die Tafel, weil es eine Liste ist. **V-TGM** schaut nach dem alten
   Automaten und sagt in diesem Kapitel zwei Wörter auf Deutsch.
 * **GUN1-BANDE** wohnt fast in Raum 5, sagt Onkel und ist vorher schon in jeder Lüftung zu hören. **Z0TTL-77** malt weiter, wo andere
@@ -144,6 +144,8 @@ selbst), der **Zwischenspeicher** und alles, was herumsteht.
 | Spielhalle | im Greifautomaten, durch die Klappe |
 | Kulisse | unter der Ruderbank |
 | Mikro | im Riesenschuh |
+
+Gefunden ist ein Ei, sobald man sein Versteck untersucht. Wer es sieht, kann es auch direkt antippen.
 
 Wer in Kapitel 2 den Abdruck gelöst hat, hat noch den **Rohling** in der Tasche. Er passt an die Kette vom DUNKELPROTOKOLL, nachdem
 H1 und HATZZ kurz hingesehen haben. Ohne Rohling hat N3-CR0W den Schlüssel als Lesezeichen im Buch.

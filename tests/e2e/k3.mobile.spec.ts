@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { collectErrors, info } from './helpers';
-import { afterPanel, checkPanel, flag, use } from './k1helpers';
+import { collectErrors, finger, info } from './helpers';
+import { afterPanel, checkPanel, flag, play, use } from './k1helpers';
 import { k3, seedK3, solveDunkel, solveGruft, solveKontrast, solveMikro, solvePasswort, solveSpring, solveVerben, solveZuzweit, type BoardId } from './k3helpers';
 
 /*
@@ -40,6 +40,36 @@ test.describe('Kapitel 3 on a phone, touch only', () => {
     await solveGruft(page, true);
     await afterPanel(page, T);
     expect(await flag(page, 'k3.m2')).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('the painted eggs: a finger on one takes it, and so does a close look at the hiding place', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = collectErrors(page);
+    const flags = [...FOUR, 'k3.mikro'];
+    for (const [room, egg, id] of [
+      ['fluegelc', 'flur', 'ei'],
+      ['spielhalle', 'spielhalle', 'greifer'],
+      ['mikro', 'mikro', 'schuh'],
+    ] as const) {
+      await seedK3(page, room, flags, four);
+      // Whoever has come along stands somewhere else for the moment.
+      const at = await page.evaluate((i) => {
+        const s = window.__ka3.scene;
+        const def = s.propEntries.get(i).prop;
+        const [p] = def.interact.points;
+        s.player.teleport(p.x, p.y);
+        for (const { actor } of s.actors.values()) actor.teleport(p.x > 120 ? 30 : 230, 70, 'sw');
+        // Eggs lie low; everything else is touched right in the middle.
+        const b = def.box;
+        return { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: (b.z0 + b.z1) / 2 };
+      }, id);
+      const q = await finger(page, at);
+      expect(q.id, room).toBe(id);
+      await page.touchscreen.tap(q.x, q.y);
+      await play(page, { touch: true, until: async () => (await k3(page)).eier.length > 0 });
+      expect((await k3(page)).eier, room).toEqual([egg]);
+    }
     expect(errors).toEqual([]);
   });
 

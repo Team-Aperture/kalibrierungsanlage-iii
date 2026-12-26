@@ -31,8 +31,10 @@ async function look(page: Page, said: Said, ...ids: string[]): Promise<void> {
     said.push(...lines);
   }
 }
-async function egg(page: Page, said: Said, id: string): Promise<void> {
-  await look(page, said, 'ei');
+/** Every egg is found by taking a close look at what it is hidden in, or by touching the egg itself. */
+async function egg(page: Page, said: Said, id: string, at: string): Promise<void> {
+  expect((await k3(page)).eier).not.toContain(id);
+  await look(page, said, at);
   expect((await k3(page)).eier).toContain(id);
 }
 
@@ -43,14 +45,15 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
   await startK3(page, { blank: true });
   await test.step('Flügel C: everything on the way, and HATZZ knocks', async () => {
     said.push(...(await play(page, LONG)));
-    await look(page, said, 'sofa', 'automat', 'kisten', 'pflanze', 'band', 'aushang');
-    await egg(page, said, 'flur');
+    await look(page, said, 'sofa', 'automat', 'kisten', 'band', 'aushang');
+    await egg(page, said, 'flur', 'pflanze');
     await arrive(page, said, 'hatzz');
   });
   await test.step('the hall: everything there is to look at, and something for the next one', async () => {
-    await look(page, said, 'zuzweit', 'fernseher', 'sessel', 'buecher', 'regal', 'werkbank', 'tafel', 'fenster', 'rollo.a3', 'rohrpost', 'actor:crow');
+    await look(page, said, 'zuzweit', 'fernseher', 'sessel', 'buecher', 'werkbank', 'tafel', 'fenster', 'rollo.a3', 'rohrpost', 'actor:crow');
     expect(await flag(page, 'k3.briefe')).toBe(true);
-    await egg(page, said, 'archiv');
+    await egg(page, said, 'archiv', 'ei');
+    await look(page, said, 'regal');
     said.push(...(await use(page, 'cache', undefined, { choose: ['zeichnung'], ...LONG })));
     expect((await k3(page)).gabe).toBe('zeichnung');
   });
@@ -59,8 +62,8 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
     // R-3MI and V-TGM came in after the first thunder, and they stay for the game.
     expect(await flag(page, 'k3.besuch')).toBe(true);
     expect(await here(page, 'r3mi', 'vtgm')).toHaveLength(2);
-    await look(page, said, 'actor:r3mi', 'actor:vtgm', 'orgel', 'sarg', 'truhe', 'ritter', 'drama', 'schrift', 'actor:crow');
-    await egg(page, said, 'gruft');
+    await look(page, said, 'actor:r3mi', 'actor:vtgm', 'orgel', 'sarg', 'ritter', 'drama', 'schrift', 'actor:crow');
+    await egg(page, said, 'gruft', 'truhe');
     said.push(...(await go(page, 'archiv', 'archiv', LONG)));
     expect(await flag(page, 'k3.eins')).toBe(true);
     expect(await flag(page, 'k3.zwei')).toBe(false);
@@ -68,7 +71,7 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
   await test.step('Hosentasche second', async () => {
     await game(page, said, { ...TASCHE, back: false });
     await look(page, said, 'rad', 'kreuz', 'batterien');
-    await egg(page, said, 'tasche');
+    await egg(page, said, 'tasche', 'knopf.b');
     said.push(...(await go(page, 'archiv', 'archiv', LONG)));
     expect(await flag(page, 'k3.zwei')).toBe(true);
     await look(page, said, 'actor:r3mi');
@@ -76,14 +79,14 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
   await test.step('Kulisse before the arcade', async () => {
     await game(page, said, { ...KULISSE, back: false });
     expect(await here(page, 'zottl')).toHaveLength(1);
-    await look(page, said, 'actor:zottl', 'wirtshaus', 'boot', 'stuehle', 'requisiten');
-    await egg(page, said, 'kulisse');
+    await look(page, said, 'actor:zottl', 'wirtshaus', 'stuehle', 'requisiten');
+    await egg(page, said, 'kulisse', 'boot');
     said.push(...(await go(page, 'archiv', 'archiv', LONG)));
   });
   await test.step('Spielhalle, and DUNKELPROTOKOLL', async () => {
     await game(page, said, { ...HALLE, back: false });
-    await look(page, said, 'wechsler', 'hockey', 'theke', 'preise', 'greifer', 'rekorde');
-    await egg(page, said, 'spielhalle');
+    await look(page, said, 'wechsler', 'hockey', 'theke', 'preise', 'rekorde');
+    await egg(page, said, 'spielhalle', 'greifer');
     // No is a perfectly good answer, and it can be changed later.
     said.push(...(await use(page, 'dunkel', undefined, { choose: ['zu'], ...LONG })));
     expect(await flag(page, 'k3.dunkel.auf')).toBe(false);
@@ -100,8 +103,8 @@ test('Kapitel 3: the other way round, with everything nobody has to do', async (
   });
   await test.step('Mikro, and the last egg', async () => {
     await game(page, said, { ...MIKRO, back: false });
-    await look(page, said, 'schuh', 'stuehlchen', 'loeffel', 'uhr');
-    await egg(page, said, 'mikro');
+    await look(page, said, 'stuehlchen', 'loeffel', 'uhr');
+    await egg(page, said, 'mikro', 'schuh');
     expect((await k3(page)).eier).toHaveLength(7);
     said.push(...(await go(page, 'archiv', 'archiv', LONG)));
     await look(page, said, 'actor:crow', 'actor:vtgm', 'actor:r3mi');

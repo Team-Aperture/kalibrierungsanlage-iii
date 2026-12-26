@@ -12,7 +12,7 @@ import { openGruft } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, besuch, besuchFrueh, box, crowSpot, eggProp, fly, front, gameVerbs, gruftDone, k3Room, look, rect, right, spielmarken, staged, turn, visitorSpot } from './common';
+import { anzahl, around, besuch, besuchFrueh, box, crowSpot, eggProp, fly, front, gameVerbs, gruftDone, k3Room, look, rect, right, spielmarken, staged, turn, visitorSpot, withEgg } from './common';
 
 const CROW = { x: 160, y: 88, facing: 'sw' as const };
 /** R-3MI keeps an eye on the way out, V-TGM on the light. */
@@ -289,7 +289,7 @@ const props: PropDef[] = [
       points: [...right(CHEST_BOX, 9), { x: 34, y: 133 }],
       hotspot: { x: 34, y: 151, z: 24 },
       reach: 13,
-      verbs: () => [look(async (c) => c.say(N('Eine Schatztruhe mit einem Schloss aus Schokolade. Es ist abgebissen.'), H1('„Technisch gesehen ist das trotzdem ein geknacktes Schloss.“', 'skeptisch')))],
+      verbs: () => [withEgg('gruft', look(async (c) => c.say(N('Eine Schatztruhe mit einem Schloss aus Schokolade. Es ist abgebissen.'), H1('„Technisch gesehen ist das trotzdem ein geknacktes Schloss.“', 'skeptisch'))))],
     },
   },
   eggProp('gruft', GEGG_BOX, GRK.egg, [...right(CHEST_BOX, 9), { x: 34, y: 133 }], { x: GR.egg.x, y: GR.egg.y, z: 30 }),

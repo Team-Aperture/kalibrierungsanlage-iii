@@ -12,7 +12,7 @@ import { openVerben } from '../../k3/panels';
 import { marke } from '../../k3/szenen';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, rect, right, say, spielmarken, staged, verbenDone, turn, visitorSpot, zottlInKulisse } from './common';
+import { anzahl, around, box, crowSpot, eggProp, fly, gameVerbs, k3Room, look, rect, right, say, spielmarken, staged, turn, verbenDone, visitorSpot, withEgg, zottlInKulisse } from './common';
 
 const CROW = { x: 180, y: 136, facing: 'sw' as const };
 const AT_DESK = { x: 144, y: 170 };
@@ -186,7 +186,7 @@ const props: PropDef[] = [
       points: [{ x: 232, y: 96 }, { x: 210, y: 96 }],
       hotspot: { x: 233, y: 55, z: 44 },
       reach: 16,
-      verbs: () => [say('Ein Ruderboot mit Mast. Das Segel ist mit einem Diskettenaufkleber geflickt. Am Heck steht FLAUTE II. Von FLAUTE I hängt nur noch ein Foto an der Wand. Es zeigt Wasser.')],
+      verbs: () => [withEgg('kulisse', say('Ein Ruderboot mit Mast. Das Segel ist mit einem Diskettenaufkleber geflickt. Am Heck steht FLAUTE II. Von FLAUTE I hängt nur noch ein Foto an der Wand. Es zeigt Wasser.'))],
     },
   },
   eggProp('kulisse', KEGG_BOX, KUK.egg, [{ x: 246, y: 96 }, { x: 226, y: 96 }], { x: KU.egg.x, y: KU.egg.y, z: 34 }),

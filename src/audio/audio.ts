@@ -165,6 +165,8 @@ export class AudioEngine {
   }
 
   private env(g: GainNode, t: number, a: number, peak: number, dec: number): void {
+    // Shut until it is our turn. Otherwise the very first sample slips through at full volume and ticks.
+    g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
     g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec);
@@ -415,7 +417,7 @@ export class AudioEngine {
         this.tone('sine', 520, 880, t + 0.2, 0.09, 0.07 * v, out);
         break;
       case 'paper':
-        for (let i = 0; i < 8; i++) this.burst(t + i * 0.05, 0.03, 0.06 * v, 'highpass', 3500, 1, out);
+        for (let i = 0; i < 8; i++) this.burst(t + i * 0.05, 0.03, 0.09 * v, 'highpass', 3500, 1, out);
         break;
       case 'call':
         // FERNLEITUNG: an old line lamp with a soft double ding.

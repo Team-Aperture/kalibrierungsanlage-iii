@@ -20,7 +20,7 @@ import { box, callToPost, eastDone, k1, k1Room, offered, rect, say, westDone, zo
 
 const exits: ExitDef[] = [{ id: 'hall', rect: { x0: 0, y0: RB.gate.y0 + 4, x1: 8, y1: RB.gate.y1 - 4 }, approach: { x: 5.5, y: 96 }, to: 'musterhalle', arrival: 'fromRangier' }];
 
-const ZOTTL_SPOT = { x: 226, y: 140 };
+const ZOTTL_SPOT = { x: 226, y: 106 };
 const CONSOLE = { x: 82, y: 72 };
 
 const anim = { lift: 0, slip: false, z: 0, hatch: false };

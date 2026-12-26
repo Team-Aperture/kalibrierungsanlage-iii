@@ -94,11 +94,17 @@ const props: PropDef[] = [
       name: 'Regalrückseite',
       points: [{ x: 160, y: 22 }],
       hotspot: { x: 160, y: -20, z: 50 },
+      // The welded rail lies inside this picture. A tap on the rail means the rail, and until it has
+      // been found, a look at the rack leads to it: "look at the rack from behind" is the task.
+      aside: true,
       verbs: () => [
-        say(
-          'Die Rückseite des Regals. Von hier liegt alles verkehrt herum: Fach 6 links, Fach 1 rechts.',
-          'Ganz rechts unten, wo von vorn Fach 2 ist, gähnt eine leere Halterung. Der fehlende Schuh.',
-        ),
+        look(async (c) => {
+          await c.say(
+            'Die Rückseite des Regals. Von hier liegt alles verkehrt herum: Fach 6 links, Fach 1 rechts.',
+            'Ganz rechts unten, wo von vorn Fach 2 ist, gähnt eine leere Halterung. Der fehlende Schuh.',
+          );
+          if (!chalk(c.state)) await markGuide(c);
+        }),
       ],
     },
   },

@@ -663,14 +663,30 @@ export class WorldScene extends Phaser.Scene {
     void this.walkTo(w.x, w.y, true);
   }
 
+  /** What one sees at this point: the topmost picture that is not transparent there. */
+  private seenAt(wx: number, wy: number): Entry | null {
+    for (let i = this.sorted.length - 1; i >= 0; i--) {
+      const o = this.sorted[i].obj;
+      if (!o?.visible) continue;
+      const x = Math.floor(wx - o.x + o.displayOriginX);
+      const y = Math.floor(wy - o.y + o.displayOriginY);
+      if (x < 0 || y < 0 || x >= o.width || y >= o.height) continue;
+      if ((this.textures.getPixelAlpha(x, y, o.texture.key, o.frame.name) ?? 0) > 40) return this.sorted[i];
+    }
+    return null;
+  }
+
   /** Topmost interactive prop under a screen point, with a touch-friendly tolerance. */
   pickAt(wx: number, wy: number, touch: boolean): Entry | null {
+    // Whoever can be seen there is meant: through an open gate, or past something whose box is bigger than its picture.
+    const who = this.seenAt(wx, wy);
+    if (who?.actor && who.prop?.interact?.aside !== true && this.isInteractive(who)) return who;
     let best: Entry | null = null;
     let aside: Entry | null = null;
     for (let i = this.sorted.length - 1; i >= 0; i--) {
       const e = this.sorted[i];
       if (!this.isInteractive(e) || !inHull(e.hull, wx, wy)) continue;
-      if (e.prop!.interact!.aside) aside ??= e;
+      if (e.prop!.interact!.aside === true) aside ??= e;
       else {
         best = e;
         break;
@@ -680,7 +696,7 @@ export class WorldScene extends Phaser.Scene {
     const tol = touch ? 9 : 2;
     let bestD = tol;
     for (const e of this.entries) {
-      if (!this.isInteractive(e) || e.prop!.interact!.aside) continue;
+      if (!this.isInteractive(e) || e.prop!.interact!.aside === true) continue;
       const d = hullDist(e.hull, wx, wy);
       if (d < bestD) {
         bestD = d;

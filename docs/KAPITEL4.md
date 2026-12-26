@@ -310,6 +310,8 @@ Dabei gefunden und behoben:
 * SDBH-R hat im Sektor allen die ganze Zeit den Rücken zugedreht. Das passt zu ihm, aber man konnte sein Gesicht nicht lesen.
 * Auf dem Handy waren viele Tippflächen zu klein. Hochkant füllen die Tafeln jetzt die ganze Breite, und die Flächen reichen bis zur Mitte
   der Lücke. Quer hat der Plan eine eigene Anordnung, und auch auf schmalen Handys bleibt der Text neben der Tafel.
+* Der Eimer aus KA-II stand im Wartungssektor haargenau hinter dem Schild. Man konnte ihn weder sehen noch antippen, und seinen Witz
+  hat nie jemand gelesen. Jetzt steht er links daneben.
 * Kleinigkeiten: „N3-CR0W“ passte auf der ersten Tafel nicht auf sein Namensschild, SDBH-Rs Name stand auf einem weißen Balken quer über
   den ganzen Textkasten, und auf dem Handy brachen die Zeilen des Briefs um.
 

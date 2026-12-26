@@ -10,7 +10,7 @@ import { DOOR_BOX, FCK, FCRATES_BOX, FC_LIGHTING, FEGG_BOX, fluegelJobs, FTAPE_B
 import type { GameState } from '../../../state/gameState';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { box, eggProp, fly, front, inside, k3Room, look, rect, right, staged, vorbei } from './common';
+import { box, eggProp, fly, front, inside, k3Room, look, rect, right, staged, vorbei, withEgg } from './common';
 
 const AT_DOOR = { x: 26, y: 48 };
 
@@ -209,13 +209,15 @@ const props: PropDef[] = [
       name: 'Topfpflanze',
       points: front(PLANT_BOX, 10),
       hotspot: { x: 126, y: 12, z: 34 },
+      // Pot and leaves.
+      pick: { x0: 118, y0: 4, z0: 0, x1: 134, y1: 20, z1: 40 },
       verbs: () => [
-        look(async (c) => {
+        withEgg('flur', look(async (c) => {
           await c.say(
             N('Eine Topfpflanze in bester Verfassung. Im Topf steckt ein Holzstäbchen mit einem Namen: „Extraleben“.'),
             ...(c.state.flag('k3.da') ? [ME('„Die gehört bestimmt N3-CR0W.“'), HZ('„Er hat eine Pflanze, die EXTRALEBEN heißt! Und er GIESST sie!“', 'froh'), N('Hinten am Topf klebt noch ein Zettel in einer ganz anderen Schrift: „Ein Ableger von der Gerhilde. Gießen! Und reden! Sonst schmollt s’. F-RØ5CHI“.'), H1('„Dann redet er also doch mit jemandem.“', 'froh')] : [HZ('„Hallo, Extraleben!“', 'froh'), H1('„Wer einer Pflanze einen Namen gibt, der wohnt auch hier.“')]),
           );
-        }),
+        })),
       ],
     },
   },

@@ -7,39 +7,44 @@ import { boot, collectErrors } from './helpers';
 async function watchFilm(page: Page): Promise<string[]> {
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
   await expect(page.locator('.film')).toBeVisible();
-  const seen: string[] = [];
-  for (let i = 0; i < 120; i++) {
-    // Read in one go: the caption (or the whole film) may be gone a moment later.
-    const now = await page.evaluate(() => {
-      const film = document.querySelector('.film');
-      const cap = film?.querySelector('.film-cap p');
-      const r = cap?.getBoundingClientRect();
-      const s = film?.querySelector('.film-stage')?.getBoundingClientRect();
-      return {
-        film: !!film,
-        cap: cap && r ? { text: cap.textContent ?? '', x: r.x, y: r.y, width: r.width, height: r.height } : null,
-        stage: s ? { x: s.x + s.width / 2, y: s.y + s.height / 2 } : null,
-      };
+  // The page itself notes every caption the moment it comes up: on a busy machine it may be gone before a test has looked.
+  const noted = await page.evaluateHandle(() => {
+    const cap = document.querySelector('.film-cap')!;
+    const captions: Array<{ text: string; x: number; y: number; width: number; height: number }> = [];
+    const note = () => {
+      const p = cap.querySelector('p');
+      if (!p?.textContent) return;
+      for (const a of p.getAnimations()) a.finish();
+      const r = p.getBoundingClientRect();
+      captions.push({ text: p.textContent, x: r.x, y: r.y, width: r.width, height: r.height });
+    };
+    note();
+    new MutationObserver(note).observe(cap, { childList: true });
+    return captions;
+  });
+  for (let i = 0; i < 240; i++) {
+    const stage = await page.evaluate(() => {
+      const s = document.querySelector('.film .film-stage')?.getBoundingClientRect();
+      return s ? { x: s.x + s.width / 2, y: s.y + s.height / 2 } : null;
     });
-    if (!now.film) break;
-    const cap = now.cap;
-    if (cap?.text && seen[seen.length - 1] !== cap.text) {
-      const vp = page.viewportSize()!;
-      seen.push(cap.text);
-      expect(cap.x, cap.text).toBeGreaterThanOrEqual(0);
-      expect(cap.x + cap.width, cap.text).toBeLessThanOrEqual(vp.width + 1);
-      expect(cap.y + cap.height, cap.text).toBeLessThanOrEqual(vp.height + 1);
-      // Never more than the lower part of the picture.
-      expect(cap.y, cap.text).toBeGreaterThanOrEqual(vp.height * 0.55);
-    }
-    if (touch) await page.touchscreen.tap(now.stage!.x, now.stage!.y);
+    if (!stage) break;
+    if (touch) await page.touchscreen.tap(stage.x, stage.y);
     else await page.keyboard.press('Enter');
     await page.waitForTimeout(140);
     // Between two shots the picture dissolves for a moment.
     if (i % 3 === 2) await page.waitForTimeout(560);
   }
   await expect(page.locator('.film')).toHaveCount(0);
-  return seen;
+  const vp = page.viewportSize()!;
+  const seen = await noted.jsonValue();
+  for (const cap of seen) {
+    expect(cap.x, cap.text).toBeGreaterThanOrEqual(0);
+    expect(cap.x + cap.width, cap.text).toBeLessThanOrEqual(vp.width + 1);
+    expect(cap.y + cap.height, cap.text).toBeLessThanOrEqual(vp.height + 1);
+    // Never more than the lower part of the picture.
+    expect(cap.y, cap.text).toBeGreaterThanOrEqual(vp.height * 0.55);
+  }
+  return seen.map((cap) => cap.text);
 }
 
 test('opening film: every beat fits the screen and leads into the game', async ({ page }) => {
@@ -93,6 +98,39 @@ test('a key meant for the line before never skips a film, however slowly it open
   await page.keyboard.press('Enter');
   await expect(page.locator('.film-cap p')).not.toHaveText(first!);
   await expect(page.locator('.film')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.film')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a tap from before a caption came up never skips it, however late it is handed on', async ({ page }) => {
+  const errors = collectErrors(page);
+  await boot(page);
+  await page.evaluate(() => {
+    // The last caption of the first picture.
+    window.__ka3.debugFilm('b4-halt', 4, false);
+    const cap = document.querySelector('.film-cap')!;
+    let early: Event[] = [];
+    new MutationObserver(() => {
+      if (!cap.childElementCount) {
+        // The picture dissolves, and somebody taps. A phone that is still painting the next one hands that on late.
+        early = [new MouseEvent('click', { bubbles: true }), new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' })];
+        return;
+      }
+      const [tap, key] = early.splice(0);
+      if (tap) document.querySelector('.film-stage')!.dispatchEvent(tap);
+      if (key) window.dispatchEvent(key);
+    }).observe(cap, { childList: true });
+  });
+  const caption = page.locator('.film-cap p');
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Enter');
+  await expect(caption).toContainText('Vorn hat die Anlage seit heute früh einen roten Teppich');
+  await page.waitForTimeout(600);
+  await expect(caption).toContainText('Vorn hat die Anlage seit heute früh einen roten Teppich');
+  // From here on it means this one.
+  await page.keyboard.press('Enter');
+  await expect(caption).toContainText('Er nimmt lieber den kleinen Weg');
   await page.keyboard.press('Escape');
   await expect(page.locator('.film')).toHaveCount(0);
   expect(errors).toEqual([]);

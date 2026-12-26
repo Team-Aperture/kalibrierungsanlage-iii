@@ -81,8 +81,10 @@ export interface FilmOpts {
 const FADE_OUT = 0.55;
 const FADE_IN = 0.75;
 const FRAME = 1000 / 30;
-/** A key or tap still meant for the conversation before the film does not count (ms). */
+/** A key or tap still meant for what was there before does not count (ms). */
 const GRACE = 350;
+/** That long after a caption came up a busy phone may still be handing on a tap from before (ms). */
+const LATE = 900;
 
 const smooth = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v));
 
@@ -121,8 +123,10 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     let fade: 'in' | 'none' | 'out' = 'in';
     let ft = 0;
     let draw: Draw = () => undefined;
-    const opened = performance.now();
-    let last = opened;
+    let last = performance.now();
+    /** When the caption on the screen came up, and from when on a key or tap means that one. */
+    let shown = last;
+    let counts = last + GRACE;
     let acc = 0;
     let raf = 0;
     let done = false;
@@ -146,7 +150,7 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
 
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
 
-    const startBeat = () => {
+    const startBeat = (byHand = false) => {
       const b = o.shots[shot].beats[beat];
       bt = 0;
       started[beat] = t;
@@ -159,6 +163,8 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       if (b.music) o.audio.music(b.music);
       if (typeof b.sfx === 'string') o.audio.sfx(b.sfx);
       else for (const [n, at, opt] of b.sfx ?? []) later(at, () => !done && o.audio.sfx(n, opt));
+      shown = performance.now();
+      counts = shown + (byHand ? 0 : GRACE);
     };
 
     const startShot = () => {
@@ -175,16 +181,20 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       startBeat();
     };
 
-    /** The player moves on. */
-    const push = () => {
-      if (performance.now() - opened >= GRACE) next();
+    /**
+     * The player moves on. What counts is when the finger came down: a phone that is still painting the
+     * next picture hands a tap on late, and nobody skips a line that was not there yet.
+     */
+    const push = (at: number) => {
+      if (at < counts && performance.now() - shown < LATE) return;
+      next(true);
     };
 
-    const next = () => {
+    const next = (byHand = false) => {
       if (done || fade === 'out') return;
       if (beat + 1 < o.shots[shot].beats.length) {
         beat++;
-        startBeat();
+        startBeat(byHand);
         return;
       }
       fade = 'out';
@@ -267,12 +277,12 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
         if ((document.activeElement as HTMLElement | null) === skip && (e.code === 'Enter' || e.code === 'Space')) return;
         e.preventDefault();
         e.stopPropagation();
-        if (!e.repeat) push();
+        if (!e.repeat) push(e.timeStamp);
       }
     };
     el.addEventListener('click', (e) => {
       if ((e.target as HTMLElement).closest('button')) return;
-      push();
+      push(e.timeStamp);
     });
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('resize', layout);

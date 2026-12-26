@@ -70,7 +70,7 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
     r3mi: [p('sektor', 214, 58, 'sw')],
     crow: [p('buehne', 90, 184, 'nw')],
     zottl: [p('buehne', 62, 106, 'ne')],
-    vtgm: [p('kammer', 196, 62, 'sw')],
+    vtgm: [p('kammer', 208, 56, 'sw')],
     h1: [p('kammer', 150, 104, 'sw')],
     hatzz: [p('kammer', 84, 112, 'se')],
     gun: [p('foyer', 140, 88, 'se')],
