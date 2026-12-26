@@ -90,6 +90,8 @@ test.describe('Kapitel 2 on a phone, touch only', () => {
     await use(page, 'shelf', undefined, { ...T, until: lineIs(page, 'Und? Steht er mir?') });
     const before = await dock();
     await play(page, { ...T, until: lineIs(page, 'WIE HOCH BIN ICH') });
+    // The hat springs up for a third of a second; only then is it as tall as it gets.
+    await page.locator('.dialogue .portrait canvas.hut').evaluate((h) => Promise.all(h.getAnimations().map((a) => a.finished)));
     const after = await dock();
     const vp = page.viewportSize()!;
     // The hat starts above the picture and well above the box; the box stays where it was.
