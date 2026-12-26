@@ -160,7 +160,7 @@ The seven rooms use `k1Room` as it is. What is new:
 
 ### Films (`src/film/`)
 
-A film is a list of shots; a shot paints a palette-indexed background once and then draws its moving parts per frame, in the internal resolution of the current layout (landscape or portrait, with a safe area for the captions). Captions advance on their own after a reading time or on a tap, and *Überspringen* is always there. With reduced motion nothing drifts or shakes. The films reuse the game's sprites (`film/cast.ts`), so people look the same in both.
+A film is a list of shots; a shot paints a palette-indexed background once and then draws its moving parts per frame, in the internal resolution of the current layout (landscape or portrait, with a safe area for the captions). Captions advance on their own after a reading time or on a tap, and *Überspringen* is always there. A tap counts from the moment the finger came down: if the phone was still painting the next picture then, it does not skip a line nobody could have read. With reduced motion nothing drifts or shakes. The films reuse the game's sprites (`film/cast.ts`), so people look the same in both.
 
 ### World state and saving
 
