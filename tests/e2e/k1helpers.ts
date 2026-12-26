@@ -343,7 +343,7 @@ export async function expectHostsOnHallFloor(page: Page): Promise<void> {
   await expect.poll(async () => (await where()).every((a) => !a.gone && !a.walking)).toBe(true);
   expect(await where()).toEqual([
     { id: 'r3mi', x: 196, y: 106, z: -56, walking: false },
-    { id: 'vtgm', x: 250, y: 108, z: -56, walking: false },
+    { id: 'vtgm', x: 226, y: 112, z: -56, walking: false },
   ]);
 }
 

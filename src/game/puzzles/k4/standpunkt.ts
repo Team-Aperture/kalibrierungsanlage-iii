@@ -187,7 +187,7 @@ export const RAEUME: Raum[] = [
       { id: 'lampe', x: 3, y: 1 },
       { id: 'pflanze', x: 9, y: 5 },
       { id: 'rohr', x: 1, y: 3 },
-      { id: 'eimer', x: 7, y: 1 },
+      { id: 'eimer', x: 6, y: 1 },
     ],
     ort: { x: 6, y: 8 },
     deckung: [

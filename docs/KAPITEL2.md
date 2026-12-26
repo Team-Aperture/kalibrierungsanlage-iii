@@ -244,6 +244,9 @@ Beim Betatest auf dem Handy aufgefallen:
 * „Geh zur Bank und warte mit den anderen auf die Sonne“: Auf der Bank sitzen drei Leute, und die verdecken sie vollständig.
   Wer die Bank antippen wollte, hat jedes Mal nur mit jemandem geredet. Jetzt bieten alle auf dem Dach nach dem Reden als
   Erstes *Mit auf die Sonne warten* an.
+* Z0TTL-77 steht vor dem Wassertank, und zwei von drei Fingern auf Z0TTL-77 haben den Tank gemeint. Jetzt gilt in allen
+  Kapiteln: Wen man unter dem Finger sieht, der ist auch gemeint. Nachgemessen für alle, die irgendwo herumstehen
+  (`tests/e2e/finger.desktop.spec.ts`); vorher ging in Kapitel 3 und 4 gut jeder dritte Finger auf N3-CR0W und SDBH-R daneben.
 * Der Sonnenaufgang wurde nur erzählt. Jetzt sieht man ihn: von der Bank aus, erst die Berge, dann den Wald, und am Ende
   kommt das Licht bei allen an (`src/film/shots/sonne.ts`).
 

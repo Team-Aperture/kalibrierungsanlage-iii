@@ -15,7 +15,7 @@ import { C } from '../../palette';
 import { bevel, darkPaint, hazard, steel } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
 import { buildHaufen } from './rueckgang';
-import { eimer, leuchte, male, schildFlaeche, textkasten, trittleiter } from './teile';
+import { leuchte, male, schildFlaeche, textkasten, trittleiter } from './teile';
 
 const { L, W, H, ding } = SE;
 const common = [
@@ -203,7 +203,18 @@ const BAU: Record<Teil, (s: Surface, x: number, y: number) => void> = {
       return leuchte(f, d > 5.2 || d < 1.8 ? (f.v > 7 ? C.RED : C.RED_D) : C.RED_D);
     }, FACE.LEFT);
   },
-  eimer: (s, x, y) => eimer(s, x, y),
+  // It stands in the darkest corner: a bright rim, and the handle hangs down.
+  eimer: (s, x, y) => {
+    for (let i = 0; i < 12; i++) s.cylV(x, y, 6 * (0.76 + (0.24 * i) / 12), i, i + 1.05, (f) => {
+      steel(f, 1, 4452);
+      if (i < 11) return i === 3 ? leuchte(f, C.S5) : true;
+      return leuchte(f, f.tag !== TAG.CYL_TOP ? C.S8 : Math.hypot(f.x - x, f.y - y) > 4.6 ? C.S10 : C.S1);
+    });
+    for (let i = 0; i <= 24; i++) {
+      const a = (i / 24) * Math.PI;
+      s.point(x + Math.cos(a) * 6.2, y + 6.4, 10.4 - Math.sin(a) * 6.4, M.STEEL, 1);
+    }
+  },
 };
 export function buildSe(t: Teil): Surface {
   const s = surfaceFor([SE_BOX[t]], 4);

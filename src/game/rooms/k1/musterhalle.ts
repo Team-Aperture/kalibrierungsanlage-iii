@@ -40,7 +40,7 @@ const flagNote = (s: GameState) => liveDone(s) && (s.flag('k1.button') || s.flag
 const bellFrom = (s: GameState) => (eastDone(s) ? 'glass' : 'east');
 
 const R3MI_SPOT = { x: 236, y: 46 };
-const VTGM_SPOT = { x: 290, y: 48 };
+const VTGM_SPOT = { x: 266, y: 52 };
 
 const exits: ExitDef[] = [
   { id: 'vor', rect: { x0: 0, y0: MH.doors.vor.y0 + 3, x1: 8, y1: MH.doors.vor.y1 - 3 }, approach: { x: 5.5, y: 219 }, to: 'vorraum', arrival: 'fromHall' },

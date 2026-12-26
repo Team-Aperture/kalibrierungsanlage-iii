@@ -27,7 +27,7 @@ const exits: ExitDef[] = [{ id: 'stairs', rect: { x0: 0, y0: RG.door.y0 + 2, x1:
 const GUN_SPOT = { x: 58, y: 40 };
 const ZOTTL_SPOT = { x: 90, y: 22 };
 const R3MI_PIT = hallToRegie(236, 46);
-const VTGM_PIT = hallToRegie(290, 48);
+const VTGM_PIT = hallToRegie(266, 52);
 const BUTTON_PIT = { x: (PIT_BUTTON_BOX[0] + PIT_BUTTON_BOX[3]) / 2, y: PIT_BUTTON_BOX[4] + 10 };
 const DESK_FRONT = { x: 136, y: 52, z: 18 };
 
