@@ -19,7 +19,7 @@ export interface StichprobeOpts extends BoardOpts {
 const W = 206;
 const SW = 48;
 /** Cords, the plate and the tag below it. */
-const SH = 45;
+const SH = 52;
 const H = 2 * SH + 14;
 
 const FARBE: Record<Farbe, { name: string; adj: string; pl: string; bg: number; hi: number; lo: number; ink: number }> = {
@@ -35,8 +35,9 @@ const RUECK: Record<Hinten, { name: string; ein: string; kein: string }> = {
 
 /** The rules, as the inspector says them. */
 const REGEL = (r: Regel): string => {
-  if (r.art === 'jedes') return `Auf der Rückseite von jedem ${FARBE[r.farbe].name}EN Schild steht ${RUECK[r.hinten].ein}.`;
-  return r.hinten === 'leer' ? `Hinten leer sind nur die ${FARBE[r.farbe].name}EN Schilder.` : `Hinten ${r.hinten === 'name' ? 'einen Namen' : 'einen Grund'} haben nur die ${FARBE[r.farbe].name}EN Schilder.`;
+  const was = r.hinten === 'grund' ? 'einen Grund' : r.hinten === 'name' ? 'einen Namen' : 'nichts';
+  if (r.art === 'jedes') return `Jedes ${FARBE[r.farbe].name}E Schild hat hinten ${was} stehen.`;
+  return `Nur ${FARBE[r.farbe].name}E Schilder dürfen hinten ${r.hinten === 'leer' ? 'leer sein' : `${was} haben`}.`;
 };
 
 /** Words into lines of at most `n` characters. */
@@ -87,10 +88,11 @@ function seite(s: Schild, vorn: boolean): Buf {
       lines.forEach((l, k) => textC(b, l, SW / 2, y + 2 + k * 7, C.VOID));
     }
   }
-  const tag = vorn ? `VORN ${FARBE[s.farbe].name}` : `HINTEN ${RUECK[s.hinten].name}`;
-  rect(b, 0, y0 + PLATTE + 1, SW, 9, C.VOID);
-  rect(b, 0, y0 + PLATTE + 1, SW, 8, vorn ? C.S3 : C.BR1);
-  textC(b, tag.length > 11 ? tag.replace('HINTEN', 'HINT.') : tag, SW / 2, y0 + PLATTE + 3, vorn ? FARBE[s.farbe].hi : C.PEACH);
+  // The tag: which side one is looking at, and what there is to see on it. Nothing is abbreviated.
+  rect(b, 0, y0 + PLATTE + 1, SW, 16, C.VOID);
+  rect(b, 0, y0 + PLATTE + 1, SW, 15, vorn ? C.S3 : C.BR1);
+  textC(b, vorn ? 'VON VORN' : 'VON HINTEN', SW / 2, y0 + PLATTE + 3, vorn ? C.S9 : C.OCHRE);
+  textC(b, vorn ? FARBE[s.farbe].name : s.hinten === 'leer' ? 'LEER' : `EIN ${RUECK[s.hinten].name}`, SW / 2, y0 + PLATTE + 10, vorn ? FARBE[s.farbe].hi : C.PEACH);
   return b;
 }
 

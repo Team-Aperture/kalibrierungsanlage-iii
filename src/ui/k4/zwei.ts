@@ -23,6 +23,9 @@ const TW = 13;
 const TH = 19;
 const H = 128;
 
+/** What the back has to say in the end, right under the boards. The middle round keeps its sentence to itself. */
+const ZIEL = ['HINTEN SOLL STEHEN: HALLO', 'HINTEN: EIN SATZ AUS DREI WÖRTERN', 'SOLL: NOCH EINE RUNDE MIT DIR ?'];
+
 export function zweiPanel(o: ZweiOpts): PixelPanel {
   let round = o.round;
   let hang = o.hang.slice();
@@ -75,7 +78,8 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     rect(b, p.x, p.y, TW, TH, C.VOID);
     rect(b, p.x, p.y, TW - 1, TH - 1, bg);
     rect(b, p.x, p.y, TW - 1, 1, hinten ? C.WHITE : falsch ? C.RED : p.reihe ? C.G2 : C.S6);
-    if (hinten) rect(b, p.x, p.y + TH - 2, TW - 1, 1, C.OCHRE);
+    // From behind, a green foot says: this letter is where it belongs. (Not in the round whose sentence is to be found.)
+    if (hinten) rect(b, p.x, p.y + TH - 2, TW - 1, 1, round !== 1 && brett.hinten === soll.hinten ? C.G2 : C.OCHRE);
     rect(b, p.x + 6, p.y + 2, 1, 1, hinten ? C.RED : C.S9);
     if (c !== ' ') big(b, c, p.x + 3, p.y + 6, hinten ? (p.reihe ? C.RED_D : C.VOID) : falsch ? C.WHITE : p.reihe ? C.MINT : C.WHITE, 2);
     const zeig = focus === `v.${p.i}` || focus === `h.${p.i}`;
@@ -83,6 +87,8 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
       frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.WHITE);
       frame(b, p.x, p.y, TW - 1, TH - 1, C.AMBER);
     } else if (zeig) frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.WHITE);
+    // Whatever has the same letter on the front can swap with the chosen board without the front changing.
+    else if (sel !== null && !done && bretter(w())[hang[sel]].vorn === brett.vorn) frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.MINT);
     if (!done && help.stage() >= 3 && tipp()?.includes(p.i)) {
       frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.CYAN);
       rect(b, p.x + 4, p.y - 2, 4, 2, C.CYAN);
@@ -104,7 +110,8 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     if (vornRichtig(w(), hang)) check(b, 38, 2, C.MINT);
     text(b, 'VON HINTEN', 3, 66, done ? C.MINT : C.OCHRE);
     if (done) check(b, 46, 65, C.MINT);
-    textC(b, 'HINTEN LÄUFT ALLES ANDERSHERUM', W / 2, H - 9, C.OCHRE);
+    text(b, 'ALLES LÄUFT ANDERSHERUM', W - 3 - 91, 66, C.BR3);
+    textC(b, ZIEL[round], W / 2, H - 9, done ? C.MINT : C.PEACH);
     // Front and back of the same board belong together.
     const an = sel ?? (focus && /^[vh]\./.test(focus) ? Number(focus.slice(2)) : null);
     if (an !== null && !done) {
@@ -196,7 +203,10 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     if (note) out.push(note);
     if (sel !== null) {
       const b = bretter(w())[hang[sel]];
-      out.push(`Diese Tafel hat vorn ${zeige(b.vorn)} und hinten ${zeige(b.hinten)}. Womit soll sie tauschen?`);
+      const n = hang.filter((k, i) => i !== sel && bretter(w())[k].vorn === b.vorn).length;
+      out.push(
+        `Diese Tafel hat vorn ${zeige(b.vorn)} und hinten ${zeige(b.hinten)}. ${n ? `Grün umrandet ${n === 1 ? 'ist die Tafel, die' : 'sind die Tafeln, die'} vorn dasselbe ${n === 1 ? 'zeigt' : 'zeigen'}: Damit kannst du tauschen, ohne dass sich vorn etwas ändert.` : 'Vorn gibt es dieses Zeichen nur einmal. Sie muss also bleiben, wo sie ist.'}`,
+      );
     }
     out.push([`${vornRichtig(w(), hang) ? '✓' : '✗'} Vorn steht: ${vorn}`, vornRichtig(w(), hang) ? 'ok' : 'err']);
     out.push([`✗ Hinten steht: ${hinten}${round === 2 ? ` (${hintenRichtig(w(), hang)} von ${plaetze(w())} richtig)` : ''}`, 'err']);
@@ -224,13 +234,14 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     goal: () =>
       [
         'Vorn soll MITTE stehen und hinten HALLO. Vorn stimmt es schon.',
-        'Vorn stimmt es schon: STRAHL SENDEN. Hinten soll daraus auch ein Satz werden.',
-        'Vorn stimmt es schon. Hinten soll das stehen, was auf dem alten Foto zu lesen ist.',
+        'Vorn stimmt es schon: STRAHL SENDEN. Hinten steht auch ein Satz aus drei Wörtern. Bring ihn in Ordnung.',
+        'Vorn stimmt es schon. Hinten soll stehen, was auf dem alten Foto steht: NOCH EINE RUNDE MIT DIR ?',
       ][round],
     steps: () => [
       'Jede Tafel hat zwei Seiten: vorn einen Buchstaben und hinten einen anderen.',
-      'Oben siehst du die Wand von vorn, unten dieselben Tafeln von hinten. Dort läuft alles andersherum.',
-      'Tipp zwei Tafeln an, dann tauschen sie die Plätze. Vorn darf sich dabei am Ende nichts verändern.',
+      'Oben siehst du die Wand von vorn, unten dieselben Tafeln von hinten. Dort läuft alles andersherum. Eine gestrichelte Linie zeigt dir, was zusammengehört.',
+      'Tipp zwei Tafeln an, dann tauschen sie die Plätze. Tausch nur Tafeln, auf denen vorn dasselbe steht: Dann ändert sich vorn nichts, hinten aber schon.',
+      ...(round === 1 ? [] : ['Hat eine Tafel hinten einen grünen Fuß, steht ihr Buchstabe dort schon richtig.']),
     ],
     draw,
     hits,

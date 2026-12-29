@@ -38,20 +38,25 @@ const LAUNE: Record<Wer, [string, string]> = { r3mi: ['nervous', 'happy'], vtgm:
 const HAUBE: Record<Wer, number> = { r3mi: C.S9, vtgm: C.S10, gun: C.S4, zottl: C.OCHRE, h1: C.AMBER, hatzz: C.MINT, crow: C.S5 };
 
 /** What they whisper. The rule behind every sentence is in `puzzles/k4/versteck.ts`. */
+/**
+ * Every sentence says its clue in full, and the joke after it never touches left or right. (Nobody calls
+ * the two penguins by their names here: „Links“ and „Rechts“ would be one clue too many.) V-TGM whispers
+ * in English, as always; the German follows, because the clue has to be readable.
+ */
 const FLUESTERN: Array<Partial<Record<Wer, string>>> = [
   {
-    hatzz: 'R-3MI steht DIREKT links von mir! Ich höre ihn ATMEN!',
-    gun: 'Rechts von uns ist niemand mehr. Da zieht es.',
-    r3mi: 'Hier ist NIEMAND!',
+    hatzz: '„R-3MI steht DIREKT links von mir! Seine Antenne KITZELT!“',
+    gun: '„Rechts von uns steht niemand mehr. Von dort zieht es nämlich.“',
+    r3mi: '„Hier ist NIEMAND! Schreib das bitte genau so auf!“',
   },
   {
-    vtgm: 'Zwischen mir und HATZZ stehen genau vier. Zu wenig.',
-    h1: 'V-TGM ist irgendwo links von mir. Unheimlich still.',
-    gun: 'Links von uns stehen GENAU vier! Zweimal gezählt!',
-    crow: 'Direkt links von mir: GUN1-BANDE. Einer muss gleich niesen.',
-    r3mi: 'HATZZ steht direkt links von mir. Und KLAPPERT!',
-    hatzz: 'H1 ist irgendwo RECHTS von mir! Ich habe GEWUNKEN!',
-    zottl: 'V-TGM ist irgendwo rechts von mir. Ich steh auf einem Pinsel.',
+    vtgm: '“Four stand between HATZZ and me. Not enough.” Zwischen HATZZ und mir stehen genau vier. Das sind zu wenige.',
+    h1: '„V-TGM steht irgendwo links von mir. Ich erkenne es daran, dass von dort überhaupt nichts kommt.“',
+    gun: '„Links von uns stehen GENAU vier! Wir haben zweimal gezählt, jeder einmal!“',
+    crow: '„Direkt links von mir steht GUN1-BANDE. Einer der beiden muss gleich niesen. Ich bleibe gelassen.“',
+    r3mi: '„HATZZ steht direkt links von mir! Und KLAPPERT vor Aufregung!“',
+    hatzz: '„H1 steht irgendwo RECHTS von mir! Ich hab GEWUNKEN, aber durch Holz sieht man so schlecht!“',
+    zottl: '„V-TGM steht irgendwo rechts von mir. Und ich steh auf einem Pinsel, aber das gehört nicht hierher.“',
   },
 ];
 const ORDNUNG = ['erste', 'zweite', 'dritte', 'vierte', 'fünfte', 'sechste', 'siebte'];
@@ -147,10 +152,13 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
       if (!weg) face(b, w, LAUNE[w][0], x + 1, y + 1, 26);
       else check(b, x + 11, y + 10, C.S6);
       textC(b, KURZ[w], x + FW / 2, y + 28, sel === w ? C.WHITE : weg ? C.S6 : C.S9);
-      // The posture, from above: wood at the bottom.
-      vonOben(b, x + 14, y + 33, w, lehnt(w), !weg);
-      rect(b, x + 3, y + 44, FW - 6, 1, weg ? C.BR2 : C.OCHRE);
-      textC(b, lehnt(w) === 'nase' ? 'NASE' : 'RÜCKEN', x + 14, y + 46, weg ? C.S5 : lehnt(w) === 'nase' ? C.SALMON : C.S8);
+      // How they stand, and (the one thing that is easy to get wrong) which way „left“ goes for them.
+      const nase = lehnt(w) === 'nase';
+      textC(b, nase ? 'NASE' : 'RÜCKEN', x + 14, y + 35, weg ? C.S5 : nase ? C.SALMON : C.S8);
+      rect(b, x + 3, y + 42, FW - 6, 1, weg ? C.BR2 : C.OCHRE);
+      const pfeil = weg ? C.S5 : C.AMBER;
+      text(b, 'LINKS', x + (nase ? 2 : 7), y + 45, pfeil);
+      arrowHead(b, nase ? x + 25 : x + 2, y + 47, nase ? 1 : -1, 0, pfeil, 3);
       frame(b, x, y, FW, KH, sel === w ? C.WHITE : focus === `w.${w}` ? C.S9 : C.S4);
       if (sel === w) frame(b, x - 1, y - 1, FW + 2, KH + 2, C.AMBER);
     });
@@ -239,7 +247,7 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
       if (!satz) continue;
       const h = reihe().hinweise.find((q) => q.von === w);
       const ok = h ? stimmt(reihe(), p, h) : null;
-      const zeile = `${ok === true ? '✓ ' : ok === false ? '✗ ' : ''}${NAMEN[w]}: „${satz}“`;
+      const zeile = `${ok === true ? '✓ ' : ok === false ? '✗ ' : ''}${NAMEN[w]}: ${satz}`;
       out.push(ok === null ? zeile : [zeile, ok ? 'ok' : 'err']);
     }
     return out;
@@ -269,18 +277,21 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
     steps: () =>
       round
         ? [
-            'Nase an der Kulisse: guckt zu dir. Links ist dann von dir aus gesehen rechts.',
-            'Rücken an der Kulisse: guckt in dieselbe Richtung wie du. Links ist auch bei dir links.',
+            'Links und rechts meint jeder von sich aus. Der gelbe Pfeil unter dem Gesicht zeigt, wohin „links“ für diese Person geht.',
+            'Nase an der Kulisse heißt: guckt zu dir, also ist sein Links dein Rechts. Rücken an der Kulisse heißt: guckt wie du.',
             'Tipp auf ein Gesicht, dann auf eine Kulisse. Ist sie besetzt, tauschen die beiden.',
+            'Ein Haken vor einem Satz heißt: Er stimmt so. Ein Kreuz heißt: So kann es nicht sein.',
           ]
         : [
-            'Jeder flüstert dir einen Satz zu. Links und rechts meint jeder von sich aus!',
-            'Deshalb ist wichtig, wie jemand dahintersteht: mit der Nase an der Kulisse (guckt zu dir) oder mit dem Rücken (guckt von dir weg).',
+            'Jeder flüstert dir einen Satz zu. Links und rechts meint dabei jeder von sich aus!',
+            'Wer mit der Nase an der Kulisse steht, guckt zu dir: Sein Links ist dein Rechts. Wer mit dem Rücken daran lehnt, guckt wie du.',
+            'Damit du nicht jedes Mal umdenken musst: Der gelbe Pfeil unter dem Gesicht zeigt, wohin „links“ für diese Person geht.',
             'Tipp auf ein Gesicht, dann auf eine Kulisse. Ist sie besetzt, tauschen die beiden.',
           ],
     legend: () => [
       { icon: (b) => (vonOben(b, 8, 1, 'hatzz', 'nase'), rect(b, 1, 13, 14, 1, C.OCHRE)), h: 15, text: 'Nase an der Kulisse, von oben gesehen. Unten stehst du.' },
       { icon: (b) => (vonOben(b, 8, 1, 'gun', 'ruecken'), rect(b, 1, 13, 14, 1, C.OCHRE)), h: 15, text: 'Rücken an der Kulisse' },
+      { icon: (b) => (rect(b, 2, 6, 9, 2, C.AMBER), arrowHead(b, 14, 7, 1, 0, C.AMBER, 3)), h: 15, text: 'Dahin geht „links“ für diese Person.' },
     ],
     draw,
     hits,

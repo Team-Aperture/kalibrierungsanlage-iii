@@ -200,6 +200,7 @@ export function zollstockPanel(o: ZollstockOpts): PixelPanel {
       'Du siehst ihn von der Seite: Jedes Glied liegt eine Lage tiefer als das davor. Die Zahl ist seine Länge.',
       'Mit den Nummern klappst du ein Gelenk um. Zugeklappt läuft das nächste Glied zurück, ausgestreckt läuft es weiter.',
       'Alles, was links oder rechts aus dem grünen Etui guckt, ist rot.',
+      'Probieren musst du nicht: Das längste Glied füllt das Etui fast allein aus. Von ihm aus ergibt sich ein Gelenk nach dem anderen.',
     ],
     legend: () => [
       { icon: (b) => (disc(b, 7, 6, 5, C.VOID), disc(b, 7, 6, 4, C.S9)), text: 'zugeklappt: Das nächste Glied läuft zurück.' },

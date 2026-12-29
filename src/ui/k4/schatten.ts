@@ -371,6 +371,7 @@ export function schattenPanel(o: SchattenOpts): PixelPanel {
       'Zieh den Schatten an seinen Platz, mit dem Finger, mit der Maus oder mit den Pfeilen.',
       'Näher an der Lampe wird der Schatten größer: doppelt so groß, dann dreimal so groß.',
       `Der Umriss muss ganz dunkel sein, und nichts darf hinausragen. ${round ? 'Du brauchst nicht alle Dinge.' : 'Ein Ding bleibt übrig.'}`,
+      'Raten musst du nicht: Zinken, Löcher und Bögen im Umriss verraten, welches Ding dorthin gehört und wie groß sein Schatten sein muss.',
     ],
     draw,
     hits,
