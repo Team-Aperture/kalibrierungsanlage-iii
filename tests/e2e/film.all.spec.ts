@@ -173,7 +173,7 @@ test('the films of Kapitel 4: every beat fits the screen', async ({ page }) => {
     await page.waitForFunction(() => window.__ka3.mode === 'menu', null, { timeout: 20_000 });
   }
   const text = all.join(' ');
-  for (const part of ['ABSENDER: SPIELER 3', 'UMBAU. BITTE HINTEN HERUM', 'elf Jahre lang bearbeitet', 'FAHRRÄDER: 2. SCHILDER: 1.', 'Auf der Fußmatte steht TSCHÜSS', 'Er sieht zurück', 'Jedenfalls allein. Das dachtest du.', 'mit dem du angefangen hast', 'Hinter dem anderen ist niemand', 'HEUTE'])
+  for (const part of ['ABSENDER: SPIELER 3', 'UMBAU. BITTE HINTEN HERUM', 'elf Jahre lang bearbeitet', 'FAHRRÄDER: 2. SCHILDER: 1.', 'Auf der Fußmatte steht TSCHÜSS', 'Er sieht zurück', 'Vorn steht der schwarze Kern', 'Jedenfalls allein. Das dachtest du.', 'mit dem du angefangen hast', 'Hinter dem anderen ist niemand', 'HEUTE'])
     expect(text).toContain(part);
   expect(errors).toEqual([]);
 });
