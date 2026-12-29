@@ -69,7 +69,7 @@ const props: PropDef[] = [
         look(async (c) =>
           c.say(
             ...(strahlt(c.state)
-              ? ['Der Schatten liegt riesengroß auf dem Tuch. Von hier sieht man den Klebestreifen an der Banane.', 'Von vorn sieht man nur das Auge.']
+              ? ['Der Schatten liegt riesengroß auf dem Tuch. Von hier sieht man den Klebestreifen an der Banane.', 'Von vorn sieht man nur den schwarzen Kern.']
               : ['Ein Bettlaken in einem Rahmen. Unten links ist ein Monogramm eingestickt: R3.', ...(c.actor('r3mi') ? [RM('„Das war mein GUTES!“', 'happy')] : [])]),
           ),
         ),
@@ -153,7 +153,7 @@ const props: PropDef[] = [
       reach: 12,
       verbs: ({ state }) => {
         const l = lampeAn(state);
-        return [...l, look(async (c) => c.say(strahlt(c.state) ? 'Die Lampe brennt. Davor liegen eine Banane, eine Gabel und eine Rolle Klebeband. Es ist die wichtigste Banane des Hauses.' : 'Eine Lampe auf einer Holzkiste. Sie zeigt genau auf das Tuch. Was man davorhält, wird groß.'), !l.length)];
+        return [...l, look(async (c) => c.say(strahlt(c.state) ? 'Die Lampe brennt. Davor liegen ein Würfel, ein leeres Gehäuse, eine Schraube, ein Knopf und eine Banane. Es ist die wichtigste Banane des Hauses.' : 'Eine Lampe auf einer Holzkiste. Sie zeigt genau auf das Tuch. Was man davorhält, wird groß.'), !l.length)];
       },
     },
   },
@@ -168,7 +168,7 @@ const props: PropDef[] = [
       reach: 13,
       verbs: ({ state }) => {
         const l = lampeAn(state);
-        return [...l, look(async (c) => c.say('Banane, Kamm, Klebeband, Trichter, Gabel, Kleiderbügel, Löffel. Es liegt eine Liste dabei: „TESTSTRAHL, EINZELTEILE. Bitte vollzählig zurückgeben. Die Banane bitte frisch.“'), !l.length)];
+        return [...l, look(async (c) => c.say('Ein Würfel, ein Warnschild, ein Wandpaneel, ein großer runder Knopf, ein Bodenablauf und eine einzelne Schraube. Du kennst sie alle. Sie stammen aus den Kammern 01 bis 03.', 'In Kammer 01 hieß es, einige Objekte seien beleidigt, dass sie nicht nützlich sind. Hier hinten werden sie alle gebraucht.', 'Es liegt eine Liste dabei: „SCHWARZER KERN, EINZELTEILE. Bitte vollzählig zurückgeben. Die Banane bitte frisch.“'), !l.length)];
       },
     },
   },
@@ -197,7 +197,7 @@ const props: PropDef[] = [
       points: [{ x: 22, y: 166 }, { x: 18, y: 144 }],
       hotspot: { x: 0, y: 172, z: 70 },
       reach: 15,
-      verbs: () => [look(async (c) => c.say('ABLAUF. 1. LICHT. 2. SATZ. 3. AUGE. 4. NICHTS UMWERFEN.', 'Punkt vier ist dreimal unterstrichen. Daneben ist ein Pfeil, und der Pfeil zeigt auf R-3MIs Platz.'))],
+      verbs: () => [look(async (c) => c.say('ABLAUF. 1. LICHT. 2. SATZ. 3. KERN. 4. NICHTS UMWERFEN.', 'Punkt vier ist dreimal unterstrichen. Daneben ist ein Pfeil, und der Pfeil zeigt auf R-3MIs Platz.'))],
     },
   },
   {

@@ -155,7 +155,7 @@ const props: PropDef[] = [
       verbs: () => [
         look(async (c) => {
           const s = c.state;
-          if (strahlt(s)) return c.say('Auf dem Feld ist ein riesiges schwarzes Auge mit Wimpern. Es wackelt ein kleines bisschen, und es sieht unglaublich wichtig aus.', 'Du weißt genau, dass es eine Banane, eine Gabel und eine Rolle Klebeband sind. Es hilft überhaupt nichts. Es schaut trotzdem zurück.');
+          if (strahlt(s)) return c.say('Auf dem Feld steht der schwarze Kern, genau wie damals im letzten Sektor. Er wackelt ein kleines bisschen, und er sieht unglaublich wichtig aus.', 'Du weißt genau, dass es ein Würfel, ein leeres Gehäuse und eine Banane sind. Es hilft überhaupt nichts. Er reagiert trotzdem.');
           await c.say('Ein leeres Feld mit grünem Rand. Darunter steht: „Strahlsystem bereit.“', 'Links daneben ist ein kleines rundes Loch in der Wand. Es ist genau auf Augenhöhe, wenn man auf einer Trittleiter steht.');
         }),
       ],

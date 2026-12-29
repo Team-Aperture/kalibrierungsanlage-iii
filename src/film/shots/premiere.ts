@@ -40,9 +40,9 @@ const WEGE: (readonly (readonly [number, number])[])[] = [
   [[K.LOCH.x, K.LOCH.y], [M1.x, M1.y], [M2.x, M2.y], [M3.x, M3.y], [M3.x, 96]],
   K.WEG,
 ];
-/** The page: dark, five times with its beam, and with an eye that is shut and open. */
+/** The page: dark, five times with its beam, and with the core at rest and reacting. */
 function seiten(): Pix[] {
-  const seite = (n: number, aus = false, auge: 0 | 1 | 2 = 0): Pix => {
+  const seite = (n: number, aus = false, kern: 0 | 1 | 2 = 0): Pix => {
     const p = new Pix(FW, FH);
     K.seite(p, {});
     if (!aus) K.malStrahl(p, WEGE[n]);
@@ -52,7 +52,7 @@ function seiten(): Pix[] {
       const quer = i % 2 === 0;
       p.rect(m.x - (quer ? 3 : 0), m.y - (quer ? 0 : 3), quer ? 7 : 1, quer ? 1 : 7, C.S9);
     });
-    if (auge) K.auge(p, auge);
+    if (kern) K.kern(p, kern);
     K.loch(p, K.LOCH.x, K.LOCH.y, !aus);
     return aus ? dunkel(p) : p;
   };
@@ -60,7 +60,7 @@ function seiten(): Pix[] {
 }
 
 /** Z0TTL-77 is below the picture and holds up what comes next. */
-const TAFELN = ['PSST!', 'LICHT!', 'KURBELN!', 'SATZ!', 'AUGE ZU!', 'AUGE AUF!', 'NICHT BLINZELN!'];
+const TAFELN = ['PSST!', 'LICHT!', 'KURBELN!', 'SATZ!', 'KERN!', 'REAGIEREN!', 'NICHT WACKELN!'];
 const tafel = (t: string): HTMLCanvasElement =>
   layer(t.length * 4 + 9, 48, (p) => {
     const w = p.w;
@@ -156,7 +156,7 @@ export function premiere(s: Size): Draw {
   const gb = vb.getContext('2d')!;
   let fotos: [HTMLCanvasElement, HTMLCanvasElement] | null = null;
 
-  /** 0 dark, 1 the beam, 2–5 its bends, 6 the eye shut, 7 open. */
+  /** 0 dark, 1 the beam, 2–5 its bends, 6 the core at rest, 7 reacting. */
   const stufe = (n: Now): number => {
     if (n.beat === 0) return 0;
     if (n.beat === 1) return n.still || n.bt > 1.1 ? 1 : 0;

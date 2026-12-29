@@ -18,7 +18,7 @@ export const passtWort = (w: Wimpel, s: string): boolean => s === w.wort;
 export const seitenverkehrt = (w: Wimpel, s: string): boolean => s !== w.wort && s === rueck(w.wort);
 
 export const WIMPEL: Wimpel[] = [
-  { wort: 'TOR', vorn: 'Da muss man durch.', hinten: 'Die Farbe von R-3MIs Auge.', vorrat: 'OTR' },
+  { wort: 'TOR', vorn: 'Da muss man durch.', hinten: 'Die Farbe von V-TGMs Auge.', vorrat: 'OTR' },
   { wort: 'REGAL', vorn: 'Darauf steht alles, was man noch braucht.', hinten: 'Darin steht alles, was man nicht mehr braucht.', vorrat: 'GLARE' },
   { wort: 'NEBEL', vorn: 'Darin sieht man die Hand vor Augen nicht.', hinten: 'Dafür gibt es kein Handbuch. Darum macht man es trotzdem.', vorrat: 'BLENE' },
   { wort: 'GRAS', vorn: 'Wächst, wenn man nichts tut.', hinten: 'N3-CR0W hat einen. Er sagt, es sei eine Garderobe.', vorrat: 'SARGE' },

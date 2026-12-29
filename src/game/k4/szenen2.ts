@@ -489,9 +489,11 @@ export async function alle(c: ScriptCtx): Promise<void> {
       CR('„Kurbeln kann ich.“', 'ruhig'),
       BEIDE('„LAMPE!“'),
       HZ('„BESUCHER! BESUCHER! H1, wir sind schon wieder BESUCHER!“', 'froh'),
-      ME('„Und was zeigt der Strahl? Auf der Seite war da immer so ein großes schwarzes Auge.“'),
-      R('„Dafür haben wir ein Tuch, eine Lampe und eine Kiste mit Sachen.“'),
-      L('„Und eine BANANE!“'),
+      ME('„Und worauf zielt der Strahl? Im letzten Sektor war das Ziel ein schwarzer Kasten, und ‚Core‘ stand darunter. Wenn man ihn traf, hieß es: ‚Der schwarze Kern reagiert.‘“'),
+      R('„Den Kern machen wir aus Schatten. Dafür haben wir ein Tuch, eine Lampe und eine Kiste mit allem, was aus den anderen Kammern übrig ist.“'),
+      ME('„Und wie hat er eigentlich reagiert? Das stand da nie.“'),
+      R('„Das wussten wir auch nicht. Also haben wir uns etwas ausgedacht.“'),
+      L('„Mit einer BANANE!“'),
     );
     // To their posts; H1 and HATZZ go round to the front.
     void hinaus(c, 'h1', 28, 8);
@@ -520,10 +522,10 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     c.face('N');
     c.scene.zeigt('SCHÖN.');
     await c.say(
-      N('Auf dem Tuch macht ein riesiges schwarzes Auge auf. Es besteht aus einer Banane, einer Gabel und einer Rolle Klebeband.'),
+      N('Auf dem Tuch steht der schwarze Kern. Er besteht aus einem Würfel, einem leeren Gehäuse, einer Schraube, einem Knopf und einer Banane.'),
       N('Alle wissen das. Trotzdem wird es kurz ganz ruhig.'),
-      VOX('HATZZ · VON VORN', '„Es SIEHT mich AN!“'),
-      VOX('H1 · VON VORN', '„Es sieht uns wirklich an.“'),
+      VOX('HATZZ · VON VORN', '„Er REAGIERT! H1, der Kern REAGIERT!“'),
+      VOX('H1 · VON VORN', '„Ich sehe es. Den Würfel habe ich vorhin noch abgestaubt. Jetzt habe ich Respekt vor ihm.“'),
       PR('„Dann bitte einmal alles hintereinander. Eine Generalprobe.“', 'PROBE!'),
       RM('„ACHTUNG! STRAHL!“', 'happy'),
     );
@@ -553,10 +555,14 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     );
     c.sfx('bell');
     await c.say(
-      N('Beim dritten Mal trifft R-3MI das Loch. Ganz genau und ganz in der Mitte.'),
+      N('Beim dritten Mal trifft R-3MI das Loch. Ganz genau und ganz in der Mitte. Der Strahl läuft über alle vier Spiegel und landet auf dem Kern.'),
+      N('Links hält den Würfel näher an die Lampe, und Rechts wackelt mit der Banane. Das ist die ganze Reaktion.'),
       L('„BRAVO! BRAVO! NOCH MAL! BRAVO!“'),
       R('„Bravo.“'),
-      VT('“The facility suddenly sounds very impressed.”', 'Die Anlage klingt plötzlich sehr beeindruckt.', 'amused'),
+      VT('“Terminal receiver hit. The black core reacts. The facility suddenly sounds very impressed.”', 'Terminal-Empfänger getroffen. Der schwarze Kern reagiert. Die Anlage klingt plötzlich sehr beeindruckt.', 'amused'),
+      VOX('HATZZ · VON VORN', '„Im LOCH ist ein AUGE! Der Strahl GUCKT mich an!“'),
+      RM('„Das bin doch ICH! Ich muss ja SEHEN, ob ich treffe!“', 'nervous'),
+      VT('“Then the sentence was never a mistake. It looks back.”', 'Dann war der Satz nie ein Fehler. Er sieht wirklich zurück.', 'amused'),
       ZO('„Sollen wir vorn nicht noch hinschreiben, wie das alles funktioniert? Ich hab da was vorbereitet! ‚Stabilitätsprotokoll: Anfang, Korrektur, Echo, Bündelung …‘“', 'grin'),
       RM('„Das versteht doch KEINER!“', 'nervous'),
       ZO('„Das ist Absicht! Wenn’s kompliziert klingt, traut sich keiner nachzufragen!“', 'grin'),

@@ -90,7 +90,7 @@ const leftShader: Shader = (f) => {
   const v = f.z - 44;
   if (u > 0 && u < 54 && v > 0 && v < 52) {
     leuchte(f, u < 1 || v < 1 || u > 53 || v > 51 ? C.S6 : C.S10);
-    ['ABLAUF', '1. LICHT', '2. SATZ', '3. AUGE', '4. NICHTS', '   UMWERFEN'].forEach((t, i) => {
+    ['ABLAUF', '1. LICHT', '2. SATZ', '3. KERN', '4. NICHTS', '   UMWERFEN'].forEach((t, i) => {
       if (sign(f, t, 10 + 4, 44 + 46 - i * 8 , 0.2, M.STEEL_FLAT)) f.emi = i === 0 ? C.RED : C.VOID;
     });
   }

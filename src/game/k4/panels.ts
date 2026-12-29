@@ -106,7 +106,7 @@ export function stueckliste(s: GameState): PlanOpts['liste'] {
     { text: 'Vier gelbe Griffe. H1 und HATZZ stehen im Rückgang am Tapeziertisch.', done: s.flag('k4.griffe') },
     { text: `Eine Trittleiter. R-3MI ist im alten Sektor, hinten rechts.${zwei ? '' : ' Die Tür geht auf, sobald Schild und Griffe da sind.'}`, done: s.flag('k4.leiter') },
     { text: `Eine Wand voller Buchstaben. N3-CR0W hängt sie auf der Bühne auf, ganz rechts.${zwei ? '' : ' Auch die ist noch zu.'}`, done: s.flag('k4.wand') },
-    ...(alleDa(s) ? [{ text: 'Ein großes Auge für den Teststrahl. Es entsteht auf der Bühne, an der Lampe.', done: bilderDone(s) }] : []),
+    ...(alleDa(s) ? [{ text: 'Der schwarze Kern, auf den der Strahl am Ende zielt. Er entsteht auf der Bühne, an der Lampe.', done: bilderDone(s) }] : []),
     ...(geprobt(s)
       ? [
           { text: 'Die Stelle, an der die Kamera stand. Der Bühnenplan dafür hängt am Turm.', done: kreuzDone(s) },

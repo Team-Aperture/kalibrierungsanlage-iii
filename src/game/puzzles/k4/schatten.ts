@@ -106,17 +106,25 @@ export function klemme(s: Szene, g: Griff): Griff {
 
 // ---------------------------------------------------------------- the things and the three pictures
 
+/**
+ * What lies in the box behind Kammer 04. The picture to be thrown is the one thing the last
+ * sector of that chamber really showed: the black receiver in its frame, the core. So it is
+ * made of what the chambers before it left behind: the housing of the old terminal, the big
+ * button and the warning sign from 01, the screw that was missing in 02, the cube from 03.
+ * And a banana, because the page only ever said that the core reacts, never how.
+ */
 const F: Record<string, Form> = {
   trichter: { id: 'trichter', name: 'Trichter', zeilen: ['..#', '.##', '###', '.##', '..#'] },
   stab: { id: 'stab', name: 'Lineal', zeilen: ['#####'] },
   knopf: { id: 'knopf', name: 'Knopf', zeilen: ['##', '##'] },
-  banane: { id: 'banane', name: 'Banane', zeilen: ['#......#', '##....##', '.######.'] },
-  buegel: { id: 'buegel', name: 'Kleiderbügel', zeilen: ['...##...', '.##..##.', '#......#'] },
-  kamm: { id: 'kamm', name: 'Kamm', zeilen: ['#######', '#.#.#.#'] },
-  gabel: { id: 'gabel', name: 'Gabel', zeilen: ['#.#.#', '#####', '..#..'] },
-  band: { id: 'band', name: 'Klebeband', zeilen: ['.###.', '##.##', '#...#', '##.##', '.###.'] },
-  scheibe: { id: 'scheibe', name: 'Unterlegscheibe', zeilen: ['###', '#.#', '###'] },
-  loeffel: { id: 'loeffel', name: 'Löffel', zeilen: ['##.....', '#######', '##.....'] },
+  gehaeuse: { id: 'gehaeuse', name: 'Terminal-Gehäuse', zeilen: ['######', '#....#', '#....#', '#....#', '#....#', '######'] },
+  wuerfel: { id: 'wuerfel', name: 'Kalibrierungswürfel', zeilen: ['##', '##'] },
+  paneel: { id: 'paneel', name: 'Wandpaneel', zeilen: ['###'] },
+  schraube: { id: 'schraube', name: 'Schraube', zeilen: ['####', '.##.', '.##.', '.##.'] },
+  grossknopf: { id: 'grossknopf', name: 'Großer Knopf', zeilen: ['.##.', '####', '####', '.##.'] },
+  banane: { id: 'banane', name: 'Banane', zeilen: ['##.', '.##', '..#', '..#', '..#', '..#', '.##', '##.'] },
+  warnschild: { id: 'warnschild', name: 'Warnschild', zeilen: ['..#..', '.###.', '#####'] },
+  ablauf: { id: 'ablauf', name: 'Bodenablauf', zeilen: ['.##.', '#..#', '#..#', '.##.'] },
 };
 
 export const SZENEN: Szene[] = [
@@ -133,31 +141,31 @@ export const SZENEN: Szene[] = [
     ],
   },
   {
-    id: 'zu',
-    name: 'AUGE ZU',
+    id: 'kern',
+    name: 'DER SCHWARZE KERN',
     w: 26,
     h: 18,
     stufen: 3,
-    formen: [F.buegel, F.stab, F.gabel, F.banane, F.knopf, F.kamm],
+    formen: [F.banane, F.gehaeuse, F.grossknopf, F.wuerfel, F.warnschild, F.paneel],
     loesung: [
-      { form: 'banane', k: 3, x: 1, y: 4 },
-      { form: 'kamm', k: 2, x: 6, y: 12 },
-      { form: 'stab', k: 3, x: 5, y: 0 },
+      { form: 'gehaeuse', k: 2, x: 7, y: 2 },
+      { form: 'wuerfel', k: 2, x: 11, y: 6 },
+      { form: 'paneel', k: 2, x: 7, y: 15 },
     ],
   },
   {
-    id: 'auf',
-    name: 'AUGE AUF',
+    id: 'reagiert',
+    name: 'DER KERN REAGIERT',
     w: 26,
     h: 20,
     stufen: 3,
-    formen: [F.scheibe, F.banane, F.kamm, F.band, F.stab, F.gabel, F.loeffel, F.buegel, F.knopf],
+    formen: [F.paneel, F.schraube, F.wuerfel, F.ablauf, F.banane, F.gehaeuse, F.stab, F.grossknopf, F.warnschild],
     loesung: [
-      { form: 'buegel', k: 3, x: 1, y: 3 },
-      { form: 'banane', k: 3, x: 1, y: 9 },
-      { form: 'band', k: 2, x: 8, y: 6 },
-      { form: 'knopf', k: 1, x: 12, y: 10 },
-      { form: 'gabel', k: 2, x: 8, y: 0 },
+      { form: 'gehaeuse', k: 2, x: 7, y: 4 },
+      { form: 'wuerfel', k: 3, x: 10, y: 7 },
+      { form: 'banane', k: 2, x: 20, y: 2 },
+      { form: 'schraube', k: 1, x: 1, y: 5 },
+      { form: 'grossknopf', k: 1, x: 1, y: 10 },
     ],
   },
 ];

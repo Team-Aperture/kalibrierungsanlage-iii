@@ -49,14 +49,14 @@ export function spiegel(p: Pix, m: { x: number; y: number }, up: boolean): void 
     p.set(m.x + k + 1, m.y + (up ? -k : k), C.S7);
   }
 }
-/** The eye on the test field: a clothes hanger, a banana, a roll of tape, a button and a fork. `k`: 1 closed, 2 open. */
-export const AUGE = { x: 107, y: 54, w: 52, h: 40 };
-export function auge(p: Pix, k: 1 | 2, x0 = AUGE.x, y0 = AUGE.y, spiegelverkehrt = false): void {
+/** The black core on the test field, thrown by a cube, an empty housing and what else was left over. `k`: 1 at rest, 2 reacting. */
+export const KERN = { x: 107, y: 54, w: 52, h: 40 };
+export function kern(p: Pix, k: 1 | 2, x0 = KERN.x, y0 = KERN.y, spiegelverkehrt = false): void {
   const s = SZENEN[k];
   const b = spiegelverkehrt ? ziel(s) : vonVorn(s, ziel(s));
   // The light of the lamp first, softer towards the edge.
-  p.each(x0 - 10, y0 - 8, AUGE.w + 20, AUGE.h + 14, (x, y) => {
-    const d = Math.max(Math.abs(x + 0.5 - x0 - AUGE.w / 2) / (AUGE.w / 2 + 10), Math.abs(y + 0.5 - y0 - AUGE.h / 2 + 1) / (AUGE.h / 2 + 7));
+  p.each(x0 - 10, y0 - 8, KERN.w + 20, KERN.h + 14, (x, y) => {
+    const d = Math.max(Math.abs(x + 0.5 - x0 - KERN.w / 2) / (KERN.w / 2 + 10), Math.abs(y + 0.5 - y0 - KERN.h / 2 + 1) / (KERN.h / 2 + 7));
     return (1 - d) * 3.4 > bayer(x, y) ? C.PEACH : undefined;
   });
   // The beam runs through the light, and the shadow lies on top of both.
@@ -115,7 +115,7 @@ export function loch(p: Pix, x: number, y: number, an: boolean): void {
   p.rect(x - 2, y - 2, 2, 2, C.WHITE);
 }
 export function kammerVorn(g: G): void {
-  g.drawImage(layer(W, H, (p) => { seite(p); auge(p, 2); loch(p, LOCH.x, LOCH.y, true); }), 0, 0);
+  g.drawImage(layer(W, H, (p) => { seite(p); kern(p, 2); loch(p, LOCH.x, LOCH.y, true); }), 0, 0);
   kopf(g, 'LOGO', 21, 17, 13.4);
 }
 
@@ -268,7 +268,7 @@ export const mikrofon = (p: Pix): void => mikro(p, 48, 125, 12);
 export function kammer(g: G): void {
   const front = new Pix(W, H);
   seite(front);
-  auge(front, 2);
+  kern(front, 2);
   g.drawImage(
     layer(W, H, (p) => {
       p.rect(0, 0, W, H, C.S1);

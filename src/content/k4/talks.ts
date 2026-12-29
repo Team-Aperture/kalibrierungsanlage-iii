@@ -509,7 +509,7 @@ function gunStage(s: GameState): Stage {
             R('„Danke. Wir lesen manchmal mit.“'),
           ],
         ],
-        repeats: [[L('„Darf ich die Banane danach ESSEN?“'), R('„Erst nach der Prüfung. Vorher ist sie ein Augenlid.“')]],
+        repeats: [[L('„Darf ich die Banane danach ESSEN?“'), R('„Erst nach der Prüfung. Bis dahin ist sie die Reaktion des schwarzen Kerns. Das ist viel Verantwortung für eine Banane.“')]],
       };
     case 'rot':
       return {
@@ -750,7 +750,7 @@ function h1Stage(s: GameState): Stage {
             H1('„Wie Hereinkommen. Auf beiden Seiten.“', 'froh'),
           ],
           [
-            H1('„Ich hatte heute eine Banane in der Hand. Und eine Viertelstunde später hat sie mich angesehen, und ich habe es geglaubt.“', 'erstaunt'),
+            H1('„Ich hatte heute eine Banane in der Hand. Eine Viertelstunde später war sie die Reaktion eines schwarzen Kerns, und ich habe es geglaubt.“', 'erstaunt'),
             ME('„Obwohl du wusstest, wie es gemacht ist.“'),
             H1('„Beides stimmt. Ich hatte immer gedacht, man muss sich da entscheiden.“', 'froh'),
           ],

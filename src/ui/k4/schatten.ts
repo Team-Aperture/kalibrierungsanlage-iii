@@ -31,11 +31,11 @@ const SH = 21;
 const H = SY + SH;
 
 const FARBE: Record<string, number> = {
-  trichter: C.G2, stab: C.OCHRE, knopf: C.SALMON, banane: C.AMBER, buegel: C.S9, kamm: C.RED, gabel: C.S10, band: C.CYAN, scheibe: C.S8, loeffel: C.PEACH,
+  trichter: C.G2, stab: C.OCHRE, knopf: C.SALMON, banane: C.AMBER, gehaeuse: C.S9, wuerfel: C.S10, paneel: C.G2, schraube: C.S8, grossknopf: C.RED, warnschild: C.PEACH, ablauf: C.CYAN,
 };
 /** „der Trichter“, and what it is called when somebody takes it. */
 const WEN: Record<string, string> = {
-  trichter: 'den Trichter', stab: 'das Lineal', knopf: 'den Knopf', banane: 'die Banane', buegel: 'den Kleiderbügel', kamm: 'den Kamm', gabel: 'die Gabel', band: 'das Klebeband', scheibe: 'die Unterlegscheibe', loeffel: 'den Löffel',
+  trichter: 'den Trichter', stab: 'das Lineal', knopf: 'den Knopf', banane: 'die Banane', gehaeuse: 'das Terminal-Gehäuse', wuerfel: 'den Kalibrierungswürfel', paneel: 'das Wandpaneel', schraube: 'die Schraube', grossknopf: 'den großen Knopf', warnschild: 'das Warnschild', ablauf: 'den Bodenablauf',
 };
 const MAL = ['', 'genauso groß', 'doppelt so groß', 'dreimal so groß'];
 
@@ -314,7 +314,7 @@ export function schattenPanel(o: SchattenOpts): PixelPanel {
   // ------------------------------------------------------------------ words
 
   function readout(): Array<string | [string, 'ok' | 'err']> {
-    if (done) return [[['Ein Pfeil! Von vorn zeigt er nach rechts, von hier nach links.', 'Ein Auge, und es ist zu. Man sieht sogar die Wimpern.', 'Jetzt ist es offen. Es sieht genau zurück.'][round], 'ok']];
+    if (done) return [[['Ein Pfeil, wie an den Ausgängen von Kammer 04! Von vorn zeigt er nach rechts, von hier nach links.', 'Der schwarze Kern in seinem Rahmen, wie im letzten Sektor. Sogar das kleine Schild darunter ist da.', 'Der Kern reagiert: Er ist größer geworden, er wackelt, und er hat ein Ausrufezeichen.'][round], 'ok']];
     const t = stand(sz(), griffe);
     const out: Array<string | [string, 'ok' | 'err']> = [];
     const g = griff(held);
@@ -332,13 +332,13 @@ export function schattenPanel(o: SchattenOpts): PixelPanel {
         'Ich habe dir die Plätze mit Nummern markiert. Dieselben Nummern stehen unten an den Dingen.',
       ],
       [
-        'Du brauchst nur drei Dinge: die Banane, den Kamm und das Lineal. Die Zinken vom Kamm sind die Wimpern.',
-        'Die Banane und das Lineal müssen dreimal so groß sein, der Kamm doppelt so groß.',
+        'Du brauchst nur drei Dinge: das Terminal-Gehäuse, den Kalibrierungswürfel und das Wandpaneel. Das Gehäuse ist der Rahmen, der Würfel ist der Kern.',
+        'Alle drei Schatten müssen doppelt so groß sein, also jeweils einmal „Größer“.',
         'Ich habe dir die Plätze mit Nummern markiert. Dieselben Nummern stehen unten an den Dingen.',
       ],
       [
-        'Du brauchst fünf Dinge: Kleiderbügel, Banane, Klebeband, Knopf und Gabel. Das Klebeband ist die Iris, der Knopf die Pupille.',
-        'Kleiderbügel und Banane dreimal so groß, Klebeband und Gabel doppelt so groß. Der Knopf bleibt klein.',
+        'Du brauchst fünf Dinge: Gehäuse, Würfel, Banane, Schraube und den großen Knopf. Schraube und Knopf sind zusammen das Ausrufezeichen, die Banane ist der Bogen.',
+        'Gehäuse und Banane doppelt so groß, der Würfel dreimal so groß. Schraube und Knopf bleiben klein.',
         'Ich habe dir die Plätze mit Nummern markiert. Dieselben Nummern stehen unten an den Dingen.',
       ],
     ][round][stage - 1];
@@ -361,17 +361,17 @@ export function schattenPanel(o: SchattenOpts): PixelPanel {
   const panel = pixelPanel({
     id: 'schatten',
     tag: '◤ SCHATTENRISS',
-    title: () => ['ÜBUNG: EIN PFEIL', 'AUGE ZU', 'AUGE AUF'][round],
+    title: () => ['ÜBUNG: EIN PFEIL', 'DER SCHWARZE KERN', 'DER KERN REAGIERT'][round],
     aria: 'Mit Schatten ein Bild ausfüllen',
     w: W,
     h: H,
-    goal: () => ['Füll den grünen Umriss mit Schatten aus, sodass ein Pfeil entsteht.', 'Füll den grünen Umriss mit Schatten aus: ein geschlossenes Auge mit Wimpern.', 'Füll den grünen Umriss mit Schatten aus: ein offenes Auge.'][round],
+    goal: () => ['Füll den grünen Umriss mit Schatten aus, sodass ein Pfeil entsteht.', 'Füll den grünen Umriss mit Schatten aus: der schwarze Kern in seinem Rahmen.', 'Füll den grünen Umriss mit Schatten aus: Der Kern reagiert, mit Ausrufezeichen.'][round],
     steps: () => [
       'Tipp unten auf ein Ding. Sein Schatten erscheint sofort auf dem Tuch.',
       'Zieh den Schatten an seinen Platz, mit dem Finger, mit der Maus oder mit den Pfeilen.',
       'Näher an der Lampe wird der Schatten größer: doppelt so groß, dann dreimal so groß.',
       `Der Umriss muss ganz dunkel sein, und nichts darf hinausragen. ${round ? 'Du brauchst nicht alle Dinge.' : 'Ein Ding bleibt übrig.'}`,
-      'Raten musst du nicht: Zinken, Löcher und Bögen im Umriss verraten, welches Ding dorthin gehört und wie groß sein Schatten sein muss.',
+      'Raten musst du nicht: Ecken, Löcher und Bögen im Umriss verraten, welches Ding dorthin gehört und wie groß sein Schatten sein muss.',
     ],
     draw,
     hits,

@@ -27,13 +27,13 @@ const BAG = ['spiegel', 'foto', 'plan'];
 
 const WIDE = { viewport: { width: 1280, height: 720 } };
 const PHONE = devices['Pixel 7'];
-/** The boards halfway through: one more pair to swap, one more thing to put up, two more prints to hang. */
+/** The boards halfway through: one more pair to swap, one more thing to hold up, two more prints to hang. */
 const HANG = [0, 12, 3, 2, 4, 11, 6, 7, 8, 9, 20, 5, 1, 13, 14, 15, 16, 17, 18, 19, 10, 21, 22, 23];
-const EYE = [
-  { form: 'buegel', k: 3, x: 1, y: 3 },
-  { form: 'banane', k: 3, x: 1, y: 9 },
-  { form: 'band', k: 2, x: 8, y: 6 },
-  { form: 'gabel', k: 2, x: 8, y: 0 },
+const KERN = [
+  { form: 'gehaeuse', k: 2, x: 7, y: 4 },
+  { form: 'wuerfel', k: 3, x: 10, y: 7 },
+  { form: 'banane', k: 2, x: 20, y: 2 },
+  { form: 'schraube', k: 1, x: 1, y: 5 },
 ];
 const LINE = ['k1', 's1', 'z1', 'r1', 'd1', null, null];
 
@@ -51,7 +51,7 @@ const SHOTS = {
   zollstock: { ctx: WIDE, room: ['rueckgang', { arrival: 'saved', flags: { ...MET, ...flags('tuer') }, k4: { ...found, zollstock: { round: 1, falten: [false, true, false, true, false, false, false] } }, inventory: BAG }], use: 'tisch' },
   leine: { ctx: WIDE, room: ['dunkelkammer', { arrival: 'saved', flags: { ...READY, ...flags('foto', 'dunkel') }, k4: { ...ready, leine: { round: 1, klammern: LINE } }, inventory: BAG }], use: 'leine', tap: 'p.3' },
   'phone-zwei': { ctx: PHONE, room: ['buehne', { arrival: 'saved', flags: { ...HALF, ...flags('buehne') }, k4: { ...half, zwei: { round: 2, hang: HANG } }, inventory: BAG }], use: 'bretter' },
-  'phone-schatten': { ctx: PHONE, room: ['buehne', { arrival: 'saved', flags: ALL, k4: { ...wall, schatten: { round: 2, griffe: EYE } }, inventory: BAG }], use: 'lampe' },
+  'phone-schatten': { ctx: PHONE, room: ['buehne', { arrival: 'saved', flags: ALL, k4: { ...wall, schatten: { round: 2, griffe: KERN } }, inventory: BAG }], use: 'lampe' },
   rundherum: { ctx: WIDE, film: ['rundherum', 1] },
 };
 
