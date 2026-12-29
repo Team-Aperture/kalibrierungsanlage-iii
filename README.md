@@ -107,7 +107,7 @@ Is a game allowed to end? Since the power cut every game in the archive hangs ex
 - a **point-and-click** play with nine verbs, each good for one use;
 - a room of **four-second games** (without a clock) whose house rules pile up and never leave again;
 - the machine under the cloth, **ZU ZWEIT**, for two players;
-- and, only for those who ask, **DUNKELPROTOKOLL**, a game for the break room that turned out scary by accident. No jump scares, you can't lose, and saying no is a perfectly good answer.
+- and, only for those who ask, **DUNKELPROTOKOLL**, a game for the break room that turned out scary by accident. It says beforehand what it does: whoever is caught without the complete form gets one short fright and starts again at the door. Saying no is a perfectly good answer.
 
 Nobody stays at home: R-3MI, V-TGM, GUN1-BANDE and Z0TTL-77 all turn up, each with scenes of their own, and a few guests from KA-II are heard of again.
 
@@ -125,7 +125,7 @@ The story notes, all solutions, the comparison with earlier puzzles and the test
 
 **How to get there:** finish Chapter 3 (its ending offers *Weiter zu Kapitel 4*), or choose **Kapitel → Kapitel 4** in the main menu. Saves that already have Chapter 3 completed unlock it straight away.
 
-Is it still beautiful once you know how it's made? Everybody has hidden whatever they are ashamed of behind the scenery, and SDBH-R, the external inspector, came in through the back and has already seen it all. His face is a split-flap display with six places that shows what he really thinks. In his bag is an old photo of chamber 04 from KA-I, taken from behind, and that chamber has to be rebuilt by tonight, exactly as in the picture. You work your way through
+Is it still beautiful once you know how it's made? Everybody has hidden whatever they are ashamed of behind the scenery, and SDBH-R, the external inspector, came in through the back and has already seen it all. His face is a split-flap display with six places that shows what he really thinks. In his bag is an old photo of chamber 04 from KA-I, taken from behind. The front of that chamber is still standing next to the foyer; behind its wall there has been nothing since the shutdown, and by tonight everything has to be set up there again exactly as in the picture. The opening film recaps the night before, H1 counts the job through once, and Z0TTL-77 hands you a map with a list of what the photo still asks for. You work your way through
 
 - a painted **foyer** and, on the other side of a painted door, **the same wall from behind**: walking through turns the whole picture over like a card;
 - a **store for signs** that went wrong;
@@ -138,7 +138,7 @@ Seven new puzzles and an optional eighth, none of which appears anywhere else in
 | | |
 | --- | --- |
 | ![The foyer at noon](docs/images/k4/foyer.png) | ![The same wall from behind](docs/images/k4/rueckgang.png) |
-| ![Chamber 04, rebuilt in cardboard](docs/images/k4/kammer.png) | ![The stage behind it](docs/images/k4/buehne.png) |
+| ![Chamber 04 from the front](docs/images/k4/kammer.png) | ![The stage behind it](docs/images/k4/buehne.png) |
 | ![The old photo](docs/images/k4/foto.png) | ![The darkroom](docs/images/k4/dunkelkammer.png) |
 
 The story notes, all solutions, the comparison with earlier puzzles and the test record are in **[docs/KAPITEL4.md](docs/KAPITEL4.md)** (German, full of spoilers).

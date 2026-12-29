@@ -198,7 +198,7 @@ const NOON: Middle[] = [
   { name: 'the inspector', step: 'found', room: 'rueckgang', arrival: 'fromFoyer', line: 'Fast.', flag: 'k4.treffen' },
   { name: 'the shelf', step: 'the inspector', room: 'schilder', arrival: 'fromRueckgang', line: 'Welche Schilder würden Sie umdrehen', flag: 'k4.schilder', board: 'stichprobe' },
   { name: 'a wet sign', step: 'the inspector', mut: (d) => ((d.k4.stichprobe.solved = true), (d.flags['k4.schilder'] = true)), room: 'schilder', arrival: 'fromRueckgang', line: 'Vielleicht steht er hinten drauf', flag: 'k4.schild' },
-  { name: 'the table', step: 'the inspector', room: 'rueckgang', arrival: 'fromSchilder', line: 'Vom Radl nur eins', start: 'tisch', flag: 'k4.tuer', board: 'zollstock' },
+  { name: 'the table', step: 'the inspector', room: 'rueckgang', arrival: 'fromSchilder', line: 'Vom Radl habe ich nur eins', start: 'tisch', flag: 'k4.tuer', board: 'zollstock' },
 ];
 const AFTERNOON: Middle[] = [
   { name: 'four handles', step: 'the ruler', room: 'rueckgang', arrival: 'fromSchilder', line: 'Er ist ganz KLEIN', flag: 'k4.griffe' },
