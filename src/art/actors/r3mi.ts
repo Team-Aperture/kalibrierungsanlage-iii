@@ -353,7 +353,7 @@ function eyeRows(p: Pose): string[] {
   const x = p.eyeX;
   if (p.eye === 'shut') return ['.sss.', 'sssss', 'sgGgs', '.sss.'];
   if (p.eye === 'half') return ['.sss.', 'sssss', x < 0 ? 'sGCgs' : x > 0 ? 'sgCGs' : 'sgCGs', '.sss.'];
-  if (p.eye === 'happy') return ['.sss.', 'sgGgs', 'sGssG'.replace(/G$/, 's'), '.sss.'].map((r, i) => (i === 2 ? 'sGsGs' : r));
+  if (p.eye === 'happy') return ['.sss.', 'shCGs', 'sCCGs', 'sGGGs', '.sss.'];
   const rows = x < 0 ? ['.sss.', 'sCGss', 'sGgss', '.sss.'] : x > 0 ? ['.sss.', 'ssCGs', 'ssGgs', '.sss.'] : ['.sss.', 'sCGgs', 'sGGgs', '.sss.'];
   if (p.eye === 'wide') return ['.sss.', 'sCGgs', 'sGGgs', 'sgggs', '.sss.'];
   return rows;
@@ -518,24 +518,40 @@ interface Face {
   roll: number;
   pitch: number;
   yaw: number;
-  optic: number; // optic radius in eye-plane units
-  core: number; // brightest optic index
-  lookU: number; // pupil offset (eye-plane units)
-  lookV: number;
-  lidTop: number; // upper lid edge (v above it is covered); 1 = no lid
-  lidTilt: number; // upper lid slope (+ = outer side higher)
-  lidArch: number; // curves the lids into a relaxed squint
-  lidLow: number; // lower lid edge (v below it is covered); -1 = none
-  smile: number; // > 0: lower lid pushes up into a happy crescent
+  /**
+   * The optic, drawn by hand. It is all the face he has, so it has to be an eye in every mood:
+   * a ring, a light in it and a glint. (A closed, smiling arch looks like a sad mouth on him.)
+   */
+  eye: string[];
+  /** How high on the head it sits (head units; 0 = the middle). */
+  lift: number;
   antBend: number;
   sweat: boolean;
 }
 
+// k = ink, s = dark glass, g/G/C = optic dark → bright, W = glint, r = a blush.
+const FACE_KEY: Record<string, number> = { k: 1, s: 2, g: 23, G: 24, C: 25, W: 27, r: 19 };
+
 const FACES: Record<string, Face> = {
-  neutral: { roll: 0, pitch: 0, yaw: 0, optic: 0.28, core: 25, lookU: 0, lookV: 0, lidTop: 1, lidTilt: 0, lidArch: 0, lidLow: -1, smile: 0, antBend: 0, sweat: false },
-  nervous: { roll: 0.06, pitch: -0.04, yaw: -0.1, optic: 0.18, core: 25, lookU: -0.12, lookV: 0.02, lidTop: 0.2, lidTilt: 0.32, lidArch: 0, lidLow: -1, smile: 0, antBend: -1.6, sweat: true },
-  happy: { roll: -0.12, pitch: -0.06, yaw: 0.04, optic: 0.24, core: 25, lookU: 0, lookV: 0, lidTop: 1, lidTilt: 0, lidArch: 0, lidLow: -1, smile: 1, antBend: 1.2, sweat: false },
-  soft: { roll: 0.1, pitch: 0.1, yaw: 0, optic: 0.27, core: 24, lookU: 0.02, lookV: -0.03, lidTop: 0.13, lidTilt: -0.1, lidArch: 1.1, lidLow: -0.2, smile: 0, antBend: 0.5, sweat: false },
+  neutral: {
+    roll: 0, pitch: 0, yaw: 0, lift: -0.5, antBend: 0, sweat: false,
+    eye: ['..kkkkk..', '.kgGGGgk.', 'kgGWCGGgk', 'kGWCCCGGk', 'kGGCCCGGk', 'kgGGGGGgk', '.kgGGGgk.', '..kkkkk..'],
+  },
+  // Wide open, and the light in it has become very small and looks somewhere else.
+  nervous: {
+    roll: 0.06, pitch: -0.04, yaw: -0.1, lift: -0.2, antBend: -1.6, sweat: true,
+    eye: ['..kkkkkk..', '.kssssssk.', 'ksgGGgsssk', 'ksGWCGsssk', 'ksGCCGsssk', 'ksgGGgsssk', '.kssssssk.', '..kkkkkk..'],
+  },
+  // Big and shining, two lights in it, and his cheek pushes up from below.
+  happy: {
+    roll: -0.12, pitch: -0.12, yaw: 0.04, lift: 0.4, antBend: 1.2, sweat: false,
+    eye: ['..kkkkkk..', '.kgGGGGgk.', 'kgGWWCCGgk', 'kGWWWCCCGk', 'kGWWCCCWGk', 'kGGCCCCCGk', 'kgGGGGGGgk', '.kkkkkkkk.', '.rr....rr.'],
+  },
+  // The lid has come down a little, the way it does when nobody has to hurry.
+  soft: {
+    roll: 0.1, pitch: 0.06, yaw: 0, lift: -0.4, antBend: 0.5, sweat: false,
+    eye: ['.kkkkkkkk.', 'kkkkkkkkkk', 'kGGWCCCGGk', 'kGGCCCCCGk', 'kgGCCCCGgk', '.kgGGGGgk.', '..kkkkkk..'],
+  },
 };
 
 function renderPortraitR3mi(f: Face): Uint8Array {
@@ -555,37 +571,7 @@ function renderPortraitR3mi(f: Face): Uint8Array {
   const RH = mm(rotY(f.yaw), mm(rotX(f.pitch), rotZ(f.roll)));
   const NECK: V3 = [0, 6.5, 0];
   const hc: V3 = add(NECK, mv(RH, [0, 8.0, 0.3]));
-  const eyeAxis = unit(mv(RH, [Math.sin(0.22), -0.14, 1]));
-  const eu = unit(mv(RH, [1, 0, 0]));
-  const ev = unit(mv(RH, [0, 1, 0]));
-  const headShade: Shade = (q, _n, lam) => {
-    const d = unit(mv(RH, q));
-    const fwd = dot(d, eyeAxis);
-    if (fwd > 0.6) {
-      const u = dot(d, eu) - dot(eyeAxis, eu) * fwd, v = dot(d, ev) - dot(eyeAxis, ev) * fwd;
-      const r = Math.hypot(u, v);
-      if (f.smile > 0) {
-        // Happy: the optic squeezes into an upward arch.
-        const arc = 0.17 - 1.9 * u * u;
-        if (Math.abs(u) < 0.45 && v < arc + 0.07 && v > arc - 0.3) {
-          const inner = Math.abs(u) < 0.39 && v < arc - 0.01 && v > arc - 0.21;
-          if (!inner) return 1;
-          return v > arc - 0.08 && u < 0.05 ? f.core : v > arc - 0.13 ? 24 : 23;
-        }
-      } else if (r < 0.43) {
-        const lid = v > f.lidTop + f.lidTilt * u - f.lidArch * u * u || v < f.lidLow + 1.2 * f.lidArch * u * u;
-        if (lid) return r > 0.38 ? 1 : 2;
-        const ou = u - f.lookU, ovv = v - f.lookV;
-        const orr = Math.hypot(ou, ovv);
-        if (orr < f.optic) {
-          if (Math.hypot(ou + f.optic * 0.42, ovv - f.optic * 0.42) < f.optic * 0.28) return 27;
-          return orr < f.optic * 0.45 ? f.core : orr < f.optic * 0.8 ? 24 : 23;
-        }
-        return r > 0.38 ? 1 : 2;
-      }
-    }
-    return ramp(CREAM, 0.36 + lam * 0.85);
-  };
+  const headShade: Shade = (_q, _n, lam) => ramp(CREAM, 0.36 + lam * 0.85);
   ell(hc, [8.3, 9.9, 7.9], RH, ID_HEAD, headShade, 1);
   ell(hc, [8.3, 6.8, 7.9], RH, ID_HEAD, headShade, -1);
 
@@ -600,10 +586,13 @@ function renderPortraitR3mi(f: Face): Uint8Array {
   capsule(c, S(top), S(tip), 0.55, () => 7, ID_ANT);
   drawPrims(c, [{ cyl: false, c: S(tip), m: cam, r: [1.8, 1.8, 1.8], clip: 0, id: ID_ANT, shade: (_q, _n, lam) => ramp(GREEN, 0.35 + lam * 0.9) }]);
 
-  // Coolant drop for the nervous face (on the lit side of the head).
+  const eye = S(add(hc, mv(RH, [Math.sin(0.22) * 8.3, f.lift, 7.6])));
+  stamp(c, pixX(c, eye[0]), pixY(c, eye[1]), 99, f.eye, FACE_KEY, ID_HEAD);
+
+  // Coolant drop for the nervous face: beside the head, where nobody takes it for a second eye.
   if (f.sweat) {
-    const at = S(add(hc, mv(RH, [5.6, 4.6, 5.4])));
-    stamp(c, pixX(c, at[0]), pixY(c, at[1]), 99, ['.k.', 'kCk', 'CGk', 'kGk', '.k.'], { k: 1, C: 27, G: 25 }, ID_PROP);
+    const at = S(add(hc, mv(RH, [-6.4, 6.6, 3.0])));
+    stamp(c, pixX(c, at[0]), pixY(c, at[1]), 99, ['..k..', '.kCk.', '.kCk.', 'kCCGk', 'kWCGk', '.kkk.'], FACE_KEY, ID_PROP);
   }
   outline(c, INK);
   return c.px;
