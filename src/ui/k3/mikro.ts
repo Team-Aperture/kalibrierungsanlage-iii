@@ -14,7 +14,8 @@ const W = 206;
 const BAN = 12;
 const GRID = { x: 3, y: 46, cw: 40, ch: 33 };
 const RULES = GRID.y + GRID.ch * 3 + 4;
-const H = RULES + 27;
+// One house rule to a line, in whole sentences: what a rule changes has to be beyond doubt.
+const H = RULES + 45;
 const FUSE_MS = 9000;
 
 export interface MikroOpts extends BoardOpts {
@@ -30,21 +31,31 @@ const NAME: Record<Kind, string> = { fisch: 'Fisch', vogel: 'Vogel', knopf: 'Kno
 const FARBE: Record<Tint, string> = { rot: 'rot', gruen: 'grün', blau: 'blau', gelb: 'gelb' };
 const SIZE = ['', 'klein', 'mittelgroß', 'groß'];
 const SEITE: Record<Side, string> = { links: 'ganz links', rechts: 'ganz rechts', oben: 'ganz oben', unten: 'ganz unten' };
-const SHORT: Record<RuleId, string> = { klein: 'OHNE SEITE: DAS KLEINSTE', rot: 'ROT IST HEISS', schlaf: 'NIEMANDEN WECKEN', anders: 'ALLES ANDERSHERUM', eben: 'BEFEHL VON EBEN' };
+/** The wall under the games. Every rule says exactly what it changes; whatever it does not name stays as it was. */
+const SHORT: Record<RuleId, string> = {
+  klein: 'OHNE SEITE IM BEFEHL: NIMM DAS KLEINSTE',
+  rot: 'ROTES IST HEISS: NIE NEHMEN',
+  schlaf: 'WER SCHLÄFT, WIRD NICHT GEWECKT',
+  anders: 'SEITE UND GRÖSSE SIND UMGEDREHT, SONST NICHTS',
+  eben: 'ES GILT DER BEFEHL VOM SPIEL DAVOR',
+};
 const CARD: Record<RuleId, [string, string[]]> = {
   klein: ['DAS KLEINSTE', ['STEHT IM BEFEHL KEINE SEITE,', 'NIMM DAS KLEINSTE.']],
   rot: ['ROT IST HEISS', ['ROTES DARFST DU NIE NEHMEN.', 'MAN SIEHT ES AUCH AM DAMPF.']],
   schlaf: ['PSSST!', ['WER SCHLÄFT, WIRD NICHT', 'GEWECKT. NIMM WEN ANDERS.']],
-  anders: ['ANDERSHERUM', ['LINKS HEISST RECHTS, OBEN HEISST', 'UNTEN, KLEIN HEISST GROSS.']],
-  eben: ['MOMENT, NOCH MAL', ['ES GILT IMMER DER BEFEHL VOM', 'SPIEL DAVOR. MERK DIR DEN NEUEN!']],
+  // „Alles andersherum“ could be read as „hol alles, nur keinen Schlüssel“. So the card says what turns round, and what does not.
+  anders: ['ANDERSHERUM', ['NUR SEITE UND GRÖSSE DREHEN SICH UM:', 'LINKS HEISST RECHTS, OBEN HEISST UNTEN,', 'UND OHNE SEITE ZÄHLT DAS GRÖSSTE.', 'WAS DU HOLEN SOLLST, BLEIBT GLEICH.']],
+  eben: ['MOMENT, NOCH MAL', ['ES GILT IMMER DER BEFEHL, DER IM SPIEL', 'DAVOR OBEN STAND. DEN NEUEN MERKST', 'DU DIR FÜR DAS NÄCHSTE SPIEL.']],
 };
 const RULE_TEXT: Record<RuleId, string> = {
   klein: 'Steht im Befehl keine Seite, zählt das Kleinste.',
   rot: 'Rotes ist heiß und darf nie genommen werden.',
   schlaf: 'Wer schläft, wird nicht geweckt.',
-  anders: 'Andersherum: Links heißt rechts, oben heißt unten, klein heißt groß.',
-  eben: 'Es gilt der Befehl vom Spiel davor. Den neuen merkst du dir für das nächste.',
+  anders: 'Andersherum, aber nur bei Seite und Größe: Links heißt rechts, oben heißt unten, und ohne Seite zählt das Größte. Was du holen sollst, bleibt gleich, und Rotes und Schlafende bleiben verboten.',
+  eben: 'Es gilt immer der Befehl, der im Spiel davor oben stand. Den neuen merkst du dir für das nächste Spiel.',
 };
+/** Where the card with a new rule puts its button: under its last line. */
+const losAt = (r: RuleId) => GRID.y + 6 + 35 + CARD[r][1].length * 8 + 2;
 
 // X body, x shade, h light; k and W stay as they are.
 const PIC: Record<Kind, string[]> = {
@@ -144,20 +155,20 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
     const rs = rules();
     text(b, rs.length ? 'HAUSREGELN' : 'NOCH KEINE HAUSREGELN. NOCH.', 4, RULES, C.S7);
     rs.forEach((r, k) => {
-      const x = 4 + (k % 2) * 110;
-      const y = RULES + 8 + Math.floor(k / 2) * 7;
-      rect(b, x, y + 1, 3, 3, r === card ? C.AMBER : C.MINT);
-      text(b, SHORT[r], x + 6, y, r === card ? C.AMBER : C.S9);
+      const y = RULES + 8 + k * 7;
+      rect(b, 4, y + 1, 3, 3, r === card ? C.AMBER : C.MINT);
+      text(b, SHORT[r], 10, y, r === card ? C.AMBER : C.S9);
     });
     if (card) {
       const [head, lines] = CARD[card];
       const y = GRID.y + 6;
-      bevel(b, 14, y, W - 28, 86, C.S1, C.AMBER, C.OCHRE, C.VOID);
+      const go = losAt(card);
+      bevel(b, 10, y, W - 20, go - y + 26, C.S1, C.AMBER, C.OCHRE, C.VOID);
       textC(b, 'NEUE HAUSREGEL', W / 2, y + 7, C.AMBER);
       bigC(b, head, W / 2, y + 17, C.WHITE);
-      lines.forEach((l, k) => textC(b, l, W / 2, y + 37 + k * 9, C.S9));
-      bevel(b, W / 2 - 32, y + 58, 64, 22, C.G1, C.MINT, C.G0, focus === 'los' ? C.WHITE : C.VOID);
-      bigC(b, 'LOS!', W / 2, y + 63, C.WHITE);
+      lines.forEach((l, k) => textC(b, l, W / 2, y + 35 + k * 8, C.S9));
+      bevel(b, W / 2 - 32, go, 64, 22, C.G1, C.MINT, C.G0, focus === 'los' ? C.WHITE : C.VOID);
+      bigC(b, 'LOS!', W / 2, go + 5, C.WHITE);
     }
     if (done) {
       const y = GRID.y + 30;
@@ -168,7 +179,7 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
 
   const hits = (): Hit[] => {
     if (done || good || fail) return [];
-    if (card) return [{ id: 'los', x: W / 2 - 40, y: GRID.y + 60, w: 80, h: 30, label: `Neue Hausregel: ${RULE_TEXT[card]} Los!`, onClick: start }];
+    if (card) return [{ id: 'los', x: W / 2 - 40, y: losAt(card) - 4, w: 80, h: 30, label: `Neue Hausregel: ${RULE_TEXT[card]} Los!`, onClick: start }];
     return G()
       .things.map((t, k): Hit => ({
         id: `t.${k}`,
@@ -213,7 +224,7 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
     const v = judge(R(), i);
     const t = G().things[k];
     const rs = rules();
-    if (v.out[k] === 'art') return rs.includes('eben') && i > 0 ? (t.kind === G().order.kind ? `Das wäre der neue Befehl gewesen. Es gilt aber der von eben, und der hieß: „${orderText(v.order)}“` : `Es gilt der Befehl von eben, und da ging es nicht um einen ${NAME[t.kind]}.`) : `Das ist ein ${NAME[t.kind]}. Gesucht war aber ein ${NAME[v.order.kind]}.`;
+    if (v.out[k] === 'art') return rs.includes('eben') && i > 0 ? (t.kind === G().order.kind ? `Das wäre der neue Befehl gewesen. Es gilt aber der von eben, und der hieß: „${orderText(v.order)}“` : `Es gilt der Befehl von eben, und da ging es nicht um einen ${NAME[t.kind]}.`) : `Das ist ein ${NAME[t.kind]}. Gesucht war aber ein ${NAME[v.order.kind]}.${rs.includes('anders') ? ' Umgedreht sind nur Seite und Größe. Die Sorte bleibt, wie sie im Befehl steht.' : ''}`;
     if (v.out[k] === 'rot') return `Autsch, heiß! Der ${NAME[t.kind]} ist rot, und Rotes darfst du nie nehmen.`;
     if (v.out[k] === 'schlaf') return `Pssst! Der ${NAME[t.kind]} schläft. Jetzt ist er wach und hat schlechte Laune.`;
     const real = v.by === 'klein' ? 'ein kleinerer' : v.by === 'gross' ? 'ein größerer' : `einer, der weiter ${v.by} ist`;
@@ -304,6 +315,7 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
     steps: () => [
       'Oben steht der Befehl: was du dir holen sollst, und manchmal auch, auf welcher Seite.',
       'Unten stehen die Hausregeln. Es kommen immer mehr dazu, und keine geht wieder weg.',
+      'Jede Hausregel ändert genau das, was auf ihr steht. Alles andere bleibt, wie es war.',
       'Es gibt immer genau eine richtige Antwort. Gehst du daneben, sagt dir das Spiel, warum, und du machst bei der letzten neuen Regel weiter.',
       'Die Zündschnur kannst du ignorieren. Sie ist nur aufgeregt.',
     ],

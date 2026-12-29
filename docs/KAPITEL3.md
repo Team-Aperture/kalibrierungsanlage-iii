@@ -237,6 +237,10 @@ Tipp sagt nur, dass es klappen würde, was es kostet und ob es im Heft steht, er
 
 **5 · Mikrochaos.** Spalte/Zeile auf dem Bildschirm.
 
+Jede Hausregel sagt genau, was sie ändert, und alles andere bleibt, wie es war. „Andersherum“ dreht nur Seite und Größe um
+(links heißt rechts, oben heißt unten, ohne Seite zählt das Größte). Was man holen soll, bleibt gleich, und Rotes und
+Schlafende bleiben verboten. Die Regeln stehen unter den Spielen, eine pro Zeile und als ganzer Satz.
+
 | Runde | Antworten |
 | --- | --- |
 | Aufwärmen | Fisch 2/3, Zwieback 3/3, Knopf 4/2, Vogel 3/1 |
