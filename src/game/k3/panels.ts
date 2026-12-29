@@ -207,7 +207,8 @@ export function openDunkel(c: ScriptCtx, comment: DunkelOpts['comment']): Promis
   return board(c, b, (base, solved) =>
     dunkelPanel({
       ...base,
-      visits: 0,
+      // How often it has caught this player, over all sittings.
+      visits: d.visits,
       flicker: c.app.settings.flicker,
       comment,
       onChange: (visits) => {

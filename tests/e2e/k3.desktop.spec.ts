@@ -278,6 +278,13 @@ test('Kapitel 3: the dark can be left and entered again, and the lessons before 
   const flags = ['k3.intro', 'k3.geklopft', 'k3.tuer', 'k3.da', 'k3.tasche', 'k3.m1', 'k3.gruft', 'k3.m2', 'k3.zwei', 'k3.halle', 'k3.dunkel.gefragt', 'k3.dunkel.auf'];
   await seedK3(page, 'spielhalle', flags, { kontrast: { solved: true }, gruft: { solved: true } });
   await use(page, 'dunkel', undefined, { panel: true });
+  // Eighteen steps of standing at the door: it comes, and whoever has no papers is filed. After that the run starts again.
+  for (let i = 0; i < 18; i++) await hit(page, 'a.warten');
+  await expect(page.locator('#k1-dunkel .readout')).toContainText('abgeheftet');
+  expect((await k3(page)).dunkel.visits).toBe(1);
+  await page.waitForTimeout(1200);
+  await page.locator('#k1-act-neu').click();
+  await expect(page.locator('#k1-dunkel .readout')).not.toContainText('abgeheftet');
   for (const a of darkPlan().slice(0, 12)) await hit(page, `a.${a}`);
   await page.keyboard.press('Escape');
   await expect(page.locator('#k1-dunkel')).toHaveCount(0);

@@ -152,10 +152,19 @@ H1 und HATZZ kurz hingesehen haben. Ohne Rohling hat N3-CR0W den Schlüssel als 
 
 ### DUNKELPROTOKOLL, und wie gruselig es ist
 
-Vor dem Automaten wird gefragt, ob man möchte. Nein ist eine völlig richtige Antwort, und es fehlt danach nichts von der Geschichte.
-Es ist dunkel, es regnet, und ein rotes Auge sucht dich. Es gibt keine Schreckbilder und keine lauten Schläge, man kann nicht
-verlieren, und V-TGM redet die ganze Zeit freundlich mit. Das Auge will nur eine Unterschrift. Mit *Bewegung reduzieren* und ohne
-*Bildschirmflackern* blitzt und wackelt nichts.
+Vor dem Automaten wird gefragt, ob man möchte, und es wird dazugesagt, was einen erwartet. Nein ist eine völlig richtige Antwort,
+und es fehlt danach nichts von der Geschichte.
+
+Es ist dunkel, es regnet, und ein rotes Auge sucht dich. Es kommt dir nach, halb so schnell wie du, und es will nur eine
+Unterschrift auf einem Formular mit drei Blättern. Wen es erwischt, bevor die drei Blätter beisammen sind, den heftet es ab: Für
+einen Moment ist nur noch das Auge im Bild, es gibt ein lautes Geräusch, dann kommt die Karteikarte „VORGANG ABGELEHNT“, und man
+fängt an der Tür mit leeren Händen noch einmal an. Das ist der einzige Schreck im ganzen Spiel.
+
+Damit das fair bleibt, weiß man immer, woran man ist: **ABSTAND** zählt die Schritte bis zum Auge, bei jedem vierten Schritt zeigt
+ein Blitz es auf der Karte, und die dritte Hilfe nennt den nächsten Schritt eines sicheren Wegs (den gibt es von der Tür aus
+immer: 32 Schritte). Wer blind zum nächsten Blatt läuft, wird in der zweiten Sackgasse erwischt. V-TGM und R-3MI sehen zu und
+sagen nach jedem Mal etwas anderes. Mit *Bewegung reduzieren* wackelt nichts und die Karte kommt sofort, ohne
+*Bildschirmflackern* blitzt nichts, und das Geräusch gehorcht dem Tonschalter.
 
 ## Rätsel
 

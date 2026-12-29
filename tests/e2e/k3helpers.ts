@@ -4,7 +4,7 @@ import { boot } from './helpers';
 import { seedStorage } from './k2helpers';
 import { defaultSave } from '../../src/state/save';
 import type { K3Data, SaveFile } from '../../src/state/types';
-import { act as darkAct, AHEAD, ALL_PAGES, distances, PAGE_AT, SIZE, startOf as darkStart, wall, type Act as DarkAct } from '../../src/game/puzzles/k3/dunkel';
+import { safePlan as safeDark, startOf as darkStart, type Act as DarkAct } from '../../src/game/puzzles/k3/dunkel';
 import { CRYPTS, replay as partyAfter, solve as solveFights } from '../../src/game/puzzles/k3/gruft';
 import { replay as wandererAt, SCREENS, solve as solveActs } from '../../src/game/puzzles/k3/kontrast';
 import { judge, ROUNDS as MIKRO } from '../../src/game/puzzles/k3/mikro';
@@ -238,29 +238,9 @@ export async function solveZuzweit(page: Page, touch = false): Promise<void> {
   });
 }
 
-/** Every step through the dark: the three pages one after the other, then waiting. */
+/** Every step through the dark: the safe way to all three pages, then waiting for the signature. */
 export function darkPlan(): DarkAct[] {
-  let d = darkStart();
-  const plan: DarkAct[] = [];
-  const go = (a: DarkAct) => {
-    plan.push(a);
-    d = darkAct(d, a).d;
-  };
-  while (!d.signed && plan.length < 400) {
-    if (d.pages === ALL_PAGES) {
-      go('warten');
-      continue;
-    }
-    const here = d.y * SIZE + d.x;
-    const far = PAGE_AT.filter((_, k) => !(d.pages & (1 << k)))
-      .map(([x, y]) => distances(x, y))
-      .sort((a, b) => a[here] - b[here])[0];
-    const dir = AHEAD.findIndex(([dx, dy]) => !wall(d.x + dx, d.y + dy) && far[(d.y + dy) * SIZE + d.x + dx] < far[here]);
-    const turn = (dir - d.dir + 4) % 4;
-    if (turn) go(turn === 3 ? 'links' : 'rechts');
-    else go('vor');
-  }
-  return plan;
+  return safeDark(darkStart())!;
 }
 const DARK_KEY: Record<DarkAct, string> = { vor: 'ArrowUp', links: 'ArrowLeft', rechts: 'ArrowRight', warten: 'ArrowDown' };
 export async function solveDunkel(page: Page, touch = false): Promise<void> {

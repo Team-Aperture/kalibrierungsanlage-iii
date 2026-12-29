@@ -168,7 +168,10 @@ async function kette(c: ScriptCtx): Promise<void> {
         ME('„Da steht DEFEKT.“'),
         VT('“That is a lie. It works perfectly. That is the problem.”', 'Das ist gelogen. Er funktioniert einwandfrei. Das ist ja das Problem.', 'deadpan'),
         CR('„Ich wollte ‚zu gruselig‘ schreiben. Aber der Zettel war zu klein.“', 'trocken'),
-        VT('“You do not have to. Nothing in there can hurt you. But it is dark, and it rains, and somebody is looking for you.”', 'Du musst nicht. Da drin kann dir nichts passieren. Aber es ist dunkel, es regnet, und jemand sucht dich.', 'soft'),
+        VT('“You do not have to. It is dark in there, it rains, and somebody is looking for you.”', 'Du musst nicht. Da drin ist es dunkel, es regnet, und jemand sucht dich.', 'soft'),
+        ME('„Und wenn es mich findet?“'),
+        VT('“If your papers are complete, it signs them. If they are not, it files you. There is a noise.”', 'Wenn deine Papiere vollständig sind, unterschreibt es sie. Wenn nicht, heftet es dich ab. Es gibt dabei ein Geräusch.', 'deadpan'),
+        CR('„Das Geräusch ist der Grund für die Kette.“', 'trocken'),
       );
       c.setFlag('k3.dunkel.gefragt');
     }
@@ -177,7 +180,7 @@ async function kette(c: ScriptCtx): Promise<void> {
         { id: 'auf', label: '„Machen wir ihn auf.“' },
         { id: 'zu', label: '„Lieber nicht.“' },
       ],
-      'Der Automat ist freiwillig. Wer es nicht gern düster mag, verpasst hier nichts von der Geschichte.',
+      'Der Automat ist freiwillig. Er ist düster, und wer sich darin erwischen lässt, bekommt einen kurzen Schreck. Von der Geschichte verpasst man hier nichts.',
     );
     if (pick !== 'auf') {
       await c.say(VT('“That is a perfectly good answer.”', 'Das ist eine völlig richtige Antwort.', 'soft'));
@@ -225,14 +228,21 @@ async function kette(c: ScriptCtx): Promise<void> {
   });
 }
 
-/** What V-TGM says while you play. */
-function kommentar(): (what: 'start' | 'auge' | 'blatt' | 'besuch' | 'alle') => string | null {
+/** What V-TGM says while you play. R-3MI watches too, through his fingers. */
+function kommentar(): (what: 'start' | 'auge' | 'blatt' | 'erwischt' | 'alle') => string | null {
   const said: Record<string, number> = {};
   const lines: Record<string, string[]> = {
     start: ['V-TGM: “It is supposed to be dark.” (Das soll so dunkel sein.)'],
     auge: ['V-TGM: “There. That is my favourite part.” (Da. Das ist meine Lieblingsstelle.)', 'R-3MI: „Es GUCKT! Es GUCKT schon wieder!“', 'V-TGM: “It is only checking its post.” (Es sieht nur nach seiner Post.)'],
     blatt: ['V-TGM: “Good. It has been looking for that one.” (Gut. Danach hat es gesucht.)', 'R-3MI: „Ich guck nicht hin! Sag mir, wenn es vorbei ist!“'],
-    besuch: ['V-TGM: “It is not angry. It is disappointed.” (Es ist nicht wütend. Es ist enttäuscht.)', 'V-TGM: “It has walked this corridor for years.” (Es geht seit Jahren durch diesen Gang.)'],
+    erwischt: [
+      'V-TGM: “It filed you. Under ‘incomplete’.” (Es hat dich abgeheftet. Unter „unvollständig“.)',
+      'R-3MI: „Ich hab’s GESAGT! Ich hab gesagt, es GUCKT nicht nur!“',
+      'V-TGM: “Strictly speaking, you are a document now. It suits you.” (Streng genommen bist du jetzt ein Dokument. Es steht dir.)',
+      'V-TGM: “It walks half as fast as you do. I would use that.” (Es geht halb so schnell wie du. Ich würde das ausnutzen.)',
+      'R-3MI: „Bei mir ging das immer viel schneller! Ich war immer SOFORT abgeheftet!“',
+      'V-TGM: “It has a very large folder. Do not worry about space.” (Es hat einen sehr großen Ordner. Mach dir um den Platz keine Sorgen.)',
+    ],
     alle: ['V-TGM: “Now you have everything it ever wanted. Go and see it.” (Jetzt hast du alles, was es je wollte. Geh zu ihm hin.)'],
   };
   return (what) => {

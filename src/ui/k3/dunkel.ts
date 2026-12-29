@@ -1,11 +1,12 @@
 /**
  * DUNKELPROTOKOLL, the spin-off nobody dared to release: a dark maze in first person, seen
  * by lightning. Everything moves only when the player does. What hunts them has a red eye, a
- * clipboard and a perfectly reasonable request.
+ * clipboard and a perfectly reasonable request. Whoever it reaches with an incomplete form
+ * gets filed: the one fright in the whole game, announced before anybody sits down to play.
  */
 
 import { C } from '../../art/palette';
-import { act, AHEAD, ALL_PAGES, distances, lightning, MAZE, PAGE_AT, SIZE, startOf, wall, type Act, type Dark } from '../../game/puzzles/k3/dunkel';
+import { act, AHEAD, ALL_PAGES, eyeAhead, gap, lightning, MAZE, PAGE_AT, safePlan, SIZE, startOf, wall, type Act, type Dark } from '../../game/puzzles/k3/dunkel';
 import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { disc, helpOf, ring, zahl, type BoardOpts } from '../k2/draw';
 import { bayer } from '../../art/dither';
@@ -21,7 +22,7 @@ export interface DunkelOpts extends BoardOpts {
   /** Lightning may flash the whole picture. */
   flicker: boolean;
   /** V-TGM watches; called when something happens for the first time. */
-  comment: (what: 'start' | 'auge' | 'blatt' | 'besuch' | 'alle') => string | null;
+  comment: (what: 'start' | 'auge' | 'blatt' | 'erwischt' | 'alle') => string | null;
   onChange: (visits: number) => void;
   onSolved: () => void;
 }
@@ -33,24 +34,18 @@ const FACING = ['NORDEN', 'OSTEN', 'SÜDEN', 'WESTEN'];
 const RAMP = [C.VOID, C.S1, C.S2, C.S3, C.S4, C.S5, C.S6, C.S7, C.S8, C.S9];
 
 export function dunkelPanel(o: DunkelOpts): PixelPanel {
-  let d: Dark = { ...startOf(), visits: o.visits };
+  let d: Dark = startOf(o.visits);
   let done = false;
+  /** When it caught the player (clock time), or 0. */
+  let caughtAt = 0;
+  const shock = () => (o.reducedMotion ? 0 : 650);
   let note: [string, 'ok' | 'err'] | null = null;
   let comment = o.comment('start');
   let flash = o.reducedMotion || !o.flicker ? 0 : performance.now();
   let sawEye = false;
 
-  /** How far the unit is along the way we are looking, or 0. */
-  function eyeAt(): number {
-    const [dx, dy] = AHEAD[d.dir];
-    for (let k = 1; k < 9; k++) {
-      const x = d.x + dx * k;
-      const y = d.y + dy * k;
-      if (wall(x, y)) return 0;
-      if (x === d.vx && y === d.vy) return k;
-    }
-    return 0;
-  }
+  /** How far the unit is along the way we are looking, if it can be seen, or 0. */
+  const eyeAt = (): number => eyeAhead(d);
 
   function view(b: Buf, t: number): void {
     const { x: X, y: Y, w: vw, h: vh } = VIEW;
@@ -170,6 +165,59 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
     px(b, cx, y + h * 0.15, C.PEACH);
   }
 
+  /**
+   * Caught. For a moment there is nothing in the picture but the eye; then the file card. Without
+   * motion the card comes at once, and nothing flashes if flashing is switched off.
+   */
+  function fright(b: Buf, t: number): void {
+    const { x: X, y: Y, w: vw, h: vh } = VIEW;
+    const since = performance.now() - caughtAt;
+    const cx = X + vw / 2;
+    const cy = Y + vh / 2;
+    if (since < shock()) {
+      const k = since / shock();
+      const jolt = Math.round(Math.sin(since / 14) * 3 * (1 - k));
+      rect(b, X, Y, vw, vh, o.flicker && since < 90 ? C.RED_D : C.VOID);
+      // The body fills the corridor; the eye is all there is to look at.
+      for (let j = 0; j < vh; j++) {
+        const r = 30 + (j / vh) * 34;
+        rect(b, Math.max(X, cx + jolt - r), Y + j, Math.min(vw, r * 2), 1, j < vh * 0.62 ? C.S2 : C.S1);
+      }
+      const r = 17 + k * 5;
+      disc(b, cx + jolt, cy - 4, r + 7, C.VOID);
+      ring(b, cx + jolt, cy - 4, r + 6, C.RED_D);
+      ring(b, cx + jolt, cy - 4, r + 3, C.RED_D);
+      disc(b, cx + jolt, cy - 4, r, C.RED);
+      disc(b, cx + jolt, cy - 4, r * 0.55, C.SALMON);
+      disc(b, cx + jolt - r * 0.3, cy - 4 - r * 0.3, r * 0.16, C.WHITE);
+      disc(b, cx + jolt, cy - 4, r * 0.2, C.VOID);
+      frame(b, X - 1, Y - 1, vw + 2, vh + 2, C.RED);
+      return;
+    }
+    // Filed.
+    rect(b, X, Y, vw, vh, C.VOID);
+    dither(b, X, Y, vw, vh, C.VOID, C.S1, 0.3);
+    const n = [1, 2, 4].filter((p) => d.pages & p).length;
+    // A pale index card with a folder tab: black type, and red only where the office itself got emotional.
+    rect(b, X + 18, Y + 8, 36, 9, C.OCHRE);
+    frame(b, X + 18, Y + 8, 36, 9, C.VOID);
+    textC(b, 'ABLAGE', X + 36, Y + 10, C.VOID);
+    bevel(b, X + 12, Y + 16, vw - 24, vh - 30, C.S10, C.WHITE, C.S7, C.VOID);
+    textC(b, 'VORGANG ABGELEHNT', cx, Y + 24, C.RED_D);
+    rect(b, X + 22, Y + 33, vw - 44, 1, C.S6);
+    textC(b, 'FORMULAR 7-B UNVOLLSTÄNDIG', cx, Y + 39, C.VOID);
+    textC(b, `${n} VON 3 BLÄTTERN`, cx, Y + 48, C.VOID);
+    rect(b, X + 22, Y + 57, vw - 44, 1, C.S6);
+    textC(b, 'DU WURDEST ABGEHEFTET.', cx, Y + 63, C.RED_D);
+    // The stamp, slightly crooked, and a small red eye that has already turned to the next file.
+    frame(b, cx + 20, Y + 71, 36, 11, C.RED);
+    frame(b, cx + 21, Y + 72, 34, 9, C.RED);
+    textC(b, 'ERLEDIGT', cx + 38, Y + 74, C.RED);
+    ring(b, X + 30, Y + 77, 4 + (o.reducedMotion ? 0 : Math.sin(t / 300)), C.RED_D);
+    disc(b, X + 30, Y + 77, 2, C.RED);
+    frame(b, X - 1, Y - 1, vw + 2, vh + 2, C.RED_D);
+  }
+
   function map(b: Buf): void {
     const { x, y, c } = MAP;
     text(b, 'KARTE', x, y - 9, C.S7);
@@ -185,7 +233,8 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
       if (d.pages & (1 << k)) return;
       if (d.seen.has(py0 * SIZE + px0)) rect(b, x + px0 * c + 1, y + py0 * c + 1, 3, 3, C.WHITE);
     });
-    if (eyeAt() && (lightning(d) || eyeAt() === 1)) rect(b, x + d.vx * c + 1, y + d.vy * c + 1, 3, 3, C.RED);
+    // The red eye where it was last seen: bright while it is in view or a flash shows it, faded afterwards.
+    if (d.spot >= 0) rect(b, x + (d.spot % SIZE) * c + 1, y + Math.floor(d.spot / SIZE) * c + 1, 3, 3, lightning(d) || eyeAt() ? C.RED : C.RED_D);
     const mx = x + d.x * c + 2;
     const my = y + d.y * c + 2;
     rect(b, mx - 1, my - 1, 3, 3, C.CYAN);
@@ -200,13 +249,19 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
     const left = (4 - (d.steps % 4)) % 4;
     text(b, 'BLITZ', x, y + SIZE * c + 32, C.S7);
     for (let k = 0; k < 4; k++) rect(b, x + 24 + k * 5, y + SIZE * c + 32, 3, 5, k < 4 - left ? C.AMBER : C.S2);
+    // How many steps away it is. One can always hear that, in a corridor like this.
+    const far = gap(d);
+    const col = d.pages === ALL_PAGES ? C.MINT : far <= 2 ? C.RED : far <= 5 ? C.AMBER : C.S7;
+    text(b, 'ABSTAND', x, y + SIZE * c + 42, C.S7);
+    text(b, `${far}`, x + 32, y + SIZE * c + 42, far <= 2 && d.pages !== ALL_PAGES && !o.reducedMotion && Math.floor(performance.now() / 300) % 2 ? C.SALMON : col);
   }
 
   function draw(b: Buf, t: number, focus: string | null): void {
     rect(b, 0, 0, W, H, C.VOID);
     text(b, 'DUNKELPROTOKOLL', 5, 3, C.RED);
     text(b, `BLICK NACH ${FACING[d.dir]}`, 74, 3, C.S7);
-    view(b, t);
+    if (caughtAt) fright(b, t);
+    else view(b, t);
     map(b);
     ORDER.forEach((a, i) => {
       const r = btn(i);
@@ -241,8 +296,25 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
 
   const hits = (): Hit[] => ORDER.map((a, i): Hit => ({ id: `a.${a}`, ...btn(i), label: NAME[a], disabled: done, onClick: () => press(a) }));
 
+  /** Back to the door, with nothing in one's hands. */
+  function again(): void {
+    caughtAt = 0;
+    d = startOf(d.visits);
+    note = null;
+    comment = null;
+    sawEye = false;
+    flash = o.reducedMotion || !o.flicker ? 0 : performance.now();
+    o.sfx('step', { volume: 0.5 });
+    panel.update();
+  }
+
   function press(a: Act): void {
     if (done) return;
+    if (caughtAt) {
+      // The fright has to be seen before a hurried key can skip it.
+      if (performance.now() - caughtAt > shock() + 350) again();
+      return;
+    }
     const was = lightning(d);
     const r = act(d, a);
     d = r.d;
@@ -263,10 +335,12 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
       note = [`Blatt ${n} von 3! ${['Oben steht „Formular 7-B, Original“.', 'Darauf steht „Durchschlag für die Akten“.', 'Darauf steht „Durchschlag für den Durchschlag“. Jetzt ist es vollständig.'][n - 1]}`, 'ok'];
       comment = o.comment(n === 3 ? 'alle' : 'blatt');
       o.sfx('paper', { volume: 0.7 });
-    } else if (r.what === 'unvollstaendig') {
-      note = [`Es steht direkt vor dir. Das rote Auge kommt näher. „DAS FORMULAR IST UNVOLLSTÄNDIG“, sagt es und geht wieder. ${d.visits > 1 ? 'Es klingt langsam etwas traurig.' : 'Die Tür macht es leise zu.'}`, 'err'];
-      comment = o.comment('besuch');
-      o.sfx('organ', { volume: 0.5 });
+    } else if (r.what === 'erwischt') {
+      const n = [1, 2, 4].filter((k) => d.pages & k).length;
+      caughtAt = performance.now();
+      note = [`Es hat dich erwischt, und dein Formular war unvollständig: ${n === 0 ? 'kein einziges Blatt' : n === 1 ? 'ein Blatt von dreien' : 'zwei Blätter von dreien'}. Du wurdest abgeheftet. Drück eine Richtung, dann fängst du an der Tür noch einmal an.`, 'err'];
+      comment = o.comment('erwischt');
+      o.sfx('schreck', { volume: o.reducedMotion ? 0.55 : 0.9 });
       o.onChange(d.visits);
     } else if (r.what === 'unterschrieben') {
       done = true;
@@ -288,18 +362,30 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
     const e = eyeAt();
     if (!note && e && (lightning(d) || e === 1)) out.push([`Da vorn leuchtet ein rotes Auge, ${e === 1 ? 'genau vor dir' : `${zahl(e)} Schritte entfernt`}.`, 'err']);
     const n = [1, 2, 4].filter((k) => d.pages & k).length;
+    const far = gap(d);
+    if (!caughtAt && d.pages !== ALL_PAGES && far <= 2 && !e) out.push([`Du hörst es. Es ist ${far === 1 ? 'einen Schritt' : 'zwei Schritte'} entfernt.`, 'err']);
     if (!out.length) out.push(d.pages === ALL_PAGES ? 'Du hast alle drei Blätter. Jetzt musst du nicht mehr weglaufen. Bleib stehen und lass es kommen!' : n ? `Noch ${zahl(3 - n, 'ein')} ${n === 2 ? 'Blatt' : 'Blätter'}. Irgendwo tropft es.` : 'Es ist dunkel, und es regnet. In diesem Gang liegen drei Blätter Papier.');
     return out;
   }
 
   function helpText(stage: number): string {
-    if (stage === 1) return 'Bei jedem vierten Schritt blitzt es, und du siehst den ganzen Gang. Drehen kostet keinen Schritt. Du kannst dich also bei jedem Blitz in Ruhe einmal im Kreis umsehen!';
-    if (stage === 2) return 'Die drei Blätter liegen in drei verschiedenen Ecken: oben rechts, unten rechts und unten links. Und was dich da verfolgt, will nur ein vollständiges Formular. Weh tut es nicht.';
-    if (d.pages === ALL_PAGES) return 'Du hast alles. Warte einfach, bis es bei dir ist.';
-    const left = PAGE_AT.filter((_, k) => !(d.pages & (1 << k)));
-    const far = left.map((p) => ({ p, f: distances(p[0], p[1]) })).sort((a, b) => a.f[d.y * SIZE + d.x] - b.f[d.y * SIZE + d.x])[0];
-    const dir = AHEAD.findIndex(([dx, dy]) => !wall(d.x + dx, d.y + dy) && far.f[(d.y + dy) * SIZE + d.x + dx] < far.f[d.y * SIZE + d.x]);
-    return `Zum nächsten Blatt sind es ${far.f[d.y * SIZE + d.x]} Schritte. Geh jetzt nach ${FACING[dir][0] + FACING[dir].slice(1).toLowerCase()}.`;
+    if (caughtAt) return 'Es geht halb so schnell wie du, und es nimmt immer den kürzesten Weg zu dir. Lauf also nicht in eine Sackgasse, solange ABSTAND klein ist: Lock es erst weg, zum Beispiel einmal um den großen Ring herum.';
+    if (stage === 1) return 'Bei jedem vierten Schritt blitzt es. Dann siehst du den ganzen Gang vor dir, und auf der Karte erscheint das rote Auge, egal wo es gerade ist. Drehen kostet keinen Schritt. ABSTAND zählt, wie viele Schritte es noch von dir entfernt ist.';
+    if (stage === 2) return 'Die drei Blätter liegen in drei Ecken: oben rechts, unten rechts und unten links. Zwei davon liegen in kurzen Sackgassen. Geh da nur hinein, wenn ABSTAND mindestens 4 zeigt, sonst steht es am Ausgang, bevor du wieder draußen bist.';
+    if (d.pages === ALL_PAGES) return 'Du hast alles. Warte einfach, bis es bei dir ist. Jetzt will es nur noch unterschreiben.';
+    const plan = safePlan(d);
+    if (!plan) return 'Von hier aus erwischt es dich auf jeden Fall. Das gehört dazu. Danach fängst du an der Tür noch einmal an.';
+    const dir = (() => {
+      let q = d.dir as number;
+      for (const a of plan) {
+        if (a === 'vor') return q;
+        if (a === 'warten') return -1;
+        q = (q + (a === 'links' ? 3 : 1)) % 4;
+      }
+      return -1;
+    })();
+    const steps = plan.filter((a) => a === 'vor' || a === 'warten').length;
+    return dir < 0 ? `Bleib jetzt einen Schritt lang stehen. Auf dem sicheren Weg sind es dann noch ${steps - 1} Schritte.` : `Der sichere Weg: Geh jetzt nach ${FACING[dir][0] + FACING[dir].slice(1).toLowerCase()}. Insgesamt sind es noch ${steps} Schritte.`;
   }
 
   const help = helpOf(o, helpText);
@@ -310,17 +396,17 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
     aria: 'Dunkelprotokoll: ein dunkler Irrgang aus der Ich-Perspektive',
     w: W,
     h: H,
-    goal: () => 'Finde die drei Blätter in dem dunklen Gang. Und dann finde heraus, was das rote Auge eigentlich von dir will.',
+    goal: () => 'Sammle die drei Blätter ein, bevor das rote Auge dich erreicht. Und dann finde heraus, was es eigentlich von dir will.',
     steps: () => [
       'Geh vorwärts oder dreh dich um. Nichts bewegt sich, solange du keinen Schritt machst.',
-      'Bei jedem vierten Schritt blitzt es. Dann siehst du den ganzen Gang, sonst nur das nächste Feld.',
-      'Was du gesehen hast, zeichnet die Karte rechts mit.',
-      'Du kannst hier nicht verlieren. Es fühlt sich nur so an.',
+      'Bei jedem vierten Schritt blitzt es. Dann siehst du den ganzen Gang vor dir, und die Karte zeigt, wo das rote Auge gerade ist.',
+      'Das rote Auge kommt dir nach, halb so schnell wie du. ABSTAND zeigt, wie viele Schritte es noch entfernt ist.',
+      'Erreicht es dich, bevor du alle drei Blätter hast, wirst du abgeheftet und fängst an der Tür noch einmal an.',
     ],
     draw,
     hits,
     readout,
-    actions: () => [],
+    actions: () => (caughtAt && !done ? [{ id: 'neu', label: 'Noch einmal von der Tür', primary: true, onClick: again }] : []),
     help,
     onClose: o.onClose,
     reducedMotion: o.reducedMotion,

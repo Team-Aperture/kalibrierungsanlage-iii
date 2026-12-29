@@ -58,6 +58,7 @@ export type SfxName =
   | 'raise'
   | 'organ'
   | 'thunder'
+  | 'schreck'
   | 'fuse'
   | 'knock'
   | 'win8'
@@ -493,6 +494,12 @@ export class AudioEngine {
       case 'thunder':
         this.burst(t, 1.6, 0.3 * v, 'lowpass', 240, 0.7, out, 50);
         this.burst(t + 0.12, 0.5, 0.12 * v, 'lowpass', 500, 0.7, out, 120);
+        break;
+      case 'schreck':
+        // The one loud moment in the whole game, and it is over at once: a cluster that falls, a slam and a hiss.
+        for (const m of [45, 46, 52, 57, 58, 63]) this.tone('sawtooth', 440 * 2 ** ((m - 69) / 12), 440 * 2 ** ((m - 72) / 12), t, 0.6, 0.028 * v, out, 0.004);
+        this.burst(t, 0.22, 0.2 * v, 'highpass', 1800, 0.8, out);
+        this.burst(t, 0.55, 0.28 * v, 'lowpass', 200, 0.7, out, 60);
         break;
       case 'fuse':
         this.burst(t, 0.09, 0.05 * v, 'highpass', 4200, 0.8, out);

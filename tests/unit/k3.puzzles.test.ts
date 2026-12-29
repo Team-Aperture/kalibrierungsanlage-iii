@@ -458,21 +458,130 @@ describe('DUNKELPROTOKOLL', () => {
     expect(D.PAGE_AT).toHaveLength(3);
   });
 
-  it('a visit costs nothing: pages stay, and three pages always end in a signature', () => {
+  it('whoever is reached with an incomplete form is filed, and that run is over', () => {
+    // Standing still at the door: the eye walks half as fast, so it needs two steps for each of the nine cells.
     let d = D.startOf();
-    // Walks at random (repeatably) until all pages are there, then waits.
-    let seed = 7;
-    const rnd = (n: number) => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) >> 16) % n;
-    let best = 0;
-    for (let i = 0; i < 40_000 && d.pages !== D.ALL_PAGES; i++) {
-      const before = d.pages;
-      d = D.act(d, (['vor', 'vor', 'links', 'rechts'] as const)[rnd(4)]).d;
-      expect(d.pages & before).toBe(before);
-      best = Math.max(best, d.visits);
+    expect(D.gap(d)).toBe(9);
+    let n = 0;
+    let last: D.Happening = null;
+    while (!d.caught && n < 60) {
+      const before = D.gap(d);
+      const r = D.act(d, 'warten');
+      d = r.d;
+      last = r.what;
+      n++;
+      expect(before - D.gap(d), `step ${n}`).toBe(n % 2 === 0 ? 1 : 0);
+    }
+    expect(n).toBe(18);
+    expect(last).toBe('erwischt');
+    expect(d.visits).toBe(1);
+    expect(d.signed).toBe(false);
+    // Nothing moves any more.
+    expect(D.act(d, 'vor').d).toBe(d);
+    expect(D.act(d, 'links').d).toBe(d);
+    // The next run starts at the door with empty hands, and remembers how often it has happened.
+    const next = D.startOf(d.visits);
+    expect([next.x, next.y, next.pages, next.caught, next.visits]).toEqual([D.startOf().x, D.startOf().y, 0, false, 1]);
+  });
+
+  it('running to the nearest page without ever looking back gets caught', () => {
+    let d = D.startOf();
+    for (let i = 0; i < 400 && !d.caught && !d.signed; i++) {
+      if (d.pages === D.ALL_PAGES) {
+        d = D.act(d, 'warten').d;
+        continue;
+      }
+      const here = d.y * D.SIZE + d.x;
+      const far = D.PAGE_AT.filter((_, k) => !(d.pages & (1 << k)))
+        .map(([x, y]) => D.distances(x, y))
+        .sort((a, b) => a[here] - b[here])[0];
+      const dir = D.AHEAD.findIndex(([dx, dy]) => !D.wall(d.x + dx, d.y + dy) && far[(d.y + dy) * D.SIZE + d.x + dx] < far[here]);
+      d = D.act({ ...d, dir: dir as D.Facing }, 'vor').d;
+    }
+    expect(d.caught).toBe(true);
+    expect(d.pages).not.toBe(D.ALL_PAGES);
+  });
+
+  it('a careful player always gets through: there is a safe way from the door, and it really ends in a signature', () => {
+    const plan = D.safePlan(D.startOf())!;
+    expect(plan).not.toBeNull();
+    let d = D.startOf();
+    for (const a of plan) {
+      const r = D.act(d, a);
+      expect(r.what).not.toBe('wand');
+      d = r.d;
+      expect(d.caught).toBe(false);
+    }
+    expect(d.signed).toBe(true);
+    expect(d.pages).toBe(D.ALL_PAGES);
+    // The same question, answered by a search that shares nothing with the game but the map:
+    // the player moves, then on every second step the eye takes the first of north, east, south, west that brings it closest.
+    type S = { p: number; e: number; pages: number; odd: number };
+    const open = (c: number) => D.MAZE[Math.floor(c / D.SIZE)][c % D.SIZE] !== '#';
+    const around = (c: number) => [c - D.SIZE, c + 1, c + D.SIZE, c - 1].filter(open);
+    const dist = (to: number) => {
+      const out = new Map([[to, 0]]);
+      const q = [to];
+      for (const c of q) for (const n of around(c)) if (!out.has(n)) (out.set(n, out.get(c)! + 1), q.push(n));
+      return out;
+    };
+    const cell = (ch: string) => D.MAZE.join('').indexOf(ch);
+    const pageAt = ['1', '2', '3'].map(cell);
+    let front: S[] = [{ p: cell('S'), e: cell('V'), pages: 0, odd: 0 }];
+    const seen = new Set<string>();
+    let won = -1;
+    for (let n = 1; n < 200 && won < 0 && front.length; n++) {
+      const next: S[] = [];
+      for (const s of front)
+        for (const p of [s.p, ...around(s.p)]) {
+          const pages = s.pages | (pageAt.includes(p) ? 1 << pageAt.indexOf(p) : 0);
+          let e = s.e;
+          const odd = 1 - s.odd;
+          if (e !== p && odd === 0) {
+            const far = dist(p);
+            e = around(e).sort((a, b) => far.get(a)! - far.get(b)!)[0];
+          }
+          if (e === p) {
+            if (pages === 7) won = n;
+            continue;
+          }
+          const key = `${p}/${e}/${pages}/${odd}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          next.push({ p, e, pages, odd });
+        }
+      front = next;
+    }
+    expect(won).toBe(plan.filter((a) => a === 'vor' || a === 'warten').length);
+  });
+
+  it('with all three pages there is nothing to run from: it comes, and it signs', () => {
+    let d = D.startOf();
+    for (const a of D.safePlan(d)!) {
+      if (d.pages === D.ALL_PAGES) break;
+      d = D.act(d, a).d;
     }
     expect(d.pages).toBe(D.ALL_PAGES);
-    expect(best).toBeGreaterThan(0);
-    for (let i = 0; i < 80 && !d.signed; i++) d = D.act(d, 'warten').d;
+    let what: D.Happening = null;
+    for (let i = 0; i < 80 && !d.signed; i++) ({ d, what } = D.act(d, 'warten'));
     expect(d.signed).toBe(true);
+    expect(d.caught).toBe(false);
+    expect(what).toBe('unterschrieben');
+  });
+
+  it('a flash shows the eye on the map wherever it is; between flashes the map keeps the last place', () => {
+    let d = D.startOf();
+    expect(D.lightning(d)).toBe(true);
+    expect(d.spot).toBe(d.vy * D.SIZE + d.vx);
+    const first = d.spot;
+    d = D.act(d, 'warten').d;
+    d = D.act(d, 'warten').d;
+    // It has moved, no flash, and it is not in view: the map still shows where it was.
+    expect(d.vy * D.SIZE + d.vx).not.toBe(first);
+    expect(d.spot).toBe(first);
+    d = D.act(d, 'warten').d;
+    d = D.act(d, 'warten').d;
+    expect(D.lightning(d)).toBe(true);
+    expect(d.spot).toBe(d.vy * D.SIZE + d.vx);
   });
 });
