@@ -2,10 +2,14 @@
  * RÄTSEL 4 „Jedes Verb nur einmal“ as a point-and-click adventure: a picture, a bag, nine
  * verbs underneath and the sentence that is just being put together. Without a verb a click
  * only looks, and looking is free.
+ *
+ * Nothing has to be found out by spending a verb: the hint booklet under the picture lists
+ * every step of the act and every verb that could do it, and before a verb is used up the
+ * game says so and waits for a second tap. Which verb goes where is all there is to work out.
  */
 
 import { C } from '../../art/palette';
-import { DEED, DONE, NOTHING, SCENE_GOAL, SCENE_TITLE, SHRUG, THING, VERB_NAME, WHY } from '../../content/k3/knut';
+import { DEED, DONE, HEFT, HEFT_SEITE, HEFT_VERB, NOTHING, SCENE_GOAL, SCENE_TITLE, SHRUG, THING, VERB_NAME, WHY } from '../../content/k3/knut';
 import { bag, deedFor, doIt, isDone, replay, SCENES, solve, visible, type Move, type Play, type Verb } from '../../game/puzzles/k3/verben';
 import { bevel, dither, frame, line, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { disc, helpOf, ring, zahl, type BoardOpts } from '../k2/draw';
@@ -68,6 +72,9 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
   let done = false;
   let note: [string, 'ok' | 'err'] | string | null = null;
   let pop = 0;
+  /** A click that would really do something, waiting for the second tap that spends its verb. */
+  let armed: Move | null = null;
+  const sameMove = (a: Move | null, z: Move) => !!a && a[0] === z[0] && a[1] === z[1] && (a[2] ?? '') === (z[2] ?? '');
 
   const scene = () => SCENES[round];
   const play = () => replay(scene(), moves)!;
@@ -346,6 +353,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     if (done) return;
     const own = isItem(id);
     if (!verb) {
+      armed = null;
       note = THING[id].look;
       o.sfx('blip', { volume: 0.4 });
       panel.update();
@@ -353,6 +361,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     }
     // Two verbs need something from the bag first.
     if ((verb === 'gib' || verb === 'benutze') && own && item !== id) {
+      armed = null;
       if (item) {
         note = `${cap(THING[item].den)} und ${THING[id].den}? Das gibt nur Krümel.`;
         item = id;
@@ -371,10 +380,18 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     }
     if (item === id) {
       item = null;
+      armed = null;
       panel.update();
       return;
     }
     attempt(item ? [verb, id, item] : [verb, id]);
+  }
+
+  /** Which step of the booklet a deed belongs to (1 …), or 0 if the booklet does not know it. */
+  function page(m: Move): number {
+    const s = scene();
+    const d = deedFor(s, play(), m);
+    return d ? HEFT[s.id].findIndex((h) => d.then.includes(h.fact)) + 1 : 0;
   }
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 
@@ -382,11 +399,22 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     const s = scene();
     const p = play();
     const q = doIt(s, p, m);
+    if (q && !sameMove(armed, m)) {
+      // It would work. Nothing is spent yet: say what it costs, and wait for the second tap.
+      armed = m;
+      const n = page(m);
+      const where = n ? `Im Lösungsheft ist das Schritt ${n}.` : 'Im Lösungsheft steht davon allerdings nichts.';
+      note = `Das würde klappen, und es verbraucht „${VERB_NAME[m[0]]}“. ${where} Tipp noch einmal darauf, wenn Knut es ${n ? '' : 'trotzdem '}tun soll.`;
+      o.sfx('blip', { volume: 0.6 });
+      panel.update();
+      return;
+    }
     if (q) {
       note = [DEED[`${s.id}:${m.join(':')}`] ?? 'Es klappt!', 'ok'];
       moves = [...moves, m];
       verb = null;
       item = null;
+      armed = null;
       o.sfx(isDone(s, q) ? 'win8' : 'tink', { volume: 0.7 });
       o.onChange(round, moves);
       if (isDone(s, q)) finish();
@@ -400,6 +428,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     if (near && miss) note = miss[0] === '!' ? DONE[moves.length % DONE.length] : (WHY[`${s.id}:${miss}`] ?? 'Noch nicht.');
     else note = NOTHING[m.join(':')] ?? NOTHING[`${v}:${to}`] ?? SHRUG[v][(to.length + moves.length) % 2];
     item = null;
+    armed = null;
     o.sfx('bump', { volume: 0.35 });
     panel.update();
   }
@@ -418,6 +447,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
         moves = [];
         verb = null;
         item = null;
+        armed = null;
         note = null;
         done = false;
         o.onChange(round, []);
@@ -434,7 +464,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     if (note) out.push(note);
     if (done) return out;
     const left = s.verbs.length - p.used.size;
-    if (!note) out.push(verb ? (verb === 'gib' ? 'Tipp auf etwas in der Tasche, dann auf den, der es bekommen soll.' : verb === 'benutze' ? 'Tipp auf etwas in der Tasche und dann auf ein Ding im Bild. Oder gleich auf das Ding.' : 'Tipp jetzt auf ein Ding im Bild.') : 'Wähl ein Verb und tipp dann auf etwas im Bild. Ohne Verb schaust du dich nur um, das kostet nichts.');
+    if (!note) out.push(verb ? (verb === 'gib' ? 'Tipp auf etwas in der Tasche, dann auf den, der es bekommen soll.' : verb === 'benutze' ? 'Tipp auf etwas in der Tasche und dann auf ein Ding im Bild. Oder gleich auf das Ding.' : 'Tipp jetzt auf ein Ding im Bild.') : 'Wähl ein Verb und tipp dann auf etwas im Bild. Ohne Verb schaust du dich nur um, das kostet nichts. Was zu tun ist, steht im Lösungsheft.');
     if (!solve(s, p)) out.push([`Da fehlt jetzt ein Verb. ${left ? `Mit den ${zahl(left)}, die noch da sind,` : 'So'} kommt Knut nicht mehr ans Ziel.`, 'err']);
     else if (moves.length) out.push(`Noch ${zahl(left, 'ein')} ${left === 1 ? 'Verb' : 'Verben'} übrig.`);
     return out;
@@ -444,15 +474,15 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     const s = scene();
     if (stage === 1)
       return [
-        'Zwei Dinge in diesem Flur wollen, dass man daran zieht. „Ziehe“ gibt es aber nur einmal. Bei welchem der beiden bringt es dich weiter?',
-        'Vieles geht auf zwei Arten. Such zuerst die Schritte, für die es nur ein einziges Verb gibt. Diese Verben darfst du nirgendwo anders ausgeben.',
-        'Hier brauchst du alle neun Verben, jedes genau einmal. Fang hinten an: Welches Verb dreht den Schlüssel im Schloss? Das ist damit vergeben. Dann der Schritt davor.',
+        'Im Lösungsheft stehen drei Schritte. Für zwei davon kennt es nur ein einziges Verb. Diese beiden Verben sind damit vergeben. Was bleibt dann für die Fußmatte?',
+        'Such im Lösungsheft zuerst die Schritte, für die es nur ein einziges Verb gibt. Diese Verben darfst du nirgendwo anders ausgeben. Was bleibt dann noch für die Möwe und fürs Wecken?',
+        'Neun Schritte, neun Verben, jedes genau einmal. Fang mit den Schritten an, für die das Lösungsheft nur ein Verb kennt: Gemälde, Haken und Schloss. Streich diese drei Verben in Gedanken überall sonst durch.',
       ][round];
     if (stage === 2)
       return [
-        'Die Schublade hilft dir gar nicht. Der Schlüssel liegt unter der Matte, und nehmen musst du ihn auch noch können.',
-        'Die Laterne geht nur mit „Drücke“ an, also muss der Fährmann anders geweckt werden. „Gib“ brauchst du für die Laterne, also bekommt die Möwe kein Brot. Und „Rede“ hebst du dir für den Fährmann auf.',
-        '„Benutze“ ist für das Schloss. Also muss der Schrank mit „Öffne“ aufgehen, also die Falltür mit „Ziehe“, also das Fass mit „Drücke“, also das Fenster mit … und so weiter, bis zum Papagei.',
+        'NIMM brauchst du für den Schlüssel und BENUTZE für die Tür. Für die Fußmatte bleibt also nur ZIEHE. Die Schublade bleibt zu.',
+        'Die Laterne geht nur mit DRÜCKE an, also weckst du den Fährmann mit ZIEHE an der Glocke. GIB brauchst du für die Laterne und REDE für den Fährmann. Für die Möwe bleibt also nur ÖFFNE: die Fischkiste.',
+        'BENUTZE ist für das Schloss. Also geht der Schrank mit ÖFFNE auf, also die Falltür mit ZIEHE, also das Fass mit DRÜCKE, also das Fenster mit SCHLIESSE. SCHAU gehört dem Gemälde. Für den Papagei bleibt GIB und für den Wirt REDE.',
       ][round];
     const way = solve(s, play());
     if (!way) {
@@ -468,6 +498,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     moves = moves.slice(0, Math.max(0, moves.length - n));
     verb = null;
     item = null;
+    armed = null;
     note = null;
     o.sfx('click');
     o.onChange(round, moves);
@@ -485,11 +516,25 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     h: H,
     goal: () => SCENE_GOAL[round],
     steps: () => [
-      'Wähl unten ein Verb und tipp dann auf etwas im Bild oder in der Tasche.',
-      'Jedes Verb funktioniert nur einmal. Sobald damit wirklich etwas passiert, ist es verbraucht.',
+      'Wähl ein Verb und tipp dann auf etwas im Bild oder in der Tasche.',
+      'Jedes Verb funktioniert nur einmal. Bevor eins verbraucht wird, sagt das Spiel Bescheid und wartet auf einen zweiten Tipp.',
       'Passiert nichts, kostet es auch nichts. Du darfst also jeden Unsinn ausprobieren.',
-      'Vieles lässt sich auf zwei Arten lösen. Heb die Verben, die du später brauchst, gut auf!',
+      'Im Lösungsheft steht, was Knut erledigen muss und welche Verben dafür taugen. Verteil sie so, dass jedes genau einmal gebraucht wird.',
     ],
+    book: () => {
+      // What has been brought about so far, and with which verb.
+      const s = scene();
+      const by = new Map<string, Verb>();
+      let p: Play = replay(s, [])!;
+      for (const m of moves) {
+        for (const f of deedFor(s, p, m)!.then) if (f[0] !== '!' && !by.has(f)) by.set(f, m[0]);
+        p = doIt(s, p, m)!;
+      }
+      return {
+        title: HEFT_SEITE[round],
+        lines: HEFT[s.id].map((h) => (by.has(h.fact) ? { text: `${h.text.split(':')[0]}. Erledigt mit ${HEFT_VERB[by.get(h.fact)!]}.`, done: true } : { text: h.text })),
+      };
+    },
     draw,
     hits,
     readout,
@@ -506,11 +551,14 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
           onClick: () => {
             verb = verb === v ? null : v;
             item = null;
+            armed = null;
             note = null;
             o.sfx('blip', { volume: 0.5 });
             panel.update();
           },
         })),
+        // Always there, right under the verbs, so that nothing jumps when it wakes up.
+        { id: 'tun', label: '▸ Knut soll das tun', group: 'board' as const, primary: !!armed, disabled: !armed || done, onClick: () => armed && attempt(armed) },
         { id: 'undo', label: '↶ Rückgängig', key: 'U', disabled: !moves.length || done, onClick: () => back(1) },
         { id: 'reset', label: 'Von vorn', disabled: !moves.length || done, onClick: () => back(moves.length) },
       ];
@@ -521,7 +569,6 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     animated: () => !o.reducedMotion || done,
     finishing: () => done,
   });
-  void deedFor;
   return panel;
 }
 export type { Ink };

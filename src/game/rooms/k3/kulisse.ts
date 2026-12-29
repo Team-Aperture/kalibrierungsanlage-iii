@@ -61,6 +61,9 @@ async function intro(c: ScriptCtx): Promise<void> {
       CR('„Dafür braucht der hier zweihundert Seiten.“', 'staunen'),
       H1('„Entschuldigung.“', 'erstaunt'),
       CR('„Nein, nein. Ich bin nur beeindruckt.“', 'freude'),
+      CR('„Das Lösungsheft liegt am Pult. Es kennt für fast alles zwei oder drei Wege. Es ist von vor dem Stromausfall. Es weiß nicht, dass man sich nur noch einen davon leisten kann.“', 'trocken'),
+      HZ('„Ein Heft, in dem die LÖSUNG steht? Ist das nicht GESCHUMMELT?“', 'erstaunt'),
+      CR('„Das Heft kostete früher extra. Wer dafür bezahlt hat, hat nicht geschummelt. Der hat investiert.“', 'trocken'),
       ZO('„Dann lass ich euch mal spielen! Ich mal ganz leise weiter!“', 'grin'),
     );
     c.actor('zottl')?.face(MALER.facing);

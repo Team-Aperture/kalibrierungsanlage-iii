@@ -222,6 +222,13 @@ muss ein Teil auf Verdacht einbauen und abwarten.
 
 **4 · Neun Verben.** Welche Dinge man tun muss, ist eindeutig. Die Reihenfolge ist es nur da, wo eins das andere voraussetzt.
 
+Niemand muss ein Verb ausgeben, um etwas herauszufinden. Unter dem Bild liegt das **Lösungsheft** des Spiels: Für jeden Akt
+steht dort jeder Schritt, den Knut erledigen muss, und jedes Verb, das dafür taugen würde. Das Heft ist von vor dem
+Stromausfall und weiß nicht, dass jedes Verb nur noch einmal hält. Wer es mit dem Bleistift liest, findet genau eine Verteilung
+(Schritte mit nur einem Verb zuerst, dann der Reihe nach streichen). Außerdem wird kein Verb aus Versehen verbraucht: Der erste
+Tipp sagt nur, dass es klappen würde, was es kostet und ob es im Heft steht, erst der zweite tut es. Was nicht im Heft steht
+(die Schublade, das Tau, Brot für den Fährmann), führt immer in eine Sackgasse, und das sagt das Spiel vorher.
+
 | Akt | Lösung |
 | --- | --- |
 | Knuts Flur | Ziehe Fußmatte · Nimm Schlüssel · Benutze Schlüssel mit Haustür |

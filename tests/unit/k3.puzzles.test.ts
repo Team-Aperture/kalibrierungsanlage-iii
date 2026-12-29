@@ -8,6 +8,7 @@ import * as K from '../../src/game/puzzles/k3/kontrast';
 import * as G from '../../src/game/puzzles/k3/gruft';
 import * as S from '../../src/game/puzzles/k3/spring';
 import * as V from '../../src/game/puzzles/k3/verben';
+import { HEFT, HEFT_VERB } from '../../src/content/k3/knut';
 import * as M from '../../src/game/puzzles/k3/mikro';
 import * as P from '../../src/game/puzzles/k3/passwort';
 import * as Z from '../../src/game/puzzles/k3/zuzweit';
@@ -311,6 +312,80 @@ describe('Rätsel 4: Jedes Verb nur einmal', () => {
     expect(V.solve(s, V.replay(s, [['ziehe', 'schublade']])!)).toBeNull();
     expect(V.validMoves(s, [['ziehe', 'matte'], ['ziehe', 'schublade']])).toBe(false);
     expect(V.validMoves(s, [['nimm', 'matte'], ['benutze', 'tuer', 'schluessel']])).toBe(false);
+  });
+
+  // ---- the hint booklet: with it nothing has to be found out by spending a verb
+  const CAPS = Object.values(HEFT_VERB);
+
+  it('the booklet lists every step of the way, and for each one every verb that could do it', () => {
+    for (const s of V.SCENES) {
+      const book = HEFT[s.id];
+      // Its steps are exactly what the one way to the end brings about: every deed of that way does one step of the booklet.
+      const way = V.solve(s)!;
+      let p = V.startOf(s);
+      const gained: string[] = [];
+      for (const m of way) {
+        const steps = V.deedFor(s, p, m)!.then.filter((f) => book.some((h) => h.fact === f));
+        expect(steps, `${s.id} ${m.join(' ')}`).toHaveLength(1);
+        gained.push(...steps);
+        p = V.doIt(s, p, m)!;
+      }
+      expect(book.map((h) => h.fact).sort(), s.id).toEqual(gained.sort());
+      expect(book, s.id).toHaveLength(s.verbs.length);
+      for (const h of book) {
+        // Every deed that brings the step about is named by its verb, and no verb is named that could not do it.
+        const can = new Set(s.deeds.filter((d) => d.then.includes(h.fact)).map((d) => HEFT_VERB[d.verb]));
+        const named = new Set(CAPS.filter((v) => new RegExp(`(^|[^A-ZÄÖÜ])${v}([^A-ZÄÖÜ]|$)`).test(h.text)));
+        expect([...named].sort(), `${s.id} ${h.fact}`).toEqual([...can].sort());
+        expect(h.text.length, h.text).toBeLessThanOrEqual(170);
+      }
+    }
+  });
+
+  it('read with a pencil, the booklet leaves exactly one way to hand out the verbs', () => {
+    for (const s of V.SCENES) {
+      // Each step needs one of its verbs, each verb can be given away once. (The spoon in the first act costs a second verb,
+      // which the booklet says; counting it as an ordinary way only makes this test stricter.)
+      const need = HEFT[s.id].map((h) => [...new Set(s.deeds.filter((d) => d.then.includes(h.fact)).map((d) => d.verb))]);
+      let ways = 0;
+      const pick: string[] = [];
+      let found: string[] = [];
+      const go = (i: number) => {
+        if (i === need.length) return void (ways++, (found = pick.slice()));
+        for (const v of need[i]) {
+          if (pick.includes(v)) continue;
+          pick.push(v);
+          go(i + 1);
+          pick.pop();
+        }
+      };
+      go(0);
+      expect(ways, s.id).toBe(1);
+      // And it is the way the game accepts.
+      const way = V.solve(s)!;
+      let p = V.startOf(s);
+      const real = new Map<string, string>();
+      for (const m of way) {
+        for (const f of V.deedFor(s, p, m)!.then) if (!f.startsWith('!')) real.set(f, m[0]);
+        p = V.doIt(s, p, m)!;
+      }
+      expect(found).toEqual(HEFT[s.id].map((h) => real.get(h.fact)));
+    }
+  });
+
+  it('whatever costs a verb without being in the booklet is a dead end, so the warning before it is true', () => {
+    for (const s of V.SCENES) {
+      const steps = new Set(HEFT[s.id].map((h) => h.fact));
+      const beside = s.deeds.filter((d) => !d.then.some((f) => steps.has(f)));
+      for (const d of beside) {
+        // Wherever it can be done at all, the act cannot be finished afterwards.
+        const m = (d.with ? [d.verb, d.to, d.with] : [d.verb, d.to]) as V.Move;
+        const after = V.doIt(s, V.startOf(s), m);
+        if (after) expect(V.solve(s, after), `${s.id} ${m.join(' ')}`).toBeNull();
+      }
+    }
+    // There are such things in the first two acts (the drawer, the rope, bread for the ferryman).
+    expect(V.SCENES[1].deeds.filter((d) => !d.then.some((f) => HEFT.hafen.some((h) => h.fact === f)))).toHaveLength(2);
   });
 });
 

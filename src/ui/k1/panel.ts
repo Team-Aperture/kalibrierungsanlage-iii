@@ -169,6 +169,8 @@ export interface PanelSpec {
   readout: () => Array<string | [string, 'ok' | 'err']>;
   /** What has been said or found out, always in view right under the board. */
   notes?: () => Array<string | [string, 'ok' | 'err']>;
+  /** A list to tick off, kept right under the readout: what has to be done, and what is done already. */
+  book?: () => { title: string; lines: Array<{ text: string; done?: boolean }> };
   actions: () => Action[];
   help?: HelpSpec;
   onClose: () => void;
@@ -218,6 +220,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const actionRow = h('div', { class: 'button-row' });
   const boardActions = h('div', { class: 'board-actions' });
   const notesEl = spec.notes ? h('div', { class: 'notes' }) : null;
+  const bookEl = spec.book ? h('div', { class: 'book' }) : null;
   const helpBtn = spec.help ? button('', () => revealHelp(), { key: 'H' }) : null;
   const closeBtn = button('Schließen', () => !spec.finishing?.() && spec.onClose(), { key: 'Esc' });
   const hitEls = new Map<string, HTMLButtonElement>();
@@ -284,7 +287,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const titleOf = () => (typeof spec.title === 'function' ? spec.title() : spec.title);
   const titleEl = h('span', { text: titleOf() });
   const head = h('div', { class: 'head' }, h('div', { class: 'label-row' }, h('span', { class: 'accent', text: spec.tag }), titleEl), goalEl);
-  const side = h('div', { class: 'side' }, pad, readout, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
+  const side = h('div', { class: 'side' }, pad, readout, bookEl, h('div', { class: 'rules' }, h('b', { text: 'SO GEHT’S' }), stepsEl, legendEl), helpBox, actionRow);
   const root = h('div', { class: `puzzle k1${spec.dock ? ' dock' : ''}${spec.exact ? ' dicht' : ''}${spec.keys ? ` has-${spec.keys}` : ''}`, role: 'dialog', 'aria-label': spec.aria }, head, h('div', { class: 'board-col' }, boardWrap, boardActions, notesEl), side);
   const overlay = h('div', { class: `overlay${spec.dock ? ' dock' : ''}`, id: `k1-${spec.id}` }, root);
 
@@ -540,6 +543,10 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     const line = (r: string | [string, 'ok' | 'err']) => (typeof r === 'string' ? h('div', { text: r }) : h('div', { class: r[1], text: r[0] }));
     readout.replaceChildren(...spec.readout().map(line));
     notesEl?.replaceChildren(...spec.notes!().map(line));
+    if (bookEl) {
+      const book = spec.book!();
+      bookEl.replaceChildren(h('b', { text: book.title }), h('ol', {}, ...book.lines.map((l) => h('li', { class: l.done ? 'done' : undefined, text: l.text }))));
+    }
     // Buttons are rebuilt on every change: keep keyboard focus on the same one.
     const active = document.activeElement as HTMLElement | null;
     const keep = active && (actionRow.contains(active) || boardActions.contains(active)) ? active : null;

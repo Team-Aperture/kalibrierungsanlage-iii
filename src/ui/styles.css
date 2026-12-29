@@ -1758,6 +1758,72 @@ body.reduce-motion .ka-btn {
   font-size: 10px;
 }
 
+/* The button that spends a verb sits under all nine of them, as wide as the three columns together. */
+.puzzle .board-actions [id='k1-act-tun'] {
+  grid-column: 1 / -1;
+}
+
+/* A list to tick off (Knut's hint booklet): paper-coloured edge, done lines fade and get a tick. */
+.puzzle .book {
+  border: 1px solid var(--ochre);
+  border-left-width: 3px;
+  background: rgba(182, 137, 63, 0.07);
+  padding: 8px 10px 9px;
+}
+
+.puzzle .book b {
+  display: block;
+  color: var(--amber);
+  font-weight: normal;
+  letter-spacing: 0.2em;
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+
+.puzzle .book ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: page;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.puzzle .book li {
+  counter-increment: page;
+  position: relative;
+  padding-left: 24px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-hi);
+}
+
+.puzzle .book li::before {
+  content: counter(page);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  line-height: 16px;
+  text-align: center;
+  font-size: 10px;
+  color: var(--amber);
+  border: 1px solid var(--ochre);
+}
+
+.puzzle .book li.done {
+  color: var(--text-dim);
+}
+
+.puzzle .book li.done::before {
+  content: '✓';
+  color: var(--green-ink);
+  background: var(--mint);
+  border-color: var(--mint);
+}
+
 .puzzle .hint-box {
   border-left: 2px solid var(--amber);
   padding: 6px 10px;

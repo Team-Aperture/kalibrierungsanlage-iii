@@ -247,6 +247,42 @@ export const SHRUG: Record<Verb, string[]> = {
   rede: ['Es antwortet nicht.', 'Ein gutes Gespräch sieht anders aus.'],
 };
 
+/**
+ * The hint booklet that came in the box. For every act it lists what Knut has to get done
+ * (the fact that the step brings about) and every way the game ever knew of doing it, verbs
+ * in capitals. It was printed before the blackout: it does not know that each verb only
+ * works once now. With it nothing has to be tried blind; which verb goes where is the puzzle.
+ */
+export const HEFT_SEITE = ['LÖSUNGSHEFT · SEITE 3', 'LÖSUNGSHEFT · SEITE 7', 'LÖSUNGSHEFT · SEITE 12'];
+export const HEFT: Record<string, Array<{ fact: string; text: string }>> = {
+  flur: [
+    { fact: 'matte.weg', text: 'Die Fußmatte muss weg: ZIEHE daran, oder NIMM sie, oder BENUTZE den Löffel. (Der Löffel liegt in der Schublade, und die geht nur mit ZIEHE auf.)' },
+    { fact: 'hat.schluessel', text: 'Den Schlüssel aufheben: NIMM ihn.' },
+    { fact: 'tuer.offen', text: 'Die Haustür aufschließen: BENUTZE den Schlüssel mit der Tür.' },
+  ],
+  hafen: [
+    { fact: 'moewe.weg', text: 'Die Möwe von der Laterne weglocken: ÖFFNE die Fischkiste, oder GIB ihr das Brot, oder REDE mit ihr.' },
+    { fact: 'hat.laterne', text: 'Die Laterne vom Pfahl holen: NIMM sie.' },
+    { fact: 'an', text: 'Die Laterne anmachen: DRÜCKE den Knopf an der Laterne.' },
+    { fact: 'wach', text: 'Den Fährmann wecken: ZIEHE an der Glocke, oder DRÜCKE den Fährmann.' },
+    { fact: 'laterne.dort', text: 'Dem Fährmann die brennende Laterne bringen: GIB sie ihm.' },
+    { fact: 'faehre.los', text: 'Dem Fährmann sagen, wohin es geht: REDE mit ihm.' },
+  ],
+  flaute: [
+    { fact: 'gesehen', text: 'Herausfinden, wo es in den Keller geht: SCHAU das Gemälde an.' },
+    { fact: 'wirt.weg', text: 'Den Wirt aus der Stube bekommen: REDE mit ihm, oder SCHAU ihn an, oder GIB ihm den Zwieback.' },
+    { fact: 'still', text: 'Den Papagei zum Schweigen bringen: GIB ihm den Zwieback, oder SCHAU ihn an, oder SCHLIESSE den Käfig, oder ÖFFNE den Käfig.' },
+    { fact: 'hat.schluessel', text: 'Den Schlüssel vom Haken holen, sobald keiner guckt und keiner ruft: NIMM ihn.' },
+    { fact: 'fenster.zu', text: 'Das Fenster zumachen, bevor der Schrank aufgeht: SCHLIESSE es, oder DRÜCKE es zu.' },
+    { fact: 'licht', text: 'Licht aus dem Schrank holen: ÖFFNE ihn, oder BENUTZE den Löffel.' },
+    { fact: 'fass.weg', text: 'Das Fass beiseiteschaffen: DRÜCKE es, oder ZIEHE daran, oder BENUTZE den Löffel.' },
+    { fact: 'schloss.auf', text: 'Das Schloss an der Falltür aufbekommen: BENUTZE den Schlüssel mit der Falltür.' },
+    { fact: 'unten', text: 'Die Falltür aufmachen, aber nur mit Licht: ZIEHE sie auf, oder ÖFFNE sie.' },
+  ],
+};
+/** How the booklet spells each verb. */
+export const HEFT_VERB: Record<Verb, string> = { gib: 'GIB', nimm: 'NIMM', benutze: 'BENUTZE', oeffne: 'ÖFFNE', schliesse: 'SCHLIESSE', druecke: 'DRÜCKE', ziehe: 'ZIEHE', schau: 'SCHAU', rede: 'REDE' };
+
 export const SCENE_TITLE = ['1. AKT · KNUTS FLUR', '2. AKT · DER HAFEN', '3. AKT · ZUR FLAUTE'];
 export const SCENE_GOAL = [
   'Bring Knut aus dem Haus: Die Tür muss auf.',

@@ -147,6 +147,11 @@ export async function doVerb(page: Page, m: Move, touch = false): Promise<void> 
   if (m[2]) await hit(page, `i.${m[2]}`, touch);
   const inBag = await page.locator(spot(`i.${m[1]}`)).count();
   await hit(page, `${inBag ? 'i' : 'd'}.${m[1]}`, touch);
+  // The first tap only says what it would cost; the second one does it.
+  const tun = page.locator('[id="k1-act-tun"]');
+  await expect(tun).toBeVisible();
+  if (touch) await tun.tap();
+  else await tun.click();
 }
 /** Only the next deed of the scene that is open; returns it. */
 export async function solveKulisseMove(page: Page): Promise<Move> {
