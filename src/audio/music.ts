@@ -61,19 +61,50 @@ const arpeggio = (vol = 1): Note[] => HARMONY.flatMap(([, tri], bar) => [0, 1, 2
 
 // ---- Kapitel 3: one tune per generation of games. All of them are ours.
 
-/** The handheld: two voices, eight bars of 4/4, as cheerful as four shades of green allow. */
-const POCKET: Note[] = [
-  [0, 72, 0.5], [0.5, 76, 0.5], [1, 79, 1], [2, 81, 0.5], [2.5, 79, 0.5], [3, 76, 1],
-  [4, 77, 0.5], [4.5, 81, 0.5], [5, 84, 1], [6, 83, 0.5], [6.5, 81, 0.5], [7, 79, 1],
-  [8, 76, 0.5], [8.5, 79, 0.5], [9, 76, 0.5], [9.5, 72, 0.5], [10, 74, 1], [11, 76, 1],
-  [12, 74, 1.5], [13.5, 71, 0.5], [14, 67, 1.5],
-  [16, 72, 0.5], [16.5, 76, 0.5], [17, 79, 1], [18, 81, 0.5], [18.5, 79, 0.5], [19, 76, 1],
-  [20, 77, 0.5], [20.5, 81, 0.5], [21, 84, 1], [22, 86, 0.5], [22.5, 84, 0.5], [23, 81, 1],
-  [24, 79, 0.5], [24.5, 76, 0.5], [25, 77, 0.5], [25.5, 74, 0.5], [26, 76, 0.5], [26.5, 72, 0.5], [27, 71, 1],
-  [28, 72, 2], [30.5, 67, 0.5], [31, 69, 0.5], [31.5, 71, 0.5],
+/** A chord for one bar of four beats: bass note and whether it is major. */
+type Bar = [root: number, major: boolean];
+const triad = ([root, major]: Bar): number[] => [root, root + (major ? 4 : 3), root + 7];
+/** Moves a phrase to its place in the piece. */
+const put = (beat: number, n: Note[], semis = 0, vol = 1): Note[] => n.map(([t, m, d, v]): Note => [t + beat, m + semis, d, (v ?? 1) * vol]);
+/** One long bass note per bar and a quiet fifth above it halfway through. */
+const stride = (bars: Bar[], from = 0, vol = 1): Note[] => bars.flatMap(([r], i): Note[] => [[from + i * 4, r, 1.9, vol], [from + i * 4 + 2, r + 7, 1.6, vol * 0.55]]);
+/** One long bass note per bar, nothing else. */
+const hold = (bars: Bar[], from = 0, vol = 1): Note[] => bars.map(([r], i): Note => [from + i * 4, r, 3.7, vol]);
+/** Broken chords in quavers, two octaves above the bass. */
+const ripple = (bars: Bar[], from = 0, vol = 1): Note[] => bars.flatMap((bar, i) => [0, 1, 2, 1, 2, 1, 0, 1].map((k, j): Note => [from + i * 4 + j * 0.5, triad(bar)[k] + 24, 0.45, vol * (j % 2 ? 0.6 : 1)]));
+
+/**
+ * The handheld. Thirty-two bars in C, a good minute before it comes round again: a tune, an
+ * answer, the tune once more an octave down with a second voice over it, and eight bars where
+ * almost nothing happens. As cheerful as four shades of green allow, and in no hurry at all.
+ */
+const POCKET_A: Note[] = [
+  [0, 76, 2], [2, 79, 2],
+  [4, 81, 1.5], [5.5, 79, 0.5], [6, 76, 2],
+  [8, 77, 2], [10, 81, 2],
+  [12, 79, 3],
+  [16, 76, 1], [17, 79, 1], [18, 84, 2],
+  [20, 83, 1], [21, 81, 1], [22, 76, 2],
+  [24, 77, 1], [25, 76, 1], [26, 74, 1], [27, 71, 1],
+  [28, 72, 3],
 ];
-const POCKET_ROOTS = [48, 53, 48, 43, 48, 53, 43, 48];
-const bounce = (roots: number[], beats = 4, vol = 1): Note[] => roots.flatMap((r, bar) => Array.from({ length: beats }, (_, i): Note => [bar * beats + i, r + (i % 2 ? 12 : 0), 0.4, vol]));
+const POCKET_B: Note[] = [
+  [0, 81, 2], [2, 84, 2],
+  [4, 79, 3], [7, 76, 1],
+  [8, 77, 2], [10, 74, 2],
+  [12, 74, 1], [13, 76, 1], [14, 79, 2],
+  [16, 81, 2], [18, 84, 1], [19, 81, 1],
+  [20, 79, 2], [22, 76, 2],
+  [24, 77, 1], [25, 74, 1], [26, 71, 2],
+  [28, 72, 3.5],
+];
+/** The second voice over the tune when it comes back: one long note per bar. */
+const POCKET_OVER: Note[] = [[0, 79, 3.6], [4, 76, 3.6], [8, 81, 3.6], [12, 79, 3.6], [16, 79, 3.6], [20, 76, 3.6], [24, 77, 1.8], [26, 74, 1.8], [28, 76, 3.6]];
+/** The quiet eight bars, on the music box. */
+const POCKET_C: Note[] = [[0, 76, 4], [4, 77, 4], [8, 76, 4], [12, 74, 4], [16, 72, 2], [18, 76, 2], [20, 77, 2], [22, 81, 2], [24, 79, 4], [28, 79, 2], [30, 71, 2]];
+const POCKET_BARS_A: Bar[] = [[48, true], [45, false], [41, true], [43, true], [48, true], [45, false], [41, true], [48, true]];
+const POCKET_BARS_B: Bar[] = [[41, true], [48, true], [50, false], [43, true], [41, true], [52, false], [50, false], [48, true]];
+const POCKET_BARS_C: Bar[] = [[45, false], [41, true], [48, true], [43, true], [45, false], [41, true], [43, true], [43, true]];
 
 /** The crypt: D minor, very slow, and it knows exactly how it looks in this light. */
 const DOOM: Note[] = [
@@ -82,12 +113,38 @@ const DOOM: Note[] = [
 ];
 const DOOM_CHORDS: Array<[number, number[]]> = [[0, [50, 57, 62, 65]], [4, [46, 58, 62, 65]], [8, [43, 58, 62, 67]], [12, [45, 57, 61, 64]], [16, [43, 58, 62, 67]], [20, [50, 57, 62, 65]], [24, [45, 57, 61, 64]], [28, [50, 57, 62, 65]]];
 
-/** The arcade: 150 beats per minute, sixteen bars of being chased by oneself. */
-const RUN: Note[] = [0, 1, 2, 3].flatMap((k) => {
-  const r = [69, 65, 67, 64][k];
-  return [[0, r], [0.5, r + 3], [1, r + 7], [1.5, r + 12], [2, r + 10], [2.5, r + 7], [3, r + 12], [3.5, r + 7], [4, r + 15], [5, r + 12], [6, r + 10], [6.5, r + 12], [7, r + 7]].map(([t, m]): Note => [k * 8 + t, m, t >= 4 && t < 6 ? 0.8 : 0.42]);
-});
-const RUN_ROOTS = [45, 45, 41, 41, 43, 43, 40, 40];
+/**
+ * The arcade. It used to be sixteen bars of being chased by oneself; now it strolls. Thirty-two
+ * bars in A minor with a sunny middle in C, and a breather before it starts again.
+ */
+const RUN_A: Note[] = [
+  [0, 69, 0.5], [1, 72, 0.5], [1.5, 76, 1], [3, 74, 0.5], [3.5, 72, 0.5],
+  [4, 76, 1.5], [5.5, 72, 0.5], [6, 69, 1.5],
+  [8, 69, 0.5], [9, 72, 0.5], [9.5, 77, 1], [11, 76, 0.5], [11.5, 72, 0.5],
+  [12, 74, 1.5], [13.5, 71, 0.5], [14, 67, 1.5],
+  [16, 69, 0.5], [17, 72, 0.5], [17.5, 76, 1], [19, 79, 0.5], [19.5, 76, 0.5],
+  [20, 81, 1.5], [21.5, 79, 0.5], [22, 76, 1.5],
+  [24, 77, 1], [25, 76, 0.5], [25.5, 74, 0.5], [26, 72, 1], [27, 69, 1],
+  [28, 71, 1.5], [29.5, 68, 0.5], [30, 64, 1.5],
+];
+const RUN_B: Note[] = [
+  [0, 72, 1], [1, 76, 1], [2, 79, 1.5], [3.5, 76, 0.5],
+  [4, 74, 1], [5, 79, 1], [6, 83, 1.5],
+  [8, 81, 1], [9, 76, 1], [10, 72, 1.5], [11.5, 76, 0.5],
+  [12, 79, 1.5], [13.5, 76, 0.5], [14, 71, 1.5],
+  [16, 77, 1], [17, 81, 1], [18, 84, 1.5], [19.5, 81, 0.5],
+  [20, 79, 1], [21, 76, 1], [22, 72, 1.5],
+  [24, 74, 1], [25, 77, 1], [26, 81, 1], [27, 77, 1],
+  [28, 76, 2], [30, 68, 1], [31, 71, 1],
+];
+/** The breather: two notes a bar on the music box, over a bass that only nods. */
+const RUN_C: Note[] = [[0, 81, 2], [2, 76, 2], [4, 77, 2], [6, 72, 2], [8, 76, 2], [10, 72, 2], [12, 74, 2], [14, 71, 2], [16, 72, 2], [18, 69, 2], [20, 69, 2], [22, 65, 2], [24, 68, 4], [28, 71, 2], [30, 76, 2]];
+const RUN_BARS_A: Bar[] = [[45, false], [45, false], [41, true], [43, true], [45, false], [45, false], [41, true], [40, true]];
+const RUN_BARS_B: Bar[] = [[48, true], [43, true], [45, false], [40, false], [41, true], [48, true], [50, false], [40, true]];
+const RUN_BARS_C: Bar[] = [[45, false], [41, true], [48, true], [43, true], [45, false], [41, true], [40, true], [40, true]];
+/** A light step instead of four stamps to the bar: the root, and two small notes off the beat. */
+const stroll = (bars: Bar[], from = 0, vol = 1): Note[] =>
+  bars.flatMap(([r], i): Note[] => [[from + i * 4, r, 0.9, vol], [from + i * 4 + 1.5, r + 12, 0.35, vol * 0.5], [from + i * 4 + 2, r, 0.9, vol * 0.85], [from + i * 4 + 3.5, r + 7, 0.35, vol * 0.5]]);
 
 /** The harbour: a shanty that has had a long day. */
 const SHANTY: Note[] = [
@@ -96,8 +153,27 @@ const SHANTY: Note[] = [
 ];
 const SHANTY_CHORDS: Array<[number, number[]]> = [[38, [57, 62, 65]], [38, [57, 62, 65]], [36, [55, 60, 64]], [36, [55, 60, 64]], [34, [58, 62, 65]], [41, [57, 60, 65]], [36, [55, 60, 64]], [38, [57, 62, 65]]];
 
-/** The microgames: nothing lasts longer than a bar. */
-const HURRY: Note[] = [[0, 76], [0.5, 76], [1.5, 79], [2, 83], [3, 81], [4, 74], [4.5, 74], [5.5, 78], [6, 81], [7, 79], [8, 72], [8.5, 72], [9.5, 76], [10, 79], [11, 84], [12, 83], [12.5, 81], [13, 79], [13.5, 78], [14, 79]].map(([t, m]): Note => [t, m, 0.3]);
+/**
+ * The microgames. Nothing here lasts longer than two bars, so the piece is sixteen tiny tunes in
+ * G, each on another instrument and each with a breath after it. It takes over a minute to
+ * come round, and no two neighbours are alike.
+ */
+const MINIS: Array<{ notes: Note[]; bass: Note[] }> = [
+  { notes: [[0, 74, 0.5], [0.5, 79, 0.5], [1, 83, 1], [2, 79, 1], [4, 81, 0.5], [4.5, 78, 0.5], [5, 74, 1.5]], bass: [[0, 43, 3], [4, 50, 3]] },
+  { notes: [[0, 76, 1], [1, 79, 0.5], [1.5, 83, 0.5], [2, 79, 1], [4, 76, 0.5], [4.5, 72, 0.5], [5, 79, 1.5]], bass: [[0, 40, 3], [4, 48, 3]] },
+  { notes: [[0, 71, 0.5], [0.5, 74, 0.5], [1, 79, 0.5], [1.5, 74, 0.5], [2, 71, 1], [4, 69, 0.5], [4.5, 74, 0.5], [5, 78, 1.5]], bass: [[0, 43, 3], [4, 50, 3]] },
+  { notes: [[0, 72, 1], [1, 76, 1], [2, 79, 1], [4, 78, 0.5], [4.5, 74, 0.5], [5, 79, 2]], bass: [[0, 48, 3], [4, 50, 1.5], [6, 43, 1.5]] },
+  { notes: [[0, 79, 1.5], [1.5, 76, 0.5], [2, 71, 1], [4, 78, 1.5], [5.5, 74, 0.5], [6, 71, 1]], bass: [[0, 40, 3], [4, 47, 3]] },
+  { notes: [[0, 84, 0.5], [0.5, 79, 0.5], [1, 76, 0.5], [1.5, 79, 0.5], [2, 84, 1], [4, 83, 0.5], [4.5, 79, 0.5], [5, 74, 1.5]], bass: [[0, 48, 3], [4, 43, 3]] },
+  { notes: [[0, 69, 1], [1, 72, 1], [2, 76, 1], [4, 74, 1], [5, 78, 0.5], [5.5, 81, 1.5]], bass: [[0, 45, 3], [4, 50, 3]] },
+  { notes: [[0, 79, 0.5], [0.5, 78, 0.5], [1, 76, 0.5], [1.5, 74, 0.5], [2, 71, 1], [4, 74, 0.5], [4.5, 71, 0.5], [5, 67, 2]], bass: [[0, 43, 3], [4, 43, 3]] },
+];
+/** Which tiny tune comes when, and who plays it. The second round is shuffled and re-cast. */
+const SUITE: Array<[mini: number, voice: Voice]> = [
+  [0, 'thin'], [1, 'pluck'], [2, 'box'], [3, 'flute'], [4, 'thin'], [5, 'pluck'], [6, 'box'], [7, 'flute'],
+  [0, 'box'], [2, 'thin'], [1, 'flute'], [5, 'box'], [4, 'pluck'], [3, 'thin'], [6, 'flute'], [7, 'pluck'],
+];
+const suite = (voice: Voice): Note[] => SUITE.flatMap(([m, v], slot) => (v === voice ? put(slot * 8, MINIS[m].notes) : []));
 
 // ---- Kapitel 4: a room and its back. The same tune, once from the front and once from behind.
 
@@ -119,7 +195,7 @@ const CHECK: Note[] = [
 ].map(([t, m]): Note => [t, m, 0.3]);
 const CHECK_ROOTS = [38, 36, 34, 33, 38, 36, 34, 38];
 
-const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
+export const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
   // A music box in an empty house.
   erinnerung: { bpm: 76, beats: 48, parts: [{ voice: 'box', gain: 0.16, notes: THEME }, { voice: 'pad', gain: 0.045, notes: chords() }] },
   // The night bus: the same tune with wheels.
@@ -151,9 +227,28 @@ const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
   },
   // Kapitel 3: the hall. The theme again, from a cabinet that has been left on in the next room.
   archiv: { bpm: 84, beats: 48, parts: [{ voice: 'pad', gain: 0.045, notes: chords() }, { voice: 'thin', gain: 0.022, notes: THEME }, { voice: 'pluck', gain: 0.022, notes: arpeggio(0.8) }] },
-  tasche: { bpm: 126, beats: 32, parts: [{ voice: 'chip', gain: 0.03, notes: POCKET }, { voice: 'bass', gain: 0.07, notes: bounce(POCKET_ROOTS) }] },
+  tasche: {
+    bpm: 96,
+    beats: 128,
+    parts: [
+      { voice: 'thin', gain: 0.02, notes: [...POCKET_A, ...put(32, POCKET_B)] },
+      { voice: 'flute', gain: 0.032, notes: put(64, POCKET_OVER) },
+      { voice: 'pluck', gain: 0.07, notes: [...put(64, POCKET_A, -12), ...ripple(POCKET_BARS_B, 32, 0.22), ...ripple(POCKET_BARS_C, 96, 0.2)] },
+      { voice: 'box', gain: 0.07, notes: put(96, POCKET_C) },
+      { voice: 'bass', gain: 0.055, notes: [...stride(POCKET_BARS_A), ...stride(POCKET_BARS_B, 32), ...stride(POCKET_BARS_A, 64), ...hold(POCKET_BARS_C, 96)] },
+    ],
+  },
   gruft: { bpm: 72, beats: 32, parts: [{ voice: 'organ', gain: 0.02, notes: DOOM }, { voice: 'organ', gain: 0.009, notes: DOOM_CHORDS.flatMap(([t, c]) => c.map((m): Note => [t, m, 4])) }] },
-  spiel: { bpm: 152, beats: 32, parts: [{ voice: 'chip', gain: 0.024, notes: RUN }, { voice: 'bass', gain: 0.08, notes: bounce(RUN_ROOTS) }] },
+  spiel: {
+    bpm: 104,
+    beats: 128,
+    parts: [
+      { voice: 'thin', gain: 0.02, notes: [...RUN_A, ...put(64, RUN_A, 0, 0.8)] },
+      { voice: 'pluck', gain: 0.065, notes: [...put(32, RUN_B), ...ripple(RUN_BARS_A, 64, 0.2), ...ripple(RUN_BARS_C, 96, 0.2)] },
+      { voice: 'box', gain: 0.065, notes: put(96, RUN_C) },
+      { voice: 'bass', gain: 0.06, notes: [...stroll(RUN_BARS_A), ...stroll(RUN_BARS_B, 32), ...stroll(RUN_BARS_A, 64), ...hold(RUN_BARS_C, 96)] },
+    ],
+  },
   kulisse: {
     bpm: 92,
     beats: 24,
@@ -163,7 +258,17 @@ const PIECES: Record<Exclude<Track, 'none'>, Piece> = {
       { voice: 'pluck', gain: 0.03, notes: SHANTY_CHORDS.flatMap(([, tri], bar) => [1, 2].flatMap((b) => tri.map((m): Note => [bar * 3 + b, m, 0.35]))) },
     ],
   },
-  mikro: { bpm: 168, beats: 16, parts: [{ voice: 'chip', gain: 0.022, notes: HURRY }, { voice: 'bass', gain: 0.08, notes: bounce([40, 38, 36, 43]) }] },
+  mikro: {
+    bpm: 112,
+    beats: 128,
+    parts: [
+      { voice: 'thin', gain: 0.018, notes: suite('thin') },
+      { voice: 'pluck', gain: 0.065, notes: suite('pluck') },
+      { voice: 'box', gain: 0.075, notes: suite('box') },
+      { voice: 'flute', gain: 0.04, notes: suite('flute') },
+      { voice: 'bass', gain: 0.055, notes: SUITE.flatMap(([m], slot) => put(slot * 8, MINIS[m].bass)) },
+    ],
+  },
   // Two voices, the same tune, and the second one follows a bar behind.
   zuzweit: { bpm: 96, beats: 48, parts: [{ voice: 'chip', gain: 0.024, notes: THEME }, { voice: 'thin', gain: 0.02, notes: THEME.map(([t, m, d]): Note => [(t + 3) % 48, m - 12, d]) }, { voice: 'bass', gain: 0.08, notes: bass() }] },
   // Kapitel 4: the best music for the best side of the house …
