@@ -10,7 +10,7 @@ import type { Line } from '../../ui/dialogue';
 import { ask } from '../k1/talk';
 import { fly, staged, turn } from '../k2/crew';
 import type { ScriptCtx } from '../script';
-import { openStichprobe, openZollstock, zeigeFoto } from './panels';
+import { openStichprobe, openZollstock, zeigeFoto, zeigePlan } from './panels';
 import { LEUTE, type Leute, platz } from './posten';
 import { beides } from './story';
 
@@ -247,7 +247,7 @@ export async function ankunft(c: ScriptCtx): Promise<void> {
       L('„PSSST!“'),
       R('„Verzeihung.“'),
       VT('“If nobody moves, he cannot see us.”', 'Wenn sich keiner bewegt, kann er uns nicht sehen.', 'deadpan'),
-      RM('„Das ist bei FRÖSCHEN so!“', 'nervous'),
+      RM('„Das ist bei FRÖSCHEN so! Und er ist kein FROSCH! Er hat ein FAHRRAD!“', 'nervous'),
       STIMME('„Vorn steht aber auch noch jemand, der ist mir gleich aufgefallen. Der versteckt sich nämlich nicht. Dürfte ich Sie um einen Gefallen bitten?“'),
       ME('„Mich? Ja, gern.“'),
       STIMME('„Ich würde alle gern mit Namen begrüßen, das gehört sich so. Vom Sehen kenne ich hier jeden. Vorgestellt hat uns bloß nie jemand.“'),
@@ -388,9 +388,11 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
       RM('„Den Haken hab ICH gar nicht gemacht! Der war schon DA! Das Formular lag ganz unten in der Schublade, und der Haken war schon DRAUF! Ich dachte, das GEHÖRT so!“', 'nervous'),
       PR('„Der Haken war schon da.“', 'WARUM?'),
       N('SDBH-R sieht sich das Formular noch einmal an. Dann dreht er es um. Die Rückseite ist leer.'),
-      ME('„Kammer 04 kenne ich. Strahlumleitung. Daran habe ich damals ewig gesessen, in KA-I.“'),
-      RM('„Aber die gibt es doch gar nicht MEHR! Die Kammern von KA-I sind alle abgebaut worden, als hier das Licht ausging!“', 'soft'),
-      PR('„Ich habe sie noch. Auf einem Foto.“', 'BEWEIS'),
+      ME('„Kammer 04 kenne ich! Die mit dem Teststrahl und den vier Spiegeln. Da habe ich als Testperson eine halbe Ewigkeit dringestanden. Das war in KA-I, im allerersten Test.“'),
+      N('Für alle, die damals nicht dabei waren: In KA-I gab es Kammern, Knöpfe und eine sehr höfliche Stimme. Leute gab es keine. So sah es jedenfalls von vorn aus.'),
+      RM('„Aber die LÄUFT doch gar nicht mehr! Vorn steht sie noch, gleich neben dem Foyer. Aber HINTEN ist seit dem Abschalten alles leer! Da ist nur noch eine Bühne mit sehr viel STAUB!“', 'soft'),
+      PR('„Eine Kammer, hinter der nichts ist, kann ich nicht genehmigen. Das wäre dann eine Wand. Für Wände gibt es ein anderes Formular.“', 'NEIN.'),
+      PR('„Ich weiß aber, wie es dahinter einmal ausgesehen hat. Ich habe ein Foto davon.“', 'BEWEIS'),
       N('Er holt einen Umschlag aus der Tasche. Darin sind Fotos, jedes doppelt: zwei Abzüge, Rücken an Rücken zusammengeklebt.'),
       PR('„Ich mache immer zwei. Vorn ist das, was jeder gesehen hat. Hinten ist das, was man sieht, wenn man einmal herumgeht.“', 'FOTO'),
       PR('„Das hier ist mein ältestes. Es war schon in der Tasche, als ich sie bekommen habe.“', 'MOMENT'),
@@ -398,7 +400,12 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
     await zeigeFoto(c, 'kammer');
     await c.say(
       ME('„Die Vorderseite kenne ich! Genau so sah das damals aus!“'),
-      N('Du schaust noch einmal genauer hin. Oben links, wo eigentlich das Logo hingehört, ist ein runder weißer Kopf.'),
+      N('Und dann stutzt du. Genau so? Grüne Schrift, drei Knöpfe, alles flach und alles auf einmal im Blick. So sieht kein Raum aus. So sieht ein Bildschirm aus.'),
+      ME('„Komisch. Ich weiß, dass ich da drin gestanden habe. Aber wenn ich daran denke, sehe ich es vor mir wie auf einem Bildschirm. Als hätte ich zu Hause davorgesessen.“'),
+      PR('„Das höre ich von allen. Von vorn sieht hier alles aus wie ein Bildschirm. Dafür ist eine Vorderseite ja da.“', 'VORN.'),
+      VT('“The front is a courtesy. We never explain it.”', 'Die Vorderseite ist eine Höflichkeit. Wir erklären sie grundsätzlich nicht.', 'deadpan'),
+      N('Du beschließt, über diese zwei Erinnerungen später nachzudenken. Am liebsten gar nicht. Dann schaust du noch einmal genauer hin.'),
+      N('Oben links, wo eigentlich das Logo hingehört, ist ein runder weißer Kopf.'),
       HZ('„Das bist DU! Du bist das LOGO!“', 'erstaunt'),
       ME('„Das ist mir damals nie aufgefallen!“'),
       PR('„Das passiert mir öfter.“', 'LOGO'),
@@ -428,12 +435,15 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
 
     // The job.
     await c.say(
-      PR('„Genehmigen kann ich nur, was es gibt. Wenn Kammer 04 heute Abend steht, prüfe ich sie heute Abend.“', 'ABENDS'),
-      RM('„Wir sollen sie neu BAUEN? Bis heute ABEND? Ohne BAUPLAN?“', 'nervous'),
-      H1('„Wir haben doch einen. Auf dem Foto ist alles drauf, was man braucht. Sogar von hinten.“', 'froh'),
+      PR('„Genehmigen kann ich nur, was läuft. Wenn Kammer 04 heute Abend wieder läuft, prüfe ich sie heute Abend.“', 'ABENDS'),
+      RM('„Wir sollen sie wieder in GANG bringen? Bis heute ABEND? Ohne BAUPLAN?“', 'nervous'),
+      H1('„Wir haben doch einen. Auf dem Foto sieht man genau, was hinter der Wand gestanden hat. Wir müssen es nur wieder hinstellen.“', 'froh'),
       HZ('„Wir bauen das FOTO nach! H1! Wir bauen ein FOTO!“', 'froh'),
       PR('„Genau so, wie es darauf zu sehen ist. Das wäre recht präzise.“', 'PASST.'),
-      H1('„Also: ein Schild, auf dem BITTE LEISE steht. Vier gelbe Griffe. Eine Trittleiter. Und eine ganze Wand voller Bretter mit Buchstaben. Den Rest haben wir hier irgendwo.“'),
+      H1('„Dann zähle ich einmal zusammen. Erstens: Wir wollen aufmachen. Zweitens: Dafür brauchen wir seinen Stempel. Drittens: Den gibt es nur, wenn Kammer 04 läuft.“', 'skeptisch'),
+      H1('„Viertens: Sie läuft erst, wenn hinter ihrer Wand alles so steht wie auf dem Foto. Und dafür fehlen uns noch vier Sachen.“'),
+      HZ('„FÜNFTENS: Für so viele Punkte haben wir überhaupt keine ZEIT!“', 'froh'),
+      H1('„Ein Schild, auf dem BITTE LEISE steht. Vier gelbe Griffe. Eine Trittleiter. Und eine ganze Wand voller Bretter mit Buchstaben. Den Rest haben wir hier irgendwo.“'),
       HZ('„Gelbe GRIFFE! H1, wir HABEN doch …“', 'froh'),
       H1('„HATZZ.“', 'skeptisch'),
       HZ('„… KEINE AHNUNG, wo es so was gibt!“', 'erstaunt'),
@@ -453,6 +463,14 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
       PR('„Und nehmen Sie bitte das Foto mit. Vorsicht mit den Ecken, die sind vom Herumtragen schon ganz rund.“', 'FOTO'),
     );
     c.give('foto');
+    await c.say(
+      ZO('„Und von mir kriegst du auch was! Einen Lageplan! Hab ich heute früh gemalt, damit sich hier hinten keiner verläuft. Vor allem ich.“', 'grin'),
+      ZO('„Da ist jeder Raum drauf und jede Tür. Und daneben steht, was auf dem Foto noch fehlt. Wenn was fertig ist, kriegt es einen Haken!“', 'grin'),
+      VT('“It is accurate. I checked it. Twice.”', 'Er stimmt. Ich habe ihn nachgeprüft. Zweimal.', 'deadpan'),
+      ZO('„Beim ersten Mal war noch ein Flur drauf, den es gar nicht gibt. Der ist jetzt wieder weg.“', 'sorry'),
+    );
+    c.give('plan');
+    await zeigePlan(c);
     await c.say(
       HZ('„Du? Was heißt eigentlich SDBH-R? Das muss doch was HEISSEN!“'),
       PR('„Das fragen alle.“'),
@@ -667,12 +685,12 @@ export async function vorZollstock(c: ScriptCtx): Promise<void> {
       H1('„Und jetzt passt er nicht mehr in sein Etui.“', 'traurig'),
       PR('„Das macht nichts. Er hat zehn Glieder. Es gibt nur fünfhundertzwölf Möglichkeiten, ihn zu falten.“', 'NERVÖS'),
       ME('„Und wie viele davon passen in das Etui?“'),
-      PR('„Eine.“', 'NERVÖS'),
+      PR('„Eine einzige. Deshalb sage ich es auch so ruhig.“', 'NERVÖS'),
       HZ('„Wir haben schon SIEBEN ausprobiert!“', 'froh'),
       H1('„Über die Griffe können wir gern reden. Aber erst, wenn das hier in Ordnung ist. Sonst sieht es aus, als wollten wir ihn bestechen.“'),
       PR('„Üben Sie ruhig erst mit dem Ersatzzollstock. Und davor mit dem Ersatz für den Ersatz.“', 'IMMER'),
       ME('„Sie haben wirklich von allem drei.“'),
-      PR('„Vom Radl nur eins.“', 'RADL'),
+      PR('„Vom Radl habe ich nur eins. Ein Radl merkt es, wenn man noch ein zweites hat.“', 'RADL'),
     );
     c.setFlag('k4.tuer');
     await aufPosten(c, 'rueckgang', ['h1', 'hatzz', 'pruefer']);

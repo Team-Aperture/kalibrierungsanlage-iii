@@ -10,6 +10,9 @@ import type { RoomDef } from '../../src/game/rooms/types';
 import { PLAYER_RADIUS } from '../../src/game/entities/Player';
 import { GameState } from '../../src/state/gameState';
 import { defaultSave } from '../../src/state/save';
+import * as K4 from '../../src/game/k4/story';
+import { stueckliste } from '../../src/game/k4/panels';
+import { erreichbar, type PlanRaum } from '../../src/ui/k4/plan';
 import { goalFor } from '../../src/game/goal';
 import type { ChapterId, RoomId } from '../../src/state/types';
 import { atK0, K0_STEPS, k0Step } from './k0steps';
@@ -407,5 +410,48 @@ describe('Kapitel 3, step by step', () => {
     const room = ROOMS.archiv;
     expect(isFree({ bounds: room.bounds, solids: room.solids(g) }, g.data.player.x, g.data.player.y, PLAYER_RADIUS)).toBe(true);
     expect(crowStage(g).scenes.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Kapitel 4: the Lageplan', () => {
+  it('the Lageplan shows exactly the rooms one can walk into, at every step of the day', () => {
+    for (let i = 0; i < K4_STEPS.length; i++) {
+      const s = atK4(i);
+      const zwei = K4.zweiteHaelfte(s);
+      const plan = erreichbar({ hinten: K4.hintenOffen(s), lager: K4.getroffen(s), dunkel: K4.fotografiert(s), sektor: zwei, buehne: zwei, klappe: zwei, vorhang: K4.alleDa(s) });
+      // Independently: follow the exits of the rooms themselves, starting in the foyer.
+      const da = new Set<string>(['foyer']);
+      for (let grew = true; grew; ) {
+        grew = false;
+        for (const id of [...da])
+          for (const e of ROOMS[id as RoomId].exits ?? [])
+            if ((!e.active || e.active(s)) && !da.has(e.to)) {
+              da.add(e.to);
+              grew = true;
+            }
+      }
+      expect([...plan].sort(), K4_STEPS[i].name).toEqual([...da].sort());
+      expect(plan.has(K4_STEPS[i].room as PlanRaum), `${K4_STEPS[i].name}: the room one stands in`).toBe(true);
+    }
+  });
+
+  it('the list on the Lageplan follows the day: four things first, the rest as it comes due, and in the end everything is ticked', () => {
+    const at = (name: string) => stueckliste(atK4(k4Step(name)));
+    expect(at('the inspector').map((l) => l.done)).toEqual([false, false, false, false]);
+    expect(at('the wet sign').map((l) => l.done)).toEqual([true, false, false, false]);
+    expect(at('the handles').map((l) => l.done)).toEqual([true, true, false, false]);
+    expect(at('the inspector')[2].text).toMatch(/sobald Schild und Griffe da sind/);
+    expect(at('half way')[2].text).not.toMatch(/sobald/);
+    expect(at('the wall').map((l) => l.done)).toEqual([true, true, true, true]);
+    expect(at('everybody is there')).toHaveLength(5);
+    expect(at('the rehearsal')).toHaveLength(7);
+    expect(at('the picture')).toHaveLength(8);
+    expect(at('the end')).toHaveLength(9);
+    expect(at('the end').every((l) => l.done)).toBe(true);
+    for (let i = k4Step('the inspector'); i < K4_STEPS.length; i++)
+      for (const l of stueckliste(atK4(i))) {
+        expect(l.text.length, l.text).toBeLessThanOrEqual(150);
+        expect(l.text, l.text).toMatch(/^[A-ZÄÖÜ].*\.$/);
+      }
   });
 });

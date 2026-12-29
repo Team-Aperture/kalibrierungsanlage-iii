@@ -866,10 +866,10 @@ describe('the slot of Kapitel 4', () => {
     d.flags['k4.hinten'] = true;
     expect(normalize(d).inventory).toEqual([]);
     d.flags['k4.treffen'] = true;
-    expect(normalize(d).inventory).toEqual(['spiegel', 'foto']);
+    expect(normalize(d).inventory).toEqual(['spiegel', 'foto', 'plan']);
     d.inventory = ['marken'];
     for (const f of ['k4.urteil', 'k4.schluss']) d.flags[f] = true;
-    expect(normalize(d).inventory).toEqual(['spiegel', 'foto']);
+    expect(normalize(d).inventory).toEqual(['spiegel', 'foto', 'plan']);
   });
 
   it('nobody is anywhere they could not have got to', () => {

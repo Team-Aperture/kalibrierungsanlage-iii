@@ -9,7 +9,7 @@ const set = (d: D, ...flags: string[]): void => flags.forEach((f) => void (d.fla
 export const K4_STEPS: Array<{ name: string; room: RoomId; apply: (d: D) => void }> = [
   { name: 'everybody hides', room: 'foyer', apply: (d) => set(d, 'k4.intro') },
   { name: 'found', room: 'foyer', apply: (d) => ((d.k4.versteck.solved = true), set(d, 'k4.hinten')) },
-  { name: 'the inspector', room: 'rueckgang', apply: (d) => (set(d, 'k4.treffen'), d.inventory.push('spiegel', 'foto')) },
+  { name: 'the inspector', room: 'rueckgang', apply: (d) => (set(d, 'k4.treffen'), d.inventory.push('spiegel', 'foto', 'plan')) },
   { name: 'signs', room: 'schilder', apply: (d) => ((d.k4.stichprobe.solved = true), set(d, 'k4.schilder')) },
   { name: 'the wet sign', room: 'schilder', apply: (d) => set(d, 'k4.schild') },
   { name: 'the ruler', room: 'rueckgang', apply: (d) => ((d.k4.zollstock.solved = true), set(d, 'k4.tuer')) },

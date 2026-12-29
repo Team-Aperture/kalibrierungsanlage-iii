@@ -9,6 +9,7 @@ import type { BoardOpts } from '../../ui/k2/draw';
 import { fotoAnsicht, fotoPaar, type FotoBlatt } from '../../ui/k4/foto';
 import type { Modal } from '../../ui/ui';
 import { girlandePanel } from '../../ui/k4/girlande';
+import { planPanel, type PlanOpts } from '../../ui/k4/plan';
 import { leinePanel } from '../../ui/k4/leine';
 import { schattenPanel } from '../../ui/k4/schatten';
 import { standpunktPanel } from '../../ui/k4/standpunkt';
@@ -18,9 +19,12 @@ import { zollstockPanel } from '../../ui/k4/zollstock';
 import { zweiPanel } from '../../ui/k4/zwei';
 import { SEKTOR_RUNDEN } from '../../state/k4';
 import type { GameApp } from '../app';
+import type { GameState } from '../../state/gameState';
+import { goalFor } from '../goal';
 import { helpTo, showPanel } from '../k1/panels';
 import { BUEHNE, RAEUME } from '../puzzles/k4/standpunkt';
 import type { ScriptCtx } from '../script';
+import { alleDa, bilderDone, fotografiert, geprobt, getroffen, geurteilt, hintenOffen, kreuzDone, ringDone, zweiteHaelfte } from './story';
 
 // ---------------------------------------------------------------- photos
 
@@ -35,7 +39,7 @@ const BLAETTER = {
     hinten: foto('kammer'),
     rand: 'MORGEN',
     alt: true,
-    altVorn: 'Kammer 04 aus KA-I, so wie man sie im Browser gesehen hat. Oben links, wo sonst das Logo war, ist ein runder weißer Kopf.',
+    altVorn: 'Kammer 04 aus KA-I, so wie man sie von vorn gesehen hat: grüne Schrift und drei Knöpfe, flach wie ein Bildschirm. Oben links, wo sonst das Logo war, ist ein runder weißer Kopf.',
     altHinten: HINTER_KAMMER,
   }),
   // From here on they need no back: everybody has been behind the scenes ever since.
@@ -90,6 +94,55 @@ function vorzeigen(c: ScriptCtx, bau: (zu: () => void) => Modal): Promise<void> 
       app.ui.openModal(m);
     }),
   );
+}
+
+// ---------------------------------------------------------------- the Lageplan
+
+/** What the old photo asks for, in the order of the day; later jobs only appear once they are due. */
+export function stueckliste(s: GameState): PlanOpts['liste'] {
+  const zwei = zweiteHaelfte(s);
+  return [
+    { text: 'Ein Schild, auf dem BITTE LEISE steht. Z0TTL-77 hat links im Rückgang ein ganzes Lager voll.', done: s.flag('k4.schild') },
+    { text: 'Vier gelbe Griffe. H1 und HATZZ stehen im Rückgang am Tapeziertisch.', done: s.flag('k4.griffe') },
+    { text: `Eine Trittleiter. R-3MI ist im alten Sektor, hinten rechts.${zwei ? '' : ' Die Tür geht auf, sobald Schild und Griffe da sind.'}`, done: s.flag('k4.leiter') },
+    { text: `Eine Wand voller Buchstaben. N3-CR0W hängt sie auf der Bühne auf, ganz rechts.${zwei ? '' : ' Auch die ist noch zu.'}`, done: s.flag('k4.wand') },
+    ...(alleDa(s) ? [{ text: 'Ein großes Auge für den Teststrahl. Es entsteht auf der Bühne, an der Lampe.', done: bilderDone(s) }] : []),
+    ...(geprobt(s)
+      ? [
+          { text: 'Die Stelle, an der die Kamera stand. Der Plan dafür hängt auf der Bühne am Turm.', done: kreuzDone(s) },
+          { text: 'Das Foto selbst. Dafür stellst du dich auf der Bühne auf das Kreidekreuz.', done: fotografiert(s) },
+        ]
+      : []),
+    ...(fotografiert(s) ? [{ text: 'Das Foto entwickeln. Die Dunkelkammer liegt im Rückgang hinten links.', done: ringDone(s) }] : []),
+    ...(ringDone(s) ? [{ text: 'Feld neun auf dem Antrag. SDBH-R wartet damit vorn im Foyer.', done: geurteilt(s) }] : []),
+  ];
+}
+
+function planFor(app: GameApp, onClose: () => void): PixelPanel {
+  const s = app.state;
+  const zwei = zweiteHaelfte(s);
+  return planPanel({
+    hier: s.room,
+    offen: { hinten: hintenOffen(s), lager: getroffen(s), dunkel: fotografiert(s), sektor: zwei, buehne: zwei, klappe: zwei, vorhang: alleDa(s) },
+    liste: stueckliste(s),
+    next: goalFor(s),
+    reducedMotion: app.settings.reducedMotion,
+    onClose,
+  });
+}
+
+/** The Lageplan, taken out of the bag. */
+export function lageplan(app: GameApp): void {
+  const p = planFor(app, () => app.ui.closeModal(p.el));
+  p.onClose = () => p.destroy();
+  app.audio.sfx('paper');
+  app.ui.openModal(p);
+}
+
+/** Somebody holds the Lageplan up in the middle of a scene; the script goes on when it is put away. */
+export async function zeigePlan(c: ScriptCtx): Promise<void> {
+  c.sfx('paper');
+  await showPanel(c.app, (close) => planFor(c.app, close));
 }
 
 /** Holds a photo up to the player. */

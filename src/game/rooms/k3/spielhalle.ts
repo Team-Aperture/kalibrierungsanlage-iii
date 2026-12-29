@@ -52,7 +52,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       N('Alle gucken N3-CR0W an. N3-CR0W guckt an die Decke.'),
       CR('„Das ist eine sehr verbreitete Abkürzung.“', 'zu'),
       H1('„Wofür denn?“', 'skeptisch'),
-      CR('„Für Verschiedenes.“', 'zu'),
+      CR('„Für Verschiedenes. ‚Nicht Ernsthaft Chancenlos‘ zum Beispiel. Oder für jemanden, der zufällig genauso anfängt wie ich.“', 'zu'),
       ME('„Ich dachte, Archivare spielen nicht.“'),
       CR('„Das war, bevor ich Archivar war.“', 'trocken'),
       N('Er wischt mit dem Ärmel über den nächsten Automaten. Da ist kein Staub. Da ist vermutlich seit Jahren kein Staub mehr gewesen.'),
@@ -121,7 +121,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
       ME('„Du hast vierhundertmal gespielt und nie das Ende gesehen?“'),
       CR('„Ich habe immer kurz vorher aufgehört.“', 'zu'),
       H1('„Warum das denn?“'),
-      CR('„Aus Höflichkeit.“', 'zu'),
+      CR('„Aus Höflichkeit. Ich wollte es nicht beenden, solange es mir noch gefällt.“', 'zu'),
       ...(vt
         ? [
             VT('“Towards whom?”', 'Wem gegenüber?', 'neutral'),
@@ -200,7 +200,7 @@ async function kette(c: ScriptCtx): Promise<void> {
         N('N3-CR0W schlägt sein Buch auf. Zwischen zwei Seiten liegt ein kleiner schwarzer Schlüssel.'),
         CR('„Das ist mein Lesezeichen. Seite zweihundertdreizehn. ‚Meistens hat man mehr Angst vor der Tür als vor dem Zimmer.‘“', 'ernst'),
         H1('„Ein Schlüssel als Lesezeichen. Das ist entweder eine Kränkung oder eine Ehre.“', 'skeptisch'),
-        CR('„Er hatte sonst nichts vor.“', 'trocken'),
+        CR('„Eine Ehre. Er hatte seit elf Jahren nichts vor, und so liegt er wenigstens zwischen guten Sätzen.“', 'trocken'),
       );
     c.sfx('cap', { volume: 0.8 });
     await c.wait(rm ? 150 : 500);
@@ -316,7 +316,7 @@ const CABS = [
     name: 'WELS 2',
     text: [
       'WELS 2. Der einzige lange Name in der Halle, der genau auf sein Schild passt. Man sieht dem Automaten an, dass er das weiß.',
-      'Man schwimmt im Kreis und bleibt gelassen. Es gibt keinen Gegner, kein Ziel und keine Zeit. Angeblich war noch nie jemand schlecht darin. Einen WELS 1 hat es nie gegeben.',
+      'Man schwimmt im Kreis und bleibt gelassen. Es gibt keinen Gegner, kein Ziel und keine Zeit. Angeblich war noch nie jemand schlecht darin. Der erste Teil steht als Kassette im Archiv. Er war für einen Automaten zu ruhig.',
     ],
   },
   {

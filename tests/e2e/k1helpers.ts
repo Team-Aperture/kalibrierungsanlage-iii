@@ -187,6 +187,19 @@ async function answer(page: Page, o: PlayOpts): Promise<string[]> {
       quiet = 0;
       continue;
     }
+    if (s.panel === 'k1-plan') {
+      // The Lageplan is held up in the middle of a scene: look at it, check that the list is there, put it away.
+      const box = page.locator('#k1-plan');
+      await expect(box.locator('canvas')).toBeVisible();
+      const liste = await box.locator('.book').innerText();
+      seen.push(`<plan> ${liste.replace(/\s+/g, ' ').trim()}`);
+      await page.waitForTimeout(300);
+      if (o.touch) await box.getByRole('button', { name: /Schließen/ }).tap();
+      else await page.keyboard.press('Escape');
+      await expect(box).toHaveCount(0);
+      quiet = 0;
+      continue;
+    }
     if (s.panel || s.modal) {
       if (o.panel || o.until) {
         await page.waitForTimeout(150);

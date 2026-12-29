@@ -74,7 +74,7 @@ const props: PropDef[] = [
       enabled: leiterDone,
       verbs: () => [
         look(async (c) =>
-          c.say(N('Das Kreuz ist aus Klebeband. Genau hier war die Stelle, von der aus man früher in diesen Raum hineingesehen hat.'), ME('„Ich habe also die ganze Zeit hier gestanden. Und ich dachte, ich sitze zu Hause.“')),
+          c.say(N('Das Kreuz ist aus Klebeband. Genau hier war die Stelle, von der aus man früher in diesen Raum hineingesehen hat.'), ME('„Ich habe also die ganze Zeit hier gestanden. Und in meinem Kopf saß ich dabei zu Hause.“')),
         ),
       ],
     },

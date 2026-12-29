@@ -541,9 +541,9 @@ describe('conversations in Kapitel 4', () => {
     }
   });
 
-  it('the bag still holds the mirror and the old photo when the day is over', () => {
+  it('the bag still holds the mirror, the old photo and the Lageplan when the day is over', () => {
     expect(atK4(k4Step('found')).data.inventory).toEqual([]);
-    for (const name of ['the inspector', 'the ring', 'the verdict', 'the end']) expect(atK4(k4Step(name)).data.inventory, name).toEqual(['spiegel', 'foto']);
+    for (const name of ['the inspector', 'the ring', 'the verdict', 'the end']) expect(atK4(k4Step(name)).data.inventory, name).toEqual(['spiegel', 'foto', 'plan']);
   });
 });
 

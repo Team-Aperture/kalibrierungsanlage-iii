@@ -24,8 +24,9 @@ export async function sektorAnkunft(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 124, y: 96, z: 26 }, rm ? 200 : 1800);
     await c.walkTo(56, 146);
     await c.say(
-      N('Du kennst diesen Raum. Das Pult, das Fass, sogar das Rohr mit dem roten Rad. Du hast nur noch nie darin gestanden.'),
-      ME('„Das ist KA-II. Das allererste Kapitel. Nur … von innen.“'),
+      N('Hinter der Stahltür liegt der alte Wartungssektor. Du kennst diesen Raum: das Pult, das Fass, sogar das Rohr mit dem roten Rad.'),
+      ME('„Hier hat KA-II angefangen! Mein zweiter Test. Genau hier hat es damals KLONK gemacht, und dann standen R-3MI und V-TGM vor mir.“'),
+      N('Nur hast du ihn von der anderen Seite in Erinnerung. Von vorn, flach und mit einem Kasten voll Text am unteren Rand. Der Kasten liegt übrigens da drüben. Er ist aus Sperrholz.'),
     );
     void c.panTo({ x: 196, y: 70, z: 22 }, rm ? 200 : 1200);
     await c.walkTo(180, 92);
@@ -120,7 +121,7 @@ export async function leiterMit(c: ScriptCtx): Promise<void> {
     c.face('N');
     await c.say(
       N('Du klebst ein türkises Kreuz auf den Boden und stellst dich darauf. Und auf einmal sieht der Raum genauso aus wie früher.'),
-      ME('„Hier hab ich gestanden. Die ganze Zeit. Und ich dachte, ich sitze zu Hause.“'),
+      ME('„Hier hab ich gestanden. Die ganze Zeit. Und in meinem Kopf hab ich dabei zu Hause gesessen, mit einer Tasse Tee.“'),
       PR('„Auf den Punkt genau. Das war recht präzise.“', 'STIMMT'),
       N('Für ihn ist das offenbar das höchste Lob, das es gibt.'),
       RM('„…“', 'soft'),
@@ -190,9 +191,9 @@ export async function kammerAnkunft(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 150, y: 90, z: 18 }, rm ? 200 : 1700);
     await c.walkTo(230, 46);
     await c.say(
-      N('Du kriechst durch die Klappe, richtest dich auf und stehst auf einer Webseite.'),
-      N('Es ist Kammer 04. Dieselben Knöpfe, dieselbe grüne Schrift. Nur dass „Strahl senden“ jetzt so groß ist wie ein Bett.'),
-      ME('„Ich hab das hier immer nur auf dem Bildschirm gesehen.“'),
+      N('Du richtest dich auf und stehst in Kammer 04. Von vorn. Und von vorn sieht sie tatsächlich aus wie ein Bildschirm, in dem man herumlaufen kann.'),
+      N('Dieselben Knöpfe, dieselbe grüne Schrift. Nur ist „Strahl senden“ so groß wie ein Bett, und der Mauszeiger hängt an Fäden von der Decke.'),
+      ME('„Genau so hab ich es im Kopf. Nur dass es da auf einen Bildschirm gepasst hat.“'),
     );
     c.look('hatzz');
     c.look('h1');
@@ -400,7 +401,7 @@ export async function alle(c: ScriptCtx): Promise<void> {
     await c.say(
       N('Für H1 ist eine kleine Wasserwaage im Karton.'),
       H1('„Eine Wasserwaage! … Moment. Heißt das, ich hänge schief?“', 'erstaunt'),
-      R('„Nur drei Grad. Wir mögen das.“'),
+      R('„Um genau drei Grad. Wir haben nachgemessen. Uns gefällt das so. Die Wasserwaage ist nur für den Fall, dass du es selbst einmal sehen möchtest.“'),
       N('H1 schwebt danach etwas gerader. Nach einer Minute sind es wieder drei Grad.'),
       N('Und HATZZ bekommt eine Fahrradklingel.'),
     );
@@ -414,7 +415,7 @@ export async function alle(c: ScriptCtx): Promise<void> {
       H1('„Wer hat HATZZ eine KLINGEL gegeben?“', 'erstaunt'),
       R('„Das war Links.“'),
       L('„Das war eine SUPER IDEE von mir!“'),
-      PR('„Ein sehr gutes Modell.“', 'FREUDE'),
+      PR('„Ein sehr gutes Modell. Ich fahre dasselbe. Man hört es bis in den dritten Stock.“', 'FREUDE'),
     );
     await c.say(
       N('Für N3-CR0W liegt ein Sitzkissen darin. Es ist grün und ein bisschen dicker als nötig.'),

@@ -131,6 +131,95 @@ function front(p: Pix, s: Size, f: Front, open: boolean): void {
     });
 }
 
+/** Barriers, the sign and R-3MI's note: the door as it has been since the summer. */
+function umbau(p: Pix, f: Front): void {
+  const { gy, cx } = f;
+  for (const bx of [cx - 42, cx + 6]) {
+    p.rect(bx + 3, gy - 16, 2, 22, C.S7).rect(bx + 32, gy - 16, 2, 22, C.S7).rect(bx, gy + 5, 9, 2, C.S4).rect(bx + 28, gy + 5, 9, 2, C.S4);
+    p.each(bx, gy - 16, 37, 8, (x, y) => ((((x + y) % 12) + 12) % 12 < 6 ? C.RED_D : C.S10));
+    p.rect(bx, gy - 16, 37, 1, C.WHITE);
+  }
+  const sx = cx - 82;
+  p.rect(sx - 20, gy - 20, 3, 24, C.S5).rect(sx + 17, gy - 20, 3, 24, C.S5);
+  p.block(sx - 27, gy - 50, 54, 33, C.OCHRE, C.AMBER, C.BR1);
+  p.text('UMBAU', sx - 19, gy - 46, C.BR0, 2).text('BITTE HINTEN', sx - 23, gy - 33, C.BR0).text('HERUM', sx - 10, gy - 26, C.BR0);
+  const zx = cx + 52;
+  p.rect(zx, gy - 46, 17, 21, C.WHITE).rect(zx, gy - 26, 17, 1, C.S8).rect(zx + 7, gy - 48, 3, 3, C.RED);
+  for (let j = 0; j < 4; j++) p.rect(zx + 3, gy - 41 + j * 4, 6 + ((j * 7) % 6), 1, C.S3);
+}
+
+/**
+ * The night before Kapitel 4. The same closed door as in the prologue; then somebody switches
+ * the light on behind it, and a whole summer of building work is finished in thirteen hours.
+ */
+export function nachtschicht(s: Size): Draw {
+  const f = frame(s, false);
+  const { gy, cx } = f;
+  /** The letterbox for applications, as far to the right as the picture allows. */
+  const lx = Math.min(s.W - 20, cx + 88);
+  const bg = layer(s.W, s.H, (p) => {
+    front(p, s, f, false);
+    umbau(p, f);
+    p.rect(lx - 1, gy - 30, 3, 30, C.S5);
+    p.block(lx - 10, gy - 46, 21, 16, C.OCHRE, C.AMBER, C.BR1).rect(lx - 6, gy - 42, 13, 2, C.BR0);
+    p.text('POST', lx - 7, gy - 37, C.BR0);
+  });
+  // What one sees through the two door windows once the ladders are gone: light, and a lot of gold.
+  const hell = layer(28, 34, (p) => {
+    p.each(0, 0, 28, 34, (x, y) => quantize(0.98 - Math.hypot((x - 14) / 34, (y - 10) / 40) * 0.5, [16, 26, 20, 27], x, y));
+    for (let i = 0; i < 9; i++) p.set(3 + i, 10 - i, C.WHITE);
+  });
+  const streifen = layer(50, 11, (p) => {
+    p.rect(0, 0, 50, 11, C.WHITE).rect(0, 10, 50, 1, C.S8).rect(0, 0, 50, 1, C.S10);
+    p.text('FERTIG', 5, 2, C.RED, 1).text('!', 31, 2, C.RED, 1);
+  });
+  const wx = [cx - DW / 2 + 4, cx + 5];
+  const wy = gy - DH + 9;
+  return (g, n) => {
+    g.drawImage(bg, 0, 0);
+    const t = n.still ? 0 : n.t;
+    // Warning lamps on the barriers.
+    const b = Math.floor(t * 1.6) % 2;
+    fill(g, b ? C.AMBER : C.BR3, cx - 26, gy - 21, 5, 5);
+    fill(g, b ? C.BR3 : C.AMBER, cx + 22, gy - 21, 5, 5);
+    // Beat 3: light behind the door, and people who carry things past the windows.
+    const an = n.beat > 3 ? 1 : n.ease(3, 0.5, 0.9);
+    if (an > 0) {
+      const flacker = n.still || n.beat > 3 || n.bt > 2.2 ? 1 : Math.floor(n.bt * 9) % 3 ? 1 : 0.35;
+      g.globalAlpha = an * flacker;
+      for (const x of wx) g.drawImage(hell, x, wy);
+      g.globalAlpha = 1;
+      if (flacker === 1) {
+        g.save();
+        g.beginPath();
+        for (const x of wx) g.rect(x, wy, 28, 34);
+        g.clip();
+        // A ladder on its way out, a head with an antenna, and a wide one with two beaks.
+        const zug = n.still ? 20 : ((t * 17) % 150) - 30;
+        fill(g, C.S1, wx[0] + zug, wy + 6, 44, 2);
+        fill(g, C.S1, wx[0] + zug, wy + 13, 44, 2);
+        for (let i = 0; i < 6; i++) fill(g, C.S1, wx[0] + zug + 4 + i * 7, wy + 6, 2, 8);
+        fill(g, C.S1, wx[0] + zug + 18, wy + 15, 9, 19);
+        fill(g, C.S1, wx[0] + zug + 21, wy + 11, 1, 5);
+        const quer = n.still ? 58 : 118 - ((t * 11) % 170);
+        fill(g, C.S1, wx[0] + quer, wy + 20, 16, 14);
+        fill(g, C.S1, wx[0] + quer - 2, wy + 24, 3, 2);
+        fill(g, C.S1, wx[0] + quer + 15, wy + 24, 3, 2);
+        g.restore();
+      }
+    }
+    // The sign gets a strip of paper across it, a little crooked.
+    if (n.beat > 3 || (n.beat === 3 && (n.still || n.bt > 5))) g.drawImage(streifen, cx - 82 - 25, gy - 35);
+    // Beat 4, three in the morning: R-3MI and an envelope.
+    if (n.beat >= 4) {
+      const k = n.still ? 1 : clamp01((n.bt - 0.6) / 3.2);
+      const x = lerp(cx + 2, lx - 12, k);
+      drawActor(g, 'r3mi', k < 1 ? 'walk_se' : 'press_ne', k < 1 ? t : Math.max(0, n.bt - 3.8), x, gy + 7);
+      if (k < 1) fill(g, C.WHITE, Math.round(x) + 5, gy - 8, 6, 4);
+    }
+  };
+}
+
 /** KA-II, the last evening: the keys have changed hands, somebody goes home. */
 export function abschied(s: Size): Draw {
   const f = frame(s, false);
@@ -177,19 +266,7 @@ export function eingang(s: Size): Draw {
     const ax = Math.round(s.W * 0.86);
     p.block(ax - 26, gy - 52, 58, 17, C.BR4, C.AMBER, C.BR1).text('WARTUNG', ax - 21, gy - 46, C.BR0).rect(ax + 12, gy - 45, 11, 2, C.BR0);
     for (let i = 0; i < 4; i++) p.rect(ax + 19 + i, gy - 47 + i, 1, 7 - i * 2, C.BR0);
-    // Barriers, the sign and R-3MI's note.
-    for (const bx of [cx - 42, cx + 6]) {
-      p.rect(bx + 3, gy - 16, 2, 22, C.S7).rect(bx + 32, gy - 16, 2, 22, C.S7).rect(bx, gy + 5, 9, 2, C.S4).rect(bx + 28, gy + 5, 9, 2, C.S4);
-      p.each(bx, gy - 16, 37, 8, (x, y) => ((((x + y) % 12) + 12) % 12 < 6 ? C.RED_D : C.S10));
-      p.rect(bx, gy - 16, 37, 1, C.WHITE);
-    }
-    const sx = cx - 82;
-    p.rect(sx - 20, gy - 20, 3, 24, C.S5).rect(sx + 17, gy - 20, 3, 24, C.S5);
-    p.block(sx - 27, gy - 50, 54, 33, C.OCHRE, C.AMBER, C.BR1);
-    p.text('UMBAU', sx - 19, gy - 46, C.BR0, 2).text('BITTE HINTEN', sx - 23, gy - 33, C.BR0).text('HERUM', sx - 10, gy - 26, C.BR0);
-    const zx = cx + 52;
-    p.rect(zx, gy - 46, 17, 21, C.WHITE).rect(zx, gy - 26, 17, 1, C.S8).rect(zx + 7, gy - 48, 3, 3, C.RED);
-    for (let j = 0; j < 4; j++) p.rect(zx + 3, gy - 41 + j * 4, 6 + ((j * 7) % 6), 1, C.S3);
+    umbau(p, f);
     // Puddles keep a bit of the lamps.
     for (const [ux, uy, uw] of [[cx - 80, 16, 40], [cx + 70, 26, 54], [back + 40, 14, 46], [back + s.W * 0.55, 28, 50]] as const)
       p.each(ux, gy + uy - 5, uw, 10, (x, y) => (((x - ux - uw / 2) / (uw / 2)) ** 2 + ((y - gy - uy) / 5) ** 2 < 1 ? ((y - gy - uy + 40) % 4 === 0 && hash2(x >> 3, y, 5) > 0.45 ? C.S6 : C.S2) : undefined));

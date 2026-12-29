@@ -172,7 +172,7 @@ export const HUT_BRAD = topic('bf.hut', '„Was sagst du zu den Hüten?“', [
   N('B-RADF1SH guckt H1 an. Dann guckt er höher. Und dann noch ein ganzes Stück höher.'),
   BF('„Mhm. Passt.“', 'schmunzeln'),
   H1('„Er hat schon wieder ‚passt‘ gesagt!“', 'erstaunt'),
-  BF('„Nur nicht durch die Tür.“', 'schmunzeln'),
+  BF('„Der Hut passt. Er passt bloß nicht mehr durch die Tür.“', 'schmunzeln'),
   HZ('„Dann machen wir die Tür eben höher! Hast du eine Säge?“', 'froh'),
   BF('„Nein.“', 'ernst'),
   N('Das stimmt nicht. Man sieht es ihm an.'),

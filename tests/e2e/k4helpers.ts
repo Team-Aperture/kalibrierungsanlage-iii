@@ -46,7 +46,7 @@ export async function k4(page: Page): Promise<K4Data> {
 export async function seedK4(page: Page, room: string, flags: string[], k: Record<string, unknown>, arrival = 'saved'): Promise<void> {
   await boot(page);
   // Whoever has met the inspector carries the mirror and the old photo.
-  const inventory = flags.includes('k4.treffen') ? ['spiegel', 'foto'] : [];
+  const inventory = flags.includes('k4.treffen') ? ['spiegel', 'foto', 'plan'] : [];
   await page.evaluate(([r, f, d, a, inv]) => window.__ka3.debugK4(r, { flags: Object.fromEntries((f as string[]).map((x) => [x, true])), k4: d, arrival: a, inventory: inv }), [room, flags, k, arrival, inventory] as const);
   await waitReady(page);
 }

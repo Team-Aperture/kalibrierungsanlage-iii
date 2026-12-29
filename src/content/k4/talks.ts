@@ -371,7 +371,7 @@ function vtgmStage(s: GameState): Stage {
           [
             VT('“Do you know the word Eichhörnchen?”', 'Kennst du das Wort Eichhörnchen?', 'neutral'),
             ME('„Klar. Warum?“'),
-            VT('“No reason.”', 'Nur so.', 'deadpan'),
+            VT('“No reason. I collect difficult words.”', 'Ohne Grund. Ich sammle schwierige Wörter.', 'deadpan'),
             N('Als du weitergehst, hörst du hinter dir ganz leise: „Eich … hörn … chen.“'),
           ],
         ],
@@ -434,7 +434,7 @@ function vtgmStage(s: GameState): Stage {
           [
             ME('„Du hast vorhin gesagt: Lass das Licht an.“'),
             VT('“It saves him getting up three times to check.”', 'Dann muss er nicht dreimal aufstehen und nachsehen.', 'deadpan'),
-            ME('„Nur deswegen?“'),
+            ME('„Und das ist der einzige Grund?“'),
             N('V-TGM sieht zur Glastür.'),
             VT('“Somebody left it on for us once.”', 'Für uns hat es auch mal jemand angelassen.', 'soft'),
           ],
@@ -793,7 +793,7 @@ function hatzzStage(s: GameState): Stage {
             HZ('„HIERHIN!“', 'froh'),
           ],
           [
-            HZ('„Wenn das hier alles auf einem BILDSCHIRM war, sind wir dann jetzt IN einem Bildschirm?“', 'erstaunt'),
+            HZ('„Wenn das hier von vorn alles aussieht wie ein BILDSCHIRM, sind wir dann jetzt IN einem Bildschirm?“', 'erstaunt'),
             N('H1 macht das Auge zu.'),
             H1('„HATZZ. Nicht heute.“'),
             HZ('„Und wer guckt dann gerade ZU?“', 'erstaunt'),

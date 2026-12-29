@@ -237,7 +237,7 @@ async function reunion(c: ScriptCtx): Promise<void> {
       R('„Womit du anfängst, ist egal. Wir brauchen beides.“'),
       RM('„V-TGM und ich warten drüben am Besucherknopf. Wir fassen nichts an.“'),
       VT('“He will touch the button.”', 'Er wird den Knopf anfassen.', 'deadpan'),
-      RM('„Nur einmal.“'),
+      RM('„Ich fass ihn nur EINMAL an! Und nur ganz kurz! Und nur, um zu gucken, ob er noch GEHT!“'),
     );
     c.setFlag('k1.offer');
     c.persist();

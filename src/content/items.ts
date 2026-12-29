@@ -66,4 +66,9 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
     description:
       'Vorne Kammer 04, wie du sie kennst, mit einem ganz kleinen „b. w.“ in der Ecke. Hinten Kammer 04, wie sie niemand kennt. Auf dem Rand steht mit Bleistift MORGEN. Die Ecken sind rund vom vielen Herumtragen. Wer es gemacht hat, weiß niemand.',
   },
+  plan: {
+    name: 'Lageplan',
+    description:
+      'Ein Lageplan von Z0TTL-77, mit dickem Stift auf die Rückseite eines Schildes gemalt, das nichts geworden ist. Alle Räume sind drauf, und daneben steht, was auf dem alten Foto noch fehlt. Ganz unten steht: „Bei Fragen einfach rufen. Ich höre das.“',
+  },
 };

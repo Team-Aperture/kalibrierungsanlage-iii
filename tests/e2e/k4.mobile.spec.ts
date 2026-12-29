@@ -45,7 +45,7 @@ test.describe('Kapitel 4 on a phone, touch only', () => {
     const said = await go(page, 'rueckgang', 'rueckgang', T);
     // The old photo is turned over with a tap.
     expect(said.filter((l) => l.startsWith('<k4-foto>'))).toHaveLength(1);
-    expect((await info(page)).inventory).toEqual(['spiegel', 'foto']);
+    expect((await info(page)).inventory).toEqual(['spiegel', 'foto', 'plan']);
     // And it can be taken out of the bag again at any time.
     await page.locator('#hud').getByRole('button', { name: /Inventar/ }).tap();
     await page.locator('#inventory').getByRole('option', { name: 'Das alte Foto' }).tap();

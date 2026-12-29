@@ -19,7 +19,7 @@ export async function hiding(page: Page, said: Said, more: () => Promise<void> =
   expect(await flag(page, 'k4.hinten')).toBe(true);
   said.push(...(await go(page, 'rueckgang', 'rueckgang', LONG)));
   expect(await flag(page, 'k4.treffen')).toBe(true);
-  expect((await info(page)).inventory).toEqual(['spiegel', 'foto']);
+  expect((await info(page)).inventory).toEqual(['spiegel', 'foto', 'plan']);
 }
 
 /** The signs that went wrong, and one that is painted while everybody watches. */
@@ -94,6 +94,6 @@ export async function verdict(page: Page, said: Said, answer: 'spieler3' | 'naec
   expect((await k4(page)).fuerWen).toBe(answer);
   for (const f of ['k4.urteil', 'k4.schluss']) expect(await flag(page, f)).toBe(true);
   // The old photo and the mirror stay with the player.
-  expect((await info(page)).inventory).toEqual(['spiegel', 'foto']);
+  expect((await info(page)).inventory).toEqual(['spiegel', 'foto', 'plan']);
   await expect(page.locator('#ending')).toContainText('KAPITEL 4 ABGESCHLOSSEN');
 }

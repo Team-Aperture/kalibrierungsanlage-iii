@@ -29,7 +29,7 @@ const CHAPTER_ROOMS: Record<ChapterId, RoomId[]> = {
   3: ['fluegelc', 'archiv', 'tasche', 'gruft', 'spielhalle', 'kulisse', 'mikro'],
   4: ['foyer', 'rueckgang', 'schilder', 'sektor', 'kammer', 'buehne', 'dunkelkammer'],
 };
-const ITEMS: ItemId[] = ['ausweis', 'sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken', 'spiegel', 'foto'];
+const ITEMS: ItemId[] = ['ausweis', 'sicherung', 'tasse', 'spindschluessel', 'kurbel', 'kappe', 'siegel', 'linsen', 'rohling', 'marken', 'spiegel', 'foto', 'plan'];
 const DOORS: DoorState[] = ['LOCKED', 'POWERED', 'UNLOCKED', 'OPEN'];
 const FACINGS: Facing8[] = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'];
 
@@ -218,7 +218,7 @@ function normalizeChapter4(d: SaveData): SaveData {
   if (k.kreuz.solved) f['k4.probe'] = true;
   if (k.leine.solved) f['k4.foto'] = true;
   d.inventory = [];
-  if (f['k4.treffen']) d.inventory.push('spiegel', 'foto');
+  if (f['k4.treffen']) d.inventory.push('spiegel', 'foto', 'plan');
   const open: RoomId[] = ['foyer'];
   if (k.versteck.solved && f['k4.hinten']) open.push('rueckgang');
   if (f['k4.treffen']) open.push('schilder');

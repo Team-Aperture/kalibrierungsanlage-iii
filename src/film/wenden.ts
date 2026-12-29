@@ -3,6 +3,7 @@
 import type { Beat, Shot } from './film';
 import { niemandDa, zweiMonde, zwoelfSchlaege } from './shots/mitternacht';
 import { premiere } from './shots/premiere';
+import { nachtschicht } from './shots/eingang';
 import { fussmatte, haltZwei, hintenherum } from './shots/pruefer';
 import { rundherum } from './shots/rundherum';
 
@@ -10,7 +11,21 @@ const K9 = 'KAMERA 9';
 /** The button on the enlarger, and its little motor, a bit higher every time. */
 const groesser = (i: number): Exclude<Beat['sfx'], string | undefined> => [['click', 40, { volume: 0.6 }], ['whir', 300, { volume: 0.32, rate: 0.8 + i * 0.07 }], ['whir', 1700, { volume: 0.26, rate: 0.9 + i * 0.07 }]];
 
+const PROTOKOLL = 'ANLAGE · PROTOKOLL';
+
 export const WENDEN: Shot[] = [
+  {
+    id: 'b4-nacht',
+    ambience: 'wind',
+    make: nachtschicht,
+    beats: [
+      { who: PROTOKOLL, text: 'GESTERN, 23:12 UHR. FLÜGEL C. GESENDET: 1 KLOPFZEICHEN. EMPFANGEN: 1 ANTWORT. ABSENDER: SPIELER 3.', ms: 8200, sfx: [['klack', 200, { volume: 0.4 }], ['blip', 5200, { volume: 0.5, rate: 0.8 }]] },
+      { text: 'Wer SPIELER 3 ist, weiß niemand. Er hat seitdem auch nichts mehr geschrieben. Aber wer antwortet, der steht vielleicht eines Tages vor der Tür.', ms: 9600 },
+      { text: 'Und an der Tür hängt seit dem Sommer ein Schild: UMBAU. BITTE HINTEN HERUM. Dahinter stehen Leitern, Eimer und ein halbes Gerüst. So empfängt man keinen Besuch.', ms: 10800 },
+      { text: 'Also wurde der Umbau heute Nacht beendet. Alle haben mitgemacht. Es gab dreizehn Stunden Zeit, einen Topf goldene Farbe und sehr viel Sperrholz.', ms: 10400, sfx: [['switch', 900], ['thud', 2600, { volume: 0.4 }], ['ratchet', 4300, { volume: 0.4 }], ['thud', 6100, { volume: 0.35 }], ['sticker', 8200, { volume: 0.6 }]] },
+      { text: 'Um drei Uhr früh hat R-3MI außerdem einen Antrag auf Wiedereröffnung eingeworfen. Solche Anträge werden in der Regel elf Jahre lang bearbeitet. Er hatte also mit Ruhe gerechnet.', ms: 11400, sfx: [['step', 900], ['step', 1500], ['step', 2100], ['step', 2700], ['klack', 4300, { volume: 0.6 }]] },
+    ],
+  },
   {
     id: 'b4-halt',
     ambience: 'wind',
@@ -57,7 +72,7 @@ export const PREMIERE: Shot[] = [
       { text: 'N3-CR0W dreht an vier Kurbeln. Hinten wackeln vier gelbe Griffe. Vorn biegt der Strahl ab, ganz von allein.', ms: 8400, sfx: [['ratchet', 2100, { volume: 0.45 }], ['ratchet', 3350, { volume: 0.45 }], ['ratchet', 4600, { volume: 0.45 }], ['ratchet', 5850, { volume: 0.45 }]] },
       { who: 'V-TGM · INS MIKROFON', text: '„Bitte sehen Sie nicht direkt in den Teststrahl. Er sieht zurück.“', ms: 8600 },
       { text: 'Hinten halten GUN1-BANDE eine Banane, einen Kamm und ein Lineal vor eine Lampe. Vorn schläft ein großes schwarzes Auge.', ms: 8000, sfx: [['klack', 900, { volume: 0.5 }]] },
-      { text: 'Und dann geht es auf. Auf deinem Bildschirm sah das damals ganz genauso aus. Du hast allein davorgesessen. Das dachtest du jedenfalls.', ms: 10200, sfx: [['gate', 750, { volume: 0.5 }]] },
+      { text: 'Und dann geht es auf. Von vorn sah das damals ganz genauso aus. Du hast allein davorgestanden. Oder gesessen. Jedenfalls allein. Das dachtest du.', ms: 10600, sfx: [['gate', 750, { volume: 0.5 }]] },
       { ms: 3400, sfx: [['foto', 1950]] },
       { text: 'Vorn war es eine geheimnisvolle Maschine. Hinten waren es ein paar Leute, die die Luft angehalten haben. Und auf einmal weißt du nicht mehr, was davon schöner ist.', ms: 13200 },
     ],

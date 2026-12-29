@@ -23,7 +23,7 @@ import { inventoryPanel } from '../ui/inventory';
 import type { BootScreen } from '../ui/boot';
 import { setBrandMotion } from '../ui/brand';
 import { goalFor } from './goal';
-import { altesFoto } from './k4/panels';
+import { altesFoto, lageplan } from './k4/panels';
 import { aboutPanel, chapterPanel, confirmPanel, mainMenu, pauseMenu, settingsPanel } from '../ui/menus';
 import { reader } from '../ui/terminal';
 import { UI } from '../ui/ui';
@@ -500,7 +500,7 @@ export class GameApp {
     if (this.ui.blocking && this.mode === 'play') return;
     const p = inventoryPanel({
       items: this.state.data.inventory.slice(),
-      ansehen: { foto: () => altesFoto(this) },
+      ansehen: { foto: () => altesFoto(this), plan: () => lageplan(this) },
       onUse: (item) => {
         this.ui.closeModal(p.el);
         if (this.mode === 'paused') this.resume();

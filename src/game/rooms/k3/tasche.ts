@@ -37,7 +37,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       ME('„Und das hat gereicht?“'),
       CR('„Den Rest hat man sich dazugedacht. Ich kenne Leute, die heute noch schwören, der Drache im vierten Level sei rot gewesen.“'),
       H1('„Und? War er rot?“'),
-      CR('„Er war weniger dunkel.“', 'trocken'),
+      CR('„Er war ‚weniger dunkel‘, wie alles Wichtige damals. Rot war er nur in den Köpfen. Dort allerdings sehr.“', 'trocken'),
       CR('„Das Zimmer ist nur ein Nachbau. Das Original steht hier auf dem Sockel. Es passt in eine Hosentasche. Darin ist man früher durch ganze Königreiche gelaufen. Meistens unter der Bettdecke.“', 'freude'),
       ME('„Und was ist das für ein Spiel?“'),
       CR('„‚Der Grüne Wald‘. Ein Wanderer will nach Hause. Das ist die kürzeste Geschichte im ganzen Archiv. Und es hat noch nie jemand gesagt, dass sie langweilig ist.“', 'ernst'),
@@ -72,7 +72,7 @@ async function intro(c: ScriptCtx): Promise<void> {
       ME('„Wer war das denn?“'),
       CR('„Die Lüftung.“', 'trocken'),
       ME('„Die Lüftung hat ‚noch mal‘ gesagt.“'),
-      CR('„Es ist eine alte Lüftung.“', 'zu'),
+      CR('„Es ist eine alte Lüftung. In dem Alter fängt man an, mit sich selbst zu reden.“', 'zu'),
     );
     c.setFlag('k3.luft');
     c.setFlag('k3.tasche');

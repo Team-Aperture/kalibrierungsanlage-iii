@@ -65,7 +65,7 @@ export async function treffen(c: ScriptCtx): Promise<void> {
     void c.act('crow', 'verbeugen');
     await c.say(
       CR('„N3-CR0W. Archivar.“'),
-      CR('„Und Totenbeschwörer. Aber nur halbtags.“'),
+      CR('„Und Totenbeschwörer. Das allerdings nur halbtags. Mehr Stunden waren für die Stelle nicht vorgesehen.“'),
       N('Einen Moment lang ist es so still, dass man irgendwo ein Netzteil brummen hört.'),
       ME('„… Totenbeschwörer?“'),
       CR('„Für Spiele. Es klingt dramatischer, als es ist. Die meiste Zeit puste ich in Dinge hinein.“', 'trocken'),
@@ -120,7 +120,7 @@ export async function treffen(c: ScriptCtx): Promise<void> {
       N('Er zögert. Nur einen Augenblick, aber einen zu lang.'),
       CR('„Archivare spielen nicht. Archivare bewahren auf.“', 'zu'),
       HZ('„WIR sind aber keine Archivare!“', 'froh'),
-      CR('„Das ist mir aufgefallen.“', 'trocken'),
+      CR('„Das ist mir aufgefallen. Archivare fliegen selten zweimal um jemanden herum, bevor sie eine Frage stellen.“', 'trocken'),
     );
     const pick = await c.choose(
       [
@@ -136,16 +136,16 @@ export async function treffen(c: ScriptCtx): Promise<void> {
     else
       await c.say(
         N('Mitten in der Halle steht etwas Großes unter einem roten Tuch. N3-CR0W guckt nicht hin. Er guckt sogar auffallend gründlich nicht hin.'),
-        CR('„Ein Automat. Der hat Zeit.“', 'zu'),
+        CR('„Das ist ein Automat. Er steht seit elf Jahren so da. Er kann also gut noch einen Tag warten.“', 'zu'),
         ME('„Kann man den auch spielen?“'),
-        CR('„Man kann ihn abstauben.“'),
+        CR('„Man kann ihn abstauben. Das mache ich jeden Dienstag, und sonst habe ich mit ihm nichts vor.“'),
         HZ('„Das war keine Antwort!“'),
-        CR('„Doch. Nur nicht auf die Frage.“', 'zu'),
+        CR('„Doch, das war eine Antwort. Sie gehört bloß zu einer anderen Frage. Auf deine möchte ich heute nicht antworten.“', 'zu'),
       );
     await c.say(
       CR('„Dann hört zu. Die Räume 1 und 2 sind offen. Mehr Strom gibt es gerade nicht. Aber jedes Spiel, das wieder läuft, speist die Halle mit. Wenn zwei wach sind, reicht es für die nächsten Türen.“'),
       CR('„Und für jedes gerettete Spiel gibt es eine Spielmarke. Das ist nicht nötig. Aber es gehört sich.“'),
-      CR('„Ich komme mit und erkläre alles. Nur als Archivar.“'),
+      CR('„Ich komme mit und erkläre alles. Aber ich komme als Archivar mit. Das heißt: Ich fasse nichts an, was Punkte gibt.“'),
       HZ('„Und wir kommen auch mit! Wir sind WEGBEGLEITUNG! Das steht auf einem SCHILD!“', 'froh'),
     );
     c.setFlag('k3.da');
@@ -195,7 +195,7 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       VT('“Every evening. He writes it down. It is always the same word: On.”', 'Jeden Abend. Er schreibt es auf. Es ist immer dasselbe Wort: An.', 'soft'),
       RM('„Ich hab ihn gefragt, warum er denn NIE was gesagt hat! Und er sagt: ‚Hat keiner gefragt.‘“', 'nervous'),
       CR('„Dann war ich die ganzen Jahre gar nicht unbemerkt.“', 'ernst'),
-      CR('„Nur unkommentiert.“', 'trocken'),
+      CR('„Ich war bloß unkommentiert. Das ist ein großer Unterschied. Ich muss mich erst daran gewöhnen.“', 'trocken'),
     );
     await c.say(
       da
@@ -205,15 +205,15 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       RM('„Wir schicken dir seit Jahren Sachen! Mit der Rohrpost! Und es kam nie eine Antwort! Kommt das überhaupt an?“', 'nervous'),
       CR('„Alles. Vierhundertzwölf Formulare, neunzehn Kisten Kabel und ein belegtes Brot.“'),
       RM('„MEIN BROT! Ich hab das ÜBERALL gesucht!“', 'happy'),
-      CR('„Es ist jetzt archiviert.“', 'trocken'),
+      CR('„Es ist jetzt archiviert. Unter B wie Brot, Zugang ohne Datum.“', 'trocken'),
       RM('„… Will ich wissen, wie es aussieht?“', 'nervous'),
-      CR('„Nein.“'),
+      CR('„Nein. Es hat inzwischen eine eigene Signatur. Und ein wenig Fell.“'),
       RM('„Und warum hast du nie GEANTWORTET?“', 'nervous'),
       CR('„Auf den Formularen war kein Feld dafür.“'),
       N('R-3MI geht im Kopf vierhundertzwölf Formulare durch. Es dauert einen Moment.'),
       RM('„… Da war WIRKLICH kein Feld dafür!“', 'soft'),
       VT('“You kept everything?”', 'Du hast alles aufgehoben?', 'neutral'),
-      CR('„Das ist der Beruf.“'),
+      CR('„Aufheben ist der ganze Beruf. Wegwerfen kann jeder.“'),
       VT('“Also the cabinet.”', 'Auch den Automaten.', 'deadpan'),
       N('Es ist keine Frage. N3-CR0W nickt ganz langsam.'),
       CR('„Auch den.“', 'ernst'),
@@ -222,9 +222,9 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
     await c.say(
       HZ('„WAS? Was denn? Was für ein Automat?“', 'erstaunt'),
       RM('„Also. Wir haben da mal ein Spiel gebaut. V-TGM und ich. Es war für den Pausenraum gedacht! Es sollte lustig werden!“', 'nervous'),
-      VT('“It did not.”', 'Wurde es nicht.', 'deadpan'),
+      VT('“It did not become funny. It became a horror game.”', 'Es wurde nicht lustig. Es wurde ein Gruselspiel.', 'deadpan'),
       RM('„Es ging um ein Formular, das man in einem Gang sucht! Was soll daran denn gruselig sein? Und dann hat V-TGM das Licht ausgemacht!“', 'nervous'),
-      VT('“For atmosphere.”', 'Für die Stimmung.', 'soft'),
+      VT('“For atmosphere. It worked too well.”', 'Für die Stimmung. Es hat leider zu gut funktioniert.', 'soft'),
       RM('„Ich hab drei Wochen lang mit Lampe geschlafen! Und ich hab ein eingebautes LEUCHTDISPLAY!“', 'nervous'),
       CR('„Auf dem Begleitzettel stand: ‚Bitte unauffällig verschwinden lassen.‘ Ich habe ihn ins Archiv gestellt. Das ist fast dasselbe.“', 'trocken'),
       CR('„Er steht in Raum 3, hinten links. An der Kette.“'),
@@ -314,7 +314,7 @@ export async function vierSzene(c: ScriptCtx): Promise<void> {
       RM('„Wir können ja reihum trinken! Ich fang nicht an, ich bekomm davon immer Fehlermeldungen!“', 'happy'),
       VT('“I brought cups.”', 'Ich habe Tassen mitgebracht.', 'deadpan'),
       CR('„Woher wusstest du, dass ich nur eine habe?“', 'staunen'),
-      VT('“You have one armchair.”', 'Du hast einen Sessel.', 'neutral'),
+      VT('“You have one armchair. Whoever owns one armchair owns one cup.”', 'Du hast einen einzigen Sessel. Wer nur einen Sessel hat, hat auch nur eine Tasse.', 'neutral'),
       CR('„Das ist eine faire Schlussfolgerung.“', 'trocken'),
       ...(c.actor('zottl') ? [ZO('„Und ICH hab sie beschriftet! Damit keiner aus der falschen trinkt!“', 'grin'), N('Auf jeder Tasse steht in schönen gelben Buchstaben: TASSE.')] : []),
       H1('„Wo ist eigentlich HATZZ?“', 'skeptisch'),
@@ -447,7 +447,7 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
           ]
         : []),
       ME('„Ich dachte, Archivare spielen nicht.“'),
-      CR('„Archivare nicht.“', 'trocken'),
+      CR('„Archivare spielen auch nicht. Ich habe mir für heute Abend freigenommen.“', 'trocken'),
     );
     // Off it comes.
     c.sfx('paper', { volume: 1, rate: 0.7 });
@@ -472,14 +472,14 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
     await c.say(
       N('Eine nach der anderen fallen die fünf Marken in den Schlitz. Tief unten im Automaten räuspert sich etwas.'),
       SYS('ZU ZWEIT. SPIELER 1: BEREIT. SPIELER 2: … WIRKLICH?', 'ZU ZWEIT'),
-      CR('„Er fragt jedes Mal nach.“', 'trocken'),
+      CR('„Er fragt jedes Mal nach, ob es wirklich einen zweiten Spieler gibt. Elf Jahre lang hatte er damit recht.“', 'trocken'),
       SYS('ALTER SPIELSTAND GEFUNDEN. BITTE PASSWORT EINGEBEN.', 'ZU ZWEIT'),
       ME('„Er will ein Passwort.“'),
       CR('„So hat man damals gespeichert. Das Spiel sagt dir ein Wort, und du schreibst es auf. Und zwar ordentlich, sonst ist alles weg.“'),
       N('Er zieht ein Schulheft aus der Kutte. Es ist an allen vier Ecken rund.'),
       CR('„Letzte Seite, ganz unten. Da steht es. Da stand es. Da ist jetzt … Tee.“', 'staunen'),
       ME('„Da ist nur noch ein runder Fleck.“'),
-      CR('„Es war ein sehr guter Tee.“', 'zu'),
+      CR('„Es war ein sehr guter Tee. Das ist allerdings das Einzige, was man dem Fleck noch entnehmen kann.“', 'zu'),
       H1('„Aber die anderen Passwörter kann man alle noch lesen. Dann müsste man doch herausfinden können, nach welcher Regel sie gemacht sind.“'),
       CR('„Auf die Idee bin ich nie gekommen. Ich habe immer nur den Fleck angeguckt.“', 'staunen'),
       H1('„Dafür hat man ja Begleitung.“', 'froh'),

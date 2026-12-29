@@ -231,7 +231,7 @@ const props: PropDef[] = [
             HZ('„Was ist denn ‚NICHT SPIELEN‘?“', 'froh'),
             CR('„Das heißt so. Es ist ein sehr ehrliches Spiel. Man gewinnt, indem man es im Regal lässt.“', 'trocken'),
             H1('„Und wie steht es?“'),
-            CR('„Ich führe.“', 'freude'),
+            CR('„Ich führe. Seit elf Jahren, und ohne einen einzigen Zug zu machen.“', 'freude'),
             ME('„Und das hier? ‚Bestimmt nur eine Tür‘?“'),
             CR('„Von FAX-N. Es besteht aus vierzig Türen. Neununddreißig davon sind gemalt.“', 'trocken'),
             ME('„Und die vierzigste?“'),

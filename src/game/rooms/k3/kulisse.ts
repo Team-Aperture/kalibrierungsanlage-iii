@@ -95,7 +95,7 @@ async function nassesMeer(c: ScriptCtx): Promise<void> {
     N('N3-CR0W sieht Z0TTL-77 lange an.'),
     CR('„Ich glaube, das ist das Klügste, was heute jemand gesagt hat. Und heute ist ein starker Tag.“', 'staunen'),
     CR('„Und in der Zwischenzeit hast du … das Meer gestrichen?“'),
-    ZO('„Nur die erste Welle! Die hat so blass geguckt!“', 'sorry'),
+    ZO('„Bloß die erste Welle! Die hat so blass geguckt, da konnte ich nicht einfach vorbeirollen!“', 'sorry'),
     CR('„Die Wellen stehen im Verzeichnis unter ‚ausgeblichen, mit Würde‘.“', 'zu'),
     ZO('„Jetzt hat sie Würde UND Farbe!“', 'grin'),
     N('N3-CR0W sieht sich die Welle an. Er braucht dafür eine Weile. Dann holt er eine Karteikarte heraus und streicht das erste Wort durch.'),
