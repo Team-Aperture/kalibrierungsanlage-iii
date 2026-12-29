@@ -89,9 +89,9 @@ export async function ankunft(c: ScriptCtx): Promise<void> {
     await c.walkTo(128, 116);
     await c.say(
       N('Die Eingangshalle ist nicht wiederzuerkennen. Ein roter Teppich, ein Kamin, goldene Rahmen, und über allem hängt eine Girlande: HERZLICH WILLKOMMEN.'),
-      RM('„Und? UND? Weißt du noch, wie du beim ersten Mal durch die Wartungsklappe klettern musstest? Weil hier vorn wegen Renovierung geschlossen war?“', 'happy'),
+      RM('„Und? UND? Weißt du noch, wie du beim Herkommen durch die Wartungsklappe klettern musstest? Weil hier vorn wegen UMBAU alles zu war?“', 'happy'),
       ME('„Den blauen Fleck hab ich heute noch.“'),
-      RM('„Die Renovierung ist FERTIG! Wir haben alle zusammen gemalt! Die ganze NACHT!“', 'happy'),
+      RM('„Der Umbau ist FERTIG! Wir haben alle zusammen gemalt! Die ganze NACHT!“', 'happy'),
       VT('“Thirteen hours. Two coats.”', 'Dreizehn Stunden. Zweimal gestrichen.', 'deadpan'),
     );
     void c.panTo({ x: 66, y: 70, z: 30 }, rm ? 200 : 1300);
@@ -116,7 +116,7 @@ export async function ankunft(c: ScriptCtx): Promise<void> {
     c.faceActor('r3mi');
     await c.say(
       RM('„Na, wegen gestern ABEND! Da hat doch jemand geantwortet! SPIELER 3! Da sitzt irgendwo jemand, und vielleicht will der irgendwann mal HERKOMMEN!“', 'happy'),
-      RM('„Und dann steht er vor unserer Tür, und an der Tür hängt ein Zettel: GESCHLOSSEN. Stell dir das mal VOR!“', 'nervous'),
+      RM('„Und dann steht er vor unserer Tür, und da hängt immer noch das Schild: UMBAU! BITTE HINTEN HERUM! Stell dir das mal VOR!“', 'nervous'),
       H1('„Deshalb wollen wir die Anlage wieder aufmachen. Richtig auf, für Besucher. So wie ganz früher.“', 'froh'),
       HZ('„Mit einer TÜR! Zum REINKOMMEN!“', 'froh'),
       ME('„Das ist eine richtig schöne Idee.“'),

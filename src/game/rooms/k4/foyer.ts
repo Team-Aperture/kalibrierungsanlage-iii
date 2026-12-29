@@ -140,7 +140,7 @@ const props: PropDef[] = [
               ? ['Draußen ist es dunkel. Im Glas spiegelt sich das ganze Foyer, und mittendrin spiegelst du dich.', 'Am Türgriff hängt ein Schild. Auf der einen Seite steht GESCHLOSSEN. Auf der anderen steht noch gar nichts.']
               : alleDa(state)
               ? ['Draußen wird es Abend. Man sieht den Weg, die Hecke und ganz hinten die Haltestelle.', 'Am Türgriff hängt ein Schild. Auf der einen Seite steht GESCHLOSSEN. Auf der anderen steht noch gar nichts.']
-              : ['Die große Glastür. Neulich hing hier noch ein Zettel: WEGEN RENOVIERUNG GESCHLOSSEN. Jetzt sieht man den Weg, die Hecke und ganz hinten die Haltestelle.', 'An der Haltestelle steht genau ein Schild. Irgendwie hättest du schwören können, dass es gestern zwei waren.']),
+              : ['Die große Glastür. Bis gestern hing hier noch das Schild: UMBAU. BITTE HINTEN HERUM. Jetzt sieht man den Weg, die Hecke und ganz hinten die Haltestelle.', 'An der Haltestelle steht genau ein Schild. Irgendwie hättest du schwören können, dass es gestern zwei waren.']),
           ),
         ),
         ...(vorbei(state) ? [{ id: 'ende', label: 'Den Tag gut sein lassen', run: abschluss }] : []),

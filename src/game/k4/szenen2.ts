@@ -610,7 +610,7 @@ export async function werWar(c: ScriptCtx): Promise<void> {
       RM('„Jemand mit einem gelben ÄRMEL! Wer von uns hat denn einen gelben ÄRMEL?“', 'happy'),
       N('Alle schauen an sich herunter. Dann schauen alle, einer nach dem anderen, dich an.'),
       VOX('HATZZ · DURCH DAS LOCH', '„DU hast einen gelben Ärmel!“'),
-      ME('„Ich? Aber ich war damals ganz bestimmt nicht hier hinten. Ich saß davor.“'),
+      ME('„Ich? Aber ich war damals ganz bestimmt nicht hier hinten. Ich stand davor. Oder saß. Jedenfalls davor.“'),
       R('„Es gibt bestimmt viele Leute mit gelben Ärmeln.“'),
       VOX('H1 · DURCH DAS LOCH', '„Ich zähle hier genau zwei. Einen links, einen rechts. Beide an derselben Person.“'),
       N('Du siehst deinen Ärmel an. Er ist sehr gelb. Das ist dir noch nie so aufgefallen.'),
