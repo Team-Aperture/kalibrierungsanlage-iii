@@ -5,8 +5,8 @@
  */
 
 import { C } from '../../art/palette';
-import { at, isDone, isPlate, openGates, replay, solve, STAGES, startOf, step, width, type Duo, type Go, type Stage } from '../../game/puzzles/k3/zuzweit';
-import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
+import { at, isDone, isPlate, lost, openGates, replay, solve, STAGES, startOf, step, width, type Duo, type Go, type Stage } from '../../game/puzzles/k3/zuzweit';
+import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type Legend, type PixelPanel } from '../k1/panel';
 import { helpOf, zahl, type BoardOpts } from '../k2/draw';
 import { CROW, HOOD, INK, sprite, type Ink } from './draw';
 
@@ -29,11 +29,11 @@ const ORDER: Go[] = ['l', 'u', 'w', 'd', 'r'];
 const NAME: Record<Go, string> = { l: 'nach links', u: 'nach oben', d: 'nach unten', r: 'nach rechts', w: 'stehen bleiben' };
 /** What he says when a screen starts. */
 const SAYS = [
-  'Ich geh meinen alten Weg. Den kann ich im Schlaf, aber nur bis zum ersten Tor.',
-  'Auch den kenn ich auswendig. Ich bin hier sehr oft stehen geblieben.',
-  'Ab hier war ich noch nie. Ich mach einfach alles, was du machst. Nur etwas später.',
-  'Ich hab gerade gemerkt, dass ich seit einer Minute nichts über Vergänglichkeit gesagt habe.',
-  'Das ist das letzte Bild. Von mir aus … von mir aus kann’s losgehen.',
+  'Ich lauf meinen alten Weg, den kann ich im Schlaf. Am ersten Tor war für mich immer Schluss, weil niemand auf der Platte stand. Dafür bist jetzt du da.',
+  'Hier fängst du eingesperrt an. Das ist kein Fehler, das ist Bild 2. Drück WARTEN, dann lauf ich los und halte dir von außen das Tor auf.',
+  'Ab hier war ich noch nie. Ich lauf dir einfach hinterher, drei Schritte hinter dir. Und wo du wartest, warte ich später auch. Ich bin da gewissenhaft.',
+  'Ich habe seit einer ganzen Minute nichts über Vergänglichkeit gesagt. Das hole ich nach, sobald wir hier durch sind.',
+  'Das ist das letzte Bild. Danach ist das Spiel zu Ende. Von mir aus … von mir aus kann’s losgehen.',
 ];
 
 interface Look {
@@ -108,18 +108,57 @@ const LOOKS: Look[] = [
     sky: [C.S1, C.BR1],
     floor: [C.S2, C.S3, 0.3],
     wall: (b, x, y, c, _open, seed) => {
-      const f = [C.RED_D, C.G1, C.S5, C.OCHRE][seed % 4];
-      bevel(b, x, y, c, c, f, C.PEACH, C.VOID, C.VOID);
+      // A wall from every generation, all of them faded: the plates and gates are the only bright things in the last picture.
+      const f = [C.BR1, C.S3, C.S4, C.BR2][seed % 4];
+      bevel(b, x, y, c, c, f, C.S5, C.VOID, C.VOID);
       const m = c / 2;
-      if (seed % 3 === 0) frame(b, x + m - 4, y + m - 4, 8, 8, C.WHITE);
-      else if (seed % 3 === 1) for (let k = 0; k < 6; k++) px(b, x + m - 3 + k, y + m - 3 + k, C.WHITE);
-      else rect(b, x + m - 2, y + m - 2, 4, 4, C.WHITE);
+      if (seed % 3 === 0) frame(b, x + m - 4, y + m - 4, 8, 8, C.S6);
+      else if (seed % 3 === 1) for (let k = 0; k < 6; k++) px(b, x + m - 3 + k, y + m - 3 + k, C.S6);
+      else rect(b, x + m - 2, y + m - 2, 4, 4, C.S6);
     },
     ink: C.MINT,
     gate: C.SALMON,
     door: C.AMBER,
   },
 ];
+
+/** Every letter has its colour, on the plate and on the gate. (The little green one only has greens, and only one letter.) */
+const tint = (L: Look, ch: string): number => (L.who ? C.G0 : ({ A: C.AMBER, B: C.CYAN, C: C.SALMON }[ch.toUpperCase()] ?? C.WHITE));
+
+/** A plate: a solid tile with its letter. With somebody on it, it is pressed down and glows. */
+function plate(b: Buf, L: Look, X: number, Y: number, c: number, ch: string, down: boolean): void {
+  const col = tint(L, ch);
+  const light = L.who ? C.MINT : C.WHITE;
+  const m = Math.floor(c / 2);
+  if (down) {
+    frame(b, X + 1, Y + 1, c - 2, c - 2, col);
+    frame(b, X + 2, Y + 2, c - 4, c - 4, light);
+    text(b, ch.toUpperCase(), X + 4, Y + 4, col);
+    return;
+  }
+  rect(b, X + 3, Y + 3, c - 6, c - 6, L.who ? C.MINT : col);
+  frame(b, X + 3, Y + 3, c - 6, c - 6, L.who ? C.G0 : C.VOID);
+  rect(b, X + 4, Y + c - 3, c - 6, 1, L.who ? C.G0 : C.VOID);
+  textC(b, ch.toUpperCase(), X + m, Y + m - 2, L.who ? C.G0 : C.VOID);
+}
+
+/** A gate: bars from top to bottom when it is shut, pulled up under the lintel when it is open. */
+function gate(b: Buf, L: Look, X: number, Y: number, c: number, ch: string, up: boolean): void {
+  const col = tint(L, ch);
+  const m = Math.floor(c / 2);
+  rect(b, X, Y, c, 3, L.gate);
+  rect(b, X, Y, 1, c, L.gate);
+  rect(b, X + c - 1, Y, 1, c, L.gate);
+  for (let k = 3; k < c - 2; k += 4) rect(b, X + k, Y + 3, 2, up ? 2 : c - 3, L.gate);
+  if (up) {
+    text(b, ch, X + m - 1, Y + 7, L.who ? C.G0 : col);
+    return;
+  }
+  rect(b, X, Y + c - 4, c, 2, L.gate);
+  rect(b, X + m - 4, Y + m - 4, 9, 9, C.VOID);
+  frame(b, X + m - 4, Y + m - 4, 9, 9, L.who ? C.MINT : col);
+  textC(b, ch, X + m + 1, Y + m - 2, L.who ? C.MINT : col);
+}
 
 export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
   let round = o.round;
@@ -159,26 +198,12 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
         }
         dither(b, X, Y, g.c, g.c, L.floor[0], L.floor[1], L.floor[2]);
         const m = g.c / 2;
-        if (isPlate(ch)) {
-          const down = d.me === i || d.crow === i;
-          frame(b, X + 2, Y + 2, g.c - 4, g.c - 4, L.ink);
-          if (!down) frame(b, X + 3, Y + 3, g.c - 6, g.c - 6, L.ink);
-          textC(b, ch.toUpperCase(), X + m, Y + m - 2, L.ink);
-        } else if (ch === 'Z') {
+        if (isPlate(ch)) plate(b, L, X, Y, g.c, ch, d.me === i || d.crow === i);
+        else if (ch === 'Z') {
           bevel(b, X + 3, Y + 1, g.c - 6, g.c - 1, C.BR3, L.door, C.BR1, C.VOID);
           rect(b, X + 5, Y + 3, g.c - 10, g.c - 4, round === 0 ? C.MINT : C.WHITE);
           for (let k = 0; k < 3; k++) arrowHead(b, X + m, Y + 6 + k * 4, 0, -1, L.door, 2);
-        } else if (ch >= 'A' && ch <= 'C') {
-          const up = open.has(ch);
-          if (!up) {
-            for (let k = 2; k < g.c - 1; k += 4) rect(b, X + k, Y, 2, g.c, L.gate);
-            rect(b, X, Y + 4, g.c, 2, L.gate);
-            rect(b, X, Y + g.c - 6, g.c, 2, L.gate);
-          } else for (let k = 2; k < g.c - 1; k += 4) rect(b, X + k, Y, 2, 3, L.gate);
-          rect(b, X + m - 4, Y + m - 4, 8, 8, up ? L.floor[0] : C.VOID);
-          textC(b, ch, X + m, Y + m - 2, up ? L.ink : round === 0 ? C.MINT : C.WHITE);
-          if (up) frame(b, X, Y, g.c, g.c, L.ink);
-        }
+        } else if (ch >= 'A' && ch <= 'C') gate(b, L, X, Y, g.c, ch, open.has(ch));
       }
     const mid = (i: number): [number, number] => [g.x + (i % g.w) * g.c + g.c / 2, g.y + Math.floor(i / g.w) * g.c + g.c / 2];
     // Where he is going to walk.
@@ -188,6 +213,14 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
       const [bx, by] = mid(ahead[k]);
       const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
       for (let j = 0; j < n; j += 4) rect(b, ax + ((bx - ax) * j) / n, ay + g.c / 2 - 4 + ((by - ay) * j) / n, 2, 1, L.ink);
+    }
+    // An arrow where he steps next; two bars over his head while a gate keeps him waiting.
+    const nextTo = ahead.length > 1 ? ahead[1] : undefined;
+    const held = nextTo !== undefined && nextTo !== d.crow && at(s, nextTo) >= 'A' && at(s, nextTo) <= 'C' && !open.has(at(s, nextTo));
+    if (d.crow !== null && nextTo !== undefined && nextTo !== d.crow && !held) {
+      const [ax, ay] = mid(d.crow);
+      const [bx, by] = mid(nextTo);
+      arrowHead(b, (ax + bx) / 2 + Math.sign(bx - ax) * 3, (ay + by) / 2 + g.c / 2 - 4 + Math.sign(by - ay) * 3, Math.sign(bx - ax), Math.sign(by - ay), L.who ? C.G0 : C.WHITE, 4);
     }
     // The two of them; whoever is lower is in front.
     const k = o.reducedMotion || !before ? 1 : Math.min(1, (performance.now() - moved) / 130);
@@ -210,19 +243,29 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     }
     if (d.crow !== null && Math.floor(d.crow / g.w) > Math.floor(d.me / g.w)) people.reverse();
     people.forEach((f) => f());
+    if (held && d.crow !== null && k >= 1) {
+      const [x, y] = mid(d.crow);
+      const c = L.who ? C.G0 : C.WHITE;
+      rect(b, x - 3 + (same ? 4 : 0), y - 13, 2, 5, c);
+      rect(b, x + 1 + (same ? 4 : 0), y - 13, 2, 5, c);
+    }
     text(b, 'SPIELER 1: DU', 6, 3, C.CYAN);
     const two = d.crow === null ? 'SPIELER 2: GLEICH DA' : 'SPIELER 2: N3-CR0W';
     text(b, two, W - 6 - two.length * 4, 3, C.AMBER);
     ORDER.forEach((go, i) => {
       const r = btn(i);
       const on = focus === `go.${go}`;
-      bevel(b, r.x, r.y, r.w, r.h, C.S3, C.S6, C.S1, on ? C.WHITE : C.VOID);
+      // Nowhere to go: the wait button is the only one that does anything, and it shows.
+      const only = go === 'w' && !done && boxedIn(d);
+      const blink = only && (o.reducedMotion || Math.floor(t / 400) % 2 === 0);
+      bevel(b, r.x, r.y, r.w, r.h, only ? C.BR2 : C.S3, C.S6, C.S1, on ? C.WHITE : blink ? C.AMBER : C.VOID);
       const cx = r.x + r.w / 2;
       const cy = r.y + r.h / 2;
-      const c = done ? C.S5 : C.S10;
+      const c = done ? C.S5 : only ? C.AMBER : C.S10;
       if (go === 'w') {
-        rect(b, cx - 5, cy - 6, 4, 12, c);
-        rect(b, cx + 1, cy - 6, 4, 12, c);
+        rect(b, cx - 4, r.y + 5, 3, 10, c);
+        rect(b, cx + 1, r.y + 5, 3, 10, c);
+        textC(b, 'WARTEN', cx, r.y + r.h - 11, c);
       } else {
         const v = { l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1] }[go];
         arrowHead(b, cx + v[0] * 6, cy + v[1] * 6, v[0], v[1], c, 7);
@@ -235,11 +278,18 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
       frame(b, 45, y + 1, W - 90, 22, C.MINT);
       textC(b, round === STAGES.length - 1 ? 'ENDE' : 'BEIDE DURCH!', W / 2, y + 9, C.MINT);
     }
-    void t;
   }
   const btn = (i: number) => ({ x: 4 + i * 40, y: BTN_Y, w: 38, h: 31 });
+  /** Walls and shut gates on all four sides: only waiting moves the game on. */
+  const boxedIn = (d: Duo): boolean => (['u', 'd', 'l', 'r'] as const).every((go) => typeof step(st(), d, go) === 'string');
+  /** How many steps have to go until both can still get through. */
+  function tooFar(): number {
+    const s = st();
+    for (let k = gos.length; k >= 0; k--) if (!lost(s, replay(s, gos.slice(0, k))!)) return gos.length - k;
+    return gos.length;
+  }
 
-  const hits = (): Hit[] => ORDER.map((go, i): Hit => ({ id: `go.${go}`, ...btn(i), label: go === 'w' ? 'Einen Schritt lang stehen bleiben' : `Einen Schritt ${NAME[go]}`, disabled: done, onClick: () => press(go) }));
+  const hits = (): Hit[] => ORDER.map((go, i): Hit => ({ id: `go.${go}`, ...btn(i), label: go === 'w' ? 'Warten: Du bleibst einen Schritt lang stehen, N3-CR0W geht weiter' : `Einen Schritt ${NAME[go]}`, disabled: done, onClick: () => press(go) }));
 
   function press(go: Go): void {
     if (done) return;
@@ -291,6 +341,11 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     const s = st();
     const d = duo();
     const out: Array<string | [string, 'ok' | 'err']> = [];
+    if (lost(s, d)) {
+      const n = tooFar();
+      const why = s.mode === 'route' && at(s, d.crow!) === 'Z' ? 'N3-CR0W steht schon in der Tür und kann dir kein Tor mehr aufhalten.' : s.mode === 'route' ? 'N3-CR0W ist schon zu weit, er kommt an den Platten nicht mehr vorbei.' : 'N3-CR0W steht vor einem Tor, und du kommst an keine passende Platte mehr heran.';
+      return [[`So schafft ihr es nicht mehr beide zur Tür: ${why} Mit „Zurück, bis es wieder geht“ nimmst du ${n === 1 ? 'den letzten Schritt' : `die letzten ${n} Schritte`} zurück.`, 'err']];
+    }
     if (no?.tor) {
       const c = d.me + { u: -width(s), d: width(s), l: -1, r: 1, w: 0 }[no.go];
       const L = at(s, c);
@@ -303,6 +358,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
       if (ch >= 'A' && ch <= 'C' && !openGates(s, d).has(ch)) out.push(`N3-CR0W wartet vor Tor ${ch}. Dafür muss jemand auf eine Platte ${ch}.`);
     }
     if (d.crow !== null && at(s, d.crow) === 'Z' && at(s, d.me) !== 'Z') out.push('N3-CR0W steht schon in der Tür. Jetzt fehlst nur noch du.');
+    if (!out.length && gos.length && boxedIn(d)) out.push('Du kannst gerade in keine Richtung. Drück WARTEN: Du bleibst stehen, und N3-CR0W geht einen Schritt weiter.');
     if (!out.length) out.push(gos.length ? (s.mode === 'route' ? `Er hat noch ${zahl(s.route!.length - d.done, 'einen')} ${s.route!.length - d.done === 1 ? 'Schritt' : 'Schritte'} vor sich.` : d.crow === null ? 'N3-CR0W kommt gleich hinter dir ins Bild.' : `N3-CR0W ist ${zahl(d.trail.length, 'einen')} ${d.trail.length === 1 ? 'Schritt' : 'Schritte'} hinter dir und geht genau deinen Weg.`) : `N3-CR0W: „${SAYS[round]}“`);
     return out;
   }
@@ -311,12 +367,12 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     const s = st();
     if (stage === 1)
       return s.mode === 'route'
-        ? 'Er geht die gepunktete Linie, bei jedem deiner Schritte ein Feld. Überleg zuerst, über welche Platten er dabei läuft: Genau in dem Moment kannst du durch das passende Tor.'
-        : 'Er tritt mit etwas Abstand auf jede Platte, auf der du warst. Lauf also über eine Platte und dann weiter zum Tor. Wenn er auf der Platte ankommt, ist das Tor für dich offen.';
+        ? 'Er läuft die gepunktete Linie ab, bei jedem deiner Schritte ein Feld. Schau, über welche Platten er dabei kommt: Solange er auf einer steht, ist das Tor mit demselben Buchstaben für dich offen. Stell dich vorher davor und drück WARTEN, bis es aufgeht.'
+        : 'Er tritt drei Schritte nach dir auf jede Platte, über die du gelaufen bist. Lauf also über eine Platte und weiter bis vor das Tor. Dort drückst du WARTEN, bis er auf der Platte ankommt. Dann ist das Tor offen.';
     if (stage === 2)
       return s.mode === 'route'
-        ? 'Stehen bleiben zählt auch als Schritt. Manchmal musst du ihm eine Platte so lange freihalten, bis er durch ist, und manchmal wartet er für dich.'
-        : 'Im Tor selbst geht niemand verloren: Wer drinsteht, darf immer weiter. Und wenn er zu früh oder zu spät ankommt, geh einen Umweg oder bleib kurz stehen, dann verschiebt sich alles.';
+        ? 'Es geht abwechselnd: Erst hält er dir ein Tor auf, dann musst du für ihn auf einer Platte stehen bleiben, bis er durch sein Tor gegangen ist. Er wartet vor einem Tor auf dich. Auf einer Platte wartet er nicht, da musst du rechtzeitig am Tor sein.'
+        : 'Hinter dem Tor braucht er dich: Stell dich dort auf eine Platte mit demselben Buchstaben und drück WARTEN, bis er durch ist. Wer schon im Tor steht, wird nie eingeklemmt und darf weitergehen.';
     const way = solve(s, duo(), 150_000);
     if (!way) {
       for (let k = gos.length - 1; k >= 0; k--) if (solve(s, replay(s, gos.slice(0, k))!, 40_000)) return `Von hier kommt ihr nicht mehr beide durch. Nimm ${gos.length - k === 1 ? 'einen Schritt' : `${gos.length - k} Schritte`} zurück.`;
@@ -345,15 +401,25 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     h: H,
     goal: () => 'Bringt euch beide in die helle Tür. Einer allein schafft es nicht.',
     steps: () => [
-      'Jeder deiner Schritte ist ein Schritt für das ganze Spiel. Auch Stehenbleiben zählt.',
-      'Ein Tor ist nur offen, solange jemand auf einer Platte mit demselben Buchstaben steht. Es ist egal, wer von euch beiden.',
-      st().mode === 'route' ? 'N3-CR0W geht die gepunktete Linie, ein Feld pro Schritt. Vor einem geschlossenen Tor wartet er.' : 'N3-CR0W geht genau deinen Weg, nur drei Schritte später. Vor einem geschlossenen Tor wartet er.',
-      'Wer schon im Tor steht, darf immer weitergehen. Es klemmt niemanden ein.',
+      'Mit jedem deiner Schritte macht auch N3-CR0W einen Schritt. Mit WARTEN bleibst du stehen, und er geht allein weiter.',
+      'Ein Tor ist offen, solange jemand auf einer Platte mit demselben Buchstaben steht. Wer von euch beiden das ist, ist egal.',
+      st().mode === 'route' ? 'N3-CR0W läuft die gepunktete Linie ab. Vor einem geschlossenen Tor bleibt er stehen, bis es aufgeht.' : 'N3-CR0W läuft genau deinen Weg nach, drei Schritte hinter dir. Vor einem geschlossenen Tor bleibt er stehen, bis es aufgeht.',
+      'Wer schon in einem Tor steht, wird nicht eingeklemmt und darf weitergehen.',
     ],
+    legend: (): Legend[] => {
+      const L = LOOKS[round];
+      const floor = (b: Buf) => dither(b, 0, 0, 16, 16, L.floor[0], L.floor[1], L.floor[2]);
+      return [
+        { w: 16, h: 16, icon: (b) => (floor(b), plate(b, L, 0, 0, 16, 'a', false)), text: 'Platte: öffnet alle Tore mit ihrem Buchstaben, solange jemand daraufsteht.' },
+        { w: 16, h: 16, icon: (b) => (floor(b), gate(b, L, 0, 0, 16, 'A', false)), text: 'Tor, geschlossen.' },
+        { w: 16, h: 16, icon: (b) => (floor(b), gate(b, L, 0, 0, 16, 'A', true)), text: 'Dasselbe Tor, offen.' },
+      ];
+    },
     draw,
     hits,
     readout,
     actions: () => [
+      ...(done || !lost(st(), duo()) ? [] : [{ id: 'retten', label: '↶ Zurück, bis es wieder geht', primary: true, onClick: () => back(tooFar()) }]),
       { id: 'undo', label: '↶ Rückgängig', key: 'U', disabled: !gos.length || done, onClick: () => back(1) },
       { id: 'reset', label: 'Von vorn', disabled: !gos.length || done, onClick: () => back(gos.length) },
     ],

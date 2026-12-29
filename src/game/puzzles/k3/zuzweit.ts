@@ -132,6 +132,57 @@ export function solve(s: Stage, from: Duo = startOf(s), limit = 400_000): Go[] |
   return null;
 }
 
+/** Where the player can still get to while N3-CR0W stands where he stands. */
+function reach(s: Stage, d: Duo): Set<number> {
+  const w = width(s);
+  const held = d.crow !== null && isPlate(at(s, d.crow)) ? at(s, d.crow).toUpperCase() : '';
+  const seen = new Set([d.me]);
+  const queue = [d.me];
+  for (const c of queue)
+    for (const go of ['u', 'd', 'l', 'r'] as const) {
+      const x = (c % w) + VEC[go][0];
+      const y = Math.floor(c / w) + VEC[go][1];
+      if (x < 0 || y < 0 || x >= w || y >= s.rows.length) continue;
+      const n = y * w + x;
+      const ch = at(s, n);
+      // A gate lets the player in if N3-CR0W holds it open, or if the player steps into it straight off its own plate.
+      if (ch === '#' || seen.has(n) || (isGate(ch) && ch !== held && at(s, c) !== ch.toLowerCase())) continue;
+      seen.add(n);
+      queue.push(n);
+    }
+  return seen;
+}
+
+/**
+ * True only when it is certain that the two cannot both reach the door any more, so that the
+ * board can say so at once instead of letting the player search for a way that is not there.
+ */
+export function lost(s: Stage, d: Duo): boolean {
+  if (isDone(s, d)) return false;
+  if (s.mode === 'route') {
+    // Few positions (cell × how far he has walked): the search is complete.
+    const key = (q: Duo) => q.me * 1000 + q.done;
+    const seen = new Set([key(d)]);
+    const queue = [d];
+    for (const q of queue)
+      for (const go of GOS) {
+        const n = step(s, q, go);
+        if (typeof n === 'string' || seen.has(key(n))) continue;
+        if (isDone(s, n)) return false;
+        seen.add(key(n));
+        queue.push(n);
+      }
+    return true;
+  }
+  // In the player's footsteps: he is stuck for good if he waits at a gate whose plates the player cannot get to.
+  const to = d.trail[0];
+  if (d.crow === null || to === undefined || to === d.crow) return false;
+  const gate = at(s, to);
+  if (!isGate(gate) || openGates(s, d).has(gate)) return false;
+  const can = reach(s, d);
+  return ![...can].some((c) => at(s, c) === gate.toLowerCase());
+}
+
 // ---------------------------------------------------------------- the five stages
 
 export const STAGES: Stage[] = [

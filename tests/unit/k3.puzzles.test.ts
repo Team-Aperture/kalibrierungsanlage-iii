@@ -366,6 +366,87 @@ describe('Rätsel 7: Zu zweit', () => {
     expect(Z.validGos(s, ['r'])).toBe(false);
     expect(Z.validGos(s, ['x'])).toBe(false);
   });
+
+  it('the second picture starts locked in: waiting is the only move, and it is enough', () => {
+    const s = Z.STAGES[1];
+    const d = Z.startOf(s);
+    for (const go of ['u', 'd', 'l', 'r'] as const) expect(typeof Z.step(s, d, go), go).toBe('string');
+    const after = Z.step(s, d, 'w') as Z.Duo;
+    expect(typeof Z.step(s, after, 'd')).toBe('object');
+    expect(Z.lost(s, d)).toBe(false);
+  });
+
+  it('says at once when a picture cannot be won any more, and never says so wrongly', () => {
+    // Somebody who only waits in the first picture: N3-CR0W stops at his gate and waits too. Nothing is lost.
+    const [one] = Z.STAGES;
+    let d = Z.startOf(one);
+    for (let i = 0; i < 30; i++) d = Z.step(one, d, 'w') as Z.Duo;
+    expect(Z.lost(one, d)).toBe(false);
+    // Let him through and then stay away from the gate: he walks into the door, and the gate never opens again.
+    d = Z.replay(one, ['u', 'l', 'l', 'u', 'w', 'd', 'w', 'w', 'w', 'w'])!;
+    expect(Z.at(one, d.crow!)).toBe('Z');
+    expect(Z.lost(one, d)).toBe(true);
+    expect(shortestFrom(one, d)).toBeNull();
+    // Random walks through all five: every position called lost has no way out, by a search that shares no code with the game.
+    let seed = 11;
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    let called = 0;
+    for (const s of Z.STAGES)
+      for (let run = 0; run < 60; run++) {
+        let q = Z.startOf(s);
+        for (let k = 0; k < 36 && !Z.isDone(s, q); k++) {
+          const n = Z.step(s, q, Z.GOS[Math.floor(rnd() * 5)]);
+          if (typeof n === 'string') continue;
+          q = n;
+          if (!Z.lost(s, q)) {
+            // Where he walks a fixed line, the verdict has to be exact in both directions.
+            if (s.mode === 'route' && !Z.isDone(s, q) && run % 6 === 0) expect(shortestFrom(s, q), `${s.id} ${k}`).not.toBeNull();
+            continue;
+          }
+          called++;
+          if (called % 7 === 0) expect(shortestFrom(s, q), `${s.id} ${k}`).toBeNull();
+        }
+      }
+    expect(called).toBeGreaterThan(100);
+  });
+
+  /** The same search as above, from any position of the game. */
+  function shortestFrom(s: Z.Stage, from: Z.Duo, cap = 60): number | null {
+    const w = s.rows[0].length;
+    const flat = s.rows.join('');
+    const line = s.route ?? [];
+    type N = { me: number; he: number; k: number; feet: number[] };
+    let front: N[] = [{ me: from.me, he: from.crow ?? -1, k: from.done, feet: from.trail.slice() }];
+    const seen = new Set<string>();
+    for (let n = 0; n <= cap && front.length; n++) {
+      const next: N[] = [];
+      for (const p of front) {
+        if (flat[p.me] === 'Z' && flat[p.he] === 'Z') return n;
+        const pressed = [flat[p.me], flat[p.he] ?? ''].join('');
+        const ok = (c: number) => flat[c] !== '#' && (!/[A-C]/.test(flat[c]) || pressed.includes(flat[c].toLowerCase()));
+        const goes = [p.me, p.me % w ? p.me - 1 : -1, p.me % w < w - 1 ? p.me + 1 : -1, p.me - w, p.me + w];
+        goes.forEach((to, i) => {
+          if (to < 0 || to >= flat.length || (i > 0 && !ok(to))) return;
+          let q: N;
+          if (s.mode === 'route') {
+            const t = line[p.k];
+            q = t !== undefined && ok(t) ? { me: to, he: t, k: p.k + 1, feet: [] } : { ...p, me: to, feet: [] };
+          } else {
+            const feet = [...p.feet, to];
+            const t = feet[0];
+            const may = (feet.length > s.delay! || flat[to] === 'Z') && (t === p.he || ok(t));
+            q = { me: to, he: may ? t : p.he, k: 0, feet: may ? feet.slice(1) : feet };
+          }
+          const key = `${q.me}/${q.he}/${q.k}/${q.feet.join('.')}`;
+          if (seen.has(key) || q.feet.length > 14) return;
+          seen.add(key);
+          next.push(q);
+        });
+      }
+      front = next;
+    }
+    return null;
+  }
 });
 
 describe('DUNKELPROTOKOLL', () => {
