@@ -33,6 +33,11 @@ const IDLE_LINES = [
   'Testprotokoll wartet auf Eingabe.',
   'Umgebungstemperatur unter Sollwert. Seit längerem.',
   'Lüfter W-01 dreht sich. Stromaufnahme: null.',
+  'Seit 0 Tagen kein Zwischenfall. Der Zähler selbst gilt als Zwischenfall.',
+  'Es liegen keine Beschwerden vor. Das Formular dafür liegt ebenfalls nicht vor.',
+  'Bitte bewahren Sie Ruhe. Sie wird im weiteren Verlauf noch benötigt.',
+  'Diese Anzeige dient der Beruhigung. Bitte fühlen Sie sich beruhigt.',
+  'Hinweis: Hinweise erscheinen hier in unregelmäßigen Abständen. Dies war einer.',
 ];
 
 /** Largest scale ≤ `max` at which every art pixel covers whole device pixels. */

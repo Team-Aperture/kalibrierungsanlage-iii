@@ -327,6 +327,7 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
     await c.walkTo(146, 70);
     c.face('N');
     await c.say(
+      N('Hinter der Tür liegt ein langer Gang voller Latten und Kabel. Über der Tür steht in dickem Gelb: RÜCKGANG. Und darunter, kleiner: „Der Gang auf der Rückseite. Nicht der andere Rückgang.“'),
       N('Von hinten sind der Kamin, der Löwe und die Säulen alle dasselbe: Sperrholz, zwei Latten und ein Wort in Bleistift, damit man sie nicht verwechselt.'),
       N('Davor stehen sieben Leute an der Wand und bewegen sich immer noch nicht.'),
       N('Und mitten im Gang steht noch jemand. Sein Kopf ist eine große runde Scheibe. Von hinten steht darauf: b. w.'),

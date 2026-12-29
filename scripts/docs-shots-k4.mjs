@@ -23,7 +23,7 @@ const half = { ...found, ...solved('stichprobe', 'zollstock') };
 const wall = { ...half, ...solved('standpunkt', 'zwei') };
 const ready = { ...wall, ...solved('schatten', 'kreuz') };
 const ring = { ...ready, ...solved('leine') };
-const BAG = ['spiegel', 'foto'];
+const BAG = ['spiegel', 'foto', 'plan'];
 
 const WIDE = { viewport: { width: 1280, height: 720 } };
 const PHONE = devices['Pixel 7'];

@@ -200,7 +200,7 @@ async function kette(c: ScriptCtx): Promise<void> {
         N('N3-CR0W schlägt sein Buch auf. Zwischen zwei Seiten liegt ein kleiner schwarzer Schlüssel.'),
         CR('„Das ist mein Lesezeichen. Seite zweihundertdreizehn. ‚Meistens hat man mehr Angst vor der Tür als vor dem Zimmer.‘“', 'ernst'),
         H1('„Ein Schlüssel als Lesezeichen. Das ist entweder eine Kränkung oder eine Ehre.“', 'skeptisch'),
-        CR('„Eine Ehre. Er hatte seit elf Jahren nichts vor, und so liegt er wenigstens zwischen guten Sätzen.“', 'trocken'),
+        CR('„Eine Ehre. Er hatte seit Jahren nichts vor, und so liegt er wenigstens zwischen guten Sätzen.“', 'trocken'),
       );
     c.sfx('cap', { volume: 0.8 });
     await c.wait(rm ? 150 : 500);

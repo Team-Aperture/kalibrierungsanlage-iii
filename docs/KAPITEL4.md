@@ -21,9 +21,19 @@ PRÜFE. ALLES. Unterschrieben: SDBH-R.
 Alle stellen sich nach vorn und halten die Luft an. Nur kommt der Externe Prüfer nicht von vorn. „Ich bin hinten herum gegangen.
 Das mache ich immer.“ Also hat er schon alles gesehen, was sie dort vor ihm versteckt haben.
 
-In seiner Tasche ist ein altes Foto von Kammer 04 aus KA-I, von hinten. Die Kammer gibt es längst nicht mehr, aber sie ist das
-Erste, was geöffnet werden soll. Also baut ihr sie nach, genau wie auf dem Foto. Mittags ist das nur eine praktische Vorlage.
-Abends stimmt eine Kleinigkeit nach der anderen, die auf einem so alten Foto gar nicht stimmen dürfte.
+In seiner Tasche ist ein altes Foto von Kammer 04 aus KA-I, von hinten. Vorn steht die Kammer noch, gleich neben dem Foyer. Hinter
+ihrer Wand ist seit dem Abschalten aber alles leer, und sie ist das Erste, was geöffnet werden soll. „Eine Kammer, hinter der nichts
+ist, kann ich nicht genehmigen. Das wäre dann eine Wand.“ Also stellt ihr dahinter alles wieder so hin wie auf dem Foto. Mittags ist
+das nur eine praktische Vorlage. Abends stimmt eine Kleinigkeit nach der anderen, die auf einem so alten Foto gar nicht stimmen dürfte.
+
+Damit niemand raten muss, wo er ist und warum, sagt das Kapitel drei Dinge gleich am Anfang:
+
+* **Was gestern war.** Der Vorspann beginnt mit der Nacht davor: die Antwort auf Kanal 0, das Schild UMBAU an der Eingangstür, der
+  Umbau, der in dreizehn Stunden fertig wird, und der Antrag, den R-3MI um drei Uhr früh einwirft.
+* **Was zu tun ist.** H1 zählt es einmal durch: aufmachen wollen, Stempel brauchen, Kammer 04 muss laufen, hinter ihrer Wand fehlen
+  noch vier Sachen.
+* **Wo alles liegt.** Z0TTL-77 gibt dir einen Lageplan mit. Er zeigt die Räume, die offenen Türen, wo du stehst, und daneben die
+  Stückliste laut Foto mit einem Haken für alles, was schon da ist. Er liegt danach im Inventar (*Ansehen*).
 
 Die Antwort auf die Frage oben steht am Ende auf seiner Anzeige, ein Wort nach dem anderen: *DANN. ERST. RECHT.*
 
@@ -43,6 +53,7 @@ Die Antwort auf die Frage oben steht am Ende auf seiner Anzeige, ein Wort nach d
 | S-D-B-H-R | Jeder hat eine eigene Idee, wofür das steht. | „Fast.“ |
 | Vorn hereinkommen | Der Radweg führt von hinten in die Anlage. | Abends klingelt er vorn, putzt sich die Schuhe ab und fragt, ob schon geöffnet ist. „Man wird begrüßt. Das wusste ich nicht.“ |
 | Sie | Er siezt jeden. | Der letzte Satz, bevor er losfährt: „Das habt ihr schön gemacht.“ |
+| Zwei Erinnerungen | Du weißt, dass du in Kammer 04 gestanden hast. Vor dir siehst du sie trotzdem flach, wie auf einem Bildschirm, vor dem du zu Hause gesessen hast. „Von vorn sieht hier alles aus wie ein Bildschirm.“ | Bleibt offen. Du beschließt, später darüber nachzudenken. |
 | SPIELER 3 | Hat sich gestern Nacht am Fernseher gemeldet und seitdem nichts gesagt. | Bleibt dran. Das Licht im Foyer auch. “Nobody comes at midnight.” – “Leave it on.” |
 
 | | |
@@ -111,18 +122,25 @@ Bild um wie eine Karte: Was links war, ist danach rechts, und die Schrift auf de
 | ![Das Schilderlager von Z0TTL-77](images/k4/schilder.png) | ![Der Wartungssektor aus KA-II, vorn sein Textkasten](images/k4/sektor.png) |
 | ![Die Dunkelkammer](images/k4/dunkelkammer.png) | ![Das Foyer am Abend, umgedreht](images/k4/foyer-abend.png) |
 
-**Kammer 04** ist die Kammer aus KA-I, nachgebaut in Pappe und Holz: so groß, dass man über die Seite laufen kann. Überschrift,
-Knöpfe, Textkasten und Hinweis stehen als Kulissen im Raum, der Mauszeiger hängt an vier Fäden, und auf der Rückwand sind
-Zeilen vom Quelltext aufgemalt. Hinter dem Loch sitzt, wer den Strahl macht.
+**Kammer 04** ist die Kammer aus KA-I, von vorn: so groß, dass man über die Seite laufen kann. Überschrift, Knöpfe, Textkasten
+und Hinweis stehen als Kulissen im Raum, der Mauszeiger hängt an vier Fäden, und auf der Rückwand sind Zeilen vom Quelltext
+aufgemalt. Hinter dem Loch sitzt, wer den Strahl macht. Dass ein Raum von vorn aussieht wie ein Bildschirm, erklärt im Spiel niemand:
+„Die Vorderseite ist eine Höflichkeit. Wir erklären sie grundsätzlich nicht.“
+
+**Der Lageplan** von Z0TTL-77 (Inventar, *Ansehen*) zeigt dieselben Räume als Kästen: oben hinten, unten vorn, dazwischen die
+Kulissen. Grüne Linien sind offene Türen, graue mit rotem Riegel sind noch zu, und der Raum, in dem man steht, ist gelb umrandet.
+Darunter steht die Stückliste laut Foto. Ein Test geht den ganzen Tag durch und vergleicht den Plan mit den Türen der Räume.
 
 **Der Wartungssektor** stammt aus KA-II und steht noch da, wo er stand.
 
 ## Ablauf
 
-1. **Vorspann.** Die Haltestelle, das Radl, die Fußmatte.
+1. **Vorspann.** Die Nacht davor an der Eingangstür (was gestern war, und warum umgebaut wurde), dann die Haltestelle, das Radl,
+   die Fußmatte.
 2. **Foyer, zwölf Uhr.** Alles frisch gemalt. Das Telegramm. Alle verschwinden hinter den Kulissen, und dann klingelt es: hinten.
    *Rätsel 1.*
-3. **Rückgang.** SDBH-R, die Fotos aus der Tasche, der Antrag. Du bekommst das alte Foto und den Spiegel am Stab.
+3. **Rückgang.** SDBH-R, die Fotos aus der Tasche, der Antrag. H1 zählt durch, was zu tun ist. Du bekommst das alte Foto, den
+   Spiegel am Stab und den Lageplan.
 4. **Schilderlager und Zollstock** in beliebiger Reihenfolge. Das nasse Schild tropft genau da, wo es auf dem Foto tropft.
    *Rätsel 2 und 3.*
 5. **Wartungssektor und Bühne** in beliebiger Reihenfolge. R-3MIs Ordner, N3-CR0Ws Bretter. *Rätsel 4 und 5.*
@@ -173,6 +191,16 @@ KA-III Kapitel 0 bis 3 und allen Nebenspielen.
 Jedes Rätsel hat eine Übungsrunde, einen Satz Ziel, nummerierte Schritte, eine Anzeige, die sagt, was gerade nicht stimmt, und drei
 Hilfestufen. Nichts läuft auf Zeit. Dass es genau eine Lösung gibt, prüfen die Unit-Tests durch vollständiges Durchzählen mit eigenen,
 vom Spielcode unabhängigen Regeln (`tests/unit/k4.puzzles.test.ts`).
+
+Was jedes Brett zeigt, damit niemand im Kopf umrechnen oder raten muss:
+
+| Rätsel | Auf dem Brett |
+| --- | --- |
+| Versteckspiel | Unter jedem Gesicht zeigt ein gelber Pfeil, wohin „links“ für diese Person geht. Jeder geflüsterte Satz nennt seinen Hinweis vollständig; der Witz kommt danach und hat nie mit links oder rechts zu tun. Die beiden Pinguine heißen hier nie beim Namen. |
+| Stichprobe | Unter jedem Schild steht ausgeschrieben, welche Seite man sieht und was darauf ist (VON VORN: ROT, VON HINTEN: EIN GRUND). Die Regeln heißen „Jedes ROTE Schild hat …“ und „Nur GRÜNE Schilder dürfen …“. |
+| Zollstock | Was aus dem Etui ragt, ist rot. Der vierte Schritt nennt den Gedanken: beim längsten Glied anfangen. |
+| Zwei Seiten | Unter den Tafeln steht, was hinten stehen soll. Wer eine Tafel wählt, sieht grün umrandet alle, die vorn dasselbe zeigen. Ein grüner Fuß markiert jeden Buchstaben, der hinten schon stimmt. Nur die mittlere Runde behält ihren Satz für sich. |
+| Schattenriss | Der fünfte Schritt nennt den Gedanken: Zinken, Löcher und Bögen verraten das Ding und seine Größe. |
 
 <p>
 <img src="images/k4/phone-zwei.png" alt="Zwei Seiten auf dem Handy: Vorn steht STRAHLUMLEITUNG, hinten noch Unsinn" width="300">
@@ -273,8 +301,9 @@ Welcher der beiden Abzüge von Kammer 04 vorn hängt, ist egal. Danach die beide
 
 ## Was wirklich getestet wurde
 
-Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. **Ein Mensch hat
-Kapitel 4 noch nicht gespielt.**
+Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. Kapitel 4 ist außerdem im
+Beta-Test gespielt worden. Was daraufhin geändert wurde (der neue Anfang vom Vorspann, die Szene im Rückgang, der Lageplan und die
+Tafeln von Versteckspiel, Stichprobe und Zwei Seiten), **hat danach noch kein Mensch gespielt.**
 
 * **Rätsel** (`tests/unit/k4.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine: bei den
   Namensschildern, am Zollstock, auf beiden Plänen, auf der Rückseite der Bretter und an der Leine. Beim Schattenriss wird jedes Ding

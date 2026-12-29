@@ -43,7 +43,7 @@ const HAUBE: Record<Wer, number> = { r3mi: C.S9, vtgm: C.S10, gun: C.S4, zottl: 
  * the two penguins by their names here: „Links“ and „Rechts“ would be one clue too many.) V-TGM whispers
  * in English, as always; the German follows, because the clue has to be readable.
  */
-const FLUESTERN: Array<Partial<Record<Wer, string>>> = [
+export const FLUESTERN: Array<Partial<Record<Wer, string>>> = [
   {
     hatzz: '„R-3MI steht DIREKT links von mir! Seine Antenne KITZELT!“',
     gun: '„Rechts von uns steht niemand mehr. Von dort zieht es nämlich.“',

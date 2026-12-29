@@ -180,7 +180,7 @@ KA-III Kapitel 0 bis 2 und allen Nebenspielen.
 | 5 | Mikrochaos | Befehle, deren Bedeutung sich durch immer mehr Hausregeln ändert | keiner |
 | 6 | Das Passwort | Aus alten Spielständen herausfinden, wie die Buchstaben zustande kommen | Black Box (KA-II) hatte eine Regel und Ja/Nein, hier hat jeder Buchstabe eine eigene |
 | 7 | Zu zweit | Er geht genau deinen Weg, nur drei Schritte später | Im Gleichschritt (Kapitel 2) bewegt beide gleichzeitig |
-| opt. | DUNKELPROTOKOLL | Drei Blätter im Dunkeln einsammeln, nur mit den Ohren und V-TGM | keiner |
+| opt. | DUNKELPROTOKOLL | Drei Blätter im Dunkeln einsammeln und sich bis dahin nicht erwischen lassen. Der Abstand steht als Zahl da | keiner |
 
 Jedes Rätsel hat eine Übungsrunde, einen Satz Ziel, nummerierte Schritte, eine Anzeige, die sagt, was gerade nicht stimmt, und drei
 Hilfestufen. Nichts läuft auf Zeit, auch nicht die Mikrospiele. Eindeutigkeit und kürzeste Wege prüfen die Unit-Tests durch
@@ -266,7 +266,13 @@ plus die Federn, der 5. alles zusammen (immer im Buchstabenkreis des Spiels gez�
 | 4 (24) | → ↑ ↑ → → ↓ → ↓ ↓ ↓ ← ← ← ← ← ↑ ↑ ← ↑ ← ↓ ↓ ↑ → |
 | 5 (32) | ↓ ← ← ↓ ← ← ← ↑ ← ↑ ↑ → → → ↑ → → → → ↓ ↑ ↓ → ↓ ↓ ↓ ↓ ← ← ↑ → → |
 
-**DUNKELPROTOKOLL.** Drei Blätter, die Reihenfolge ist egal. Danach stehen bleiben und warten: Es will wirklich nur eine Unterschrift.
+Bild 2 fängt eingesperrt an: Alle vier Richtungen sind zu, und nur WARTEN geht. Das ist Absicht, und er sagt es dort auch gleich.
+Wer sich in eine Stellung spielt, aus der es nicht mehr weitergeht, bekommt das gesagt und kann bis zum letzten guten Schritt zurück.
+Ein eigener, vom Spielcode unabhängiger Löser bestätigt alle fünf Bilder und jede dieser Meldungen.
+
+**DUNKELPROTOKOLL.** Erst alle drei Blätter holen und dabei Abstand halten: Wer ohne vollständiges Formular erwischt wird, wird
+abgeheftet und fängt an der Tür neu an. Mit allen drei Blättern stehen bleiben und warten: Dann will es wirklich nur eine
+Unterschrift. Ein sicherer Weg von der Tür aus hat 32 Schritte; die dritte Hilfestufe nennt immer den nächsten.
 
 ## Technik
 
@@ -283,8 +289,10 @@ plus die Federn, der 5. alles zusammen (immer im Buchstabenkreis des Spiels gez�
 
 ## Was wirklich getestet wurde
 
-Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. **Ein Mensch hat
-Kapitel 3 noch nicht gespielt.**
+Automatisch, in einem Chromium ohne Bildschirm und mit Software-Grafik, gegen die fertig gebaute Seite. Kapitel 3 ist außerdem im
+Beta-Test auf einem Handy durchgespielt worden. Was daraufhin geändert wurde (die Musik in den Räumen 1, 3 und 5, die Namen an den
+Automaten, DUNKELPROTOKOLL, Springinsfeld, die neun Verben, das Mikrochaos, Zu zweit und der Grüne Wald), **hat danach noch kein
+Mensch gespielt, und die neue Musik hat noch niemand gehört.**
 
 * **Rätsel** (`tests/unit/k3.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine: jede
   Aufstellung bei Springinsfeld, jeder Satz Taten bei den neun Verben, jede Antwort im Mikrochaos und jeder Buchstabe im Passwort.

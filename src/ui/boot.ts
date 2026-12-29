@@ -30,6 +30,7 @@ function fullLines(signal: boolean): Array<[number, string, Kind]> {
     [1720, '. .', 'dim'],
     [1880, '. . .', 'dim'],
     [2080, '> Wartungsprotokoll geladen.', 'ok'],
+    [2200, '> Selbsttest: BESTANDEN. Geprüft von: Selbsttest.', 'dim'],
     [2320, 'WARNUNG: Letzte Kalibrierung: unbekannt.', 'warn'],
   ];
 }

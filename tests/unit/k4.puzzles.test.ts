@@ -12,6 +12,7 @@ import * as W from '../../src/game/puzzles/k4/zweiseiten';
 import * as S from '../../src/game/puzzles/k4/schatten';
 import * as L from '../../src/game/puzzles/k4/leine';
 import * as G from '../../src/game/puzzles/k4/girlande';
+import { FLUESTERN, NAMEN } from '../../src/ui/k4/versteck';
 
 const orders = <T>(xs: readonly T[]): T[][] => (xs.length < 2 ? [[...xs]] : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
 
@@ -58,6 +59,35 @@ describe('Rätsel 1: Links ist rechts', () => {
       }
     }
     expect(V.REIHEN[1].hinweise.map((h) => h.von).sort()).toEqual([...V.REIHEN[1].wer].sort());
+  });
+
+  it('every whisper says its own clue in so many words, and the joke after it never names the other side', () => {
+    const zahl = ['null', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs'];
+    V.REIHEN.forEach((r, round) => {
+      for (const h of r.hinweise) {
+        const satz = FLUESTERN[round][h.von];
+        expect(satz, `${r.id}: ${h.von}`).toBeDefined();
+        // V-TGM whispers in English first; the clue has to be readable in the German that follows.
+        const de = satz!.includes('” ') ? satz!.slice(satz!.indexOf('” ') + 2) : satz!;
+        const klein = de.toLowerCase();
+        if ('seite' in h) {
+          expect(klein, satz).toContain(h.seite);
+          expect(klein, satz).not.toContain(h.seite === 'links' ? 'rechts' : 'links');
+        } else {
+          expect(klein, satz).not.toMatch(/links|rechts/);
+        }
+        if ('wen' in h && typeof h.wen === 'string') expect(de, satz).toContain(NAMEN[h.wen]);
+        if (h.art === 'neben') expect(klein, satz).toContain('direkt');
+        if (h.art === 'seite') expect(klein, satz).toContain('irgendwo');
+        if (h.art === 'rand') expect(klein, satz).toContain('niemand');
+        if (h.art === 'anzahl' || h.art === 'abstand') expect(klein, satz).toContain(`genau ${zahl[h.n]}`);
+        if (h.art === 'abstand') expect(klein, satz).toContain('zwischen');
+        // Short enough for the list under the board.
+        expect(satz!.length, satz).toBeLessThanOrEqual(120);
+      }
+    });
+    // Whoever has no clue to give says something that cannot be taken for one.
+    for (const [w, satz] of Object.entries(FLUESTERN[0])) if (!V.REIHEN[0].hinweise.some((h) => h.von === w)) expect(satz!.toLowerCase()).not.toMatch(/links|rechts|neben|zwischen|direkt/);
   });
 
   it('cannot be solved by taking everybody’s left for your own', () => {
