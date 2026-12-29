@@ -46,17 +46,6 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
 
   const scr = () => SCREENS[round];
   const pos = () => replay(scr(), acts)!;
-  /** Strongest contrast this picture has been shown at: what it showed is known. */
-  const best = (): number => {
-    let k: number = scr().start;
-    let m = k;
-    for (const a of acts) {
-      if (a === '+') k++;
-      if (a === '-') k--;
-      m = Math.max(m, k);
-    }
-    return m;
-  };
   const geo = () => {
     const w = width(scr());
     const h = scr().rows.length;
@@ -74,7 +63,6 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
     const s = scr();
     const p = pos();
     const g = geo();
-    const known = best();
     // The case.
     dither(b, 0, 0, W, H, C.S6, C.S7, 0.35);
     frame(b, 0, 0, W, H, C.S3);
@@ -96,7 +84,7 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
             const k = g.c >= 20 ? 2 : 1;
             for (const [dx, dy] of k === 2 ? [[0, 0]] : [[0, 0]]) spriteC(b, HEDGE, X + g.c / 2 + dx, Y + g.c / 2 + dy, { k: k === 2 ? 2 : g.c >= 14 ? 1.5 : 1, ink });
             frame(b, X + 1, Y + 1, g.c - 2, g.c - 2, ink['#']);
-          } else if (!pale || known === 3) ghost(b, X, Y, g.c, C.G2);
+          } else ghost(b, X, Y, g.c, C.G1, pale ? 3 : 2);
         }
         if (ch === 'b' || ch === 'B') {
           if (visible(ch, p.k)) {
@@ -106,7 +94,7 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
               rect(b, X + 1 + k * w, Y + 1, w - 1, g.c - 2, c1);
               rect(b, X + 1 + k * w, Y + g.c - 3, w - 1, 1, C.G1);
             }
-          } else if (!pale || known === 3) ghost(b, X, Y, g.c, C.G1);
+          } else ghost(b, X, Y, g.c, C.G2, pale ? 3 : 2);
         }
         const k = g.c >= 20 ? 2 : 1;
         if (ch === 'Z') spriteC(b, HOUSE, X + g.c / 2, Y + g.c / 2, { k, ink: { ...G, '-': C.MINT } });
@@ -157,13 +145,19 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
       arrowHead(b, r.x + r.w / 2 + dx * 7, r.y + r.h / 2 + dy * 7, dx, dy, C.S8, 9);
     });
   }
-  /** After-image: four faint corners. */
-  function ghost(b: Buf, x: number, y: number, c: number, col: number): void {
+  /**
+   * Something that is there but cannot be seen at this contrast: four faint corners, and as many dots as the
+   * step of the wheel at which it shows (two: from "normal", three: only at "stark"). Nothing on the screen is
+   * hidden from the player, so every turn of the wheel can be planned before the battery pays for it.
+   */
+  function ghost(b: Buf, x: number, y: number, c: number, col: number, from = 0): void {
     for (const [i, j] of [[2, 2], [c - 3, 2], [2, c - 3], [c - 3, c - 3]]) {
       px(b, x + i, y + j, col);
       px(b, x + i + (i < c / 2 ? 1 : -1), y + j, col);
       px(b, x + i, y + j + (j < c / 2 ? 1 : -1), col);
     }
+    const w = from * 3 - 1;
+    for (let k = 0; k < from; k++) rect(b, x + Math.floor((c - w) / 2) + k * 3, y + Math.floor(c / 2) - 1, 2, 2, col);
   }
 
   const btn = (i: number) => ({ x: 3 + i * 51, y: BTN_Y, w: 47, h: 32 });
@@ -325,7 +319,7 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
         h: 16,
         text: 'Stege: der helle trägt ab „normal“, der blasse nur bei „stark“.',
       },
-      { icon: (b) => (rect(b, 0, 0, 34, 16, C.MINT), ghost(b, 10, 1, 14, C.G1)), w: 34, h: 16, text: 'Vier blasse Ecken: Da war schon mal etwas zu sehen. Gerade ist es nicht da.' },
+      { icon: (b) => (rect(b, 0, 0, 34, 16, C.MINT), ghost(b, 1, 1, 14, C.G1, 2), ghost(b, 18, 1, 14, C.G1, 3)), w: 34, h: 16, text: 'Vier blasse Ecken: Da ist etwas, das man gerade nicht sieht. Zwei Punkte: ab „normal“ ist es da. Drei Punkte: erst bei „stark“.' },
     ],
     draw,
     hits,

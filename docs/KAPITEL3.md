@@ -192,6 +192,10 @@ vollständiges Durchzählen mit eigenen, vom Spielcode unabhängigen Regeln (`te
 
 **1 · Der Grüne Wald.** `+` und `−` drehen am Kontrastrad, der Rest sind Schritte. Kürzeste Wege nach Batterie:
 
+Nichts auf dem Bildschirm ist versteckt: Wo etwas steht, das man beim eingestellten Kontrast nicht sieht, sind vier blasse
+Ecken mit zwei Punkten (ab „normal“ da) oder drei Punkten (erst bei „stark“ da). So lässt sich jede Drehung am Rad planen,
+bevor die Batterie dafür bezahlt.
+
 | Bild | Schritte |
 | --- | --- |
 | Die Wiese (Übung) | → → + → → ↑ ← ← ↑ ↑ − − → → |
