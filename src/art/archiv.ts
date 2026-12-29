@@ -107,14 +107,15 @@ export function cabinet(s: Surface, b: Box3, o: CabinetLook): void {
   // Marquee.
   s.box(x0, y0, z1 - 9, x1, y1 - 5, z1, (f) => {
     side(f);
-    if (f.tag === FACE.LEFT && f.v > 1 && f.v < 8 && f.u > 1 && f.u < w - 1) {
+    // The lit strip takes the whole height: upright letters on a slanting face need a row more than they are tall.
+    if (f.tag === FACE.LEFT && f.v > 0.6 && f.v < 8.9 && f.u > 1 && f.u < w - 1) {
       f.mat = M.STEEL_DARK;
       f.alb = 0.1;
-      if (o.lamp !== undefined) f.emi = f.v < 2 || f.v > 7 ? o.lamp : C.VOID;
+      if (o.lamp !== undefined) f.emi = f.v < 1.4 || f.v > 8.2 ? o.lamp : C.VOID;
       if (o.name && o.lamp !== undefined) {
         const t = o.name.slice(0, Math.floor((w - 2) / 4));
         const before = f.mat;
-        if (sign(f, t, Math.round((w - t.length * 4) / 2) + 0.5, 7, 1, M.PAPER)) f.emi = C.WHITE;
+        if (sign(f, t, Math.round((w - t.length * 4) / 2) + 0.5, 6.5, 1, M.PAPER)) f.emi = C.WHITE;
         else f.mat = before;
       }
     }

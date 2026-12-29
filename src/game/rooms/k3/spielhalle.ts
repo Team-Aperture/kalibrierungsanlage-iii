@@ -60,7 +60,12 @@ async function intro(c: ScriptCtx): Promise<void> {
     turn(c, 'crow');
     void c.panTo({ x: 172, y: 24, z: 34 }, rm ? 200 : 900);
     await c.say(
-      CR('„Der hier ist es. SPRINGINSFELD. Er läuft immer nur geradeaus, und er kann nicht stehen bleiben.“'),
+      CR('„Der hier ist es.“'),
+      H1('„Auf dem Schild steht SPRING. Fehlt da hinten nicht etwas?“', 'skeptisch'),
+      CR('„Auf so ein Leuchtschild passen sechs Buchstaben. Die Spiele hießen trotzdem, wie sie wollten. Der hier heißt SPRINGINSFELD.“', 'trocken'),
+      HZ('„Und WELS 2 passt GENAU drauf! Sogar mit Leerzeichen!“', 'froh'),
+      CR('„Ja. Er lässt es einen auch spüren.“', 'zu'),
+      CR('„Springinsfeld läuft immer nur geradeaus, und er kann nicht stehen bleiben.“'),
       ME('„Und wie lenkt man ihn?“'),
       CR('„Gar nicht. Man kann nur die Welt so hinstellen, dass er ankommt.“', 'ernst'),
       CR('„Beim Stromausfall sind ihm die ganzen Teile herausgefallen. Trampoline, Schilder, Bretter. Sie lagen am Morgen alle unten im Münzfach. Seitdem läuft er ins Leere, kommt oben wieder rein und läuft weiter.“'),
@@ -280,12 +285,37 @@ async function dunkelEnde(c: ScriptCtx): Promise<void> {
 
 // ---------------------------------------------------------------- props
 
+/** What the lit signs say, and what the games are really called: a sign holds six letters. */
 const CABS = [
-  { name: 'KRÄHENFLUG', text: 'KRÄHENFLUG. Man fliegt immer weiter nach rechts und weicht Schornsteinen aus. Rekord: N3C. Auf dem Knüppel ist der Lack ab.' },
-  { name: 'BLECHBLITZ', text: 'BLECHBLITZ. Ein Blitz rennt durch ein Kabel und darf nirgends anecken. Auf dem Schild steht: „Nichts für Ungeduldige.“ Daneben klebt ein zweites: „Das ist HATZZ!“' },
+  {
+    name: 'KRÄHENFLUG',
+    text: [
+      'KRÄHENFLUG. Auf so ein Leuchtschild passen sechs Buchstaben, deshalb steht dort oben KRÄHEN.',
+      'Man fliegt immer weiter nach rechts und weicht Schornsteinen aus. Rekord: N3C. Am Steuerknüppel ist der Lack ab.',
+    ],
+  },
+  {
+    name: 'BLITZ',
+    text: [
+      'BLITZ. Ein Blitz rennt durch ein Kabel und darf nirgends anecken. Auf dem Automaten klebt ein Schild: „Nichts für Ungeduldige.“',
+      'Daneben klebt ein zweites, mit Filzstift geschrieben: „Das ist HATZZ!“',
+    ],
+  },
   null,
-  { name: 'WELS 2', text: 'WELS 2. Man schwimmt im Kreis und bleibt gelassen. Es gibt keinen Gegner, kein Ziel und keine Zeit. Angeblich ist noch nie jemand schlecht darin gewesen.' },
-  { name: 'STAPELN', text: 'STAPELN. Von oben fallen Kisten, und man muss sie ordentlich hinstellen. Wer eine Reihe voll hat, bekommt mehr Kisten. H1 findet das unerträglich spannend.' },
+  {
+    name: 'WELS 2',
+    text: [
+      'WELS 2. Der einzige lange Name in der Halle, der genau auf sein Schild passt. Man sieht dem Automaten an, dass er das weiß.',
+      'Man schwimmt im Kreis und bleibt gelassen. Es gibt keinen Gegner, kein Ziel und keine Zeit. Angeblich war noch nie jemand schlecht darin. Einen WELS 1 hat es nie gegeben.',
+    ],
+  },
+  {
+    name: 'STAPELN',
+    text: [
+      'STAPELN. Auf dem Schild steht STAPEL, das N hat nicht mehr draufgepasst.',
+      'Von oben fallen Kisten, und man muss sie ordentlich hinstellen. Wer eine Reihe voll hat, bekommt zur Belohnung mehr Kisten. H1 findet das unerträglich spannend.',
+    ],
+  },
 ];
 
 const props: PropDef[] = [
@@ -300,14 +330,14 @@ const props: PropDef[] = [
         hotspot: { x: (cabBox(i)[0] + cabBox(i)[3]) / 2, y: 20, z: 62 },
         reach: 13,
         verbs: cab
-          ? () => [look(async (c) => (c.sfx('blip'), c.say(cab.text)))]
+          ? () => [look(async (c) => (c.sfx('blip'), c.say(...cab.text)))]
           : gameVerbs({
               label: 'Springinsfeld spielen',
               done: springDone,
               open: openSpring,
               after: nachher,
               again: async (c) => c.say('Springinsfeld sitzt an der Flagge und lässt die Beine baumeln. Unten blinkt: „ER IST DA.“'),
-              look: 'SPRINGINSFELD. Eine kleine Figur mit rotem Hut läuft fröhlich ins Leere, fällt unten aus dem Bild und kommt oben wieder herein.',
+              look: 'SPRINGINSFELD. Auf dem Leuchtschild hat es für SPRING gereicht. Eine kleine Figur mit rotem Hut läuft fröhlich ins Leere, fällt unten aus dem Bild und kommt oben wieder herein.',
             }),
       },
     }),
@@ -329,7 +359,7 @@ const props: PropDef[] = [
             ]
           : [
               { id: 'use', label: 'Nach der Kette sehen', primary: true, run: kette },
-              look(async (c) => c.say('Ein Automat ganz ohne Farbe. Eine Kette, ein Vorhängeschloss und ein Zettel: DEFEKT. Der Bildschirm ist fast aus. Fast.'), false),
+              look(async (c) => c.say('Ein Automat ganz ohne Farbe. Auf dem Schild steht DUNKEL, und mehr möchte man im Grunde auch nicht wissen.', 'Eine Kette, ein Vorhängeschloss und ein Zettel: DEFEKT. Der Bildschirm ist fast aus. Fast.'), false),
             ],
     },
   },

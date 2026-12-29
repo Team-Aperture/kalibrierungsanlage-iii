@@ -144,8 +144,9 @@ export const cabBox = (i: number): Box3 => {
 export function buildCab(i: number): Surface {
   const b = cabBox(i);
   const s = surfaceFor([[b[0], b[1], 0, b[3], b[4], b[5] + 4]]);
-  // Twenty-six units of marquee hold six letters: names are shortened as they always were.
-  const names = ['KRAEHE', 'BLITZ', 'SPRING', 'WELS 2', 'STAPEL'];
+  // Twenty-six units of marquee hold six letters. The games were christened regardless: KRÄHENFLUG, SPRINGINSFELD and
+  // STAPELN are cut off after the sixth (every stump is still a word), BLITZ and WELS 2 fit, and WELS 2 knows it.
+  const names = ['KRÄHEN', 'BLITZ', 'SPRING', 'WELS 2', 'STAPEL'];
   cabinet(s, b, { side: SIDES[i], stripe: i % 2 ? M.RED_FLAT : M.AMBER_FLAT, alb: 0.5, name: names[i], pic: PICS[i], lamp: LAMPS[i], seed: 3540 + i * 5 });
   return s;
 }
@@ -172,10 +173,12 @@ export function buildDunkel(open: boolean): Surface {
       if (f.tag === FACE.LEFT && Math.hypot(f.u - 3.5, f.v - 4) < 1.2) f.alb = 0.05;
       return true;
     });
-    s.box(b[0] + 3, b[4] - 3, 28.6, b[3] - 3, b[4] - 2.4, 36, (f) => {
+    // The note is as wide as the word needs: six letters are twenty-three units.
+    s.box(b[0] + 0.5, b[4] - 3, 28, b[3] - 0.5, b[4] - 2.4, 36.5, (f) => {
       f.mat = M.PAPER;
       f.alb = 0.9;
-      if (f.tag === FACE.LEFT) sign(f, 'DEFEKT', -1.5, 6.4, 0.1, M.STEEL_DARK);
+      // The corner is dark, and the one word on this note has to be readable: the paper catches what light there is.
+      if (f.tag === FACE.LEFT) f.emi = sign(f, 'DEFEKT', 1.5, 6.2, 0.1, M.STEEL_DARK) ? C.VOID : C.S9;
       return true;
     });
   }
@@ -331,10 +334,10 @@ export function buildClaw(): Surface {
   s.box(x0, y0, z1 - 8, x1, y1, z1, (f) => {
     f.mat = M.COLD;
     f.alb = 0.6;
-    if (f.tag === FACE.LEFT && f.v > 1 && f.v < 7) {
+    if (f.tag === FACE.LEFT && f.v > 0.5 && f.v < 7.9) {
       f.mat = M.STEEL_DARK;
       f.emi = C.VOID;
-      if (sign(f, 'GREIFER', 2.4, 6.6, 1, M.PAPER)) f.emi = C.SALMON;
+      if (sign(f, 'GREIFER', 2.5, 5.9, 1, M.PAPER)) f.emi = C.SALMON;
     }
     return true;
   });

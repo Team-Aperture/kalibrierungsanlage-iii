@@ -109,6 +109,8 @@ export function textPixel(s: string, lx: number, ly: number): boolean {
   return glyphBits(s[gi])[ly * GLYPH_W + gx] === 1;
 }
 
+const EDGE = 1e-6;
+
 /**
  * Text on an isometric wall face. `u`, `v` are the fragment's face coordinates,
  * (u0, vTop) is where the text starts, `slope` is +1 for faces whose u runs
@@ -116,14 +118,17 @@ export function textPixel(s: string, lx: number, ly: number): boolean {
  * Each glyph is placed upright, stepped along the slope.
  */
 export function faceTextPixel(s: string, u: number, v: number, u0: number, vTop: number, slope: 1 | -1): boolean {
-  const du = u - u0;
+  // Pixel centres often land exactly on the edge between two columns or rows. Without this nudge the last
+  // bit of the float decides, a different way from pixel to pixel: single columns vanish (R turns into F)
+  // or slip by a row (N into U).
+  const du = u - u0 + EDGE;
   if (du < 0) return false;
   const gi = Math.floor(du / ADVANCE);
   if (gi >= s.length) return false;
   const gx = Math.floor(du - gi * ADVANCE);
   if (gx >= GLYPH_W) return false;
   // Rows are measured in screen pixels relative to the glyph's own top-left corner.
-  const ly = Math.floor(vTop - v + slope * 0.5 * (du - gi * ADVANCE) + 0.5);
+  const ly = Math.floor(vTop - v + slope * 0.5 * (du - gi * ADVANCE) + 0.5 + EDGE);
   if (ly < 0 || ly >= GLYPH_H) return false;
   return glyphBits(s[gi])[ly * GLYPH_W + gx] === 1;
 }

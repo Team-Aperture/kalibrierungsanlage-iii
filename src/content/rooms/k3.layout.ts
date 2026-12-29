@@ -135,7 +135,7 @@ export const SP = {
   /** Along the back wall; the third one is SPRINGINSFELD. */
   cabinets: [
     { x0: 84, name: 'KRÄHENFLUG', c: 0 },
-    { x0: 116, name: 'BLECHBLITZ', c: 1 },
+    { x0: 116, name: 'BLITZ', c: 1 },
     { x0: 156, name: 'SPRINGINSFELD', c: 2 },
     { x0: 196, name: 'WELS 2', c: 3 },
     { x0: 228, name: 'STAPELN', c: 1 },
