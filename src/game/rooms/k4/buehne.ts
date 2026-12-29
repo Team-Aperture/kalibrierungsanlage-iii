@@ -213,7 +213,7 @@ const props: PropDef[] = [
       verbs: ({ state }) =>
         fotografiert(state)
           ? [look(async (c) => c.say('Ein Kreuz aus Kreide. Hier hat jemand gestanden und auf den Auslöser gedrückt.', ringDone(c.state) ? 'Es ist ein bisschen verwischt. Zwei verschiedene Schuhe, könnte man meinen. Oder zweimal derselbe.' : 'Dieser Jemand warst du.'))]
-          : [{ id: 'use', label: 'Daraufstellen', primary: true, run: premiere }, look(async (c) => c.say('Ein Kreuz aus Kreide, genau da, wo der Plan es sagt.'), false)],
+          : [{ id: 'use', label: 'Daraufstellen', primary: true, run: premiere }, look(async (c) => c.say('Ein Kreuz aus Kreide, genau da, wo der Bühnenplan es sagt.'), false)],
     },
   },
 ];

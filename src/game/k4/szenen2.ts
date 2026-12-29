@@ -581,7 +581,7 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
       PR('„Mehr weiß ich nicht. Aber wir können ausrechnen, wo dieser Jemand gestanden hat. Sie wissen ja jetzt, wie das geht.“', 'WO?'),
       ME('„Zwei Dinge, die sich verdecken, und zwei Linien.“'),
       PR('„Hier hilft uns der Spiegel. Neben dem Notenständer sieht man darin etwas Grünes: den Mantel, der dort drüben am Ständer hängt.“', 'GENAU.'),
-      PR('„Man sieht ihn also um die Ecke. Den Rest erklärt der Plan. Er hängt an meinem Turm.“', 'PASST.'),
+      PR('„Man sieht ihn also um die Ecke. Den Rest erklärt der Bühnenplan. Er hängt an meinem Turm.“', 'PASST.'),
     );
     c.setFlag('k4.probe');
     await aufPosten(c, 'buehne', ['pruefer', 'r3mi']);

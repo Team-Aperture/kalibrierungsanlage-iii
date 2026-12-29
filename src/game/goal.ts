@@ -27,7 +27,7 @@ function bitteWenden(s: GameState): string | null {
   }
   if (!K4.zweiteHaelfte(s)) return room === 'rueckgang' ? null : 'Bring alles zu SDBH-R in den Rückgang.';
   if (!K4.gebaut(s)) {
-    if (room === 'sektor' && !K4.leiterDone(s)) return 'Finde am Plan heraus, wo die Kamera auf den beiden Fotos stand.';
+    if (room === 'sektor' && !K4.leiterDone(s)) return 'Finde an der Pinnwand heraus, wo die Kamera auf den beiden Fotos stand.';
     if (room === 'buehne' && !K4.wandDone(s)) return 'Häng mit N3-CR0W die Bretter auf, bis man sie von vorn und von hinten lesen kann.';
     if (K4.leiterDone(s)) return 'N3-CR0W wartet auf der Bühne mit den Brettern für die Wand.';
     if (K4.wandDone(s)) return 'Die Leiter fehlt noch. Sie steht im Wartungssektor, hinten rechts im Rückgang.';
@@ -36,9 +36,9 @@ function bitteWenden(s: GameState): string | null {
   if (!K4.alleDa(s)) return room === 'buehne' ? null : 'Alle warten auf der Bühne auf dich.';
   if (!K4.bilderDone(s)) return room === 'buehne' ? 'Leg an der Lampe die drei Schattenbilder zusammen.' : 'Auf der Bühne fehlen noch die Schattenbilder für die Lampe.';
   if (!K4.geprobt(s)) return null;
-  if (!K4.kreuzDone(s)) return room === 'buehne' ? 'Finde am Plan heraus, wo damals die Kamera stand.' : 'Auf der Bühne wartet der Plan: Wo stand damals die Kamera?';
+  if (!K4.kreuzDone(s)) return room === 'buehne' ? 'Finde am Bühnenplan heraus, wo damals die Kamera stand. Er hängt am Turm.' : 'Auf der Bühne hängt der Bühnenplan: Wo stand damals die Kamera?';
   if (!K4.fotografiert(s)) return room === 'buehne' ? 'Stell dich auf das Kreidekreuz.' : 'Auf der Bühne wartet das Kreidekreuz auf dich.';
-  if (!K4.leineDone(s)) return room === 'dunkelkammer' ? 'Häng die Abzüge auf: Auf jedem Foto ist das Foto davor zu sehen.' : 'Entwickelt das Foto in der Dunkelkammer, ganz links hinten im Rückgang.';
+  if (!K4.leineDone(s)) return room === 'dunkelkammer' ? 'Häng die Abzüge auf: Auf jedem Foto ist das Foto davor zu sehen.' : 'Entwickle das Foto in der Dunkelkammer, ganz links hinten im Rückgang.';
   if (!K4.ringDone(s)) return null;
   if (!K4.geurteilt(s)) return room === 'foyer' ? 'Sprich mit SDBH-R.' : 'Im Foyer wartet SDBH-R mit dem Formular.';
   return K4.vorbei(s) ? 'Geschafft! Sieh dich um, so lange du magst.' : null;

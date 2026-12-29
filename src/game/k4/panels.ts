@@ -109,7 +109,7 @@ export function stueckliste(s: GameState): PlanOpts['liste'] {
     ...(alleDa(s) ? [{ text: 'Ein großes Auge für den Teststrahl. Es entsteht auf der Bühne, an der Lampe.', done: bilderDone(s) }] : []),
     ...(geprobt(s)
       ? [
-          { text: 'Die Stelle, an der die Kamera stand. Der Plan dafür hängt auf der Bühne am Turm.', done: kreuzDone(s) },
+          { text: 'Die Stelle, an der die Kamera stand. Der Bühnenplan dafür hängt am Turm.', done: kreuzDone(s) },
           { text: 'Das Foto selbst. Dafür stellst du dich auf der Bühne auf das Kreidekreuz.', done: fotografiert(s) },
         ]
       : []),
