@@ -138,7 +138,7 @@ export async function treffen(c: ScriptCtx): Promise<void> {
         N('Mitten in der Halle steht etwas Großes unter einem roten Tuch. N3-CR0W guckt nicht hin. Er guckt sogar auffallend gründlich nicht hin.'),
         CR('„Das ist ein Automat. Er steht seit elf Jahren so da. Er kann also gut noch einen Tag warten.“', 'zu'),
         ME('„Kann man den auch spielen?“'),
-        CR('„Man kann ihn abstauben. Das mache ich jeden Dienstag, und sonst habe ich mit ihm nichts vor.“'),
+        CR('„Man kann ihn abstauben. Das mache ich jeden Morgen, und sonst habe ich mit ihm nichts vor.“'),
         HZ('„Das war keine Antwort!“'),
         CR('„Doch, das war eine Antwort. Sie gehört bloß zu einer anderen Frage. Auf deine möchte ich heute nicht antworten.“', 'zu'),
       );
