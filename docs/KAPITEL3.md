@@ -207,7 +207,12 @@ Die Reihenfolge der Räume ist in jedem Stockwerk die einzige, für die die Herz
 | Gewölbe | Gespenst 2/3, Spinne 3/3 *(Gespenst behalten)*, Schleim 3/2 *(Gespenst behalten)*, Schleim 3/1, Rüstung 2/2, Spinne 4/3, Fledermaus 1/3 |
 | Ganz unten | Spinne 2/3, Rüstung 2/2, Spinne 2/1 *(Rüstung behalten)*, Spinne 3/1, Fledermaus 3/3, Gespenst 1/2, Schleim 1/3, Fledermaus 1/1 *(Schleim behalten)*, Rüstung 4/1, Spinne 3/2 |
 
-**3 · Springinsfeld.** Spalte/Zeile im Bild. Es gibt jeweils nur diese eine Aufstellung.
+**3 · Springinsfeld.** Spalte/Zeile im Bild. Es gibt jeweils nur diese eine Aufstellung, auch wenn man Teile übrig lässt.
+
+Er läuft die ganze Zeit, denn stehen bleiben kann er nicht. Sobald ein Teil eingebaut oder herausgenommen wird, fängt er von
+vorn an, und eine gepunktete Spur zeigt sofort seinen ganzen Weg: weiß der Anlauf, gelb das Stück, das sich nur noch wiederholt
+(mit einem runden Pfeil, wo der Kreis sich schließt), grün, wenn er ankommt. Einen START-Knopf gibt es nicht mehr, und niemand
+muss ein Teil auf Verdacht einbauen und abwarten.
 
 | Welt | Aufstellung |
 | --- | --- |

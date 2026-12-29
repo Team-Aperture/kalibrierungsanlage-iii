@@ -174,6 +174,98 @@ describe('Rätsel 3: Springinsfeld', () => {
     expect(S.validSetup(l, S.empty(l).fill('feder'))).toBe(false);
     expect(S.validSetup(l, ['feder'])).toBe(false);
   });
+
+  // ---- one small world per rule, so that each of them is pinned down by itself
+  const world = (rows: string[], ...parts: S.Part[]): S.Level => ({ id: 'test', rows, parts });
+  const way = (l: S.Level, setup: S.Setup = S.empty(l)) => S.run(l, setup).steps.map((q) => `${q.x},${q.y}`);
+
+  it('he runs the way he faces, turns at a wall and stops at the flag', () => {
+    expect(way(world(['#S.F#', '#####']))).toEqual(['1,0', '2,0', '3,0']);
+    const back = S.run(world(['#F.S#', '#####']), []);
+    // One tick to turn round, then two cells to the left.
+    expect(back.steps.map((q) => `${q.x},${q.y},${q.dir}`)).toEqual(['3,0,1', '3,0,-1', '2,0,-1', '1,0,-1']);
+    expect(back.end).toBe('flagge');
+  });
+
+  it('the picture has no edge: out on the right is in on the left, out at the bottom is in at the top', () => {
+    const across = S.run(world(['S..', '###']), []);
+    expect(across.steps.map((q) => q.x)).toEqual([0, 1, 2, 0]);
+    expect(across.end).toBe('kreis');
+    // Off the ledge, down the second column for ever: 1 → 2 → 0 → 1.
+    const down = S.run(world(['S.', '#.', '..']), []);
+    expect(down.steps.map((q) => `${q.x},${q.y}`)).toEqual(['0,0', '1,0', '1,1', '1,2', '1,0']);
+    expect(down.end).toBe('kreis');
+  });
+
+  it('a trampoline throws him three cells up, and at the top he takes one step forward', () => {
+    const l = world(['....', '....', '....', 'S?..', '####'], 'feder');
+    expect(way(l, ['feder']).slice(0, 9)).toEqual(['0,3', '1,3', '1,2', '1,1', '2,0', '2,1', '2,2', '2,3', '3,3']);
+    // Without it he just walks through.
+    expect(way(l).slice(0, 4)).toEqual(['0,3', '1,3', '2,3', '3,3']);
+  });
+
+  it('a trampoline does nothing under a ceiling and nothing in mid-air', () => {
+    const low = world(['....', '.#..', 'S?..', '####'], 'feder');
+    expect(S.run(low, ['feder']).steps.every((q) => q.up === 0 && q.y === 2)).toBe(true);
+    // He falls off the ledge, through the trampoline that hangs in the air, and lands a cell below it.
+    const air = world(['S...', '#?..', '....', '####'], 'feder');
+    const r = S.run(air, ['feder']);
+    expect(r.steps.every((q) => q.up === 0)).toBe(true);
+    expect(r.steps.slice(0, 4).map((q) => `${q.x},${q.y}`)).toEqual(['0,0', '1,0', '1,1', '1,2']);
+    // The same under a plank: a plank is a ceiling.
+    const plank = world(['.?..', 'S?..', '####'], 'brett', 'feder');
+    expect(S.run(plank, ['brett', 'feder']).steps.every((q) => q.up === 0)).toBe(true);
+  });
+
+  it('a signpost turns him round, from either side, but not if there is a wall behind him', () => {
+    const l = world(['S.?.', '####'], 'schild');
+    expect(S.run(l, ['schild']).steps.slice(0, 8).map((q) => q.x)).toEqual([0, 1, 2, 1, 0, 3, 2, 3]);
+    // He drops onto the signpost with the wall at his back: he walks on.
+    const wall = world(['.S..', '#?..', '####'], 'schild');
+    expect(S.run(wall, ['schild']).steps.slice(0, 3).map((q) => `${q.x},${q.y},${q.dir}`)).toEqual(['1,0,1', '1,1,1', '2,1,1']);
+  });
+
+  it('a plank is ground where there was none', () => {
+    const l = world(['S..F', '#?##'], 'brett');
+    expect(S.run(l, [null]).end).toBe('kreis');
+    const r = S.run(l, ['brett']);
+    expect(r.end).toBe('flagge');
+    expect(r.steps.map((q) => `${q.x},${q.y}`)).toEqual(['0,0', '1,0', '2,0', '3,0']);
+  });
+
+  it('the flag only counts once every coin has been collected', () => {
+    const r = S.run(world(['SF.o', '####']), []);
+    expect(r.end).toBe('flagge');
+    // Past the flag, to the coin, out on the right, in on the left, and then the flag.
+    expect(r.steps.map((q) => q.x)).toEqual([0, 1, 2, 3, 0, 1]);
+    expect(r.steps.map((q) => q.coins)).toEqual([0, 0, 0, 1, 1, 1]);
+  });
+
+  it('a run that does not arrive ends where it starts to repeat, so the board can show the circle', () => {
+    for (const l of S.LEVELS)
+      for (const s of setups(l)) {
+        const r = S.run(l, s);
+        if (r.end === 'flagge') continue;
+        const end = r.steps[r.steps.length - 1];
+        const first = r.steps.findIndex((q) => q.x === end.x && q.y === end.y && q.dir === end.dir && q.up === end.up && q.coins === end.coins);
+        expect(first, l.id).toBeLessThan(r.steps.length - 1);
+      }
+  });
+
+  it('no level can be finished with a part left over', () => {
+    // Every arrangement, complete or not: only the one with all parts in their places arrives.
+    for (const l of S.LEVELS) {
+      const n = S.places(l).length;
+      let wins = 0;
+      const go = (s: S.Setup, left: S.Part[]) => {
+        if (s.length === n) return void (S.run(l, s).end === 'flagge' && (wins++, expect(left, l.id).toHaveLength(0)));
+        go([...s, null], left);
+        for (const p of new Set(left)) go([...s, p], left.filter((_, i) => i !== left.indexOf(p)));
+      };
+      go([], l.parts);
+      expect(wins, l.id).toBe(1);
+    }
+  });
 });
 
 describe('Rätsel 4: Jedes Verb nur einmal', () => {

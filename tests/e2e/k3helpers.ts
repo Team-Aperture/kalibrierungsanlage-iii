@@ -127,7 +127,7 @@ export async function solveSpring(page: Page, touch = false): Promise<void> {
     else {
       const i = want.findIndex((p, k) => p && !d.setup[k]);
       if (i < 0) {
-        await hit(page, 'start', touch);
+        // Everything is in its place: he is already on his way, and the level ends when he arrives.
         await expect.poll(async () => {
           const s = (await k3(page)).spring;
           return s.round > d.round || s.solved;
