@@ -77,7 +77,7 @@ export function seite(p: Pix, o: { strahl?: boolean; satz?: boolean } = { strahl
   button(p, 10, 63, 68, 'Zurücksetzen', C.S6, C.S3, C.S10);
   frameBox(p, 10, 79, 68, 17, C.G1, C.G0);
   // The receiver was in the last sector only, and the page kept count of the way there.
-  text5(p, 'Route: ... → D', 14, 84, C.MINT);
+  text5(p, 'Route: .. → D', 12, 84, C.MINT);
   for (let j = 0; j < 5; j++)
     for (let i = 0; i < 6; i++) {
       const wand = WAENDE.some(([r, c]) => r === j && c === i);
