@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { clickWorld, info } from './helpers';
 import { afterPanel, flag, go, play, use } from './k1helpers';
-import { k4, solveKreuz, solveLeine, solveSchatten, solveStandpunkt, solveStichprobe, solveVersteck, solveZollstock, solveZwei } from './k4helpers';
+import { k4, solveKreuz, solveLeine, solveRaster, solveStandpunkt, solveStichprobe, solveVersteck, solveZollstock, solveZwei } from './k4helpers';
 import { LONG, type Said } from './k3route';
 
 export { LONG, type Said };
@@ -58,7 +58,7 @@ export async function wall(page: Page, said: Said): Promise<void> {
 export async function evening(page: Page, said: Said, o: { lamp: string; plan: string; walk?: boolean; between?: () => Promise<void> }): Promise<void> {
   expect(await flag(page, 'k4.alle')).toBe(true);
   said.push(...(await use(page, o.lamp, 'use', BOARD)));
-  await solveSchatten(page);
+  await solveRaster(page);
   said.push(...(await afterPanel(page, LONG)));
   expect(await flag(page, 'k4.probe')).toBe(true);
   await o.between?.();

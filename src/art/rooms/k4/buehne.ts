@@ -7,7 +7,6 @@ import { BU, type Box3 } from '../../../content/rooms/k4.layout';
 import { fbm, hash2 } from '../../../core/rng';
 import { bayer, CLEAR, Pix, quantize } from '../../../film/raster';
 import { anfang, liest, WAENDE } from '../../../game/puzzles/k4/zweiseiten';
-import { SZENEN, ziel } from '../../../game/puzzles/k4/schatten';
 import { glyphBits } from '../../font';
 import { punkte } from '../../fotos';
 import { buildShell, lamp, lighting, planks, sign, spot, surfaceFor, type BakeJob } from '../../kit';
@@ -17,6 +16,7 @@ import { C } from '../../palette';
 import { bevel, darkPaint, hazard, steel } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
 import { TAFEL, titelBox, wandbild } from './kammer';
+import { FELD, imLoch, rasterHinten } from './rasterbild';
 import { buildKreuz } from './sektor';
 import { dielen, eimer, karton, kleiderstaender, latte, leuchte, male, schildFlaeche, trittleiter } from './teile';
 
@@ -46,14 +46,6 @@ const rueck: Pix = (() => {
     const c = wandbild.get(L - 1 - x, y);
     return DIM[c] ?? (fbm(x * 0.4, y * 0.5, 4601, 2) > 0.62 && bayer(x, y) < 0.4 ? C.S3 : c === C.VOID ? C.S1 : c);
   });
-  // Light that does not go through the hole.
-  const { x: hx, z, r } = BU.loch;
-  const hy = H - z;
-  p.each(hx - 30, hy - 26, 60, 52, (x, y) => {
-    const d = Math.hypot((x - hx) / 30, (y - hy) / 26);
-    return d < 1 && (1 - d) ** 2 > bayer(x, y) * 0.8 ? (d < 0.4 ? C.MINT : d < 0.66 ? C.G2 : C.G1) : undefined;
-  });
-  p.ellipse(hx + 0.5, hy + 0.5, r + 2, r + 2, C.S9).ellipse(hx + 0.5, hy + 0.5, r, r, C.VOID);
   return p;
 })();
 const LATTEN: Array<[number, number, number, number]> = [[0, 5, 0, 128], [118, 123, 0, 92], [185, 189, 66, 92], [271, 276, 0, 128], [0, 276, 122, 128], [0, 276, 8, 14], [44, 276, 84, 89]];
@@ -147,27 +139,31 @@ export function buildBuehneBg(): Surface {
   return s;
 }
 
-/** The sheet. While the lamp is off it is only a sheet. */
+/**
+ * The sheet is the back of the field: thirty cells, and the lamp behind it makes them glow in
+ * front. While the lamp is off it is a sheet with pencil lines. `strahl`: the way to the
+ * receiver is red, because somebody holds a sweet wrapper in front of the lamp, cell after cell.
+ */
 export const TUCH_BOX: Box3 = [BU.tuch.x0 - 4, 0, BU.tuch.z0 - 4, BU.tuch.x1 + 4, 3, BU.tuch.z1 + 4];
-export function buildTuch(bild: number | null): Surface {
+export function buildTuch(strahl: boolean | null): Surface {
   const s = surfaceFor([TUCH_BOX]);
   const { x0, x1, z0, z1 } = BU.tuch;
-  const sz = bild === null ? null : SZENEN[bild];
-  const px = sz ? ziel(sz) : null;
+  const bild = rasterHinten({ an: strahl !== null, strahl: strahl === true });
   s.box(x0 - 3, 0, z0 - 3, x1 + 3, 1.6, z1 + 3, (f) => {
     if (f.tag !== FACE.LEFT || f.u < 3 || f.v < 3 || f.u > f.w - 3 || f.v > f.h - 3) return latte(f);
-    const u = f.u - 3;
-    const v = f.v - 3;
-    if (!sz || !px) {
-      male(f, C.S10, 1.2);
-      f.alb += Math.sin(u * 0.34 + Math.sin(v * 0.1)) * 0.06;
+    const u = Math.floor(f.u - 3);
+    const y = Math.floor(56 - (f.v - 3));
+    const c = bild.get(u, y);
+    const imRaster = y >= FELD.y0 && y < FELD.y0 + 5 * FELD.p - 1 && u >= FELD.x0 && u < FELD.x0 + 6 * FELD.p - 1 && c !== C.VOID;
+    // The starting field is a hole in the sheet, with a hem. One can look through it, and send a beam.
+    if (imLoch(u, y)) return leuchte(f, C.VOID);
+    if (strahl === null) {
+      // Only a sheet, with the lines of the cells in pencil.
+      male(f, imRaster ? C.S10 : C.S9, 1.2);
+      f.alb += Math.sin(u * 0.34 + Math.sin(y * 0.1)) * 0.06;
       return true;
     }
-    const e = 2;
-    const x = Math.floor((u - (56 - sz.w * e) / 2) / e);
-    const y = Math.floor((56 - v - (56 - sz.h * e) / 2) / e);
-    const an = x >= 0 && y >= 0 && x < sz.w && y < sz.h && px[y * sz.w + x] === 1;
-    return leuchte(f, an ? C.BR0 : quantize(1.12 - Math.hypot(u - 28, v - 26) / 58, [C.OCHRE, C.AMBER, C.PEACH, C.WHITE], Math.floor(f.u), Math.floor(f.v)));
+    return leuchte(f, imRaster ? c : quantize(0.62 - Math.hypot(u - 28, y - 26) / 90, [C.BR1, C.OCHRE, C.AMBER], Math.floor(f.u), Math.floor(f.v)));
   });
   return s;
 }
@@ -348,20 +344,21 @@ export const DINGE_BOX: Box3 = [214, 176, 0, 262, 198, 26];
 export function buildDinge(): Surface {
   const s = surfaceFor([DINGE_BOX]);
   s.box(214, 178, 0, 262, 198, 12, (f) => (planks(f, 4650, 12, 0.5), bevel(f, 0.24), true));
-  // Banana, comb, tape, funnel, fork, hanger, spoon.
-  for (let i = 0; i < 10; i++) s.box(218 + i, 182 + Math.sin((i / 9) * Math.PI) * 3, 12, 219.4 + i, 184 + Math.sin((i / 9) * Math.PI) * 3, 14, (f) => leuchte(f, i === 0 || i === 9 ? C.BR2 : C.AMBER));
-  s.cylV(236, 185, 4, 12, 15, (f) => (f.tag === TAG.CYL_TOP && Math.hypot(f.x - 236, f.y - 185) < 2 ? male(f, C.BR1) : male(f, C.OCHRE)));
-  s.box(244, 181, 12, 256, 183, 14, (f) => (f.tag === FACE.LEFT && Math.floor(f.u) % 2 && f.v < 1.2 ? male(f, C.VOID) : male(f, C.RED)));
-  for (let i = 0; i < 6; i++) s.cylV(224, 192, 1 + i * 0.6, 12 + i, 13.05 + i, (f) => male(f, C.S9));
-  s.box(234, 191, 12, 246, 192.4, 13, (f) => male(f, C.S10));
-  s.box(250, 189, 12, 252, 196, 13, (f) => male(f, C.S9));
+  // Four spare mirrors, each wrapped in newspaper; two of them have a red dot: SERVICE.
+  ([[218, 181], [229, 181], [218, 190], [229, 190]] as const).forEach(([x, y], i) => {
+    s.box(x, y, 12, x + 8, y + 6, 13.4, (f) => male(f, f.tag === FACE.TOP ? ((Math.floor(f.x * 2) + Math.floor(f.y)) % 3 ? C.S10 : C.S8) : C.S7));
+    if (i % 3 === 0) s.box(x + 5, y + 1, 13.4, x + 7, y + 3, 13.8, (f) => leuchte(f, C.RED));
+  });
+  // A paper bag of red sweets. One is missing: its wrapper is the beam.
+  s.box(243, 183, 12, 256, 194, 14.5, (f) => male(f, f.tag === FACE.TOP ? C.BR3 : C.BR2));
+  ([[246, 185], [250, 187], [247, 190], [252, 191], [251, 184]] as const).forEach(([x, y]) => s.box(x, y, 14.5, x + 2, y + 2, 15.5, (f) => leuchte(f, f.tag === FACE.TOP ? C.SALMON : C.RED)));
   return s;
 }
 /** Chalk: here stood whoever took that picture. */
 export const BKREUZ_BOX: Box3 = [BU.ort.x - 8, BU.ort.y - 8, 0, BU.ort.x + 8, BU.ort.y + 8, 1];
 
 export const BUK = {
-  bg: 'bu.bg', tuch: (b: number | null) => `bu.tuch${b ?? ''}`, titel: (r: boolean) => `bu.titel${r ? 1 : 0}`, mini: 'bu.mini', teil: (t: Teil) => `bu.${t}`, spiegel: 'bu.spiegel', lampe: (an: boolean) => `bu.lampe${an ? 1 : 0}`, bretter: 'bu.bretter', dinge: 'bu.dinge', kreuz: 'bu.kreuz',
+  bg: 'bu.bg', tuch: (b: boolean | null) => `bu.tuch${b === null ? '' : b ? 1 : 0}`, titel: (r: boolean) => `bu.titel${r ? 1 : 0}`, mini: 'bu.mini', teil: (t: Teil) => `bu.${t}`, spiegel: 'bu.spiegel', lampe: (an: boolean) => `bu.lampe${an ? 1 : 0}`, bretter: 'bu.bretter', dinge: 'bu.dinge', kreuz: 'bu.kreuz',
 } as const;
 export const BU_TEILE = Object.keys(BU_BOX) as Teil[];
 const parts: [string, () => Surface, Box3][] = [
@@ -380,14 +377,14 @@ export const buehneJobs = (): BakeJob[] => [
   { key: BUK.titel(false), build: () => buildRuecktitel(false) },
   { key: BUK.titel(true), build: () => buildRuecktitel(true) },
   { key: BUK.tuch(null), build: () => buildTuch(null) },
-  ...SZENEN.map((_, k) => ({ key: BUK.tuch(k), build: () => buildTuch(k) })),
+  ...[false, true].map((an) => ({ key: BUK.tuch(an), build: () => buildTuch(an) })),
 ];
 export const PREVIEW = {
   lighting: BU_LIGHTING,
   items: (light?: string) => [
     { key: BUK.bg, build: buildBuehneBg, bg: true },
     { key: BUK.titel(true), build: () => buildRuecktitel(true), bg: true },
-    { key: BUK.tuch(null), build: () => buildTuch(light === 'premiere' ? 2 : null), bg: true },
+    { key: BUK.tuch(null), build: () => buildTuch(light === 'premiere' ? true : null), bg: true },
     { key: BUK.mini, build: buildMini, bg: true },
     { key: BUK.kreuz, build: () => buildKreuz(BKREUZ_BOX, C.WHITE), bg: true },
     ...parts.map(([key, build, box]) => ({ key, build, box: box as number[] })),

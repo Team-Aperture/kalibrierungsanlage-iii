@@ -1,7 +1,6 @@
 import type { Facing8 } from '../core/projection';
 import type { Seat } from '../game/puzzles/k0/welle';
 import type { Punkt, Schnur } from '../game/puzzles/k4/standpunkt';
-import type { Griff } from '../game/puzzles/k4/schatten';
 import type { Wer } from '../game/puzzles/k4/versteck';
 
 export type ChapterId = 0 | 1 | 2 | 3 | 4;
@@ -173,8 +172,8 @@ export interface K4Data {
   kreuz: { schnuere: Schnur[]; ort: Punkt | null; solved: boolean; help: number };
   /** Rätsel 5 – which board hangs where. */
   zwei: { round: number; hang: number[]; solved: boolean; help: number };
-  /** Rätsel 6 – what is held up in front of the lamp. */
-  schatten: { round: number; griffe: Griff[]; solved: boolean; help: number };
+  /** Rätsel 6 – where the player thinks the mirrors are („.“, „/“ or „\“ for every cell), and from where beams have been sent. */
+  raster: { round: number; plan: string; proben: number[]; solved: boolean; help: number };
   /** Rätsel 7 – the prints on the line. */
   leine: { round: number; klammern: Array<string | null>; solved: boolean; help: number };
   /** Optional – words with two sides. */

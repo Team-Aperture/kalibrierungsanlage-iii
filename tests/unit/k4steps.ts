@@ -20,7 +20,7 @@ export const K4_STEPS: Array<{ name: string; room: RoomId; apply: (d: D) => void
   { name: 'the boards', room: 'buehne', apply: (d) => ((d.k4.zwei.solved = true), set(d, 'k4.buehne')) },
   { name: 'the wall', room: 'buehne', apply: (d) => set(d, 'k4.wand') },
   { name: 'everybody is there', room: 'buehne', apply: (d) => set(d, 'k4.kammer', 'k4.alle') },
-  { name: 'shadows', room: 'buehne', apply: (d) => void (d.k4.schatten.solved = true) },
+  { name: 'the mirrors', room: 'buehne', apply: (d) => void (d.k4.raster.solved = true) },
   { name: 'the rehearsal', room: 'buehne', apply: (d) => set(d, 'k4.probe') },
   { name: 'the cross', room: 'buehne', apply: (d) => void (d.k4.kreuz.solved = true) },
   { name: 'who was it', room: 'buehne', apply: (d) => set(d, 'k4.kreuz') },

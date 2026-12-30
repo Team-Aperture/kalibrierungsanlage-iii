@@ -7,7 +7,7 @@ import { defaultSave } from '../../src/state/save';
 import type { K4Data, SaveFile } from '../../src/state/types';
 import { WIMPEL } from '../../src/game/puzzles/k4/girlande';
 import { bild, DAVOR, LEINEN, type Leine } from '../../src/game/puzzles/k4/leine';
-import { breit, form, hoch, SZENEN } from '../../src/game/puzzles/k4/schatten';
+import { probe, raender, randNr, RASTER, wahr } from '../../src/game/puzzles/k4/raster';
 import { BUEHNE, orte, RAEUME, type Raum } from '../../src/game/puzzles/k4/standpunkt';
 import { noetig, PRUEFUNGEN } from '../../src/game/puzzles/k4/stichprobe';
 import { loesungen, REIHEN } from '../../src/game/puzzles/k4/versteck';
@@ -51,7 +51,7 @@ export async function seedK4(page: Page, room: string, flags: string[], k: Recor
   await waitReady(page);
 }
 
-export type BoardId = 'versteck' | 'stichprobe' | 'zollstock' | 'standpunkt' | 'kreuz' | 'zwei' | 'schatten' | 'leine' | 'girlande';
+export type BoardId = 'versteck' | 'stichprobe' | 'zollstock' | 'standpunkt' | 'kreuz' | 'zwei' | 'raster' | 'leine' | 'girlande';
 export const panelOf = (id: BoardId): string => `#k1-${id}`;
 
 /** Plays one board until it closes by itself; `step` returns false while a round is just changing. */
@@ -166,63 +166,25 @@ export async function solveZwei(page: Page, touch = false): Promise<void> {
   });
 }
 
-/** Corner and size of one square of the sheet, as `src/ui/k4/schatten.ts` draws it. */
-function sheet(round: number): { x: number; y: number; cell: number } {
-  const { w, h } = SZENEN[round];
-  const cell = Math.floor(Math.min(132 / w, 102 / h));
-  return { x: 2 + Math.floor((132 - w * cell) / 2), y: 10 + Math.floor((102 - h * cell) / 2), cell };
-}
-/** A finger or a mouse that goes down, moves in steps and is lifted again; the points are dots of the board. */
-async function drag(page: Page, from: [number, number], to: [number, number], touch: boolean): Promise<void> {
-  const b = (await page.locator('.puzzle.k1 canvas').first().boundingBox())!;
-  const k = b.width / 206;
-  const at = ([x, y]: [number, number]): [number, number] => [b.x + x * k, b.y + y * k];
-  const [[x0, y0], [x1, y1]] = [at(from), at(to)];
-  const steps = 8;
-  if (!touch) {
-    await page.mouse.move(x0, y0);
-    await page.mouse.down();
-    await page.mouse.move(x1, y1, { steps });
-    await page.mouse.up();
-    return;
-  }
-  const cdp = await page.context().newCDPSession(page);
-  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', p?: [number, number]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
-  await send('touchStart', [x0, y0]);
-  for (let i = 1; i <= steps; i++) await send('touchMove', [x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps]);
-  await send('touchEnd');
-  await cdp.detach();
-}
-
-/** Every shadow is pulled off the shelf, made the right size, and pulled into its place. */
-export async function solveSchatten(page: Page, touch = false): Promise<void> {
-  await playBoard(page, 'schatten', async ({ schatten: d }) => {
-    const s = SZENEN[d.round];
-    const want = s.loesung.find((l) => !d.griffe.some((g) => g.form === l.form && g.k === l.k && g.x === l.x && g.y === l.y));
-    if (d.solved || !want || !(await ready(page, spot(`d.${want.form}`)))) return false;
-    const c = sheet(d.round);
-    const f = form(s, want.form);
-    const has = d.griffe.find((g) => g.form === want.form);
-    const middle = (g: { x: number; y: number; k: number }): [number, number] => [c.x + (g.x + (breit(f) * g.k) / 2) * c.cell, c.y + (g.y + (hoch(f) * g.k) / 2) * c.cell];
-    const shelf = (await page.locator(spot(`d.${want.form}`)).boundingBox())!;
-    const board = (await page.locator('.puzzle.k1 canvas').first().boundingBox())!;
-    const dot = board.width / 206;
-    const here: [number, number] = [(shelf.x + shelf.width / 2 - board.x) / dot, (shelf.y + shelf.height / 2 - board.y) / dot];
-    if (!has) {
-      await drag(page, here, middle({ ...want, k: 1 }), touch);
-      await moved(page, 'schatten', d, `${want.form} on the sheet`);
+/** Two beams first, as anybody would, then one stroke after the other until the plan is what is in the wall. */
+export async function solveRaster(page: Page, touch = false): Promise<void> {
+  await playBoard(page, 'raster', async ({ raster: d }) => {
+    const g = RASTER[d.round];
+    if (d.solved || !(await ready(page, spot('e.0')))) return false;
+    if (d.proben.length < 2) {
+      // A place nothing is known about yet: neither sent from there nor the way out of an earlier beam.
+      const all = raender(g);
+      const known = new Set(d.proben.flatMap((n) => { const e = probe(g, all[n]); return e.art === 'raus' ? [n, randNr(g, e.rand)] : [n]; }));
+      const n = all.findIndex((_, i) => !known.has(i));
+      await hit(page, `e.${n}`, touch);
+      await moved(page, 'raster', d, `beam from place ${n}`);
       return true;
     }
-    if (has.k !== want.k) {
-      // Whatever is tapped on the shelf is the one in the hand.
-      await hit(page, `d.${want.form}`, touch);
-      await act(page, has.k < want.k ? 'gross' : 'klein', touch);
-      await moved(page, 'schatten', d, `${want.form} ×${want.k}`);
-      return true;
-    }
-    // From the shelf again: there nothing else can be in the way of the finger.
-    await drag(page, here, middle(want), touch);
-    await moved(page, 'schatten', d, `${want.form} at ${want.x}/${want.y}`);
+    const want = wahr(g);
+    const i = [...want].findIndex((x, q) => d.plan[q] !== x);
+    if (i < 0) return false;
+    await hit(page, `z.${Math.floor(i / g.w)}.${i % g.w}`, touch);
+    await moved(page, 'raster', d, `cell ${Math.floor(i / g.w)}/${i % g.w}`);
     return true;
   });
 }

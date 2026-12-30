@@ -10,7 +10,7 @@ import { PREMIERE } from '../../film/wenden';
 import { fly, staged, turn } from '../k2/crew';
 import { hutAuf } from '../k2/hut';
 import type { ScriptCtx } from '../script';
-import { openKreuz, openSchatten, openStandpunkt, openZwei, zeigeFoto } from './panels';
+import { openKreuz, openRaster, openStandpunkt, openZwei, zeigeFoto } from './panels';
 import { gebaut } from './story';
 import { aufPosten, hinaus } from './szenen1';
 
@@ -445,7 +445,7 @@ export async function alle(c: ScriptCtx): Promise<void> {
     await c.move('r3mi', 178, 84, 'nw');
     await c.say(
       RM('„Ich probier sie gleich mal AUS!“', 'happy'),
-      N('R-3MI steigt auf die Trittleiter und leuchtet mit der neuen Lampe durch das Loch in der Wand.'),
+      N('R-3MI steigt auf die Trittleiter und leuchtet mit der neuen Lampe durch das Loch im Tuch. Von vorn ist dieses Loch das Startfeld.'),
       H1('„R-3MI. Bleib bitte genau so stehen.“', 'skeptisch'),
       N('H1 schwebt mit dem alten Foto neben ihn und vergleicht. Sehr langsam und sehr gründlich.'),
       H1('„Eine rote Taschenlampe. Mit einer weißen Schleife. Etwas schief.“', 'erstaunt'),
@@ -489,11 +489,16 @@ export async function alle(c: ScriptCtx): Promise<void> {
       CR('„Kurbeln kann ich.“', 'ruhig'),
       BEIDE('„LAMPE!“'),
       HZ('„BESUCHER! BESUCHER! H1, wir sind schon wieder BESUCHER!“', 'froh'),
-      ME('„Und worauf zielt der Strahl? Im letzten Sektor war das Ziel ein schwarzer Kasten, und ‚Core‘ stand darunter. Wenn man ihn traf, hieß es: ‚Der schwarze Kern reagiert.‘“'),
-      R('„Den Kern machen wir aus Schatten. Dafür haben wir ein Tuch, eine Lampe und eine Kiste mit allem, was aus den anderen Kammern übrig ist.“'),
-      ME('„Und wie hat er eigentlich reagiert? Das stand da nie.“'),
-      R('„Das wussten wir auch nicht. Also haben wir uns etwas ausgedacht.“'),
-      L('„Mit einer BANANE!“'),
+      ME('„Und wohin soll der Strahl? Im letzten Sektor ging er über vier kleine Spiegel um vier Ecken, bis in einen schwarzen Kasten. ‚Core‘ stand darunter.“'),
+      PR('„Die vier Spiegel stecken im Raster, hinter dem Tuch. Jede Kurbel dreht einen davon. Nur sieht man von hier hinten nicht, in welchen Feldern sie sitzen.“', 'WO?'),
+      H1('„Vorn war an jedem Spiegel ein kleiner Strich. Bis gestern.“', 'skeptisch'),
+      RM('„Das waren SPIEGEL? Ich dachte, das sind KRATZER! Die hab ich heute Nacht alle ÜBERSTRICHEN!“', 'nervous'),
+      VT('“Twice.”', 'Zweimal.', 'deadpan'),
+      ME('„Auf dem alten Foto sind die Striche aber noch drauf.“'),
+      H1('„Auf dem Foto sieht man, wo die Spiegel damals saßen. Das Raster hat R-3MI aber erst heute Nacht neu zusammengesteckt. Im Dunkeln.“', 'skeptisch'),
+      RM('„Nach GEFÜHL!“', 'happy'),
+      PR('„Dann fragen wir das Raster selbst. Man schickt an einem Rand Licht hinein und sieht nach, wo es wieder herauskommt.“', 'PROBE!'),
+      RM('„Ich bin der STRAHL! Ich leuchte von ÜBERALL rein!“', 'happy'),
     );
     // To their posts; H1 and HATZZ go round to the front.
     void hinaus(c, 'h1', 28, 8);
@@ -508,8 +513,8 @@ export async function alle(c: ScriptCtx): Promise<void> {
 
 // ---------------------------------------------------------------- 5 · an eye made of a banana
 
-export async function schattenbilder(c: ScriptCtx): Promise<void> {
-  if (await openSchatten(c)) await geprobtJetzt(c);
+export async function probestrahl(c: ScriptCtx): Promise<void> {
+  if (await openRaster(c)) await geprobtJetzt(c);
 }
 
 /** The dress rehearsal: everything that can go wrong does, and V-TGM writes it all down. */
@@ -522,10 +527,14 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     c.face('N');
     c.scene.zeigt('SCHÖN.');
     await c.say(
-      N('Auf dem Tuch steht der schwarze Kern. Er besteht aus einem Würfel, einem leeren Gehäuse, einer Schraube, einem Knopf und einer Banane.'),
-      N('Alle wissen das. Trotzdem wird es kurz ganz ruhig.'),
-      VOX('HATZZ · VON VORN', '„Er REAGIERT! H1, der Kern REAGIERT!“'),
-      VOX('H1 · VON VORN', '„Ich sehe es. Den Würfel habe ich vorhin noch abgestaubt. Jetzt habe ich Respekt vor ihm.“'),
+      N('Jetzt steht auf dem Plan, wo die vier Spiegel sitzen: in genau den vier Feldern, in denen sie auch auf dem alten Foto sitzen. Nur stehen zwei davon falsch herum.'),
+      PR('„Dieselben vier Felder wie auf dem Foto. Haben Sie dort nachgesehen, R-3MI?“', 'FOTO?'),
+      RM('„NEIN! Ich hab sie da reingesteckt, wo sie sich RICHTIG angefühlt haben!“', 'nervous'),
+      VT('“They felt right in the same four places. Of course they did.”', 'Sie haben sich an denselben vier Stellen richtig angefühlt. Natürlich.', 'deadpan'),
+      N('N3-CR0W dreht an zwei Kurbeln. Z0TTL-77 läuft nach vorn und malt vier neue Striche. Dann geht hinter dem Tuch die Lampe an.'),
+      N('Vorn leuchtet das Raster: dreißig Felder, zwei Wände, ein schwarzer Kasten.'),
+      VOX('HATZZ · VON VORN', '„Das sieht ja aus wie FRÜHER! Nur in ECHT!“'),
+      VOX('H1 · VON VORN', '„Es sieht aus wie die Seite, HATZZ. Ich staune nur, wie viel Sperrholz man dafür braucht.“'),
       PR('„Dann bitte einmal alles hintereinander. Eine Generalprobe.“', 'PROBE!'),
       RM('„ACHTUNG! STRAHL!“', 'happy'),
     );
@@ -534,7 +543,7 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     await c.wait(rm ? 100 : 600);
     c.sfx('thud');
     await c.say(
-      N('R-3MI knipst die Lampe an und trifft das Loch nicht. Der Strahl geht genau gegen die Wand.'),
+      N('R-3MI knipst die Lampe an und trifft das Loch im Startfeld nicht. Der Strahl geht genau gegen die Wand daneben.'),
       RM('„Die WAND war im Weg! Die war da vorhin noch nicht SO!“', 'nervous'),
       CR('„Der Strahl hat eine Wand gefunden.“', 'trocken'),
       RM('„Und jetzt lacht ihr ALLE! Ich mach gar nicht mehr MIT!“', 'nervous'),
@@ -545,7 +554,7 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     );
     c.sfx('ratchet');
     await c.say(
-      N('Zweiter Versuch. N3-CR0W dreht an allen vier Kurbeln gleichzeitig. Das Licht läuft vom Spiegel zum Tuch, vom Tuch zum Spiegel und wieder von vorn.'),
+      N('Zweiter Versuch. N3-CR0W dreht an allen vier Kurbeln gleichzeitig. Vorn läuft der Strahl von Spiegel zu Spiegel, einmal im Viereck, und ist wieder da, wo er angefangen hat.'),
       CR('„Es geht im Kreis.“', 'staunen'),
       CR('„Ich frage mich, ob es das weiß.“', 'ernst'),
       N('Niemand sagt etwas. Man kann richtig zusehen, wie alle darüber nachdenken.'),
@@ -555,12 +564,14 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     );
     c.sfx('bell');
     await c.say(
-      N('Beim dritten Mal trifft R-3MI das Loch. Ganz genau und ganz in der Mitte. Der Strahl läuft über alle vier Spiegel und landet auf dem Kern.'),
-      N('Links hält den Würfel näher an die Lampe, und Rechts wackelt mit der Banane. Das ist die ganze Reaktion.'),
+      N('Beim dritten Mal trifft R-3MI das Startfeld. Ganz genau und ganz in der Mitte.'),
+      N('Das Licht läuft von Spiegel zu Spiegel, um vier Ecken, und landet im schwarzen Kasten. Vorn wird ein Feld nach dem anderen rot.'),
       L('„BRAVO! BRAVO! NOCH MAL! BRAVO!“'),
-      R('„Bravo.“'),
+      R('„Bravo. Rot ist der Strahl übrigens nur, weil vor der Lampe ein Bonbonpapier klebt. Das Bonbon dazu war meins.“'),
       VT('“Terminal receiver hit. The black core reacts. The facility suddenly sounds very impressed.”', 'Terminal-Empfänger getroffen. Der schwarze Kern reagiert. Die Anlage klingt plötzlich sehr beeindruckt.', 'amused'),
-      VOX('HATZZ · VON VORN', '„Im LOCH ist ein AUGE! Der Strahl GUCKT mich an!“'),
+      ME('„Und wie reagiert er eigentlich? Das stand damals immer nur da.“'),
+      VT('“It says so. That has always been enough.”', 'Es steht da. Das hat immer gereicht.', 'deadpan'),
+      VOX('HATZZ · VON VORN', '„Im STARTFELD ist ein AUGE! Der Strahl GUCKT mich an!“'),
       RM('„Das bin doch ICH! Ich muss ja SEHEN, ob ich treffe!“', 'nervous'),
       VT('“Then the sentence was never a mistake. It looks back.”', 'Dann war der Satz nie ein Fehler. Er sieht wirklich zurück.', 'amused'),
       ZO('„Sollen wir vorn nicht noch hinschreiben, wie das alles funktioniert? Ich hab da was vorbereitet! ‚Stabilitätsprotokoll: Anfang, Korrektur, Echo, Bündelung …‘“', 'grin'),
@@ -675,8 +686,8 @@ export async function premiere(c: ScriptCtx): Promise<void> {
     await c.say(
       N('Dann ist es still. Und dann merken alle gleichzeitig, dass nichts umgefallen ist.'),
       RM('„Ich steh noch! Ich steh auf der OBERSTEN Stufe, und ich STEH NOCH!“', 'happy'),
-      VOX('H1 · VON VORN', '„Ich wusste genau, wie es gemacht ist. Ich habe die Banane sogar in der Hand gehabt. Und ich habe es trotzdem geglaubt.“'),
-      VOX('HATZZ · VON VORN', '„Ich hab GEWEINT! Bei einer BANANE!“'),
+      VOX('H1 · VON VORN', '„Ich wusste genau, wie es gemacht ist. Ich habe das Bonbonpapier vorhin noch selbst vor die Lampe geklebt. Und ich habe es trotzdem geglaubt.“'),
+      VOX('HATZZ · VON VORN', '„Ich hab GEWEINT! Bei einem BONBONPAPIER!“'),
       N('V-TGM steht immer noch am Mikrofon.'),
       RM('„V-TGM? Du hast DEUTSCH gesprochen. Laut. Vor LEUTEN!“', 'soft'),
       VT('“That was the microphone.”', 'Das war das Mikrofon.', 'soft'),

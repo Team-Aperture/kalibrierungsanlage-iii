@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collectErrors } from './helpers';
 import { act, afterPanel, flag, go, hit, lineIs, play, reloadAndContinue, use, waitReady } from './k1helpers';
-import { k4, panelOf, seedK4, solveGirlande, solveKreuz, solveLeine, solveSchatten, solveStandpunkt, solveStichprobe, solveVersteck, solveZollstock, solveZwei, startK4, type BoardId } from './k4helpers';
+import { k4, panelOf, seedK4, solveGirlande, solveKreuz, solveLeine, solveRaster, solveStandpunkt, solveStichprobe, solveVersteck, solveZollstock, solveZwei, startK4, type BoardId } from './k4helpers';
 import { darkroom, evening, handles, hiding, LONG, sector, signs, verdict, wall, type Said } from './k4route';
 import { K4_STEPS } from '../unit/k4steps';
 import { RUECKSEITEN } from '../../src/state/k4';
@@ -209,7 +209,7 @@ const AFTERNOON: Middle[] = [
   { name: 'everybody', step: 'the boards', room: 'buehne', arrival: 'fromRueckgang', line: 'Kannst du verlieren', flag: 'k4.alle' },
 ];
 const NIGHT: Middle[] = [
-  { name: 'the rehearsal', step: 'shadows', room: 'buehne', arrival: 'fromRueckgang', line: 'Zwei Dinge, die sich verdecken', flag: 'k4.probe' },
+  { name: 'the rehearsal', step: 'the mirrors', room: 'buehne', arrival: 'fromRueckgang', line: 'Zwei Dinge, die sich verdecken', flag: 'k4.probe' },
   { name: 'who was it', step: 'the cross', room: 'buehne', arrival: 'fromRueckgang', line: 'Dafür ist es zu klein', flag: 'k4.kreuz' },
   { name: 'the picture', step: 'who was it', room: 'buehne', arrival: 'fromRueckgang', line: 'Ich steh noch', start: 'kreuz', flag: 'k4.foto' },
   { name: 'red light', step: 'the picture', room: 'dunkelkammer', arrival: 'fromRueckgang', line: 'Ich wollte nicht stören', flag: 'k4.dunkel', board: 'leine' },
@@ -302,7 +302,7 @@ test('Kapitel 4, reloaded: every board keeps its last move', async ({ page }) =>
     { id: 'standpunkt', step: 'half way', room: 'sektor', prop: 'tafel', move: async () => (await hit(page, 't.3.2'), hit(page, 't.1.0')), solve: solveStandpunkt, flag: 'k4.leiter' },
     { id: 'zwei', step: 'half way', room: 'buehne', prop: 'bretter', move: async () => (await hit(page, 'v.0'), hit(page, 'v.1')), solve: solveZwei, flag: 'k4.wand' },
     // A tap on the shelf puts the thing on the sheet; its shadow is dragged to its place afterwards.
-    { id: 'schatten', step: 'everybody is there', room: 'buehne', prop: 'lampe', verb: 'use', move: () => hit(page, 'd.stab'), solve: solveSchatten, flag: 'k4.probe' },
+    { id: 'raster', step: 'everybody is there', room: 'buehne', prop: 'lampe', verb: 'use', move: () => hit(page, 'e.0'), solve: solveRaster, flag: 'k4.probe' },
     { id: 'kreuz', step: 'the rehearsal', room: 'buehne', prop: 'turm', verb: 'use', move: () => hit(page, 't.6.6'), solve: solveKreuz, flag: 'k4.kreuz' },
     { id: 'leine', step: 'the picture', room: 'dunkelkammer', prop: 'leine', move: async () => (await hit(page, 't.b'), hit(page, 'p.0')), solve: solveLeine, flag: 'k4.ring' },
   ];

@@ -44,8 +44,8 @@ Die Antwort auf die Frage oben steht am Ende auf seiner Anzeige, ein Wort nach d
 | Das alte Foto | Es war schon in der Tasche, als er sie bekommen hat. R-3MI, V-TGM und er selbst sind darauf, und keiner von ihnen erinnert sich daran. | „Das neue IST das alte. Es ist nur noch nicht alt.“ |
 | MORGEN | Auf den Rand jedes Fotos schreibt er die Tageszeit. Auf dem ältesten steht MORGEN, und das Licht hat nie dazu gepasst. | „Es ist keine Uhrzeit. Es ist ein Datum.“ |
 | Der gelbe Ärmel | Unten rechts auf dem alten Foto ist etwas Gelbes, verwackelt. | Es ist dein Ärmel. Das Foto hast du gemacht. |
-| Er sieht zurück | V-TGMs einziger Übersetzungsfehler aus KA-I steht auf der Vorderseite des alten Fotos. Gemeint war: Er kommt zurück. | “Do not fix.” Und bei der Probe schaut R-3MI durch das Loch, um zu zielen: Der Satz war nie ein Fehler. |
-| Der schwarze Kern | In KA-I endet Kammer 04 am schwarzen Empfänger („Core“), und die Seite behauptet nur: „Der schwarze Kern reagiert.“ Wie, stand da nie. | Hinter der Wand ist er ein Schatten aus dem, was in den Kammern 01 bis 03 übrig war. Die Reaktion ist eine Banane. |
+| Er sieht zurück | V-TGMs einziger Übersetzungsfehler aus KA-I steht auf der Vorderseite des alten Fotos. Gemeint war: Er kommt zurück. | “Do not fix.” Und bei der Probe schaut R-3MI durch das Loch im Startfeld, um zu zielen: Der Satz war nie ein Fehler. |
+| Die vier Striche | Vorn im Raster von Kammer 04 stand an jedem Spiegel ein kleiner Strich. R-3MI hat sie heute Nacht für Kratzer gehalten und überstrichen. Zweimal. | Man findet die Spiegel mit Probestrahlen wieder. Sie sitzen in genau den vier Feldern vom alten Foto, obwohl R-3MI sie „nach Gefühl“ eingesetzt hat. Zwei werden gedreht, und Z0TTL-77 malt vier neue Striche. |
 | Der Haken in Feld zwei | R-3MIs Antrag war schon angekreuzt, als er ihn aus der Schublade geholt hat: KAMMER 04. | „Der Haken war schon da.“ Bleibt so. |
 | Feld neun | FÜR WEN? Viermal ausradiert, das Papier ist ganz dünn. | Du schreibst es hin. Drei Antworten, und jede ist richtig. |
 | Hinten | Mittags versteckt dort jeder, was ihm peinlich ist. | Am Abend holen sie es selbst nach vorn: Alle Kulissen sind umgedreht. |
@@ -128,13 +128,22 @@ und Hinweis stehen als Kulissen im Raum, der Mauszeiger hängt an vier Fäden, u
 aufgemalt. Hinter dem Loch sitzt, wer den Strahl macht. Dass ein Raum von vorn aussieht wie ein Bildschirm, erklärt im Spiel niemand:
 „Die Vorderseite ist eine Höflichkeit. Wir erklären sie grundsätzlich nicht.“
 
-**Was daran aus KA-I stimmt.** Alles, was Kammer 04 hier zeigt und sagt, gab es dort wirklich: die Knöpfe „Strahl senden“ und
-„Hinweis anfordern“, die Sektoren von Anfang bis Dämpfung, das Stabilitätsprotokoll, der Satz „Bitte sehen Sie nicht direkt in den
-Teststrahl. Er sieht zurück.“, die beleidigte Wand, die Strahlschleife und am Ende der schwarze Empfänger mit dem Schildchen „Core“:
-„Der schwarze Kern reagiert. Die Anlage klingt plötzlich sehr beeindruckt.“ Wie der Kern reagiert, hat KA-I nie gezeigt. Das ist
-deshalb das Einzige, was sich hinter der Wand jemand ausdenken musste, und im Spiel wird es auch so gesagt. Die Dinge für den
-Schatten stammen aus den Kammern davor: das Gehäuse vom alten Terminal, das Warnschild, ein Wandpaneel, der große Knopf und der
-Bodenablauf aus 01, die Schraube, die in 02 gefehlt hat, und der Kalibrierungswürfel aus 03. Lösungswerte aus KA-I kommen nirgends vor.
+**Was daran aus KA-I stimmt.** Kammer 04 zeigt hier nur, was die Seite damals gezeigt hat: das Raster mit sechs mal fünf Feldern,
+den Start links in der Mitte, die drei Ausgänge rechts, Wände, die Spiegel als „/“ und „\“, den Strahl, der die Felder auf seinem Weg
+eins nach dem anderen rot färbt, und im letzten Sektor den schwarzen Empfänger mit dem Schildchen „Core“. Dazu die Knöpfe „Strahl
+senden“ und „Hinweis anfordern“, die Sektoren von Anfang bis Dämpfung, das Stabilitätsprotokoll und die Sätze der Seite, Wort für
+Wort: „Bitte sehen Sie nicht direkt in den Teststrahl. Er sieht zurück.“, die beleidigte Wand, die Strahlschleife, der ungültige
+Ausgang, „Der schwarze Kern reagiert. Die Anlage klingt plötzlich sehr beeindruckt.“ und zum Schluss „Strahlroute stabil.“ Bilder gab
+es auf der Seite keine, also gibt es hier auch keine. Wie der Kern reagiert, hat KA-I nie gezeigt, und im Spiel fragt auch jemand
+danach: „Es steht da. Das hat immer gereicht.“ Der Strahl folgt denselben Regeln wie damals (die Unit-Tests rechnen ihn mit einer
+zweiten, unabhängigen Fassung nach). Die vier Spiegel auf dem alten Foto
+sitzen und stehen so, wie die alte Seite sie beim Öffnen der Kammer gezeigt hat. Wände und Empfänger sind neu gesetzt, und die
+Stellung, die im Rätsel gesucht wird, ist erfunden. Lösungen aus KA-I kommen nirgends vor: Mit keiner der beiden Stellungen kommt man
+auf der alten Seite durch einen Sektor (nachgerechnet).
+
+Hinter der Wand ist das Raster ein Bettlaken mit dreißig Feldern, die Lampe dahinter lässt es vorn leuchten, die Spiegel drehen
+sich an vier Kurbeln, und der Strahl ist R-3MIs Taschenlampe mit einem roten Bonbonpapier davor. Sie leuchtet durch ein Loch im
+Tuch, und dieses Loch ist von vorn das Startfeld: Auf der Seite sah es aus wie jedes andere Feld.
 
 
 **Der Lageplan** von Z0TTL-77 (Inventar, *Ansehen*) zeigt dieselben Räume als Kästen: oben hinten, unten vorn, dazwischen die
@@ -154,7 +163,7 @@ Darunter steht die Stückliste laut Foto. Ein Test geht den ganzen Tag durch und
 4. **Schilderlager und Zollstock** in beliebiger Reihenfolge. Das nasse Schild tropft genau da, wo es auf dem Foto tropft.
    *Rätsel 2 und 3.*
 5. **Wartungssektor und Bühne** in beliebiger Reihenfolge. R-3MIs Ordner, N3-CR0Ws Bretter. *Rätsel 4 und 5.*
-6. **Alle auf die Bühne.** Die Geschenke, das Heft, die Schattenbilder, die Probe. *Rätsel 6.*
+6. **Alle auf die Bühne.** Die Geschenke, das Heft, die überstrichenen Spiegel, die Probe. *Rätsel 6.*
 7. **Das Kreidekreuz.** Wo stand damals die Kamera? Und wer stand dahinter? *Rätsel 4, letzte Runde.*
 8. **Premiere.** Du drückst ab.
 9. **Dunkelkammer.** Rotes Licht. Ein Bild kommt langsam zum Vorschein, und ihr kennt es schon. Die Fotos bilden einen Ring. *Rätsel 7.*
@@ -194,7 +203,7 @@ KA-III Kapitel 0 bis 3 und allen Nebenspielen.
 | 3 | Zollstock | Glieder strecken oder klappen, bis er ins Etui passt | Bitte nicht knicken (Kapitel 0) faltet Papier. Hier zählt nur, wie breit es wird |
 | 4 | Standpunkt | Aus einem Bild den Punkt finden, von dem aus es aufgenommen wurde. In der letzten Runde geht es nur über einen Spiegel | Doppelblick (Kapitel 1) bewegt die Augen, bis das Bild stimmt. Hier ist das Bild fest und der Ort gesucht |
 | 5 | Zwei Seiten | Eine Wand aus Brettern soll vorn das eine und hinten das andere sagen | keiner |
-| 6 | Schattenriss | Aus übrig gebliebenen Dingen vor einer Lampe ein Bild zusammensetzen. Näher an der Lampe heißt größer | Belichtung (KA-II) hatte auch Licht, aber keine Formen |
+| 6 | Probestrahl | Im Raster von Kammer 04 stecken Spiegel, die man nicht sieht. Man schickt vom Rand Strahlen hinein, sieht nur, wo sie enden, und schließt daraus, wo die Spiegel sitzen und wie herum | Strahlumleitung (KA-I, Kammer 04) hat dasselbe Raster und dieselben Regeln. Dort dreht man sichtbare Spiegel, bis der Strahl ankommt. Hier stehen sie fest und sind unsichtbar, und gesucht ist, wo sie sind |
 | 7 | Die Leine | Auf jedem Foto hängt winzig das Foto davor. Eine Reihe finden, die am Ende ein Ring ist | keiner |
 | 8 | Die Girlande (freiwillig) | Wörter, die auch von hinten ein Wort sind | keiner |
 
@@ -210,11 +219,11 @@ Was jedes Brett zeigt, damit niemand im Kopf umrechnen oder raten muss:
 | Stichprobe | Unter jedem Schild steht ausgeschrieben, welche Seite man sieht und was darauf ist (VON VORN: ROT, VON HINTEN: EIN GRUND). Die Regeln heißen „Jedes ROTE Schild hat …“ und „Nur GRÜNE Schilder dürfen …“. |
 | Zollstock | Was aus dem Etui ragt, ist rot. Der vierte Schritt nennt den Gedanken: beim längsten Glied anfangen. |
 | Zwei Seiten | Unter den Tafeln steht, was hinten stehen soll. Wer eine Tafel wählt, sieht grün umrandet alle, die vorn dasselbe zeigen. Ein grüner Fuß markiert jeden Buchstaben, der hinten schon stimmt. Nur die mittlere Runde behält ihren Satz für sich. |
-| Schattenriss | Der fünfte Schritt nennt den Gedanken: Ecken, Löcher und Bögen verraten das Ding und seine Größe. |
+| Probestrahl | Gleiche Buchstaben am Rand gehören zusammen: hier hinein, dort heraus. Das Protokoll hakt jeden Strahl ab, zu dem der eigene Plan passt. Wer einen Strahl antippt, sieht seinen Weg nach dem eigenen Plan, grün oder rot. Stimmt der Plan nur zufällig, schickt „Gegenprobe“ den Strahl, der es zeigt. |
 
 <p>
 <img src="images/k4/phone-zwei.png" alt="Zwei Seiten auf dem Handy: Vorn steht STRAHLUMLEITUNG, hinten noch Unsinn" width="300">
-<img src="images/k4/phone-schatten.png" alt="Schattenriss auf dem Handy: der schwarze Kern aus Terminal-Gehäuse, Kalibrierungswürfel, Banane, Schraube und großem Knopf" width="300">
+<img src="images/k4/phone-raster.png" alt="Probestrahl auf dem Handy: das Raster von Kammer 04 mit drei Probestrahlen und zwei eingetragenen Spiegeln" width="300">
 </p>
 
 | | |
@@ -267,13 +276,16 @@ Beim letzten gibt es 512 Möglichkeiten, und genau eine passt.
 | STRAHL SENDEN | DU FEHLST MIR | die beiden S, die beiden E, die beiden N |
 | KAMMER 04 / STRAHLUMLEITUNG | NOCH EINE / RUNDE MIT DIR ? | die beiden M · A und R von oben mit A und R von unten · unten die beiden T, die beiden L und die beiden U |
 
-**6 · Schattenriss.** Die Zahl sagt, wie groß der Schatten ist.
+**6 · Probestrahl.** Reihen von oben, Spalten von links gezählt, so wie das Brett sie nennt.
 
-| Bild | Dinge |
-| --- | --- |
-| Übung: ein Pfeil | Trichter ×2, Lineal ×2 |
-| Der schwarze Kern | Terminal-Gehäuse ×2 (der Rahmen), Kalibrierungswürfel ×2 (der Kern), Wandpaneel ×2 (das Schildchen darunter) |
-| Der Kern reagiert | Terminal-Gehäuse ×2, Kalibrierungswürfel ×3 (er wird größer), Banane ×2 (das Wackeln), Schraube ×1 und Großer Knopf ×1 (zusammen das Ausrufezeichen) |
+| Raster | Spiegel | So findet man sie |
+| --- | --- | --- |
+| Übung: ein Spiegel | „/“ in Reihe 2, Spalte 3 | Von links in Reihe 2 kommt der Strahl oben aus Spalte 3. |
+| Zwei Spiegel, eine Wand | „\“ in Reihe 1, Spalte 2 · „/“ in Reihe 3, Spalte 4 | Von oben in Spalte 2 kommt er rechts aus Reihe 1. Von rechts in Reihe 3 kommt er unten aus Spalte 4. |
+| Kammer 04 | „/“ in Reihe 3, Spalte 2 · „\“ in Reihe 1, Spalte 2 · „\“ in Reihe 1, Spalte 5 · „\“ in Reihe 4, Spalte 5 | Von oben in Spalte 5: rechts aus Reihe 1. Von unten in Spalte 2: rechts aus Reihe 3. Von links in Reihe 1: links aus Reihe 3. Von unten in Spalte 5: in den Kern. |
+
+Für heute Abend müssen zwei davon gedreht werden (Reihe 1, Spalte 2 und Reihe 4, Spalte 5 werden zu „/“). Dann läuft der Strahl
+vom Start um vier Ecken in den Kern. Das erledigt nach dem Rätsel N3-CR0W an den Kurbeln.
 
 **7 · Die Leine.** Das winzige Foto auf jedem Bild ist sein linker Nachbar.
 
@@ -316,12 +328,12 @@ Beta-Test gespielt worden. Was daraufhin geändert wurde (der neue Anfang vom Vo
 Tafeln von Versteckspiel, Stichprobe und Zwei Seiten), **hat danach noch kein Mensch gespielt.**
 
 * **Rätsel** (`tests/unit/k4.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine: bei den
-  Namensschildern, am Zollstock, auf beiden Plänen, auf der Rückseite der Bretter und an der Leine. Beim Schattenriss wird jedes Ding
-  gebraucht, und nur in einer Größe. Auf keinem Bild stehen zufällig noch zwei andere Dinge hintereinander, die in die Irre führen.
+  Namensschildern, am Zollstock, auf beiden Plänen, auf der Rückseite der Bretter und an der Leine. Beim Probestrahl
+  erklärt in jedem Raster nur eine einzige Anordnung der Spiegel alle Strahlen, die man schicken kann. Auf keinem Bild stehen zufällig noch zwei andere Dinge hintereinander, die in die Irre führen.
 * **Geschichte** (`tests/unit/story.test.ts`, `rooms.test.ts`): An allen 22 Stationen der Handlung ist jedes benutzbare Ding und jeder
   Ausgang zu Fuß erreichbar, jede Figur hat etwas zu sagen, und keine Szene ist nur ein Einzeiler.
 * **Spielstände** (`tests/unit/save.test.ts`): Ein Spielstand aus der veröffentlichten Version mit vier Kapiteln bekommt das neue Fach.
-  Unmögliche Stellungen fangen von vorn an.
+  Unmögliche Stellungen fangen von vorn an. Rätsel 6 war bis Ende 2026 ein anderes Brett: Wer das gelöst hatte, hat auch das neue gelöst.
 * **Das ganze Kapitel, von Mittag bis Mitternacht:** vom Kapitelmenü bis zum Abschluss, mit echten Klicks und echten Zügen auf jeder
   Tafel.
 * **Das ganze Kapitel andersherum, mit allem Freiwilligen:** Zollstock vor Schildern, Wand vor Leiter, die Girlande, alle neun
@@ -330,7 +342,7 @@ Tafeln von Versteckspiel, Stichprobe und Zwei Seiten), **hat danach noch kein Me
 * **Mittendrin neu geladen:** in jeder Szene vom Mittag bis zum Abschied und in jeder Tafel nach dem letzten Zug. Danach geht es jedes Mal
   richtig weiter, nichts fehlt und niemand steht doppelt da.
 * **Direkt weiter, ohne Neuladen** (`tests/e2e/weiter.desktop.spec.ts`): vom echten Ende von Kapitel 3 in Kapitel 4.
-* **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende, die Schatten auch gezogen, dazu der Anfang, der Abend und der
+* **Handy hoch und quer, nur mit Tippen:** jede Tafel von Anfang bis Ende, dazu der Anfang, der Abend und der
   Abschied. Beim Plan wird das Handy mitten im Rätsel gedreht.
 * **Filme und Fotos:** jede Bildunterschrift und jedes Foto auf allen Bildschirmgrößen.
 * **Zufällige Eingaben** (ein Wegwerftest, nicht im Repository): an 13 Stationen vom Mittag bis nach dem Abschluss je 22 zufällige

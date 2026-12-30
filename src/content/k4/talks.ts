@@ -503,13 +503,13 @@ function gunStage(s: GameState): Stage {
             R('„Das nennt man Arbeitsteilung.“'),
           ],
           [
-            L('„Die BANANE ist auf dem Tuch SCHWARZ! Aber in echt ist sie GELB!“'),
-            R('„Als Schatten sehen alle Bananen gleich aus.“'),
-            ME('„Das könnte glatt aus N3-CR0Ws Buch sein.“'),
-            R('„Danke. Wir lesen manchmal mit.“'),
+            L('„Der Teststrahl ist nur ROT, weil vor der Lampe ein BONBONPAPIER klebt! Von UNSEREM Bonbon!“'),
+            R('„Das Bonbon haben wir geteilt. Das Papier haben wir gespendet.“'),
+            ME('„Und ohne das Papier?“'),
+            R('„Dann wäre es ein weißer Teststrahl. So einer stand damals nirgends auf der Seite. Bei einer Prüfung fällt das sofort auf.“'),
           ],
         ],
-        repeats: [[L('„Darf ich die Banane danach ESSEN?“'), R('„Erst nach der Prüfung. Bis dahin ist sie die Reaktion des schwarzen Kerns. Das ist viel Verantwortung für eine Banane.“')]],
+        repeats: [[L('„Darf ich die anderen Bonbons auch ESSEN?“'), R('„Erst nach der Prüfung. Bis dahin sind sie Ersatzteile.“')]],
       };
     case 'rot':
       return {
@@ -547,7 +547,7 @@ function gunStage(s: GameState): Stage {
             L('„Aber den GANZEN TAG lang!“'),
           ],
         ],
-        repeats: [[R('„Der Karton wollte übrigens nicht weggeräumt werden. Er steht jetzt auf einem Podest. Er wächst daran.“')], [L('„BANANE war LECKER!“'), R('„Sie hat sehr gut geschauspielert.“')]],
+        repeats: [[R('„Der Karton wollte übrigens nicht weggeräumt werden. Er steht jetzt auf einem Podest. Er wächst daran.“')], [L('„Die ERSATZTEILE waren LECKER!“'), R('„Wir haben nach der Prüfung genau eins übrig gelassen. Für das Protokoll.“')]],
       };
   }
 }
@@ -750,7 +750,7 @@ function h1Stage(s: GameState): Stage {
             H1('„Wie Hereinkommen. Auf beiden Seiten.“', 'froh'),
           ],
           [
-            H1('„Ich hatte heute eine Banane in der Hand. Eine Viertelstunde später war sie die Reaktion eines schwarzen Kerns, und ich habe es geglaubt.“', 'erstaunt'),
+            H1('„Ich habe heute ein Bonbonpapier vor eine Taschenlampe geklebt. Eine Viertelstunde später war es ein Teststrahl, und ich habe es geglaubt.“', 'erstaunt'),
             ME('„Obwohl du wusstest, wie es gemacht ist.“'),
             H1('„Beides stimmt. Ich hatte immer gedacht, man muss sich da entscheiden.“', 'froh'),
           ],
@@ -916,9 +916,9 @@ function crowStage4(s: GameState): Stage {
         id: 'k4.cr.buehne',
         scenes: [
           [
-            CR('„Ich habe hier vier Kurbeln. Drei davon bewegen etwas. Die vierte bewegt nur mich.“', 'trocken'),
-            ME('„Und warum drehst du sie dann?“'),
-            CR('„Sie schaut sonst immer zu.“', 'ernst'),
+            CR('„Ich habe hier vier Kurbeln. Jede dreht einen Spiegel. Welche Kurbel zu welchem Spiegel gehört, steht nirgends.“', 'trocken'),
+            ME('„Und woher weißt du es dann?“'),
+            CR('„Ich drehe an einer und warte ab, wer sich vorn beschwert.“', 'ernst'),
           ],
           [
             CR('„Bei mir im Archiv gibt es 4.112 Spiele. In keinem einzigen stand ich je auf einer Bühne.“', 'ruhig'),

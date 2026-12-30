@@ -8,23 +8,23 @@ import { BKREUZ_BOX, BRETTER_BOX, BU_BOX, BU_LIGHTING, BU_TEILE, buehneJobs, BUK
 import { titelBox } from '../../../art/rooms/k4/kammer';
 import { ME, N, RM, ZO } from '../../../content/k1/lines';
 import { BU } from '../../../content/rooms/k4.layout';
-import { alle, bretter, buehneAnkunft, geprobtJetzt, kreuzWo, premiere, schattenbilder, wandSteht, werWar } from '../../k4/szenen';
+import { alle, bretter, buehneAnkunft, geprobtJetzt, kreuzWo, premiere, probestrahl, wandSteht, werWar } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { alleDa, besetzung, bilderDone, box, dahinter, fotografiert, gebaut, geprobt, k1Room, kreuzDone, look, rect, ringDone, wandDone } from './common';
+import { alleDa, besetzung, spiegelDone, box, dahinter, fotografiert, gebaut, geprobt, k1Room, kreuzDone, look, rect, ringDone, wandDone } from './common';
 
-const strahlt = (s: GameState): boolean => bilderDone(s) && !fotografiert(s);
+const strahlt = (s: GameState): boolean => spiegelDone(s) && !fotografiert(s);
 const leiterDa = (s: GameState): boolean => s.flag('k4.leiter');
 const wandAuf = (s: GameState): Verb[] =>
   wandDone(s) ? [] : [{ id: 'use', label: 'Die Bretter umhängen', primary: true, run: async (c) => (c.state.flag('k4.buehne') ? bretter(c) : buehneAnkunft(c)) }];
-const lampeAn = (s: GameState): Verb[] => (alleDa(s) && !bilderDone(s) ? [{ id: 'use', label: 'Schattenbilder legen', primary: true, run: schattenbilder }] : []);
+const lampeAn = (s: GameState): Verb[] => (alleDa(s) && !spiegelDone(s) ? [{ id: 'use', label: 'Probestrahl schicken', primary: true, run: probestrahl }] : []);
 const woStand = (s: GameState): Verb[] => (geprobt(s) && !kreuzDone(s) ? [{ id: 'use', label: 'Ausrechnen, wo die Kamera stand', primary: true, run: kreuzWo }] : []);
 
 const TEILE: Record<(typeof BU_TEILE)[number], { name: string; text: string }> = {
   leise: { name: 'BITTE LEISE', text: 'BITTE LEISE, frisch gemalt. An drei Buchstaben ist die Farbe ein kleines Stück heruntergelaufen, bevor sie trocken war.' },
   noten: { name: 'Notenständer', text: 'Ein Notenständer mit einem Mikrofon daneben. Es liegen Karteikarten darauf. Auf der obersten steht ein einziger Satz, und der ist auf Deutsch.' },
-  leiter: { name: 'Trittleiter', text: 'Die Trittleiter aus dem Wartungssektor. Von der dritten Stufe aus ist man genau auf Höhe des Lochs.' },
-  kurbeln: { name: 'Vier Kurbeln', text: 'Ein Holzkasten mit vier gelben Kurbeln. Zwei bewegen den Spiegel, eine bewegt das Tuch. Die vierte bewegt nichts, aber sie dreht sich am schönsten.' },
+  leiter: { name: 'Trittleiter', text: 'Die Trittleiter aus dem Wartungssektor. Von der dritten Stufe aus ist man genau auf Höhe des Lochs im Tuch.' },
+  kurbeln: { name: 'Vier Kurbeln', text: 'Ein Holzkasten mit vier gelben Kurbeln, eine für jeden Spiegel im Raster. Von jeder läuft eine Schnur hinter das Tuch. Welche Kurbel welchen Spiegel dreht, steht nirgends.' },
   turm: { name: 'Turm', text: 'Ein Turm aus Aktenschrank, Fernseher und Karton. Obendrauf kann man sitzen, wenn einem das Wackeln nichts ausmacht. Von oben sieht man beide Seiten.' },
   eimer: { name: 'Eimer', text: 'Ein Eimer. „Den stell ich absichtlich HIERHIN!“, hat R-3MI gesagt. „Dann weiß ich, wo er ist!“' },
   staender: { name: 'Garderobenständer', text: 'Der Garderobenständer mit Hut und Mantel. Er steht so, dass man ihn im Spiegel sieht. R-3MI sagt, er sei heute für die Haltung zuständig.' },
@@ -32,7 +32,7 @@ const TEILE: Record<(typeof BU_TEILE)[number], { name: string; text: string }> =
 
 const props: PropDef[] = [
   { id: 'titel', box: box(titelBox(BU.titel)), texture: (s) => BUK.titel(wandDone(s)), embedded: true },
-  { id: 'tuch', box: box(TUCH_BOX), texture: (s) => BUK.tuch(strahlt(s) ? 2 : null), embedded: true },
+  { id: 'tuch', box: box(TUCH_BOX), texture: (s) => BUK.tuch(strahlt(s) ? true : alleDa(s) && !fotografiert(s) ? false : null), embedded: true },
   { id: 'mini', box: box(MINI_BOX), texture: (s) => (s.flag('k4.kreuz') ? BUK.mini : null), embedded: true },
   {
     id: 'rueckwand',
@@ -57,7 +57,7 @@ const props: PropDef[] = [
   },
   {
     id: 'leinwand',
-    box: { x0: BU.tuch.x0, y0: -1, z0: BU.tuch.z0, x1: BU.tuch.x1, y1: 3, z1: BU.tuch.z1 },
+    box: { x0: BU.tuch.x0, y0: -1, z0: BU.tuch.z0, x1: BU.loch.x - 10, y1: 3, z1: BU.tuch.z1 },
     texture: null,
     embedded: true,
     interact: {
@@ -69,8 +69,8 @@ const props: PropDef[] = [
         look(async (c) =>
           c.say(
             ...(strahlt(c.state)
-              ? ['Der Schatten liegt riesengroß auf dem Tuch. Von hier sieht man den Klebestreifen an der Banane.', 'Von vorn sieht man nur den schwarzen Kern.']
-              : ['Ein Bettlaken in einem Rahmen. Unten links ist ein Monogramm eingestickt: R3.', ...(c.actor('r3mi') ? [RM('„Das war mein GUTES!“', 'happy')] : [])]),
+              ? ['Das Raster von hinten. Wo vorn eine Wand ist, bleibt es hier dunkel, und links und rechts sind vertauscht.', 'Dahinter läuft rotes Licht von Spiegel zu Spiegel. Hier hinten ist es eine Taschenlampe mit einem Bonbonpapier davor. Von vorn ist es der Teststrahl.']
+              : ['Ein Bettlaken in einem Rahmen, mit dreißig Feldern in Bleistift. Von vorn ist es das Raster von Kammer 04. Unten links ist ein Monogramm eingestickt: R3.', ...(c.actor('r3mi') ? [RM('„Das war mein GUTES!“', 'happy')] : [])]),
           ),
         ),
       ],
@@ -78,16 +78,16 @@ const props: PropDef[] = [
   },
   {
     id: 'loch',
-    box: { x0: BU.loch.x - 9, y0: -1, z0: BU.loch.z - 9, x1: BU.loch.x + 9, y1: 1, z1: BU.loch.z + 9 },
+    box: { x0: BU.loch.x - 10, y0: -1, z0: BU.loch.z - 12, x1: BU.loch.x + 10, y1: 3, z1: BU.loch.z + 12 },
     texture: null,
     embedded: true,
     interact: {
-      name: 'Loch in der Wand',
-      points: [{ x: 210, y: 18 }, { x: 193, y: 18 }],
+      name: 'Loch im Tuch',
+      points: [{ x: 193, y: 18 }, { x: 176, y: 18 }, { x: 210, y: 18 }],
       hotspot: { x: BU.loch.x, y: 0, z: BU.loch.z },
       reach: 15,
       verbs: () => [
-        look(async (c) => c.say(N('Du schaust durch das Loch. Auf der anderen Seite ist die Kammer 04, und zwar so, wie du sie von früher kennst.'), ME('„Von hier hat also jemand zurückgesehen.“'), N('Der Rand vom Loch ist ganz glatt. Da hat schon oft jemand seine Stirn drangehalten.'))),
+        look(async (c) => c.say(N('Ein Loch im Tuch, sauber umsäumt. Es sitzt genau da, wo vorn das Startfeld ist. Von vorn sieht es aus wie jedes andere Feld.'), N('Du schaust hindurch. Auf der anderen Seite ist die Kammer 04, und zwar so, wie du sie von früher kennst.'), ME('„Von hier hat also jemand zurückgesehen.“'), N('Der Saum ist ganz abgegriffen. Da hat schon oft jemand seine Stirn drangehalten.'))),
       ],
     },
   },
@@ -128,7 +128,7 @@ const props: PropDef[] = [
                     primary: true,
                     run: async (c) => {
                       c.sfx('ratchet');
-                      await c.say(...(c.actor('crow') ? ['Du drehst an der vierten Kurbel. Es bewegt sich nichts. N3-CR0W nickt anerkennend.'] : ['Du drehst an der vierten Kurbel. Es bewegt sich nichts, und zwar sehr geschmeidig.']));
+                      await c.say(...(c.actor('crow') ? ['Du drehst an der vierten Kurbel. Irgendwo hinter dem Tuch dreht sich ein kleiner Spiegel. N3-CR0W dreht ihn wortlos wieder zurück.'] : ['Du drehst an der vierten Kurbel. Irgendwo hinter dem Tuch dreht sich ein kleiner Spiegel. Du drehst ihn lieber gleich wieder zurück.']));
                     },
                   },
                 ]
@@ -153,7 +153,7 @@ const props: PropDef[] = [
       reach: 12,
       verbs: ({ state }) => {
         const l = lampeAn(state);
-        return [...l, look(async (c) => c.say(strahlt(c.state) ? 'Die Lampe brennt. Davor liegen ein Würfel, ein leeres Gehäuse, eine Schraube, ein Knopf und eine Banane. Es ist die wichtigste Banane des Hauses.' : 'Eine Lampe auf einer Holzkiste. Sie zeigt genau auf das Tuch. Was man davorhält, wird groß.'), !l.length)];
+        return [...l, look(async (c) => c.say(strahlt(c.state) ? 'Die Lampe brennt. Vorn leuchtet davon das ganze Raster, alle dreißig Felder auf einmal.' : 'Eine Lampe auf einer Holzkiste. Sie zeigt genau auf das Tuch, damit vorn das Raster leuchtet.'), !l.length)];
       },
     },
   },
@@ -168,7 +168,7 @@ const props: PropDef[] = [
       reach: 13,
       verbs: ({ state }) => {
         const l = lampeAn(state);
-        return [...l, look(async (c) => c.say('Ein Würfel, ein Warnschild, ein Wandpaneel, ein großer runder Knopf, ein Bodenablauf und eine einzelne Schraube. Du kennst sie alle. Sie stammen aus den Kammern 01 bis 03.', 'In Kammer 01 hieß es, einige Objekte seien beleidigt, dass sie nicht nützlich sind. Hier hinten werden sie alle gebraucht.', 'Es liegt eine Liste dabei: „SCHWARZER KERN, EINZELTEILE. Bitte vollzählig zurückgeben. Die Banane bitte frisch.“'), !l.length)];
+        return [...l, look(async (c) => c.say('Vier kleine Ersatzspiegel, jeder in Zeitungspapier gewickelt. Auf zweien klebt ein roter Punkt: SERVICE.', 'Daneben liegt eine Tüte rote Bonbons. Es fehlt genau eins. Auf der Tüte steht: „TESTSTRAHL, ERSATZ. Bitte nicht alle aufessen.“'), !l.length)];
       },
     },
   },
@@ -255,7 +255,7 @@ export const buehne = k1Room({
     if (!s.flag('k4.buehne')) return buehneAnkunft(c);
     if (wandDone(s) && !s.flag('k4.wand')) return wandSteht(c);
     if (gebaut(s) && !alleDa(s)) return alle(c);
-    if (bilderDone(s) && !geprobt(s)) return geprobtJetzt(c);
+    if (spiegelDone(s) && !geprobt(s)) return geprobtJetzt(c);
     if (kreuzDone(s) && !s.flag('k4.kreuz')) return werWar(c);
   },
 });

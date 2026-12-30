@@ -6,15 +6,15 @@
 
 import { KM, type Box3 } from '../../../content/rooms/k4.layout';
 import { fbm, hash2 } from '../../../core/rng';
-import { bayer, Pix, quantize } from '../../../film/raster';
+import { Pix, quantize } from '../../../film/raster';
 import { anfang, liest, WAENDE } from '../../../game/puzzles/k4/zweiseiten';
-import { SZENEN, vonVorn, ziel } from '../../../game/puzzles/k4/schatten';
 import { faceTextPixel } from '../../font';
 import { text5, width5 } from '../../fotos/schrift';
 import { buildShell, lamp, lighting, spot, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
 import { C } from '../../palette';
+import { FELD, rasterbild } from './rasterbild';
 import { FACE, type Shader, type Surface } from '../../surface';
 import { leuchte, textkasten } from './teile';
 
@@ -33,12 +33,14 @@ export const wandbild: Pix = (() => {
   p.each(0, 0, L, H, (x, y) => quantize(0.62 - Math.hypot((x - 122) / 190, (y - 70) / 90) * 0.5, [C.VOID, C.S1, C.S2], x, y));
   p.rect(4, 3, L - 8, 1, C.S4).rect(4, 3, 1, H, C.S4).rect(L - 5, 3, 1, H, C.S4).rect(5, 40, L - 10, 1, C.S4);
   // What the page asks of its visitors.
-  ['Drehen Sie', 'die Spiegel,', 'senden Sie', 'den Strahl', 'und warten', 'Sie, bis er', 'antwortet.'].forEach((t, i) => text5(p, t, 13, 49 + i * 10, i === 6 ? C.WHITE : C.S9));
-  // The field: six by five little mirrors around the place where the picture appears.
+  ['Drehen Sie', 'die Spiegel,', 'senden Sie', 'den Strahl', 'und beob-', 'achten Sie.'].forEach((t, i) => text5(p, t, 13, 49 + i * 10, i > 3 ? C.WHITE : C.S9));
+  // The field: six by five cells, as on the page. The strokes of its mirrors were painted over last night.
   const { x0, x1, z0, z1 } = KM.feld;
   rahmen(p, x0 - 3, H - z1 - 3, x1 - x0 + 6, z1 - z0 + 6, C.G2, C.G0);
   p.rect(x0, H - z1, x1 - x0, z1 - z0, C.VOID);
-  for (let i = 1; i < 7; i++) p.rect(x0 + i * 8, H - z1, 1, z1 - z0, C.S1).rect(x0, H - z1 + i * 8, x1 - x0, 1, C.S1);
+  const leeresFeld = rasterbild({ spiegel: false, strahl: false });
+  p.each(x0, H - z1, FELD.w, FELD.h, (x, y) => leeresFeld.get(x - x0, y - (H - z1)));
+  text5(p, 'Sektor D', x0 + 2, H - z1 + 48, C.S8);
   // Where the beam may go. In alphabetical order, because nobody gives anything away here.
   [['A', 'Anfang'], ['B', 'Bündelung'], ['C', 'Korrektur'], ['D', 'Dämpfung'], ['E', 'Echo']].forEach(([k, t], i) => {
     const y = 48 + i * 13;
@@ -48,12 +50,7 @@ export const wandbild: Pix = (() => {
     text5(p, t, 178, y + 2, C.S9);
   });
   text5(p, 'Strahlsystem bereit.', x0 - 2, 114, C.MINT);
-  // The hole.
-  const cy = H - KM.loch.z;
-  p.each(KM.loch.x - 14, cy - 14, 29, 29, (x, y) => {
-    const d = Math.hypot(x - KM.loch.x, y - cy);
-    return d < KM.loch.r ? C.VOID : d < KM.loch.r + 1.4 ? C.WHITE : d < KM.loch.r + 2.6 ? C.S7 : d < 14 && (1 - (d - 9) / 5) * 0.8 > bayer(x, y) ? C.G1 : undefined;
-  });
+  // The hole through which the beam is sent is the starting field of the grid. Nothing beside it: the page had nothing there.
   return p;
 })();
 const backShader: Shader = (f) => leuchte(f, wandbild.get(Math.floor(f.x), Math.floor(H - f.z)));
@@ -250,41 +247,24 @@ export function buildTitelLeer(): Surface {
   return s;
 }
 
-/** What the lamp throws onto the sheet, from here: light where it was light, and mirrored. */
+/** The field once the strokes are back; and with the beam on its way to the receiver, in the red of the old page. */
 export const BILD_BOX: Box3 = [KM.feld.x0, 0, KM.feld.z0, KM.feld.x1, 1, KM.feld.z1];
-export function buildBild(k: number): Surface {
-  const sz = SZENEN[k];
-  const px = vonVorn(sz, ziel(sz));
+export function buildBild(strahl: boolean): Surface {
+  const bild = rasterbild({ spiegel: true, strahl });
   const s = surfaceFor([BILD_BOX]);
-  const e = 2;
-  const x0 = Math.floor((KM.feld.x1 - KM.feld.x0 - sz.w * e) / 2);
-  const y0 = Math.floor((KM.feld.z1 - KM.feld.z0 - sz.h * e) / 2);
   s.box(KM.feld.x0, 0, KM.feld.z0, KM.feld.x1, 0.6, KM.feld.z1, (f) => {
     if (f.tag !== FACE.LEFT) return false;
-    const x = Math.floor((f.u - x0) / e);
-    const y = Math.floor((f.h - f.v - y0) / e);
-    const an = x >= 0 && y >= 0 && x < sz.w && y < sz.h && px[y * sz.w + x] === 1;
-    const d = Math.hypot(f.u - 28, f.v - 28) / 40;
-    return leuchte(f, an ? C.VOID : quantize(1.05 - d * 0.5, [C.G2, C.MINT, C.PEACH, C.WHITE], Math.floor(f.u), Math.floor(f.v)));
-  });
-  return s;
-}
-/** Somebody looks through the hole. */
-export const AUGE_BOX: Box3 = [KM.loch.x - 9, 0, KM.loch.z - 9, KM.loch.x + 9, 1, KM.loch.z + 9];
-export function buildAuge(offen: boolean): Surface {
-  const s = surfaceFor([AUGE_BOX]);
-  s.box(KM.loch.x - 7, 0, KM.loch.z - 7, KM.loch.x + 7, 0.6, KM.loch.z + 7, (f) => {
-    const d = Math.hypot(f.u - 7, f.v - 7);
-    if (f.tag !== FACE.LEFT || d > 6.8) return false;
-    if (!offen) return leuchte(f, Math.abs(f.v - 7 + (f.u - 7) * 0.1) < 1 && d < 5.4 ? C.CYAN : C.S1);
-    return leuchte(f, d > 5.6 ? C.S1 : d > 4.2 ? C.G2 : d > 2 ? C.CYAN : Math.hypot(f.u - 6, f.v - 8.4) < 1 ? C.WHITE : C.VOID);
+    const y = Math.floor(f.h - f.v);
+    // Below the grid the name of the sector stays as it is painted on the wall.
+    if (y >= FELD.y0 + 5 * FELD.p) return false;
+    return leuchte(f, bild.get(Math.floor(f.u), y));
   });
   return s;
 }
 
 export const KMK = {
   bg: 'km.bg', knopf: (k: Knopf, g = false) => `km.${k}${g ? '1' : ''}`, leiste: 'km.leiste', daumen: (u: boolean) => `km.daumen${u ? 1 : 0}`, zeiger: (h: number) => `km.zeiger${h}`,
-  titel: (r: boolean) => `km.titel${r ? 1 : 0}`, leer: 'km.titelleer', bild: (k: number) => `km.bild${k}`, auge: (o: boolean) => `km.auge${o ? 1 : 0}`,
+  titel: (r: boolean) => `km.titel${r ? 1 : 0}`, leer: 'km.titelleer', bild: (strahl: boolean) => `km.bild${strahl ? 1 : 0}`,
 } as const;
 const KNOEPFE = Object.keys(KNOPF) as Knopf[];
 const parts: [string, () => Surface, Box3][] = [
@@ -302,15 +282,14 @@ export const kammerJobs = (): BakeJob[] => [
   { key: KMK.titel(false), build: () => buildTitel(false) },
   { key: KMK.titel(true), build: () => buildTitel(true) },
   { key: KMK.leer, build: buildTitelLeer },
-  ...SZENEN.map((_, k) => ({ key: KMK.bild(k), build: () => buildBild(k) })),
-  ...[true, false].map((o) => ({ key: KMK.auge(o), build: () => buildAuge(o) })),
+  ...[false, true].map((an) => ({ key: KMK.bild(an), build: () => buildBild(an) })),
 ];
 export const PREVIEW = {
   lighting: KM_LIGHTING,
   items: (light?: string) => [
     { key: KMK.bg, build: buildKammerBg, bg: true },
     { key: KMK.titel(true), build: () => buildTitel(light !== 'premiere' ? false : true), bg: true },
-    ...(light === 'premiere' ? [{ key: KMK.bild(2), build: () => buildBild(2), bg: true }, { key: KMK.auge(true), build: () => buildAuge(true), bg: true }] : []),
+    ...(light === 'premiere' ? [{ key: KMK.bild(true), build: () => buildBild(true), bg: true }] : []),
     ...parts.map(([key, build, box]) => ({ key, build, box: box as number[] })),
   ],
 };

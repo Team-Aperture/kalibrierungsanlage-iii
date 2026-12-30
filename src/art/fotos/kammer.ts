@@ -6,7 +6,7 @@
 
 import { drawActor } from '../../film/cast';
 import { bayer, fbm, hash2, layer, Pix, quantize } from '../../film/raster';
-import { SZENEN, vonVorn, ziel } from '../../game/puzzles/k4/schatten';
+import { KAMMER } from '../rooms/k4/rasterbild';
 import { C } from '../palette';
 import { FH as H, FW as W, kiste, kopf, mikro, pruefer, schildchen, type G } from './hilfe';
 import { text5, width5 } from './schrift';
@@ -22,8 +22,8 @@ function button(p: Pix, x: number, y: number, w: number, s: string, line: number
   frameBox(p, x, y, w, 13, line, fill);
   text5(p, s, Math.round(x + (w - width5(s)) / 2), y + 3, ink);
 }
-/** Where the beam goes on the page: one wrong turn too many. */
-export const WEG: readonly (readonly [number, number])[] = [[cx(0), cy(2)], [cx(1), cy(2)], [cx(1), cy(0)], [cx(4), cy(0)], [cx(4), cy(3)], [cx(0) - 7, cy(3)]];
+/** Where the beam goes on the page: round four corners and into the receiver, right below the place where it started. */
+export const WEG: readonly (readonly [number, number])[] = [[cx(0), cy(2)], [cx(1), cy(2)], [cx(1), cy(0)], [cx(4), cy(0)], [cx(4), cy(3)], [cx(0), cy(3)]];
 /** The four little mirrors it bounces off; `up` leans to the right. */
 export const SPIEGEL: readonly { x: number; y: number; up: boolean }[] = ([[1, 2, 1], [1, 0, 1], [4, 0, 0], [4, 3, 1]] as const).map(([i, j, up]) => ({ x: cx(i), y: cy(j), up: !!up }));
 /** The hole in the wall, which on the page is only the starting field. */
@@ -36,11 +36,11 @@ export function strahl(weg: readonly (readonly [number, number])[], f: (x: numbe
     for (let i = 0; i <= m; i++) f(a + ((c - a) * i) / m, b + ((d - b) * i) / m, a !== c);
   });
 }
-/** White in the middle, green at its edges. */
+/** White in the middle, red at its edges: the page let every cell on the way glow red. */
 export function malStrahl(p: Pix, weg: readonly (readonly [number, number])[]): void {
   strahl(weg, (x, y, h) => {
     p.set(x, y, C.WHITE);
-    for (const q of [-1, 1]) if (p.get(x + (h ? 0 : q), y + (h ? q : 0)) !== C.WHITE) p.set(x + (h ? 0 : q), y + (h ? q : 0), C.MINT);
+    for (const q of [-1, 1]) if (p.get(x + (h ? 0 : q), y + (h ? q : 0)) !== C.WHITE) p.set(x + (h ? 0 : q), y + (h ? q : 0), C.RED);
   });
 }
 export function spiegel(p: Pix, m: { x: number; y: number }, up: boolean): void {
@@ -49,26 +49,20 @@ export function spiegel(p: Pix, m: { x: number; y: number }, up: boolean): void 
     p.set(m.x + k + 1, m.y + (up ? -k : k), C.S7);
   }
 }
-/** The black core on the test field, thrown by a cube, an empty housing and what else was left over. `k`: 1 at rest, 2 reacting. */
-export const KERN = { x: 107, y: 54, w: 52, h: 40 };
-export function kern(p: Pix, k: 1 | 2, x0 = KERN.x, y0 = KERN.y, spiegelverkehrt = false): void {
-  const s = SZENEN[k];
-  const b = spiegelverkehrt ? ziel(s) : vonVorn(s, ziel(s));
-  // The light of the lamp first, softer towards the edge.
-  p.each(x0 - 10, y0 - 8, KERN.w + 20, KERN.h + 14, (x, y) => {
-    const d = Math.max(Math.abs(x + 0.5 - x0 - KERN.w / 2) / (KERN.w / 2 + 10), Math.abs(y + 0.5 - y0 - KERN.h / 2 + 1) / (KERN.h / 2 + 7));
-    return (1 - d) * 3.4 > bayer(x, y) ? C.PEACH : undefined;
-  });
-  // The beam runs through the light, and the shadow lies on top of both.
-  if (!spiegelverkehrt) {
-    strahl(WEG, (x, y, h) => {
-      p.set(x, y, C.G2);
-      for (const q of [-1, 1]) if (p.get(x + (h ? 0 : q), y + (h ? q : 0)) === C.PEACH) p.set(x + (h ? 0 : q), y + (h ? q : 0), C.MINT);
-    });
-    for (const m of SPIEGEL) for (let i = -3; i <= 3; i++) p.set(m.x + i, m.y + (m.up ? -i : i), C.G0);
-  }
-  const dy = k === 1 ? 2 : 0;
-  for (let j = 0; j < s.h; j++) for (let i = 0; i < s.w; i++) if (b[j * s.w + i]) p.rect(x0 + i * 2, y0 + (j + dy) * 2 - 2, 2, 2, C.VOID);
+/** Walls and the receiver, as the puzzle has them: (row, column). */
+const WAENDE: ReadonlyArray<readonly [number, number]> = KAMMER.waende.map((z) => [z.r, z.c] as const);
+const EMPF = KAMMER.kern!;
+/**
+ * The receiver at the end of the way, the cell the page called „Core“. `k`: 1 the beam has
+ * arrived, 2 „der schwarze Kern reagiert“, which on the page was a sentence and here is a cell
+ * that is bright for a moment.
+ */
+export function kern(p: Pix, k: 1 | 2): void {
+  const x = GX + EMPF.c * PX;
+  const y = GY + EMPF.r * PY;
+  frameBox(p, x, y, CW, CH, k === 2 ? C.WHITE : C.SALMON, k === 2 ? C.RED : C.RED_D);
+  p.rect(x + 5, y + 2, 5, 4, C.WHITE);
+  if (k === 2) for (const [dx, dy] of [[-2, -2], [CW + 1, -2], [-2, CH + 1], [CW + 1, CH + 1]] as const) p.set(x + dx, y + dy, C.SALMON);
 }
 
 /** The page as it looked in the browser. Without the beam and the sentence it is only waiting. */
@@ -82,8 +76,19 @@ export function seite(p: Pix, o: { strahl?: boolean; satz?: boolean } = { strahl
   button(p, 10, 47, 68, 'Strahl senden', C.RED, C.BR0, C.WHITE);
   button(p, 10, 63, 68, 'Zurücksetzen', C.S6, C.S3, C.S10);
   frameBox(p, 10, 79, 68, 17, C.G1, C.G0);
-  text5(p, 'Route: A', 16, 84, C.MINT);
-  for (let j = 0; j < 5; j++) for (let i = 0; i < 6; i++) frameBox(p, GX + i * PX, GY + j * PY, CW, CH, i === 5 && j % 2 === 0 ? C.G2 : C.S4, C.S2);
+  // The receiver was in the last sector only, and the page kept count of the way there.
+  text5(p, 'Route: ... → D', 14, 84, C.MINT);
+  for (let j = 0; j < 5; j++)
+    for (let i = 0; i < 6; i++) {
+      const wand = WAENDE.some(([r, c]) => r === j && c === i);
+      const empf = EMPF.r === j && EMPF.c === i;
+      const start = KAMMER.start!.r === j && KAMMER.start!.c === i;
+      frameBox(p, GX + i * PX, GY + j * PY, CW, CH, wand ? C.S6 : empf ? C.S9 : start ? C.S8 : i === 5 && j % 2 === 0 ? C.G2 : C.S4, wand ? C.VOID : empf ? C.S1 : start ? C.VOID : C.S2);
+      // „Start“ stood in it. Here there is room for its first letter and a small arrow.
+      if (start) p.rect(GX + 3, GY + j * PY + 2, 1, 5, C.S10).rect(GX + 4, GY + j * PY + 3, 1, 3, C.S10).rect(GX + 5, GY + j * PY + 4, 1, 1, C.S10);
+      if (wand) p.rect(GX + i * PX + 5, GY + j * PY + 2, 5, 4, C.S4);
+      if (empf) p.rect(GX + i * PX + 5, GY + j * PY + 2, 5, 4, C.S10);
+    }
   // The arrows of the exits.
   for (const [i, j, r] of [[5, 0, ['..#..', '.###.', '..#..', '..#..']], [5, 2, ['..#..', '...#.', '#####', '...#.', '..#..']], [5, 4, ['..#..', '..#..', '.###.', '..#..']]] as const)
     r.forEach((q, y) => [...q].forEach((c, x) => c === '#' && p.set(cx(i) - 2 + x, cy(j) - 2 + y, C.G2)));
@@ -107,12 +112,14 @@ export function satz(p: Pix, n: number): void {
 export function bereit(p: Pix): void {
   text5(p, 'Strahlsystem bereit.', 15, 103, C.S9);
 }
-/** The starting field: a hole. Either somebody looks out of it, or it is dark. */
+/**
+ * The starting field. Behind the wall it is a hole, and somebody holds a torch to it; on the
+ * page it was a field like the others, and glowed red like every field the beam ran through.
+ */
 export function loch(p: Pix, x: number, y: number, an: boolean): void {
-  p.ellipse(x + 0.5, y + 0.5, 9, 6, C.S5).ellipse(x + 0.5, y + 0.5, 8, 5, C.VOID);
   if (!an) return;
-  p.ellipse(x + 0.5, y + 0.5, 4.6, 4.4, C.G2).ellipse(x + 0.5, y + 0.5, 3.6, 3.4, C.MINT).ellipse(x + 0.5, y + 0.5, 1.6, 1.6, C.VOID);
-  p.rect(x - 2, y - 2, 2, 2, C.WHITE);
+  frameBox(p, x - 7, y - 4, CW, CH, C.RED, C.RED_D);
+  p.rect(x - 1, y - 1, 3, 3, C.WHITE);
 }
 export function kammerVorn(g: G): void {
   g.drawImage(layer(W, H, (p) => { seite(p); kern(p, 2); loch(p, LOCH.x, LOCH.y, true); }), 0, 0);

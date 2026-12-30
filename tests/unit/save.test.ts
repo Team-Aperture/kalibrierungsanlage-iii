@@ -5,7 +5,7 @@ import { chapterUnlocked } from '../../src/game/chapters';
 import { goalFor } from '../../src/game/goal';
 import * as K0 from '../../src/game/k0/story';
 import { LEINEN } from '../../src/game/puzzles/k4/leine';
-import { SZENEN } from '../../src/game/puzzles/k4/schatten';
+import { RASTER, wahr } from '../../src/game/puzzles/k4/raster';
 import { RAEUME } from '../../src/game/puzzles/k4/standpunkt';
 import { REIHEN } from '../../src/game/puzzles/k4/versteck';
 import { STOECKE } from '../../src/game/puzzles/k4/zollstock';
@@ -847,17 +847,26 @@ describe('the slot of Kapitel 4', () => {
 
   it('the last boards come back too', () => {
     const d = defaultSave(4);
-    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'schatten'] as const) d.k4[id].solved = true;
+    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'raster'] as const) d.k4[id].solved = true;
     d.k4.kreuz = { schnuere: [], ort: { x: 2, y: 5 }, solved: true, help: 1 };
     d.k4.leine = { round: 1, klammern: LEINEN[1].abzuege.map((a, i) => (i < 3 ? a.id : null)), solved: false, help: 0 };
     d.k4.girlande = { round: 1, solved: false, help: 2 };
     d.k4.fuerWen = 'naechste';
     const back = roundTrip(d);
     for (const id of ['kreuz', 'leine', 'girlande', 'fuerWen'] as const) expect(back.k4[id], id).toEqual(d.k4[id]);
-    // Half a shadow picture as well.
+    // Half a plan of the mirrors as well, with the beams that have been sent.
     const half = defaultSave(4);
-    half.k4.schatten = { round: 1, griffe: SZENEN[1].loesung.slice(0, 2).map((g) => ({ ...g })), solved: false, help: 0 };
-    expect(roundTrip(half).k4.schatten).toEqual(half.k4.schatten);
+    half.k4.raster = { round: 1, plan: wahr(RASTER[1]).replace('/', '.'), proben: [0, 5, 11], solved: false, help: 0 };
+    expect(roundTrip(half).k4.raster).toEqual(half.k4.raster);
+    // Until the end of 2026 there was another board in this place. Whoever had finished it has finished this one.
+    const alt = JSON.parse(JSON.stringify(defaultSave(4)));
+    delete alt.k4.raster;
+    alt.k4.schatten = { round: 2, griffe: [{ form: 'banane', k: 3, x: 1, y: 9 }], solved: true, help: 1 };
+    const neu = validateSave(alt, 4)!;
+    expect(neu.k4.raster).toEqual({ round: 0, plan: '.'.repeat(12), proben: [], solved: true, help: 0 });
+    expect((neu.k4 as unknown as Record<string, unknown>).schatten).toBeUndefined();
+    alt.k4.schatten.solved = false;
+    expect(validateSave(alt, 4)!.k4.raster.solved).toBe(false);
   });
 
   it('the mirror and the photo are in the bag from the first handshake on, and stay there', () => {
@@ -901,7 +910,7 @@ describe('the slot of Kapitel 4', () => {
     const raw = JSON.parse(JSON.stringify(defaultSave(4)));
     raw.k4.leine.solved = true;
     const d = validateSave(raw, 4)!;
-    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'schatten', 'kreuz', 'leine'] as const) expect(d.k4[id].solved, id).toBe(true);
+    for (const id of ['versteck', 'stichprobe', 'zollstock', 'standpunkt', 'zwei', 'raster', 'kreuz', 'leine'] as const) expect(d.k4[id].solved, id).toBe(true);
     // The garland in the foyer is only for fun.
     expect(d.k4.girlande.solved).toBe(false);
     for (const f of ['k4.intro', 'k4.hinten', 'k4.treffen', 'k4.zwei', 'k4.alle', 'k4.probe', 'k4.foto']) expect(d.flags[f], f).toBe(true);
@@ -916,7 +925,7 @@ describe('the slot of Kapitel 4', () => {
       standpunkt: { round: 1, schnuere: [{ a: 'nichts', b: 'nirgends' }], ort: { x: 99, y: -4 } },
       kreuz: 'hier',
       zwei: { round: 1, hang: [0, 0, 0] },
-      schatten: { round: 2, griffe: [{ form: 'elefant', k: 1, x: 0, y: 0 }] },
+      raster: { round: 2, plan: '/'.repeat(30), proben: [0, 0, 99] },
       leine: { round: 1, klammern: ['a', 'a'] },
       girlande: { round: 'viele', solved: 1 },
       rueckseiten: ['palme', 'palme', 'mond'],
@@ -930,7 +939,7 @@ describe('the slot of Kapitel 4', () => {
     expect(k.standpunkt).toEqual({ round: 1, schnuere: [], ort: null, solved: false, help: 0 });
     expect(k.kreuz).toEqual(fresh.kreuz);
     expect(k.zwei).toEqual({ round: 1, hang: hangAnfang(WAENDE[1]), solved: false, help: 0 });
-    expect(k.schatten).toEqual({ round: 2, griffe: [], solved: false, help: 0 });
+    expect(k.raster).toEqual({ round: 2, plan: '.'.repeat(30), proben: [], solved: false, help: 0 });
     expect(k.leine.klammern.every((x) => x === null)).toBe(true);
     expect(k.girlande).toEqual({ round: 0, solved: false, help: 0 });
     expect(k.rueckseiten).toEqual(['palme']);

@@ -21,9 +21,9 @@ export const wandDone = (s: S): boolean => s.k4.zwei.solved;
 export const gebaut = (s: S): boolean => leiterDone(s) && wandDone(s);
 /** Everybody is on the stage; what is still missing is something for the lamp to show. */
 export const alleDa = (s: S): boolean => gebaut(s) && s.flag('k4.alle');
-export const bilderDone = (s: S): boolean => s.k4.schatten.solved;
+export const spiegelDone = (s: S): boolean => s.k4.raster.solved;
 /** The dress rehearsal is over, and it is clear what nobody knows: who took that photo? */
-export const geprobt = (s: S): boolean => bilderDone(s) && s.flag('k4.probe');
+export const geprobt = (s: S): boolean => spiegelDone(s) && s.flag('k4.probe');
 export const kreuzDone = (s: S): boolean => s.k4.kreuz.solved;
 /** The shutter has clicked. */
 export const fotografiert = (s: S): boolean => kreuzDone(s) && s.flag('k4.foto');

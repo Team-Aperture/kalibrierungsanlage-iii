@@ -141,8 +141,8 @@ export const KM = {
   H: 128,
   /** Seen from here the flap to the back is on the right, … */
   klappe: { x0: 234, x1: 262, h: 52 },
-  /** … and the round hole a little left of the middle. */
-  loch: { x: 83, z: 58, r: 7 },
+  /** … and the hole is the starting field of the grid itself: third row, first column. On the page it never looked like one. */
+  loch: { x: 99, z: 58, r: 4 },
   feld: { x0: 94, x1: 150, z0: 26, z1: 82 },
   titel: { x0: 60, x1: 226, z0: 92, z1: 122 },
   senden: [56, 122, 0, 112, 148, 9] as Box3,
@@ -174,7 +174,8 @@ export const BU = {
   ort: kachel(PLAN_BUEHNE.ort),
   spiegel: { x0: RAND + (PLAN_BUEHNE.spiegel!.x0 + 0.5) * KACHEL, x1: RAND + (PLAN_BUEHNE.spiegel!.x1 + 0.5) * KACHEL, z0: 12, z1: 56 },
   tuch: { x0: 126, x1: 182, z0: 26, z1: 82 },
-  loch: { x: 193, z: 58, r: 7 },
+  /** The same hole from behind: in the sheet, where the page has its starting field. */
+  loch: { x: 176, z: 58, r: 4 },
   lampe: { x: 133, y: 118 },
   titel: { x0: 50, x1: 216, z0: 92, z1: 122 },
   bretter: [30, 176, 0, 74, 198, 14] as Box3,

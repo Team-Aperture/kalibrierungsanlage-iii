@@ -60,7 +60,7 @@ function seiten(): Pix[] {
 }
 
 /** Z0TTL-77 is below the picture and holds up what comes next. */
-const TAFELN = ['PSST!', 'LICHT!', 'KURBELN!', 'SATZ!', 'KERN!', 'REAGIEREN!', 'NICHT WACKELN!'];
+const TAFELN = ['PSST!', 'LICHT!', 'KURBELN!', 'SATZ!', 'STRAHL!', 'KERN!', 'NICHT WACKELN!'];
 const tafel = (t: string): HTMLCanvasElement =>
   layer(t.length * 4 + 9, 48, (p) => {
     const w = p.w;

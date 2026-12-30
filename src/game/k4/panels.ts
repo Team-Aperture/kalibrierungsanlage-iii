@@ -11,7 +11,7 @@ import type { Modal } from '../../ui/ui';
 import { girlandePanel } from '../../ui/k4/girlande';
 import { planPanel, type PlanOpts } from '../../ui/k4/plan';
 import { leinePanel } from '../../ui/k4/leine';
-import { schattenPanel } from '../../ui/k4/schatten';
+import { rasterPanel } from '../../ui/k4/raster';
 import { standpunktPanel } from '../../ui/k4/standpunkt';
 import { stichprobePanel } from '../../ui/k4/stichprobe';
 import { versteckPanel } from '../../ui/k4/versteck';
@@ -24,12 +24,12 @@ import { goalFor } from '../goal';
 import { helpTo, showPanel } from '../k1/panels';
 import { BUEHNE, RAEUME } from '../puzzles/k4/standpunkt';
 import type { ScriptCtx } from '../script';
-import { alleDa, bilderDone, fotografiert, geprobt, getroffen, geurteilt, hintenOffen, kreuzDone, ringDone, zweiteHaelfte } from './story';
+import { alleDa, spiegelDone, fotografiert, geprobt, getroffen, geurteilt, hintenOffen, kreuzDone, ringDone, zweiteHaelfte } from './story';
 
 // ---------------------------------------------------------------- photos
 
 const HINTER_KAMMER =
-  'Die Rückseite von Kammer 04: Balken, ein Spiegel, vier gelbe Griffe. R-3MI steht auf einer Trittleiter und leuchtet mit einer roten Taschenlampe durch ein Loch. V-TGM steht am Mikrofon. Auf einem Turm sitzt SDBH-R. Auf den Brettern steht: Noch eine Runde mit dir? Unten rechts ist ein verschwommener gelber Ärmel.';
+  'Die Rückseite von Kammer 04: Balken, ein Spiegel, vier gelbe Griffe. R-3MI steht auf einer Trittleiter und leuchtet mit einer roten Taschenlampe durch ein Loch im Tuch. V-TGM steht am Mikrofon. Auf einem Turm sitzt SDBH-R. Auf den Brettern steht: Noch eine Runde mit dir? Unten rechts ist ein verschwommener gelber Ärmel.';
 const SEKTOR_VORN = 'Der Wartungssektor aus KA-II. Im Textkasten steht: Klonk. Es klang, als hätte etwas aufgehört, sich zu bewegen. An der Wand hängt ein rundes Schild.';
 
 const BLAETTER = {
@@ -106,7 +106,7 @@ export function stueckliste(s: GameState): PlanOpts['liste'] {
     { text: 'Vier gelbe Griffe. H1 und HATZZ stehen im Rückgang am Tapeziertisch.', done: s.flag('k4.griffe') },
     { text: `Eine Trittleiter. R-3MI ist im alten Sektor, hinten rechts.${zwei ? '' : ' Die Tür geht auf, sobald Schild und Griffe da sind.'}`, done: s.flag('k4.leiter') },
     { text: `Eine Wand voller Buchstaben. N3-CR0W hängt sie auf der Bühne auf, ganz rechts.${zwei ? '' : ' Auch die ist noch zu.'}`, done: s.flag('k4.wand') },
-    ...(alleDa(s) ? [{ text: 'Der schwarze Kern, auf den der Strahl am Ende zielt. Er entsteht auf der Bühne, an der Lampe.', done: bilderDone(s) }] : []),
+    ...(alleDa(s) ? [{ text: 'Die vier Spiegel im Raster. Wo sie sitzen, findet man auf der Bühne heraus, an der Lampe.', done: spiegelDone(s) }] : []),
     ...(geprobt(s)
       ? [
           { text: 'Die Stelle, an der die Kamera stand. Der Bühnenplan dafür hängt am Turm.', done: kreuzDone(s) },
@@ -304,16 +304,18 @@ export function openZwei(c: ScriptCtx): Promise<boolean> {
   );
 }
 
-export function openSchatten(c: ScriptCtx): Promise<boolean> {
-  const d = c.state.k4.schatten;
+export function openRaster(c: ScriptCtx): Promise<boolean> {
+  const d = c.state.k4.raster;
   return board(c, d, (base, solved) =>
-    schattenPanel({
+    rasterPanel({
       ...base,
       round: d.round,
-      griffe: d.griffe,
-      onChange: (round, g) => {
+      plan: d.plan,
+      proben: d.proben,
+      onChange: (round, plan, proben) => {
         d.round = round;
-        d.griffe = g.map((x) => ({ ...x }));
+        d.plan = plan;
+        d.proben = proben.slice();
         c.app.persist(true);
       },
       onSolved: solved,

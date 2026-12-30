@@ -4,16 +4,16 @@
  * back wall is the stage. H1 and HATZZ are this evening's audience.
  */
 
-import { AUGE_BOX, BILD_BOX, daumenBox, KM_LIGHTING, KMK, KNOPF, LEISTE_BOX, kammerJobs, titelBox, ZEIGER_BOX } from '../../../art/rooms/k4/kammer';
+import { BILD_BOX, daumenBox, KM_LIGHTING, KMK, KNOPF, LEISTE_BOX, kammerJobs, titelBox, ZEIGER_BOX } from '../../../art/rooms/k4/kammer';
 import { H1, HZ, ME, N, RM, VOX, VT } from '../../../content/k1/lines';
 import { KM } from '../../../content/rooms/k4.layout';
 import { kammerAnkunft } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef } from '../types';
-import { alleDa, besetzung, bilderDone, box, dahinter, fotografiert, k1Room, look, rect, ringDone, wandDone } from './common';
+import { alleDa, besetzung, spiegelDone, box, dahinter, fotografiert, k1Room, look, rect, ringDone, wandDone } from './common';
 
 /** While the lamp behind it is burning, the page has a picture. */
-const strahlt = (s: GameState): boolean => bilderDone(s) && !fotografiert(s);
+const strahlt = (s: GameState): boolean => spiegelDone(s) && !fotografiert(s);
 const unten = (s: GameState): boolean => s.flag('k4.scroll');
 
 const LINKS: PropDef[] = [
@@ -119,8 +119,7 @@ const KNOEPFE = (['senden', 'zurueck', 'route'] as const).map((k): PropDef => {
 
 const props: PropDef[] = [
   { id: 'titel', box: box(titelBox(KM.titel)), texture: (s) => KMK.titel(wandDone(s)), embedded: true },
-  { id: 'bild', box: box(BILD_BOX), texture: (s) => (strahlt(s) ? KMK.bild(2) : null), embedded: true },
-  { id: 'auge', box: box(AUGE_BOX), texture: (s) => (alleDa(s) && !fotografiert(s) ? KMK.auge(true) : null), embedded: true },
+  { id: 'bild', box: box(BILD_BOX), texture: (s) => (spiegelDone(s) ? KMK.bild(strahlt(s)) : null), embedded: true },
   {
     id: 'ueberschrift',
     box: { x0: KM.titel.x0, y0: -1, z0: KM.titel.z0, x1: KM.titel.x1, y1: 1, z1: KM.titel.z1 },
@@ -144,19 +143,20 @@ const props: PropDef[] = [
   },
   {
     id: 'feld',
-    box: { x0: KM.feld.x0 - 16, y0: -1, z0: KM.feld.z0 - 6, x1: KM.feld.x1 + 2, y1: 1, z1: KM.feld.z1 + 2 },
+    box: { x0: KM.feld.x0 - 4, y0: -1, z0: KM.feld.z0 - 6, x1: KM.feld.x1 + 4, y1: 1, z1: KM.feld.z1 + 4 },
     texture: null,
     embedded: true,
     interact: {
-      name: 'Bildfeld',
+      name: 'Raster',
       points: [{ x: 122, y: 18 }, { x: 90, y: 18 }],
       hotspot: { x: 122, y: 0, z: 54 },
       reach: 15,
       verbs: () => [
         look(async (c) => {
           const s = c.state;
-          if (strahlt(s)) return c.say('Auf dem Feld steht der schwarze Kern, genau wie damals im letzten Sektor. Er wackelt ein kleines bisschen, und er sieht unglaublich wichtig aus.', 'Du weißt genau, dass es ein Würfel, ein leeres Gehäuse und eine Banane sind. Es hilft überhaupt nichts. Er reagiert trotzdem.');
-          await c.say('Ein leeres Feld mit grünem Rand. Darunter steht: „Strahlsystem bereit.“', 'Links daneben ist ein kleines rundes Loch in der Wand. Es ist genau auf Augenhöhe, wenn man auf einer Trittleiter steht.');
+          if (strahlt(s)) return c.say('Das Raster leuchtet. Der Strahl wandert rot von Feld zu Feld, um vier Ecken, bis in den schwarzen Kasten. Genau wie damals im letzten Sektor.', 'Du weißt genau, dass es eine Taschenlampe mit einem Bonbonpapier davor ist. Es hilft überhaupt nichts. Du möchtest trotzdem auf „Strahl senden“ drücken.');
+          if (spiegelDone(s)) return c.say('Das Raster von Kammer 04: sechs mal fünf Felder, zwei Wände, vier Spiegel und unten links der schwarze Kasten.', 'Die vier Striche sind frisch gemalt. Einer ist ein bisschen dicker als die anderen.');
+          await c.say('Das Raster von Kammer 04: sechs mal fünf Felder, zwei Wände und unten links der schwarze Kasten. Darunter steht: „Strahlsystem bereit.“', 'Irgendetwas fehlt. Früher waren da kleine Striche in ein paar Feldern. Jetzt ist alles sehr sauber gestrichen.', 'Das Startfeld links ist dunkler als die anderen. Wenn man die Hand davorhält, zieht es ein bisschen.');
         }),
       ],
     },
