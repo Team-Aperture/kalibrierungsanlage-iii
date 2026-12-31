@@ -385,12 +385,15 @@ export function reihePanel(o: ReiheOpts): PixelPanel {
       window.clearTimeout(timer);
       o.onClose();
     },
-    finishing: () => solved,
+    // From the pick that decides it the board cannot be left: the rest of the round only plays itself.
+    finishing: () => solved || proofComplete(pr),
     reducedMotion: o.reducedMotion,
     animated: () => !o.reducedMotion && !solved,
   });
   // Reopened mid-round: show the board as it was left, without replaying it.
   shown = script().length;
+  // Opened on a proof that is already complete (the game was closed while the last round played): book it.
+  if (solved) window.setTimeout(() => panel.el.isConnected && o.onSolved(), o.reducedMotion ? 900 : 1900);
   panel.update();
   return panel;
 }

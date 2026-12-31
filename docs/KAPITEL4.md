@@ -45,7 +45,7 @@ Die Antwort auf die Frage oben steht am Ende auf seiner Anzeige, ein Wort nach d
 | MORGEN | Auf den Rand jedes Fotos schreibt er die Tageszeit. Auf dem ältesten steht MORGEN, und das Licht hat nie dazu gepasst. | „Es ist keine Uhrzeit. Es ist ein Datum.“ |
 | Der gelbe Ärmel | Unten rechts auf dem alten Foto ist etwas Gelbes, verwackelt. | Es ist dein Ärmel. Das Foto hast du gemacht. |
 | Er sieht zurück | V-TGMs einziger Übersetzungsfehler aus KA-I steht auf der Vorderseite des alten Fotos. Gemeint war: Er kommt zurück. | “Do not fix.” Und bei der Probe schaut R-3MI durch das Loch im Startfeld, um zu zielen: Der Satz war nie ein Fehler. |
-| Die vier Striche | Vorn im Raster von Kammer 04 stand an jedem Spiegel ein kleiner Strich. R-3MI hat sie heute Nacht für Kratzer gehalten und überstrichen. Zweimal. | Man findet die Spiegel mit Probestrahlen wieder. Sie sitzen in genau den vier Feldern vom alten Foto, obwohl R-3MI sie „nach Gefühl“ eingesetzt hat. Zwei werden gedreht, und Z0TTL-77 malt vier neue Striche. |
+| Der nasse Boden | R-3MI hat heute Nacht nicht nur die Kammer gestrichen, sondern auch den Bühnenboden. Zweimal. | Wer losgeht, rutscht, bis ihn etwas aufhält, wie der Würfel in Kammer 03. Dort gab es Wände. Hier bremst man aneinander: Am Ende steht jeder auf seinem Platz, und keiner ist allein dorthin gekommen. |
 | Der Haken in Feld zwei | R-3MIs Antrag war schon angekreuzt, als er ihn aus der Schublade geholt hat: KAMMER 04. | „Der Haken war schon da.“ Bleibt so. |
 | Feld neun | FÜR WEN? Viermal ausradiert, das Papier ist ganz dünn. | Du schreibst es hin. Drei Antworten, und jede ist richtig. |
 | Hinten | Mittags versteckt dort jeder, was ihm peinlich ist. | Am Abend holen sie es selbst nach vorn: Alle Kulissen sind umgedreht. |
@@ -135,11 +135,10 @@ senden“ und „Hinweis anfordern“, die Sektoren von Anfang bis Dämpfung, da
 Wort: „Bitte sehen Sie nicht direkt in den Teststrahl. Er sieht zurück.“, die beleidigte Wand, die Strahlschleife, der ungültige
 Ausgang, „Der schwarze Kern reagiert. Die Anlage klingt plötzlich sehr beeindruckt.“ und zum Schluss „Strahlroute stabil.“ Bilder gab
 es auf der Seite keine, also gibt es hier auch keine. Wie der Kern reagiert, hat KA-I nie gezeigt, und im Spiel fragt auch jemand
-danach: „Es steht da. Das hat immer gereicht.“ Der Strahl folgt denselben Regeln wie damals (die Unit-Tests rechnen ihn mit einer
-zweiten, unabhängigen Fassung nach). Die vier Spiegel auf dem alten Foto
-sitzen und stehen so, wie die alte Seite sie beim Öffnen der Kammer gezeigt hat. Wände und Empfänger sind neu gesetzt, und die
-Stellung, die im Rätsel gesucht wird, ist erfunden. Lösungen aus KA-I kommen nirgends vor: Mit keiner der beiden Stellungen kommt man
-auf der alten Seite durch einen Sektor (nachgerechnet).
+danach: „Es steht da. Das hat immer gereicht.“ Der Strahl folgt denselben Regeln wie damals. Die vier Spiegel auf dem alten Foto
+sitzen und stehen so, wie die alte Seite sie beim Öffnen der Kammer gezeigt hat. Wände und Empfänger sind neu gesetzt. Lösungen
+aus KA-I kommen nirgends vor: Mit dieser Stellung kommt man auf der alten Seite durch keinen Sektor (nachgerechnet). Ein Rätsel
+mit Strahlen und Spiegeln gibt es in Kapitel 4 nicht: Kammer 04 ist hier Kulisse.
 
 Hinter der Wand ist das Raster ein Bettlaken mit dreißig Feldern, die Lampe dahinter lässt es vorn leuchten, die Spiegel drehen
 sich an vier Kurbeln, und der Strahl ist R-3MIs Taschenlampe mit einem roten Bonbonpapier davor. Sie leuchtet durch ein Loch im
@@ -163,7 +162,7 @@ Darunter steht die Stückliste laut Foto. Ein Test geht den ganzen Tag durch und
 4. **Schilderlager und Zollstock** in beliebiger Reihenfolge. Das nasse Schild tropft genau da, wo es auf dem Foto tropft.
    *Rätsel 2 und 3.*
 5. **Wartungssektor und Bühne** in beliebiger Reihenfolge. R-3MIs Ordner, N3-CR0Ws Bretter. *Rätsel 4 und 5.*
-6. **Alle auf die Bühne.** Die Geschenke, das Heft, die überstrichenen Spiegel, die Probe. *Rätsel 6.*
+6. **Alle auf die Bühne.** Die Geschenke, das Heft, der frisch gestrichene Boden, die Probe. *Rätsel 6.*
 7. **Das Kreidekreuz.** Wo stand damals die Kamera? Und wer stand dahinter? *Rätsel 4, letzte Runde.*
 8. **Premiere.** Du drückst ab.
 9. **Dunkelkammer.** Rotes Licht. Ein Bild kommt langsam zum Vorschein, und ihr kennt es schon. Die Fotos bilden einen Ring. *Rätsel 7.*
@@ -193,8 +192,10 @@ Freiwillig:
 
 ## Rätsel
 
-Kein Rätsel aus Kapitel 4 kommt in einem anderen Teil der Reihe vor. Verglichen wurde mit KA-I, KA-II (alle zehn Kapitel),
-KA-III Kapitel 0 bis 3 und allen Nebenspielen.
+Sieben der acht Rätsel kommen in keinem anderen Teil der Reihe vor. Verglichen wurde mit KA-I, KA-II (alle zehn Kapitel),
+KA-III Kapitel 0 bis 3 und allen Nebenspielen. Rätsel 6 ist mit Absicht ein Klassiker: der rutschende Würfel aus Kammer 03
+von KA-I, mit denselben Regeln und einer neuen Wendung. Im Finale der Reihe dürfen die alten Rätsel wiederkommen, solange
+sie etwas Neues verlangen.
 
 | Nr. | Name | Idee | Nächster Verwandter in der Reihe, und was anders ist |
 | --- | --- | --- | --- |
@@ -203,7 +204,7 @@ KA-III Kapitel 0 bis 3 und allen Nebenspielen.
 | 3 | Zollstock | Glieder strecken oder klappen, bis er ins Etui passt | Bitte nicht knicken (Kapitel 0) faltet Papier. Hier zählt nur, wie breit es wird |
 | 4 | Standpunkt | Aus einem Bild den Punkt finden, von dem aus es aufgenommen wurde. In der letzten Runde geht es nur über einen Spiegel | Doppelblick (Kapitel 1) bewegt die Augen, bis das Bild stimmt. Hier ist das Bild fest und der Ort gesucht |
 | 5 | Zwei Seiten | Eine Wand aus Brettern soll vorn das eine und hinten das andere sagen | keiner |
-| 6 | Probestrahl | Im Raster von Kammer 04 stecken Spiegel, die man nicht sieht. Man schickt vom Rand Strahlen hinein, sieht nur, wo sie enden, und schließt daraus, wo die Spiegel sitzen und wie herum | Strahlumleitung (KA-I, Kammer 04) hat dasselbe Raster und dieselben Regeln. Dort dreht man sichtbare Spiegel, bis der Strahl ankommt. Hier stehen sie fest und sind unsichtbar, und gesucht ist, wo sie sind |
+| 6 | Bremsweg | Der Bühnenboden ist frisch gestrichen. Wer angeschoben wird, rutscht, bis eine Wand, ein Möbel oder jemand anderes im Weg ist. Vier sollen gleichzeitig auf ihren Plätzen stehen, und fast jeder Platz ist nur zu erreichen, wenn dort vorher jemand als Bremse steht | Trägheitsprüfung (KA-I, Kammer 03): gleiche Rutschregel, gleiche Regel für die Plätze („nur, wenn der Würfel darauf zum Stillstand kommt“). Dort rutscht ein Würfel allein über vier Platten in einer versteckten Reihenfolge. Hier rutschen vier, keine Reihenfolge ist versteckt, und sie müssen einander aufhalten |
 | 7 | Die Leine | Auf jedem Foto hängt winzig das Foto davor. Eine Reihe finden, die am Ende ein Ring ist | keiner |
 | 8 | Die Girlande (freiwillig) | Wörter, die auch von hinten ein Wort sind | keiner |
 
@@ -219,11 +220,11 @@ Was jedes Brett zeigt, damit niemand im Kopf umrechnen oder raten muss:
 | Stichprobe | Unter jedem Schild steht ausgeschrieben, welche Seite man sieht und was darauf ist (VON VORN: ROT, VON HINTEN: EIN GRUND). Die Regeln heißen „Jedes ROTE Schild hat …“ und „Nur GRÜNE Schilder dürfen …“. |
 | Zollstock | Was aus dem Etui ragt, ist rot. Der vierte Schritt nennt den Gedanken: beim längsten Glied anfangen. |
 | Zwei Seiten | Unter den Tafeln steht, was hinten stehen soll. Wer eine Tafel wählt, sieht grün umrandet alle, die vorn dasselbe zeigen. Ein grüner Fuß markiert jeden Buchstaben, der hinten schon stimmt. Nur die mittlere Runde behält ihren Satz für sich. |
-| Probestrahl | Gleiche Buchstaben am Rand gehören zusammen: hier hinein, dort heraus. Das Protokoll hakt jeden Strahl ab, zu dem der eigene Plan passt. Wer einen Strahl antippt, sieht seinen Weg nach dem eigenen Plan, grün oder rot. Stimmt der Plan nur zufällig, schickt „Gegenprobe“ den Strahl, der es zeigt. |
+| Bremsweg | Jede Figur trägt unten rechts dasselbe Zeichen wie ihr Platz. Steht jemand auf einem fremden Platz, liegt dessen Rahmen und Zeichen sichtbar obenauf. Pfeile, in deren Richtung die gewählte Figur gar nicht rutschen kann, sind dunkel. Verrennen kann man sich nicht: Von jeder erreichbaren Stellung aus geht es noch (nachgezählt), und „Zug zurück“ nimmt beliebig viele Züge zurück. |
 
 <p>
 <img src="images/k4/phone-zwei.png" alt="Zwei Seiten auf dem Handy: Vorn steht STRAHLUMLEITUNG, hinten noch Unsinn" width="300">
-<img src="images/k4/phone-raster.png" alt="Probestrahl auf dem Handy: das Raster von Kammer 04 mit drei Probestrahlen und zwei eingetragenen Spiegeln" width="300">
+<img src="images/k4/phone-bremsweg.png" alt="Bremsweg auf dem Handy: die Bühne von oben nach drei Zügen, N3-CR0W ist ausgewählt, rechts die vier Pfeile" width="300">
 </p>
 
 | | |
@@ -276,16 +277,21 @@ Beim letzten gibt es 512 Möglichkeiten, und genau eine passt.
 | STRAHL SENDEN | DU FEHLST MIR | die beiden S, die beiden E, die beiden N |
 | KAMMER 04 / STRAHLUMLEITUNG | NOCH EINE / RUNDE MIT DIR ? | die beiden M · A und R von oben mit A und R von unten · unten die beiden T, die beiden L und die beiden U |
 
-**6 · Probestrahl.** Reihen von oben, Spalten von links gezählt, so wie das Brett sie nennt.
+**6 · Bremsweg.** Pfeile so, wie das Brett sie zeigt. Es sind die kürzesten Wege; längere gehen auch.
 
-| Raster | Spiegel | So findet man sie |
+| Boden | Züge | Kürzester Weg |
 | --- | --- | --- |
-| Übung: ein Spiegel | „/“ in Reihe 2, Spalte 3 | Von links in Reihe 2 kommt der Strahl oben aus Spalte 3. |
-| Zwei Spiegel, eine Wand | „\“ in Reihe 1, Spalte 2 · „/“ in Reihe 3, Spalte 4 | Von oben in Spalte 2 kommt er rechts aus Reihe 1. Von rechts in Reihe 3 kommt er unten aus Spalte 4. |
-| Kammer 04 | „/“ in Reihe 3, Spalte 2 · „\“ in Reihe 1, Spalte 2 · „\“ in Reihe 1, Spalte 5 · „\“ in Reihe 4, Spalte 5 | Von oben in Spalte 5: rechts aus Reihe 1. Von unten in Spalte 2: rechts aus Reihe 3. Von links in Reihe 1: links aus Reihe 3. Von unten in Spalte 5: in den Kern. |
+| Übung: die Lampe allein | 3 | Lampe ↑ → ↓. Unter ihrem Platz steht der Eimer, an dem bremst sie. |
+| Übung: zu zweit | 5 | Lampe ←, R-3MI ↑ →, Lampe ↑ →. R-3MI steht dann rechts neben ihrem Platz, und sie bremst an ihm. |
+| Alle auf ihre Plätze | 9 | R-3MI →, GUN1-BANDE ↑, N3-CR0W ↓, R-3MI ↓, V-TGM ←, N3-CR0W ← ↑ →, V-TGM ↓ |
 
-Für heute Abend müssen zwei davon gedreht werden (Reihe 1, Spalte 2 und Reihe 4, Spalte 5 werden zu „/“). Dann läuft der Strahl
-vom Start um vier Ecken in den Kern. Das erledigt nach dem Rätsel N3-CR0W an den Kurbeln.
+Im letzten Boden hängt alles aneinander: R-3MI bremst zuerst an V-TGM, dann auf seinem Platz an N3-CR0W. N3-CR0W kommt nur
+auf seinen Platz, weil R-3MI schon daneben steht, und V-TGM rutscht erst zum Schluss an allen vorbei in die Ecke. Auf dem
+großen Boden gibt es 292.609 erreichbare Stellungen. Von jeder einzelnen aus kommt man noch ans Ziel.
+
+Die Sätze auf dem Brett, die in Anführungszeichen stehen, sind Wort für Wort aus Kammer 03: die Begrüßung, die vier
+Antworten auf das Berühren des Würfels, „kurze Reise mit klarer Grenze“ und der erste Hinweis. Die Reihenfolge der Platten
+von damals kommt nicht vor, und der Boden ist ein anderer.
 
 **7 · Die Leine.** Das winzige Foto auf jedem Bild ist sein linker Nachbar.
 
@@ -328,12 +334,12 @@ Beta-Test gespielt worden. Was daraufhin geändert wurde (der neue Anfang vom Vo
 Tafeln von Versteckspiel, Stichprobe und Zwei Seiten), **hat danach noch kein Mensch gespielt.**
 
 * **Rätsel** (`tests/unit/k4.puzzles.test.ts`): Jede Tafel ist lösbar. Wo es nur eine Lösung geben soll, gibt es genau eine: bei den
-  Namensschildern, am Zollstock, auf beiden Plänen, auf der Rückseite der Bretter und an der Leine. Beim Probestrahl
-  erklärt in jedem Raster nur eine einzige Anordnung der Spiegel alle Strahlen, die man schicken kann. Auf keinem Bild stehen zufällig noch zwei andere Dinge hintereinander, die in die Irre führen.
+  Namensschildern, am Zollstock, auf beiden Plänen, auf der Rückseite der Bretter und an der Leine. Beim Bremsweg ist
+  jede Stellung nachgezählt, die man erreichen kann: Keine ist eine Sackgasse, und kürzer als angegeben geht es nie. Auf keinem Bild stehen zufällig noch zwei andere Dinge hintereinander, die in die Irre führen.
 * **Geschichte** (`tests/unit/story.test.ts`, `rooms.test.ts`): An allen 22 Stationen der Handlung ist jedes benutzbare Ding und jeder
   Ausgang zu Fuß erreichbar, jede Figur hat etwas zu sagen, und keine Szene ist nur ein Einzeiler.
 * **Spielstände** (`tests/unit/save.test.ts`): Ein Spielstand aus der veröffentlichten Version mit vier Kapiteln bekommt das neue Fach.
-  Unmögliche Stellungen fangen von vorn an. Rätsel 6 war bis Ende 2026 ein anderes Brett: Wer das gelöst hatte, hat auch das neue gelöst.
+  Unmögliche Stellungen fangen von vorn an. Rätsel 6 ist schon zweimal ein anderes Brett gewesen: Wer eines davon gelöst hatte, hat auch das neue gelöst.
 * **Das ganze Kapitel, von Mittag bis Mitternacht:** vom Kapitelmenü bis zum Abschluss, mit echten Klicks und echten Zügen auf jeder
   Tafel.
 * **Das ganze Kapitel andersherum, mit allem Freiwilligen:** Zollstock vor Schildern, Wand vor Leiter, die Girlande, alle neun

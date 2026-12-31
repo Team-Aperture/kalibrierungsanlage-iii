@@ -3,13 +3,13 @@
  * rules or solvers, so a mistake cannot hide behind the same mistake.
  */
 
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import * as V from '../../src/game/puzzles/k4/versteck';
 import * as T from '../../src/game/puzzles/k4/stichprobe';
 import * as Z from '../../src/game/puzzles/k4/zollstock';
 import * as P from '../../src/game/puzzles/k4/standpunkt';
 import * as W from '../../src/game/puzzles/k4/zweiseiten';
-import * as R from '../../src/game/puzzles/k4/raster';
+import * as B from '../../src/game/puzzles/k4/bremsweg';
 import * as L from '../../src/game/puzzles/k4/leine';
 import * as G from '../../src/game/puzzles/k4/girlande';
 import { FLUESTERN, NAMEN } from '../../src/ui/k4/versteck';
@@ -307,165 +307,171 @@ describe('Rätsel 5: Zwei Seiten', () => {
   });
 });
 
-describe('Rätsel 6: Probestrahl', () => {
-  /** The beam once more, written down from the rules of the old page and from nothing else. */
-  function shoot(g: R.Raster, mirrors: Map<string, string>, side: string, i: number): string {
-    let r = side === 'O' ? -1 : side === 'U' ? g.h : i;
-    let c = side === 'L' ? -1 : side === 'R' ? g.w : i;
-    let d = side === 'L' ? 'right' : side === 'R' ? 'left' : side === 'O' ? 'down' : 'up';
-    const move: Record<string, [number, number]> = { right: [0, 1], left: [0, -1], up: [-1, 0], down: [1, 0] };
-    const slash: Record<string, string> = { right: 'up', left: 'down', up: 'right', down: 'left' };
-    const backslash: Record<string, string> = { right: 'down', left: 'up', up: 'left', down: 'right' };
-    for (let n = 0; n < 200; n++) {
-      r += move[d][0];
-      c += move[d][1];
-      if (r < 0) return `O${c}`;
-      if (r >= g.h) return `U${c}`;
-      if (c >= g.w) return `R${r}`;
-      if (c < 0) return `L${r}`;
-      if (g.kern && g.kern.r === r && g.kern.c === c) return 'kern';
-      if (g.waende.some((w) => w.r === r && w.c === c)) return 'wand';
-      const m = mirrors.get(`${r},${c}`);
-      if (m) d = (m === '/' ? slash : backslash)[d];
+describe('Rätsel 6: Bremsweg', () => {
+  /** The rules written down a second time, cell by cell, with nothing taken from the game's own code. */
+  interface Feld2 { r: number; c: number }
+  const SCHRITT: Record<B.Richtung, [number, number]> = { O: [-1, 0], R: [0, 1], U: [1, 0], L: [0, -1] };
+  const VIER = ['O', 'R', 'U', 'L'] as const;
+  /** One push: step by step, until the next cell is outside, is furniture or is taken. */
+  function schieb(b: B.Boden, fest: Set<number>, wo: Feld2[], wer: number, wohin: B.Richtung): Feld2[] {
+    const [dr, dc] = SCHRITT[wohin];
+    let { r, c } = wo[wer];
+    for (;;) {
+      const nr = r + dr;
+      const nc = c + dc;
+      if (nr < 0 || nc < 0 || nr >= b.h || nc >= b.w) break;
+      if (fest.has(nr * b.w + nc)) break;
+      if (wo.some((f, k) => k !== wer && f.r === nr && f.c === nc)) break;
+      r = nr;
+      c = nc;
     }
-    return 'loop';
+    return wo.map((f, k) => (k === wer ? { r, c } : f));
   }
-  const name = (e: R.Ergebnis): string => (e.art === 'raus' ? `${e.rand.seite}${e.rand.i}` : e.art);
-  const hidden = (g: R.Raster) => new Map(g.spiegel.map((m) => [`${m.r},${m.c}`, m.art as string]));
-  const cells = (g: R.Raster): Array<[number, number]> => {
-    const out: Array<[number, number]> = [];
-    for (let r = 0; r < g.h; r++)
-      for (let c = 0; c < g.w; c++) {
-        const taken = g.waende.some((w) => w.r === r && w.c === c) || (g.kern?.r === r && g.kern?.c === c) || (g.start?.r === r && g.start?.c === c) || (g.ausgaenge ?? []).some((a) => a.r === r && a.c === c);
-        if (!taken) out.push([r, c]);
+  /** Every position that can be reached, how far it is from the start, and where each push leads from it. */
+  function alles(b: B.Boden) {
+    const n = b.w * b.h;
+    const k = b.rutscher.length;
+    const fest = new Set(b.fest.map((f) => f.r * b.w + f.c));
+    const ziel = b.rutscher.map((x) => x.ziel);
+    const code = (wo: Feld2[]): number => wo.reduce((a, f, i) => a + (f.r * b.w + f.c) * n ** i, 0);
+    const lage = (key: number): Feld2[] => {
+      const wo: Feld2[] = [];
+      for (let i = 0; i < k; i++) {
+        const p = key % n;
+        key = (key - p) / n;
+        wo.push({ r: Math.floor(p / b.w), c: p % b.w });
       }
-    return out;
-  };
-  const sides = (g: R.Raster): Array<[string, number]> => [
-    ...Array.from({ length: g.h }, (_, i): [string, number] => ['L', i]),
-    ...Array.from({ length: g.w }, (_, i): [string, number] => ['O', i]),
-    ...Array.from({ length: g.h }, (_, i): [string, number] => ['R', i]),
-    ...Array.from({ length: g.w }, (_, i): [string, number] => ['U', i]),
-  ];
-
-  it('sends the beam the way the old page did', () => {
-    const g: R.Raster = { id: 't', name: 't', w: 4, h: 3, spiegel: [], waende: [{ r: 2, c: 2 }], kern: { r: 0, c: 3 } };
-    const plan = (m: Record<string, string>) => {
-      const p = [...R.leer(g)];
-      for (const [k, v] of Object.entries(m)) p[Number(k[0]) * g.w + Number(k[1])] = v;
-      return p.join('');
+      return wo;
     };
-    // „/“: to the right becomes up, to the left becomes down, up becomes right, down becomes left.
-    expect(name(R.strahl(g, plan({ '11': '/' }), { seite: 'L', i: 1 }).ergebnis)).toBe('O1');
-    expect(name(R.strahl(g, plan({ '11': '/' }), { seite: 'R', i: 1 }).ergebnis)).toBe('U1');
-    expect(name(R.strahl(g, plan({ '11': '/' }), { seite: 'U', i: 1 }).ergebnis)).toBe('R1');
-    expect(name(R.strahl(g, plan({ '11': '/' }), { seite: 'O', i: 1 }).ergebnis)).toBe('L1');
-    // „\“ the other way round.
-    expect(name(R.strahl(g, plan({ '11': '\\' }), { seite: 'L', i: 1 }).ergebnis)).toBe('U1');
-    expect(name(R.strahl(g, plan({ '11': '\\' }), { seite: 'R', i: 1 }).ergebnis)).toBe('O1');
-    expect(name(R.strahl(g, plan({ '11': '\\' }), { seite: 'U', i: 1 }).ergebnis)).toBe('L1');
-    expect(name(R.strahl(g, plan({ '11': '\\' }), { seite: 'O', i: 1 }).ergebnis)).toBe('R1');
-    // Straight through, into the wall, into the receiver.
-    expect(name(R.strahl(g, R.leer(g), { seite: 'L', i: 1 }).ergebnis)).toBe('R1');
-    expect(name(R.strahl(g, R.leer(g), { seite: 'L', i: 2 }).ergebnis)).toBe('wand');
-    expect(R.strahl(g, R.leer(g), { seite: 'L', i: 2 }).weg).toEqual([{ r: 2, c: 0 }, { r: 2, c: 1 }]);
-    expect(name(R.strahl(g, R.leer(g), { seite: 'L', i: 0 }).ergebnis)).toBe('kern');
-    expect(R.strahl(g, R.leer(g), { seite: 'L', i: 0 }).weg.at(-1)).toEqual({ r: 0, c: 3 });
-    // And everything agrees with the beam written down a second time.
-    for (const q of R.RASTER) for (const [s, i] of sides(q)) expect(name(R.probe(q, { seite: s as R.Seite, i })), `${q.id} ${s}${i}`).toBe(shoot(q, hidden(q), s, i));
-    for (const q of R.RASTER) expect(R.raender(q).map((v) => `${v.seite}${v.i}`)).toEqual(sides(q).map(([s, i]) => `${s}${i}`));
+    const amZiel = (wo: Feld2[]): boolean => ziel.every((z, i) => !z || (z.r === wo[i].r && z.c === wo[i].c));
+    const tiefe = new Int32Array(n ** k).fill(-1);
+    const ordnung: number[] = [code(b.rutscher.map((x) => x.start))];
+    tiefe[ordnung[0]] = 0;
+    /** For position number q and push number m: `nach[q * 4k + m]`, or -1 if nothing moves. */
+    const nach: number[] = [];
+    const ziele: number[] = [];
+    for (let q = 0; q < ordnung.length; q++) {
+      const key = ordnung[q];
+      const wo = lage(key);
+      if (amZiel(wo)) ziele.push(key);
+      for (let wer = 0; wer < k; wer++)
+        for (const wohin of VIER) {
+          const nk = code(schieb(b, fest, wo, wer, wohin));
+          nach.push(nk === key ? -1 : nk);
+          if (nk !== key && tiefe[nk] < 0) {
+            tiefe[nk] = tiefe[key] + 1;
+            ordnung.push(nk);
+          }
+        }
+    }
+    return { n, k, fest, tiefe, ordnung, nach, ziele, lage, amZiel };
+  }
+  const gezaehlt = new Map<string, ReturnType<typeof alles>>();
+  beforeAll(() => {
+    for (const b of B.BOEDEN) gezaehlt.set(b.id, alles(b));
+  }, 600_000);
+
+  it('has three floors, and everybody starts on a free cell that is not their own place', () => {
+    expect(B.BOEDEN.map((b) => b.rutscher.length)).toEqual([1, 2, 4]);
+    for (const b of B.BOEDEN) {
+      const fest = new Set(b.fest.map((f) => f.r * b.w + f.c));
+      const belegt = new Set<number>();
+      const plaetze = new Set<number>();
+      for (const x of b.rutscher) {
+        const s = x.start.r * b.w + x.start.c;
+        expect(fest.has(s) || belegt.has(s), b.id).toBe(false);
+        belegt.add(s);
+        expect(x.ziel, `${b.id}: everybody has a place`).not.toBeNull();
+        const z = x.ziel!.r * b.w + x.ziel!.c;
+        expect(fest.has(z) || plaetze.has(z), b.id).toBe(false);
+        plaetze.add(z);
+        expect(z, `${b.id}: nobody starts at home`).not.toBe(s);
+      }
+      expect(B.fertig(b, B.anfang(b)), b.id).toBe(false);
+    }
   });
 
-  it('hides its mirrors so that the beams give them away, and only them', () => {
-    for (const g of R.RASTER) {
-      const free = cells(g);
-      const all = sides(g);
-      const want = all.map(([s, i]) => shoot(g, hidden(g), s, i));
-      const k = g.spiegel.length;
-      // Every way of putting as many mirrors into the wall, and every way of turning them.
-      const found: string[] = [];
-      const pick: number[] = [];
-      const go = (from: number): void => {
-        if (pick.length === k) {
-          for (let m = 0; m < 1 << k; m++) {
-            const map = new Map(pick.map((q, j) => [`${free[q][0]},${free[q][1]}`, m & (1 << j) ? '/' : '\\']));
-            if (all.every(([s, i], n) => shoot(g, map, s, i) === want[n])) found.push([...map].sort().join(' '));
+  it('slides exactly as far as the old rule says: until a wall, a thing or somebody is in the way', () => {
+    for (const b of B.BOEDEN) {
+      const g = gezaehlt.get(b.id)!;
+      // Every position of the two small floors, and a few thousand of the big one.
+      const jede = g.ordnung.length > 5000 ? 97 : 1;
+      for (let q = 0; q < g.ordnung.length; q += jede) {
+        const wo = g.lage(g.ordnung[q]);
+        const stand = wo.map((f) => f.r * b.w + f.c);
+        for (let wer = 0; wer < wo.length; wer++)
+          for (const wohin of B.RICHTUNGEN) {
+            const z = B.rutschen(b, stand, wer, wohin);
+            const soll = schieb(b, g.fest, wo, wer, wohin);
+            expect(z.stand, `${b.id} ${stand} ${wer}${wohin}`).toEqual(soll.map((f) => f.r * b.w + f.c));
+            expect(z.weg.length, `${b.id} ${stand} ${wer}${wohin}`).toBe(Math.abs(soll[wer].r - wo[wer].r) + Math.abs(soll[wer].c - wo[wer].c));
           }
-          return;
-        }
-        for (let q = from; q < free.length; q++) {
-          pick.push(q);
-          go(q + 1);
-          pick.pop();
-        }
-      };
-      go(0);
-      expect(found, g.id).toEqual([[...hidden(g)].sort().join(' ')]);
-      // No mirror sits where none could, and every one of them is touched by some beam.
-      for (const m of g.spiegel) expect(R.frei(g, m.r, m.c), `${g.id} ${m.r}/${m.c}`).toBe(true);
-      for (const m of g.spiegel) expect(R.raender(g).some((v) => R.strahl(g, R.wahr(g), v).weg.some((z) => z.r === m.r && z.c === m.c)), g.id).toBe(true);
+      }
     }
-  }, 60000);
+  }, 120_000);
 
-  it('cannot be explained with fewer mirrors, and a wrong plan is always found out', () => {
-    for (const g of R.RASTER) {
-      const truth = R.wahr(g);
-      expect(R.geloest(g, truth)).toBe(true);
-      expect(R.gegenprobe(g, truth)).toBeNull();
-      expect(R.anzahl(truth)).toBe(g.spiegel.length);
-      // Take any one mirror away, or turn it: some beam tells.
-      for (const m of g.spiegel) {
-        const i = m.r * g.w + m.c;
-        for (const other of ['.', m.art === '/' ? '\\' : '/']) {
-          const plan = truth.slice(0, i) + other + truth.slice(i + 1);
-          const v = R.gegenprobe(g, plan);
-          expect(v, `${g.id} ${m.r}/${m.c} ${other}`).not.toBeNull();
-          expect(R.erklaert(g, plan, v!)).toBe(false);
+  it('needs exactly as many pushes as it says, and no fewer', () => {
+    for (const b of B.BOEDEN) {
+      const g = gezaehlt.get(b.id)!;
+      expect(g.ziele.length, `${b.id}: there is an end`).toBeGreaterThan(0);
+      expect(Math.min(...g.ziele.map((key) => g.tiefe[key])), b.id).toBe(b.kuerzeste);
+      const l = B.loesen(b, B.anfang(b));
+      expect(l, b.id).not.toBeNull();
+      expect(l!.length, b.id).toBe(b.kuerzeste);
+      // The game's own way really ends where it should, when it is walked with the other rules.
+      let wo = b.rutscher.map((x) => ({ ...x.start }));
+      for (const z of l!) wo = schieb(b, g.fest, wo, z.wer, z.wohin);
+      expect(g.amZiel(wo), b.id).toBe(true);
+    }
+  }, 60_000);
+
+  it('never lets anybody get stuck: from every position that can be reached the end can still be reached', () => {
+    for (const b of B.BOEDEN) {
+      const g = gezaehlt.get(b.id)!;
+      const zuege = 4 * g.k;
+      // From the ends backwards: whoever has a push that leads to a good position stands on a good position.
+      const gut = new Uint8Array(g.tiefe.length);
+      for (const key of g.ziele) gut[key] = 1;
+      for (let neu = true; neu; ) {
+        neu = false;
+        for (let q = g.ordnung.length - 1; q >= 0; q--) {
+          if (gut[g.ordnung[q]]) continue;
+          for (let m = 0; m < zuege; m++) {
+            const nk = g.nach[q * zuege + m];
+            if (nk >= 0 && gut[nk]) {
+              gut[g.ordnung[q]] = 1;
+              neu = true;
+              break;
+            }
+          }
         }
       }
-      expect(R.gegenprobe(g, R.leer(g))).not.toBeNull();
+      expect(g.ordnung.filter((key) => !gut[key]).length, `${b.id}: positions without a way out`).toBe(0);
+      const s = B.sackgassen(b);
+      expect(s.staende, b.id).toBe(g.ordnung.length);
+      expect(s.sackgassen, b.id).toBe(0);
     }
+  }, 120_000);
+
+  it('teaches the one new thing on the second floor: the lamp cannot stop on its place without R-3MI', () => {
+    const b = B.BOEDEN[1];
+    expect(b.rutscher.map((x) => x.id)).toEqual(['lampe', 'r3mi']);
+    // Alone the lamp never comes to rest on its place, wherever it goes.
+    expect(alles({ ...b, rutscher: [b.rutscher[0]] }).ziele).toEqual([]);
+    // And on the first floor nobody else is there at all.
+    expect(B.BOEDEN[0].rutscher.map((x) => x.id)).toEqual(['lampe']);
   });
 
-  it('is Kammer 04 at the end: today the beam leaves where no file knows a way, tonight it arrives', () => {
-    const g = R.RASTER[R.RASTER.length - 1];
-    expect([g.w, g.h, g.start, g.kern]).toEqual([6, 5, { r: 2, c: 0 }, { r: 3, c: 0 }]);
-    expect(g.ausgaenge).toEqual([{ r: 0, c: 5 }, { r: 2, c: 5 }, { r: 4, c: 5 }]);
-    const start: R.Rand = { seite: 'L', i: 2 };
-    expect(name(R.probe(g, start))).toBe('L0');
-    // The same four places as on the photo, two of them turned the wrong way.
-    expect(R.SOLL.map((m) => `${m.r}${m.c}`).sort()).toEqual(g.spiegel.map((m) => `${m.r}${m.c}`).sort());
-    expect(R.SOLL.filter((m) => g.spiegel.find((q) => q.r === m.r && q.c === m.c)!.art !== m.art)).toHaveLength(2);
-    const soll = [...R.leer(g)];
-    for (const m of R.SOLL) soll[m.r * g.w + m.c] = m.art;
-    const lauf = R.strahl(g, soll.join(''), start);
-    expect(lauf.ergebnis).toEqual({ art: 'kern' });
-    expect(lauf.weg.map((z) => `${z.r}${z.c}`).join(' ')).toBe('20 21 11 01 02 03 04 14 24 34 33 32 31 30');
-    expect(shoot(g, new Map(R.SOLL.map((m) => [`${m.r},${m.c}`, m.art as string])), 'L', 2)).toBe('kern');
-  });
-
-  it('keeps marks and beams that are possible, and nothing else', () => {
-    const g = R.RASTER[2];
-    let plan = R.leer(g);
-    plan = R.weiter(g, plan, 0, 1);
-    expect(plan[1]).toBe('/');
-    plan = R.weiter(g, plan, 0, 1);
-    expect(plan[1]).toBe('\\');
-    plan = R.weiter(g, plan, 0, 1);
-    expect(plan).toBe(R.leer(g));
-    // Walls, the receiver, the start and the exits take no mirror.
-    for (const z of [...g.waende, g.kern!, g.start!, ...g.ausgaenge!]) expect(R.weiter(g, plan, z.r, z.c)).toBe(plan);
-    expect(R.gueltigerPlan(g, R.wahr(g))).toBe(true);
-    expect(R.gueltigerPlan(g, R.wahr(g).slice(1))).toBe(false);
-    expect(R.gueltigerPlan(g, 'x'.repeat(30))).toBe(false);
-    const aufWand = [...R.leer(g)];
-    aufWand[g.waende[0].r * g.w + g.waende[0].c] = '/';
-    expect(R.gueltigerPlan(g, aufWand.join(''))).toBe(false);
-    expect(R.gueltigeProben(g, [0, 5, 21])).toBe(true);
-    expect(R.gueltigeProben(g, [0, 0])).toBe(false);
-    expect(R.gueltigeProben(g, [22])).toBe(false);
-    expect(R.gueltigeProben(g, 'nein')).toBe(false);
-    expect(R.randNr(g, { seite: 'O', i: 0 })).toBe(5);
+  it('puts everybody where the old photo has them, and only takes positions that can exist', () => {
+    const b = B.BOEDEN[2];
+    expect(b.rutscher.map((x) => x.id).sort()).toEqual(['crow', 'gun', 'r3mi', 'vtgm']);
+    expect(B.gueltigerStand(b, B.anfang(b))).toBe(true);
+    expect(B.gueltigerStand(b, [0, 1, 2])).toBe(false);
+    expect(B.gueltigerStand(b, [...B.anfang(b).slice(0, 3), B.anfang(b)[0]])).toBe(false);
+    expect(B.gueltigerStand(b, [...B.anfang(b).slice(0, 3), 999])).toBe(false);
+    const fest = b.fest[0];
+    expect(B.gueltigerStand(b, [...B.anfang(b).slice(0, 3), fest.r * b.w + fest.c])).toBe(false);
+    expect(B.gueltigerStand(b, 'nein')).toBe(false);
   });
 });
 

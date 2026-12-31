@@ -8,16 +8,16 @@ import { BKREUZ_BOX, BRETTER_BOX, BU_BOX, BU_LIGHTING, BU_TEILE, buehneJobs, BUK
 import { titelBox } from '../../../art/rooms/k4/kammer';
 import { ME, N, RM, ZO } from '../../../content/k1/lines';
 import { BU } from '../../../content/rooms/k4.layout';
-import { alle, bretter, buehneAnkunft, geprobtJetzt, kreuzWo, premiere, probestrahl, wandSteht, werWar } from '../../k4/szenen';
+import { alle, bretter, buehneAnkunft, geprobtJetzt, kreuzWo, premiere, bremsweg, wandSteht, werWar } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { alleDa, besetzung, spiegelDone, box, dahinter, fotografiert, gebaut, geprobt, k1Room, kreuzDone, look, rect, ringDone, wandDone } from './common';
+import { alleDa, besetzung, plaetzeDone, box, dahinter, fotografiert, gebaut, geprobt, k1Room, kreuzDone, look, rect, ringDone, wandDone } from './common';
 
-const strahlt = (s: GameState): boolean => spiegelDone(s) && !fotografiert(s);
+const strahlt = (s: GameState): boolean => plaetzeDone(s) && !fotografiert(s);
 const leiterDa = (s: GameState): boolean => s.flag('k4.leiter');
 const wandAuf = (s: GameState): Verb[] =>
   wandDone(s) ? [] : [{ id: 'use', label: 'Die Bretter umhängen', primary: true, run: async (c) => (c.state.flag('k4.buehne') ? bretter(c) : buehneAnkunft(c)) }];
-const lampeAn = (s: GameState): Verb[] => (alleDa(s) && !spiegelDone(s) ? [{ id: 'use', label: 'Probestrahl schicken', primary: true, run: probestrahl }] : []);
+const lampeAn = (s: GameState): Verb[] => (alleDa(s) && !plaetzeDone(s) ? [{ id: 'use', label: 'Alle auf ihre Plätze', primary: true, run: bremsweg }] : []);
 const woStand = (s: GameState): Verb[] => (geprobt(s) && !kreuzDone(s) ? [{ id: 'use', label: 'Ausrechnen, wo die Kamera stand', primary: true, run: kreuzWo }] : []);
 
 const TEILE: Record<(typeof BU_TEILE)[number], { name: string; text: string }> = {
@@ -255,7 +255,7 @@ export const buehne = k1Room({
     if (!s.flag('k4.buehne')) return buehneAnkunft(c);
     if (wandDone(s) && !s.flag('k4.wand')) return wandSteht(c);
     if (gebaut(s) && !alleDa(s)) return alle(c);
-    if (spiegelDone(s) && !geprobt(s)) return geprobtJetzt(c);
+    if (plaetzeDone(s) && !geprobt(s)) return geprobtJetzt(c);
     if (kreuzDone(s) && !s.flag('k4.kreuz')) return werWar(c);
   },
 });

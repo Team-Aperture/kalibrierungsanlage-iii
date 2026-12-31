@@ -34,12 +34,12 @@ export const wandbild: Pix = (() => {
   p.rect(4, 3, L - 8, 1, C.S4).rect(4, 3, 1, H, C.S4).rect(L - 5, 3, 1, H, C.S4).rect(5, 40, L - 10, 1, C.S4);
   // What the page asks of its visitors.
   ['Drehen Sie', 'die Spiegel,', 'senden Sie', 'den Strahl', 'und beob-', 'achten Sie.'].forEach((t, i) => text5(p, t, 13, 49 + i * 10, i > 3 ? C.WHITE : C.S9));
-  // The field: six by five cells, as on the page. The strokes of its mirrors were painted over last night.
+  // The field: six by five cells, as on the page, with the strokes of its four mirrors.
   const { x0, x1, z0, z1 } = KM.feld;
   rahmen(p, x0 - 3, H - z1 - 3, x1 - x0 + 6, z1 - z0 + 6, C.G2, C.G0);
   p.rect(x0, H - z1, x1 - x0, z1 - z0, C.VOID);
-  const leeresFeld = rasterbild({ spiegel: false, strahl: false });
-  p.each(x0, H - z1, FELD.w, FELD.h, (x, y) => leeresFeld.get(x - x0, y - (H - z1)));
+  const feld = rasterbild({ spiegel: true, strahl: false });
+  p.each(x0, H - z1, FELD.w, FELD.h, (x, y) => feld.get(x - x0, y - (H - z1)));
   text5(p, 'Sektor D', x0 + 2, H - z1 + 48, C.S8);
   // Where the beam may go. In alphabetical order, because nobody gives anything away here.
   [['A', 'Anfang'], ['B', 'Bündelung'], ['C', 'Korrektur'], ['D', 'Dämpfung'], ['E', 'Echo']].forEach(([k, t], i) => {
@@ -247,7 +247,7 @@ export function buildTitelLeer(): Surface {
   return s;
 }
 
-/** The field once the strokes are back; and with the beam on its way to the receiver, in the red of the old page. */
+/** The field with the beam on its way to the receiver, in the red of the old page (and without, for the moment it goes out). */
 export const BILD_BOX: Box3 = [KM.feld.x0, 0, KM.feld.z0, KM.feld.x1, 1, KM.feld.z1];
 export function buildBild(strahl: boolean): Surface {
   const bild = rasterbild({ spiegel: true, strahl });

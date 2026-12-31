@@ -34,7 +34,7 @@ function bitteWenden(s: GameState): string | null {
     return 'Es fehlen eine Leiter (Wartungssektor) und eine Wand (Bühne). Beides geht vom Rückgang ab.';
   }
   if (!K4.alleDa(s)) return room === 'buehne' ? null : 'Alle warten auf der Bühne auf dich.';
-  if (!K4.spiegelDone(s)) return room === 'buehne' ? 'Finde an der Lampe heraus, wo die vier Spiegel von Kammer 04 sitzen.' : 'Auf der Bühne weiß noch niemand, wo die vier Spiegel sitzen.';
+  if (!K4.plaetzeDone(s)) return room === 'buehne' ? 'Bring an der Lampe alle auf ihre Plätze. Der Boden ist noch nass.' : 'Auf der Bühne steht noch niemand auf seinem Platz. Der Boden ist nass.';
   if (!K4.geprobt(s)) return null;
   if (!K4.kreuzDone(s)) return room === 'buehne' ? 'Finde am Bühnenplan heraus, wo damals die Kamera stand. Er hängt am Turm.' : 'Auf der Bühne hängt der Bühnenplan: Wo stand damals die Kamera?';
   if (!K4.fotografiert(s)) return room === 'buehne' ? 'Stell dich auf das Kreidekreuz.' : 'Auf der Bühne wartet das Kreidekreuz auf dich.';

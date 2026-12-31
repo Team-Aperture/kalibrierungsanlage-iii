@@ -6,7 +6,7 @@
 
 import { WIMPEL } from '../game/puzzles/k4/girlande';
 import { gueltigeKlammern, leer as leereLeine, LEINEN } from '../game/puzzles/k4/leine';
-import { gueltigeProben, gueltigerPlan, leer as leererPlan, RASTER } from '../game/puzzles/k4/raster';
+import { anfang as bodenAnfang, BOEDEN, gueltigerStand } from '../game/puzzles/k4/bremsweg';
 import { BUEHNE, gueltigerOrt, gueltigeSchnuere, RAEUME, type Punkt, type Raum, type Schnur } from '../game/puzzles/k4/standpunkt';
 import { gueltigeWahl, PRUEFUNGEN } from '../game/puzzles/k4/stichprobe';
 import { gueltig, leer, REIHEN } from '../game/puzzles/k4/versteck';
@@ -31,7 +31,7 @@ export function defaultK4(): K4Data {
     standpunkt: { round: 0, schnuere: [], ort: null, solved: false, help: 0 },
     kreuz: { schnuere: [], ort: null, solved: false, help: 0 },
     zwei: { round: 0, hang: hangAnfang(WAENDE[0]), solved: false, help: 0 },
-    raster: { round: 0, plan: leererPlan(RASTER[0]), proben: [], solved: false, help: 0 },
+    bremsweg: { round: 0, stand: bodenAnfang(BOEDEN[0]), zuege: 0, solved: false, help: 0 },
     leine: { round: 0, klammern: leereLeine(LEINEN[0]), solved: false, help: 0 },
     girlande: { round: 0, solved: false, help: 0 },
     rueckseiten: [],
@@ -72,12 +72,13 @@ export function validateK4(raw: unknown): K4Data {
   const zw = common(k.zwei, raw.zwei, WAENDE.length);
   const wand = WAENDE[k.zwei.round];
   k.zwei.hang = gueltigerHang(wand, zw.hang) ? zw.hang.slice() : hangAnfang(wand);
-  const ra = common(k.raster, raw.raster, RASTER.length);
-  const raster = RASTER[k.raster.round];
-  k.raster.plan = gueltigerPlan(raster, ra.plan) ? ra.plan : leererPlan(raster);
-  if (gueltigeProben(raster, ra.proben)) k.raster.proben = ra.proben.slice();
-  // Until the end of 2026 this place in the story was a different board. Whoever had finished that one has finished this one.
-  if (isObj(raw.schatten) && raw.schatten.solved === true) k.raster.solved = true;
+  const br = common(k.bremsweg, raw.bremsweg, BOEDEN.length);
+  const boden = BOEDEN[k.bremsweg.round];
+  const stand = gueltigerStand(boden, br.stand);
+  k.bremsweg.stand = stand ? (br.stand as number[]).slice() : bodenAnfang(boden);
+  k.bremsweg.zuege = stand && Number.isInteger(br.zuege) && (br.zuege as number) >= 0 ? (br.zuege as number) : 0;
+  // This place in the story has been two other boards before. Whoever had finished one of them has finished this one.
+  for (const alt of [raw.schatten, raw.raster]) if (isObj(alt) && alt.solved === true) k.bremsweg.solved = true;
   const le = common(k.leine, raw.leine, LEINEN.length);
   const leine = LEINEN[k.leine.round];
   k.leine.klammern = gueltigeKlammern(leine, le.klammern) ? le.klammern.slice() : leereLeine(leine);
@@ -90,8 +91,8 @@ export function validateK4(raw: unknown): K4Data {
 /** Everything that has to be finished before something else can even be started. */
 export function normalizeK4(k: K4Data): K4Data {
   if (k.leine.solved) k.kreuz.solved = true;
-  if (k.kreuz.solved) k.raster.solved = true;
-  if (k.raster.solved) {
+  if (k.kreuz.solved) k.bremsweg.solved = true;
+  if (k.bremsweg.solved) {
     k.standpunkt.solved = true;
     k.zwei.solved = true;
   }

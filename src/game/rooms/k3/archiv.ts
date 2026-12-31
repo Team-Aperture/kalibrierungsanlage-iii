@@ -431,5 +431,7 @@ export const archiv = k3Room({
     if (mikroDone(s) && !enthuellt(s) && !s.flag('k3.fuenf')) return fuenfSzene(c);
     if (duoDone(s) && !s.flag('k3.danach')) return abend(s) ? danach(c) : spielen(c);
     if (gesendet(s) && !vorbei(s)) return schluss(c);
+    // Whoever closed the game during the last film still gets the card, and the next chapter.
+    if (vorbei(s) && !s.data.chapterComplete) return abschluss(c);
   },
 });

@@ -10,7 +10,7 @@ import { PREMIERE } from '../../film/wenden';
 import { fly, staged, turn } from '../k2/crew';
 import { hutAuf } from '../k2/hut';
 import type { ScriptCtx } from '../script';
-import { openKreuz, openRaster, openStandpunkt, openZwei, zeigeFoto } from './panels';
+import { openBremsweg, openKreuz, openStandpunkt, openZwei, zeigeFoto } from './panels';
 import { gebaut } from './story';
 import { aufPosten, hinaus } from './szenen1';
 
@@ -489,16 +489,14 @@ export async function alle(c: ScriptCtx): Promise<void> {
       CR('„Kurbeln kann ich.“', 'ruhig'),
       BEIDE('„LAMPE!“'),
       HZ('„BESUCHER! BESUCHER! H1, wir sind schon wieder BESUCHER!“', 'froh'),
-      ME('„Und wohin soll der Strahl? Im letzten Sektor ging er über vier kleine Spiegel um vier Ecken, bis in einen schwarzen Kasten. ‚Core‘ stand darunter.“'),
-      PR('„Die vier Spiegel stecken im Raster, hinter dem Tuch. Jede Kurbel dreht einen davon. Nur sieht man von hier hinten nicht, in welchen Feldern sie sitzen.“', 'WO?'),
-      H1('„Vorn war an jedem Spiegel ein kleiner Strich. Bis gestern.“', 'skeptisch'),
-      RM('„Das waren SPIEGEL? Ich dachte, das sind KRATZER! Die hab ich heute Nacht alle ÜBERSTRICHEN!“', 'nervous'),
+      PR('„Dann bitte alle auf ihre Plätze. Genau so, wie Sie auf dem alten Foto stehen.“', 'PLATZ!'),
+      N('R-3MI macht einen Schritt in Richtung Leiter. Er kommt drei Meter weiter links wieder zum Stehen, mit rudernden Armen.'),
+      RM('„Der BODEN! Der ist ja noch NASS! Den hab ich heute Nacht AUCH gestrichen!“', 'nervous'),
       VT('“Twice.”', 'Zweimal.', 'deadpan'),
-      ME('„Auf dem alten Foto sind die Striche aber noch drauf.“'),
-      H1('„Auf dem Foto sieht man, wo die Spiegel damals saßen. Das Raster hat R-3MI aber erst heute Nacht neu zusammengesteckt. Im Dunkeln.“', 'skeptisch'),
-      RM('„Nach GEFÜHL!“', 'happy'),
-      PR('„Dann fragen wir das Raster selbst. Man schickt an einem Rand Licht hinein und sieht nach, wo es wieder herauskommt.“', 'PROBE!'),
-      RM('„Ich bin der STRAHL! Ich leuchte von ÜBERALL rein!“', 'happy'),
+      ME('„Moment. Man rutscht in eine Richtung, bis einen etwas aufhält? Das kenne ich. Das war Kammer 03, der Würfel ohne Bremsen.“'),
+      VT('“The cube had walls. We have each other. That is worse.”', 'Der Würfel hatte Wände. Wir haben nur einander. Das ist schlimmer.', 'deadpan'),
+      PR('„Ich notiere: Bremsweg unbestimmt. Würden Sie das bitte ordnen? Nur Sie stehen im Trockenen.“', 'BREMSE'),
+      RM('„Ich bleib so lange genau HIER! Ich BEWEG mich nicht, bis jemand sagt, wohin!“', 'nervous'),
     );
     // To their posts; H1 and HATZZ go round to the front.
     void hinaus(c, 'h1', 28, 8);
@@ -513,8 +511,8 @@ export async function alle(c: ScriptCtx): Promise<void> {
 
 // ---------------------------------------------------------------- 5 · an eye made of a banana
 
-export async function probestrahl(c: ScriptCtx): Promise<void> {
-  if (await openRaster(c)) await geprobtJetzt(c);
+export async function bremsweg(c: ScriptCtx): Promise<void> {
+  if (await openBremsweg(c)) await geprobtJetzt(c);
 }
 
 /** The dress rehearsal: everything that can go wrong does, and V-TGM writes it all down. */
@@ -527,12 +525,12 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
     c.face('N');
     c.scene.zeigt('SCHÖN.');
     await c.say(
-      N('Jetzt steht auf dem Plan, wo die vier Spiegel sitzen: in genau den vier Feldern, in denen sie auch auf dem alten Foto sitzen. Nur stehen zwei davon falsch herum.'),
-      PR('„Dieselben vier Felder wie auf dem Foto. Haben Sie dort nachgesehen, R-3MI?“', 'FOTO?'),
-      RM('„NEIN! Ich hab sie da reingesteckt, wo sie sich RICHTIG angefühlt haben!“', 'nervous'),
-      VT('“They felt right in the same four places. Of course they did.”', 'Sie haben sich an denselben vier Stellen richtig angefühlt. Natürlich.', 'deadpan'),
-      N('N3-CR0W dreht an zwei Kurbeln. Z0TTL-77 läuft nach vorn und malt vier neue Striche. Dann geht hinter dem Tuch die Lampe an.'),
-      N('Vorn leuchtet das Raster: dreißig Felder, zwei Wände, ein schwarzer Kasten.'),
+      N('Jetzt stehen alle da, wo sie auf dem alten Foto stehen: R-3MI an der Leiter, V-TGM am Mikrofon, N3-CR0W an den Kurbeln und GUN1-BANDE an der Lampe.'),
+      VT('“Inertia test accepted.”', 'Trägheitsprüfung akzeptiert.', 'amused'),
+      ME('„Das stand damals auch da! ‚Trägheitsprüfung akzeptiert. Der Würfel hatte keine Bremsen, aber immerhin eine Richtung.‘“'),
+      RM('„Ich hatte AUCH eine Richtung! Sogar MEHRERE! Und alle auf EINMAL!“', 'happy'),
+      PR('„Jeder steht auf seinem Platz, und keiner ist allein dorthin gekommen. Das schreibe ich mir auf.“', 'NOTIZ.'),
+      N('Hinter dem Tuch geht die Lampe an. Vorn leuchtet das Raster: dreißig Felder, zwei Wände, vier Spiegel, ein schwarzer Kasten.'),
       VOX('HATZZ · VON VORN', '„Das sieht ja aus wie FRÜHER! Nur in ECHT!“'),
       VOX('H1 · VON VORN', '„Es sieht aus wie die Seite, HATZZ. Ich staune nur, wie viel Sperrholz man dafür braucht.“'),
       PR('„Dann bitte einmal alles hintereinander. Eine Generalprobe.“', 'PROBE!'),

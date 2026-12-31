@@ -21,7 +21,7 @@ const RING = { ...READY, ...flags('foto', 'dunkel', 'ring') };
 const found = solved('versteck');
 const half = { ...found, ...solved('stichprobe', 'zollstock') };
 const wall = { ...half, ...solved('standpunkt', 'zwei') };
-const ready = { ...wall, ...solved('raster', 'kreuz') };
+const ready = { ...wall, ...solved('bremsweg', 'kreuz') };
 const ring = { ...ready, ...solved('leine') };
 const BAG = ['spiegel', 'foto', 'plan'];
 
@@ -29,8 +29,8 @@ const WIDE = { viewport: { width: 1280, height: 720 } };
 const PHONE = devices['Pixel 7'];
 /** The boards halfway through: one more pair to swap, one more thing to hold up, two more prints to hang. */
 const HANG = [0, 12, 3, 2, 4, 11, 6, 7, 8, 9, 20, 5, 1, 13, 14, 15, 16, 17, 18, 19, 10, 21, 22, 23];
-/** Kammer 04 with three beams sent and two of the four mirrors entered: (row 3, column 2) „/“ and (row 1, column 5) „\\“. */
-const PLAN = '....\\......../................';
+/** The wet floor with everybody on it, three pushes in: R-3MI, GUN1-BANDE and N3-CR0W have slid, and only the penguins are home (cell = row × 6 + column). */
+const FLOOR = [1, 8, 9, 20];
 const LINE = ['k1', 's1', 'z1', 'r1', 'd1', null, null];
 
 /** name → where to look and what to do there before the picture is taken. */
@@ -40,14 +40,14 @@ const SHOTS = {
   schilder: { ctx: WIDE, room: ['schilder', { arrival: 'saved', flags: { ...MET, ...flags('schilder') }, k4: found, inventory: BAG }], walk: [104, 96] },
   sektor: { ctx: WIDE, room: ['sektor', { arrival: 'saved', flags: { ...HALF, ...flags('sektor') }, k4: half, inventory: BAG }], walk: [132, 112] },
   kammer: { ctx: WIDE, room: ['kammer', { arrival: 'saved', flags: READY, k4: ready, inventory: BAG }], walk: [104, 100] },
-  buehne: { ctx: WIDE, room: ['buehne', { arrival: 'saved', flags: ALL, k4: { ...wall, ...solved('raster') }, inventory: BAG }], line: 'Es geht im Kreis' },
+  buehne: { ctx: WIDE, room: ['buehne', { arrival: 'saved', flags: ALL, k4: { ...wall, ...solved('bremsweg') }, inventory: BAG }], line: 'Es geht im Kreis' },
   dunkelkammer: { ctx: WIDE, room: ['dunkelkammer', { arrival: 'fromRueckgang', flags: { ...READY, ...flags('foto') }, k4: ready, inventory: BAG }], line: 'Es ist nur noch nicht alt' },
   'foyer-abend': { ctx: WIDE, room: ['foyer', { arrival: 'fromRueckgang', flags: RING, k4: ring, inventory: BAG }], line: 'Ist hier schon geöffnet' },
   foto: { ctx: WIDE, room: ['rueckgang', { arrival: 'saved', flags: MET, k4: found, inventory: BAG }], photo: true },
   zollstock: { ctx: WIDE, room: ['rueckgang', { arrival: 'saved', flags: { ...MET, ...flags('tuer') }, k4: { ...found, zollstock: { round: 1, falten: [false, true, false, true, false, false, false] } }, inventory: BAG }], use: 'tisch' },
   leine: { ctx: WIDE, room: ['dunkelkammer', { arrival: 'saved', flags: { ...READY, ...flags('foto', 'dunkel') }, k4: { ...ready, leine: { round: 1, klammern: LINE } }, inventory: BAG }], use: 'leine', tap: 'p.3' },
   'phone-zwei': { ctx: PHONE, room: ['buehne', { arrival: 'saved', flags: { ...HALF, ...flags('buehne') }, k4: { ...half, zwei: { round: 2, hang: HANG } }, inventory: BAG }], use: 'bretter' },
-  'phone-raster': { ctx: PHONE, room: ['buehne', { arrival: 'saved', flags: ALL, k4: { ...wall, raster: { round: 2, plan: PLAN, proben: [9, 17, 0] } }, inventory: BAG }], use: 'lampe' },
+  'phone-bremsweg': { ctx: PHONE, room: ['buehne', { arrival: 'saved', flags: ALL, k4: { ...wall, bremsweg: { round: 2, stand: FLOOR, zuege: 3 } }, inventory: BAG }], use: 'lampe', tap: 's.3' },
   rundherum: { ctx: WIDE, film: ['rundherum', 1] },
 };
 

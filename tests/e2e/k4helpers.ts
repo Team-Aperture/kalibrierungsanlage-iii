@@ -7,7 +7,7 @@ import { defaultSave } from '../../src/state/save';
 import type { K4Data, SaveFile } from '../../src/state/types';
 import { WIMPEL } from '../../src/game/puzzles/k4/girlande';
 import { bild, DAVOR, LEINEN, type Leine } from '../../src/game/puzzles/k4/leine';
-import { probe, raender, randNr, RASTER, wahr } from '../../src/game/puzzles/k4/raster';
+import { BOEDEN, loesen } from '../../src/game/puzzles/k4/bremsweg';
 import { BUEHNE, orte, RAEUME, type Raum } from '../../src/game/puzzles/k4/standpunkt';
 import { noetig, PRUEFUNGEN } from '../../src/game/puzzles/k4/stichprobe';
 import { loesungen, REIHEN } from '../../src/game/puzzles/k4/versteck';
@@ -51,7 +51,7 @@ export async function seedK4(page: Page, room: string, flags: string[], k: Recor
   await waitReady(page);
 }
 
-export type BoardId = 'versteck' | 'stichprobe' | 'zollstock' | 'standpunkt' | 'kreuz' | 'zwei' | 'raster' | 'leine' | 'girlande';
+export type BoardId = 'versteck' | 'stichprobe' | 'zollstock' | 'standpunkt' | 'kreuz' | 'zwei' | 'bremsweg' | 'leine' | 'girlande';
 export const panelOf = (id: BoardId): string => `#k1-${id}`;
 
 /** Plays one board until it closes by itself; `step` returns false while a round is just changing. */
@@ -166,25 +166,16 @@ export async function solveZwei(page: Page, touch = false): Promise<void> {
   });
 }
 
-/** Two beams first, as anybody would, then one stroke after the other until the plan is what is in the wall. */
-export async function solveRaster(page: Page, touch = false): Promise<void> {
-  await playBoard(page, 'raster', async ({ raster: d }) => {
-    const g = RASTER[d.round];
-    if (d.solved || !(await ready(page, spot('e.0')))) return false;
-    if (d.proben.length < 2) {
-      // A place nothing is known about yet: neither sent from there nor the way out of an earlier beam.
-      const all = raender(g);
-      const known = new Set(d.proben.flatMap((n) => { const e = probe(g, all[n]); return e.art === 'raus' ? [n, randNr(g, e.rand)] : [n]; }));
-      const n = all.findIndex((_, i) => !known.has(i));
-      await hit(page, `e.${n}`, touch);
-      await moved(page, 'raster', d, `beam from place ${n}`);
-      return true;
-    }
-    const want = wahr(g);
-    const i = [...want].findIndex((x, q) => d.plan[q] !== x);
-    if (i < 0) return false;
-    await hit(page, `z.${Math.floor(i / g.w)}.${i % g.w}`, touch);
-    await moved(page, 'raster', d, `cell ${Math.floor(i / g.w)}/${i % g.w}`);
+/** The shortest way from wherever everybody stands: tap who, then tap where to. */
+export async function solveBremsweg(page: Page, touch = false): Promise<void> {
+  await playBoard(page, 'bremsweg', async ({ bremsweg: d }) => {
+    const b = BOEDEN[d.round];
+    if (d.solved || !(await ready(page, spot('s.0')))) return false;
+    const way = loesen(b, d.stand);
+    if (!way?.length) return false;
+    await hit(page, `s.${way[0].wer}`, touch);
+    await hit(page, `p.${way[0].wohin}`, touch);
+    await moved(page, 'bremsweg', d, `${b.rutscher[way[0].wer].id} ${way[0].wohin}`);
     return true;
   });
 }

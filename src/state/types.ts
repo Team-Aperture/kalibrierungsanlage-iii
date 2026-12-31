@@ -172,8 +172,8 @@ export interface K4Data {
   kreuz: { schnuere: Schnur[]; ort: Punkt | null; solved: boolean; help: number };
   /** Rätsel 5 – which board hangs where. */
   zwei: { round: number; hang: number[]; solved: boolean; help: number };
-  /** Rätsel 6 – where the player thinks the mirrors are („.“, „/“ or „\“ for every cell), and from where beams have been sent. */
-  raster: { round: number; plan: string; proben: number[]; solved: boolean; help: number };
+  /** Rätsel 6 – on which cell everybody stands on the wet floor, and how many pushes it has taken. */
+  bremsweg: { round: number; stand: number[]; zuege: number; solved: boolean; help: number };
   /** Rätsel 7 – the prints on the line. */
   leine: { round: number; klammern: Array<string | null>; solved: boolean; help: number };
   /** Optional – words with two sides. */

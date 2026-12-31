@@ -10,10 +10,10 @@ import { KM } from '../../../content/rooms/k4.layout';
 import { kammerAnkunft } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef } from '../types';
-import { alleDa, besetzung, spiegelDone, box, dahinter, fotografiert, k1Room, look, rect, ringDone, wandDone } from './common';
+import { alleDa, besetzung, plaetzeDone, box, dahinter, fotografiert, k1Room, look, rect, ringDone, wandDone } from './common';
 
 /** While the lamp behind it is burning, the page has a picture. */
-const strahlt = (s: GameState): boolean => spiegelDone(s) && !fotografiert(s);
+const strahlt = (s: GameState): boolean => plaetzeDone(s) && !fotografiert(s);
 const unten = (s: GameState): boolean => s.flag('k4.scroll');
 
 const LINKS: PropDef[] = [
@@ -119,7 +119,7 @@ const KNOEPFE = (['senden', 'zurueck', 'route'] as const).map((k): PropDef => {
 
 const props: PropDef[] = [
   { id: 'titel', box: box(titelBox(KM.titel)), texture: (s) => KMK.titel(wandDone(s)), embedded: true },
-  { id: 'bild', box: box(BILD_BOX), texture: (s) => (spiegelDone(s) ? KMK.bild(strahlt(s)) : null), embedded: true },
+  { id: 'bild', box: box(BILD_BOX), texture: (s) => (strahlt(s) ? KMK.bild(true) : null), embedded: true },
   {
     id: 'ueberschrift',
     box: { x0: KM.titel.x0, y0: -1, z0: KM.titel.z0, x1: KM.titel.x1, y1: 1, z1: KM.titel.z1 },
@@ -155,8 +155,7 @@ const props: PropDef[] = [
         look(async (c) => {
           const s = c.state;
           if (strahlt(s)) return c.say('Das Raster leuchtet. Der Strahl wandert rot von Feld zu Feld, um vier Ecken, bis in den schwarzen Kasten. Genau wie damals im letzten Sektor.', 'Du weißt genau, dass es eine Taschenlampe mit einem Bonbonpapier davor ist. Es hilft überhaupt nichts. Du möchtest trotzdem auf „Strahl senden“ drücken.');
-          if (spiegelDone(s)) return c.say('Das Raster von Kammer 04: sechs mal fünf Felder, zwei Wände, vier Spiegel und unten links der schwarze Kasten.', 'Die vier Striche sind frisch gemalt. Einer ist ein bisschen dicker als die anderen.');
-          await c.say('Das Raster von Kammer 04: sechs mal fünf Felder, zwei Wände und unten links der schwarze Kasten. Darunter steht: „Strahlsystem bereit.“', 'Irgendetwas fehlt. Früher waren da kleine Striche in ein paar Feldern. Jetzt ist alles sehr sauber gestrichen.', 'Das Startfeld links ist dunkler als die anderen. Wenn man die Hand davorhält, zieht es ein bisschen.');
+          await c.say('Das Raster von Kammer 04: sechs mal fünf Felder, zwei Wände, vier Spiegel und links der schwarze Kasten. Darunter steht: „Strahlsystem bereit.“', 'Das Startfeld links ist dunkler als die anderen. Wenn man die Hand davorhält, zieht es ein bisschen.');
         }),
       ],
     },

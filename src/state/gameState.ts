@@ -52,6 +52,15 @@ export class GameState extends Emitter<StateEvents> {
     this.emit('change', { kind: 'room', key: d.room });
   }
 
+  /**
+   * What loading the save again would do: every chapter is brought to a state that can exist.
+   * A scene that was left half way (main menu in the middle of it) is over after this, with its end booked.
+   */
+  repair(): void {
+    this.previews.clear();
+    this.normalizeAll();
+  }
+
   private normalizeAll(): void {
     for (const ch of CHAPTER_IDS) {
       const s = this.file.slots[ch];

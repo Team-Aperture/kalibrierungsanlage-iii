@@ -311,7 +311,7 @@ describe('Kapitel 4, step by step', () => {
     'the handles': ['rueckgang'],
     'the boards': ['buehne'],
     'the wall': ['buehne'],
-    'the mirrors': K4_ROOMS,
+    'the places': K4_ROOMS,
     'red light': K4_ROOMS,
     'the verdict': K4_ROOMS,
   };

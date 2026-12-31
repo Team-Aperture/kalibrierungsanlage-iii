@@ -124,8 +124,9 @@ export function placeCast(ctx: ScriptCtx, cast: CastSpot[]): void {
     if (here && !existing) ctx.addActor({ ...c, ...(c.at?.(ctx.state) ?? {}) });
     // Somebody a scene brought in stays where they are, and from now on can be talked to …
     else if (here) ctx.scene.settleActor(c.id, c.interact);
-    // … and nobody vanishes in the middle of a scene because the story has moved on.
-    else if (existing && !ctx.scene.isGuest(c.id)) ctx.removeActor(c.id);
+    // … and nobody vanishes in the middle of a scene because the story has moved on: a solved board or a new
+    // flag moves people on at once, but the scene written for them is told first. Its end asks here again.
+    else if (existing && !ctx.scene.isGuest(c.id) && !ctx.scene.scriptRunning) ctx.removeActor(c.id);
   }
 }
 

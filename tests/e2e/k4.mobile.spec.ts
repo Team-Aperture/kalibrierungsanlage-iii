@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { collectErrors, info } from './helpers';
 import { afterPanel, checkPanel, flag, go, hit, play, use, waitReady } from './k1helpers';
-import { k4, panelOf, seedK4, solveGirlande, solveKreuz, solveLeine, solveRaster, solveStandpunkt, solveStichprobe, solveVersteck, solveZollstock, solveZwei, startK4, type BoardId } from './k4helpers';
+import { k4, panelOf, seedK4, solveGirlande, solveKreuz, solveLeine, solveBremsweg, solveStandpunkt, solveStichprobe, solveVersteck, solveZollstock, solveZwei, startK4, type BoardId } from './k4helpers';
 import { K4_STEPS } from '../unit/k4steps';
 import { defaultSave } from '../../src/state/save';
 
@@ -91,7 +91,7 @@ test.describe('Kapitel 4 on a phone, touch only', () => {
     expect(errors).toEqual([]);
   });
 
-  test('the boards, the mirrors, and the plan of the stage', async ({ page }) => {
+  test('the boards, the wet floor, and the plan of the stage', async ({ page }) => {
     test.setTimeout(600_000);
     const errors = collectErrors(page);
     await at(page, 'half way', 'buehne', 'k4.buehne');
@@ -101,8 +101,8 @@ test.describe('Kapitel 4 on a phone, touch only', () => {
     expect(await flag(page, 'k4.wand')).toBe(true);
 
     await at(page, 'everybody is there', 'buehne');
-    await open(page, 'lampe', 'raster', 'use');
-    await solveRaster(page, true);
+    await open(page, 'lampe', 'bremsweg', 'use');
+    await solveBremsweg(page, true);
     await afterPanel(page, T);
     expect(await flag(page, 'k4.probe')).toBe(true);
 

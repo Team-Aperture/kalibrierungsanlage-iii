@@ -178,8 +178,9 @@ export class GameApp {
 
   private startWorld(data: WorldSceneData): void {
     this.worldEpoch++;
-    // A cutscene cut short by the menu never reaches its own cleanup.
+    // A cutscene or a room change cut short by the menu never reaches its own cleanup.
     this.ui.setCinematic(false);
+    this.transitioning = false;
     if (isBaked(data.roomId)) {
       this.game.scene.start('world', data);
       return;
@@ -200,6 +201,8 @@ export class GameApp {
     this.ui.closeAll();
     this.ui.setInGame(false);
     this.audio.duck(true);
+    // Whoever comes here in the middle of a scene finds the game as a reload would leave it: nothing half done.
+    this.state.repair();
     this.startWorld({ roomId: this.state.room, arrival: 'saved', attract: true });
     const ch = chapterDef(this.state.chapter);
     const info = this.hasSave
@@ -552,6 +555,9 @@ export class GameApp {
     if (this.transitioning || !this.scene) return;
     this.transitioning = true;
     const scene = this.scene;
+    // The main menu can be reached in the middle of all this (Esc, the menu button, a hidden tab). Then this room change is over.
+    const epoch = this.worldEpoch;
+    const abgebrochen = (): boolean => epoch !== this.worldEpoch;
     scene.lockInput(true);
     const a = ROOMS[room].arrivals[arrival] ?? ROOMS[room].arrivals.start;
     // Two rooms that are the two sides of one wall: the whole picture turns over like a card.
@@ -560,15 +566,21 @@ export class GameApp {
       this.audio.sfx('wenden', { volume: 0.6 });
       await this.turnPicture(true);
     } else {
+      const ms = this.settings.reducedMotion ? 150 : 500;
       await new Promise<void>((resolve) => {
-        scene.cameras.main.fadeOut(this.settings.reducedMotion ? 150 : 500, 7, 8, 13);
+        scene.cameras.main.fadeOut(ms, 7, 8, 13);
         scene.cameras.main.once('camerafadeoutcomplete', () => resolve());
+        // A scene that is shut down in the meantime never finishes its fade.
+        scene.events.once('shutdown', () => resolve());
+        window.setTimeout(resolve, ms + 1500);
       });
     }
+    if (abgebrochen()) return;
     if (!isBaked(room)) {
       this.ui.loading(true);
       await bakeRoom(scene, room, (p) => this.ui.loading(true, p));
       this.ui.loading(false);
+      if (abgebrochen()) return;
     }
     this.state.setRoom(room, a.x, a.y, a.facing);
     this.persistNow();

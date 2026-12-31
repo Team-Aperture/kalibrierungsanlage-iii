@@ -167,9 +167,11 @@ export class WorldScene extends Phaser.Scene {
   private focusId: string | null = null;
   private focusMarker!: Phaser.GameObjects.Image;
   private clickMarker!: Phaser.GameObjects.Sprite;
-  private allMarkers: Phaser.GameObjects.Image[] = [];
+  /** The diamonds of »Objekte hervorheben«, each with the thing it hangs over: people walk, and things come and go. */
+  private allMarkers: Array<{ e: Entry; img: Phaser.GameObjects.Image }> = [];
   private showAllMarkers = false;
-  private down: { x: number; y: number; right: boolean; touch: boolean; moved: boolean } | null = null;
+  /** Where the finger or the mouse went down, on the screen: the picture may scroll under it meanwhile. */
+  private down: { sx: number; sy: number; right: boolean; touch: boolean; moved: boolean } | null = null;
   private longPressTimer: Phaser.Time.TimerEvent | null = null;
   private zonesInside = new Set<string>();
   private exitsInside = new Set<string>();
@@ -362,6 +364,8 @@ export class WorldScene extends Phaser.Scene {
     } finally {
       if (ctx.alive) {
         this.busy = false;
+        // Whoever only stayed for the scene (see `scriptRunning`) may go now.
+        this.refreshProps();
         this.updateFocus(true);
       }
     }
@@ -446,6 +450,9 @@ export class WorldScene extends Phaser.Scene {
     if (this.attract) {
       const c = this.room.camera();
       this.cameras.main.centerOn(c.x + c.w / 2, c.y + c.h / 2 - 10);
+    } else {
+      // How far the picture sits above the player depends on the shape of the view: a turned phone asks again.
+      this.cameras.main.setFollowOffset(0, this.followRise());
     }
   }
 
@@ -514,6 +521,8 @@ export class WorldScene extends Phaser.Scene {
     this.refreshSolids(true);
     this.hooks.refresh?.();
     this.app.ui.setStatus(this.room.status(this.app.state));
+    // Things and people may have come or gone: the diamonds are hung up anew.
+    if (this.showAllMarkers) this.toggleMarkers(true);
   }
 
   private refreshTextures(): void {
@@ -597,7 +606,11 @@ export class WorldScene extends Phaser.Scene {
 
   lockInput(lock: boolean): void {
     this.locks = Math.max(0, this.locks + (lock ? 1 : -1));
-    if (lock) this.player.cancelPath('cancelled');
+    if (lock) {
+      this.player.cancelPath('cancelled');
+      // The name of whatever the mouse last pointed at does not stay on screen for the whole scene.
+      this.app.ui.hover(null);
+    }
   }
 
   get inputLocked(): boolean {
@@ -615,21 +628,28 @@ export class WorldScene extends Phaser.Scene {
       if (this.inputLocked) return;
       this.app.audio.unlock();
       const touch = p.wasTouch;
-      this.down = { x: p.worldX, y: p.worldY, right: p.rightButtonDown(), touch, moved: false };
+      this.down = { sx: p.x, sy: p.y, right: p.rightButtonDown(), touch, moved: false };
       this.longPressTimer?.remove();
       if (touch) {
         this.longPressTimer = this.time.delayedCall(LONG_PRESS, () => {
-          if (!this.down || this.down.moved) return;
+          // A finger resting on the picture during a conversation or a scene means nothing.
+          if (!this.down || this.down.moved || this.inputLocked) {
+            if (this.inputLocked) this.down = null;
+            return;
+          }
           const d = this.down;
           this.down = null;
-          this.handleTap(d.x, d.y, true, true);
+          // What is under the finger now, wherever the picture has scrolled to since.
+          const w = this.cameras.main.getWorldPoint(d.sx, d.sy);
+          this.handleTap(w.x, w.y, true, true);
         });
       }
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (this.down && Math.hypot(p.worldX - this.down.x, p.worldY - this.down.y) > 8) this.down.moved = true;
-      if (!p.wasTouch && !this.inputLocked) {
-        const e = this.pickAt(p.worldX, p.worldY, false);
+      // Measured on the screen: while the camera follows the player the world moves under a finger that holds still.
+      if (this.down && Math.hypot(p.x - this.down.sx, p.y - this.down.sy) > 8) this.down.moved = true;
+      if (!p.wasTouch) {
+        const e = this.inputLocked ? null : this.pickAt(p.worldX, p.worldY, false);
         this.app.ui.hover(e?.prop?.interact?.name ?? null);
       }
     });
@@ -883,13 +903,24 @@ export class WorldScene extends Phaser.Scene {
 
   toggleMarkers(on?: boolean): void {
     this.showAllMarkers = on ?? !this.showAllMarkers;
-    for (const m of this.allMarkers) m.destroy();
+    for (const m of this.allMarkers) m.img.destroy();
     this.allMarkers = [];
     if (!this.showAllMarkers) return;
     for (const e of this.entries) {
       if (!this.isInteractive(e)) continue;
       const s = this.markerAt(e);
-      this.allMarkers.push(this.add.image(Math.round(s.sx), Math.round(s.sy), 'ui.marker.small').setOrigin(0.5, 1).setDepth(9400));
+      this.allMarkers.push({ e, img: this.add.image(Math.round(s.sx), Math.round(s.sy), 'ui.marker.small').setOrigin(0.5, 1).setDepth(9400) });
+    }
+  }
+
+  /** The diamonds stay with what they mark. */
+  private followMarkers(): void {
+    for (const m of this.allMarkers) {
+      const da = this.isInteractive(m.e);
+      m.img.setVisible(da);
+      if (!da) continue;
+      const s = this.markerAt(m.e);
+      m.img.setPosition(Math.round(s.sx), Math.round(s.sy));
     }
   }
 
@@ -981,9 +1012,12 @@ export class WorldScene extends Phaser.Scene {
       this.updatePlayerLight();
     }
     for (const a of this.actors.values()) {
+      // Asked every frame: the setting can be switched in the pause menu while they are standing here.
+      a.actor.calm = this.app.settings.reducedMotion;
       a.actor.update(dt);
       this.syncActorEntry(a.entry);
     }
+    if (this.allMarkers.length) this.followMarkers();
     this.refreshSolids();
     this.hooks.update?.(dt, time);
     if (this.attract) this.attractDrift(time);
@@ -1108,12 +1142,18 @@ export class WorldScene extends Phaser.Scene {
     this.entries.push(entry);
     this.actors.set(o.id, { actor, entry, solid: o.solid ?? true, guest: o.guest });
     this.updatePlayerLight();
+    if (this.showAllMarkers) this.toggleMarkers(true);
     return actor;
   }
 
   private makeUsable(entry: Entry, interact: ActorInteract): void {
     entry.prop = { id: entry.id, box: entry.actor!.box, texture: null, interact: { ...interact, points: [], hotspot: { x: 0, y: 0, z: 0 } } };
     this.propEntries.set(entry.id, entry);
+  }
+
+  /** A scene of this room is being told right now. Nobody leaves the room behind its back. */
+  get scriptRunning(): boolean {
+    return this.busy;
   }
 
   /** Someone from the cast stays for a scene, whatever the story state says meanwhile. */
@@ -1150,6 +1190,7 @@ export class WorldScene extends Phaser.Scene {
     this.sorted = this.sorted.filter((e) => e !== a.entry);
     this.propEntries.delete(a.entry.id);
     if (this.focusId === a.entry.id) this.updateFocus(true);
+    if (this.showAllMarkers) this.toggleMarkers(true);
   }
 
   /** Walks an actor along the navigation grid (it keeps out of solids, not out of the player). */

@@ -5,24 +5,55 @@
  */
 
 import { Pix } from '../../../film/raster';
-import { leer, RASTER, SOLL, strahl, type Zelle } from '../../../game/puzzles/k4/raster';
 import { C } from '../../palette';
 
-export const KAMMER = RASTER[RASTER.length - 1];
-const SOLLPLAN = (() => {
-  const p = [...leer(KAMMER)];
-  for (const m of SOLL) p[m.r * KAMMER.w + m.c] = m.art;
-  return p.join('');
+/** A cell of the field: row and column, counted from the top left. */
+export interface Zelle { r: number; c: number }
+
+/** The field as this game sets it up: six by five, as on the old page. Walls and receiver are placed for this game. */
+export const KAMMER: { w: number; h: number; waende: Zelle[]; kern: Zelle; start: Zelle; ausgaenge: Zelle[] } = {
+  w: 6,
+  h: 5,
+  waende: [{ r: 1, c: 2 }, { r: 4, c: 3 }],
+  kern: { r: 3, c: 0 },
+  start: { r: 2, c: 0 },
+  ausgaenge: [{ r: 0, c: 5 }, { r: 2, c: 5 }, { r: 4, c: 5 }],
+};
+/** The four mirrors and the way each of them stands, as the old photo shows them. */
+export const SOLL: ReadonlyArray<Zelle & { art: '/' | '\\' }> = [
+  { r: 2, c: 1, art: '/' },
+  { r: 0, c: 1, art: '/' },
+  { r: 0, c: 4, art: '\\' },
+  { r: 3, c: 4, art: '/' },
+];
+/**
+ * Every cell the beam runs through, from the start to the receiver. The rules are the old page's:
+ * „/“ sends a beam going right upwards and one going down to the left, „\“ the other way round.
+ */
+export const ROUTE: readonly Zelle[] = (() => {
+  const weg: Zelle[] = [];
+  let r = KAMMER.start.r;
+  let c = -1;
+  let dr = 0;
+  let dc = 1;
+  for (let n = 0; n < 64; n++) {
+    r += dr;
+    c += dc;
+    if (r < 0 || c < 0 || r >= KAMMER.h || c >= KAMMER.w || KAMMER.waende.some((q) => q.r === r && q.c === c)) break;
+    weg.push({ r, c });
+    if (KAMMER.kern.r === r && KAMMER.kern.c === c) break;
+    const m = SOLL.find((q) => q.r === r && q.c === c);
+    if (m) [dr, dc] = m.art === '/' ? [-dc, -dr] : [dc, dr];
+  }
+  return weg;
 })();
-/** Every cell the beam runs through tonight, from the start to the receiver. */
-export const ROUTE: readonly Zelle[] = strahl(KAMMER, SOLLPLAN, { seite: 'L', i: KAMMER.start!.r }).weg;
 
 export const FELD = { w: 56, h: 56, x0: 1, y0: 2, p: 9, z: 8 } as const;
 
 const istDa = (l: readonly Zelle[] | undefined, r: number, c: number): boolean => !!l?.some((q) => q.r === r && q.c === c);
 
 /**
- * `spiegel`: the four strokes are on it (they were painted over last night and come back later).
+ * `spiegel`: the four strokes of the mirrors are on it.
  * `strahl`: the way to the receiver is lit, cell after cell, in the red of the old page.
  */
 export function rasterbild(o: { spiegel: boolean; strahl: boolean }): Pix {

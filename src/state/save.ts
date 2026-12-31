@@ -214,7 +214,7 @@ function normalizeChapter4(d: SaveData): SaveData {
   if (k.stichprobe.solved || k.zollstock.solved) f['k4.treffen'] = true;
   if (f['k4.treffen']) f['k4.hinten'] = true;
   if (k.standpunkt.solved || k.zwei.solved) f['k4.zwei'] = true;
-  if (k.raster.solved) f['k4.alle'] = true;
+  if (k.bremsweg.solved) f['k4.alle'] = true;
   if (k.kreuz.solved) f['k4.probe'] = true;
   if (k.leine.solved) f['k4.foto'] = true;
   d.inventory = [];

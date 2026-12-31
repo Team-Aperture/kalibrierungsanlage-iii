@@ -94,6 +94,8 @@ export class UI {
     this.statusEl.append(this.statusBadge);
     this.markerBtn = button('◇', () => this.handlers.markers(), { key: 'Tab', aria: 'Interaktive Objekte hervorheben' });
     this.invBtn = button('Inventar', () => this.handlers.inventory(), { key: 'I', aria: 'Inventar öffnen' });
+    // A click must not leave the focus on these: Space and Enter belong to the thing the player stands at.
+    for (const b of [this.menuBtn, this.markerBtn, this.invBtn]) b.addEventListener('click', () => b.blur());
     this.hud = h('div', { id: 'hud' }, h('div', { class: 'hud-top' }, this.menuBtn, this.statusEl, this.markerBtn, this.invBtn));
     this.goalEl = h('div', { class: 'hud-goal', role: 'status', 'aria-live': 'polite' });
     this.hud.append(this.goalEl);

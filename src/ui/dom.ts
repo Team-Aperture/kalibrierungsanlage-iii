@@ -81,6 +81,7 @@ export function trapFocus(root: HTMLElement): () => void {
   root.addEventListener('keydown', handler);
   return () => {
     root.removeEventListener('keydown', handler);
-    if (prev && document.contains(prev)) prev.focus({ preventScroll: true });
+    // Not back onto a button of the top bar: Space and Enter would press it again instead of using what is in reach.
+    if (prev && document.contains(prev) && !prev.closest('#hud')) prev.focus({ preventScroll: true });
   };
 }

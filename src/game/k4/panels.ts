@@ -11,7 +11,7 @@ import type { Modal } from '../../ui/ui';
 import { girlandePanel } from '../../ui/k4/girlande';
 import { planPanel, type PlanOpts } from '../../ui/k4/plan';
 import { leinePanel } from '../../ui/k4/leine';
-import { rasterPanel } from '../../ui/k4/raster';
+import { bremswegPanel } from '../../ui/k4/bremsweg';
 import { standpunktPanel } from '../../ui/k4/standpunkt';
 import { stichprobePanel } from '../../ui/k4/stichprobe';
 import { versteckPanel } from '../../ui/k4/versteck';
@@ -24,7 +24,7 @@ import { goalFor } from '../goal';
 import { helpTo, showPanel } from '../k1/panels';
 import { BUEHNE, RAEUME } from '../puzzles/k4/standpunkt';
 import type { ScriptCtx } from '../script';
-import { alleDa, spiegelDone, fotografiert, geprobt, getroffen, geurteilt, hintenOffen, kreuzDone, ringDone, zweiteHaelfte } from './story';
+import { alleDa, plaetzeDone, fotografiert, geprobt, getroffen, geurteilt, hintenOffen, kreuzDone, ringDone, zweiteHaelfte } from './story';
 
 // ---------------------------------------------------------------- photos
 
@@ -106,7 +106,7 @@ export function stueckliste(s: GameState): PlanOpts['liste'] {
     { text: 'Vier gelbe Griffe. H1 und HATZZ stehen im Rückgang am Tapeziertisch.', done: s.flag('k4.griffe') },
     { text: `Eine Trittleiter. R-3MI ist im alten Sektor, hinten rechts.${zwei ? '' : ' Die Tür geht auf, sobald Schild und Griffe da sind.'}`, done: s.flag('k4.leiter') },
     { text: `Eine Wand voller Buchstaben. N3-CR0W hängt sie auf der Bühne auf, ganz rechts.${zwei ? '' : ' Auch die ist noch zu.'}`, done: s.flag('k4.wand') },
-    ...(alleDa(s) ? [{ text: 'Die vier Spiegel im Raster. Wo sie sitzen, findet man auf der Bühne heraus, an der Lampe.', done: spiegelDone(s) }] : []),
+    ...(alleDa(s) ? [{ text: 'Alle auf ihren Plätzen, so wie auf dem Foto. Der Boden auf der Bühne ist noch nass.', done: plaetzeDone(s) }] : []),
     ...(geprobt(s)
       ? [
           { text: 'Die Stelle, an der die Kamera stand. Der Bühnenplan dafür hängt am Turm.', done: kreuzDone(s) },
@@ -304,18 +304,18 @@ export function openZwei(c: ScriptCtx): Promise<boolean> {
   );
 }
 
-export function openRaster(c: ScriptCtx): Promise<boolean> {
-  const d = c.state.k4.raster;
+export function openBremsweg(c: ScriptCtx): Promise<boolean> {
+  const d = c.state.k4.bremsweg;
   return board(c, d, (base, solved) =>
-    rasterPanel({
+    bremswegPanel({
       ...base,
       round: d.round,
-      plan: d.plan,
-      proben: d.proben,
-      onChange: (round, plan, proben) => {
+      stand: d.stand,
+      zuege: d.zuege,
+      onChange: (round, stand, zuege) => {
         d.round = round;
-        d.plan = plan;
-        d.proben = proben.slice();
+        d.stand = stand.slice();
+        d.zuege = zuege;
         c.app.persist(true);
       },
       onSolved: solved,

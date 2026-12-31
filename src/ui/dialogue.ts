@@ -188,6 +188,8 @@ export class Dialogue {
     // A new conversation replaces a pending one (never stack two).
     if (this.resolve) this.finish();
     this.queue = lines.slice();
+    // The key that started this conversation (E, Enter, Space) reaches the box as well: it must not skip the first line.
+    this.lastAdvance = performance.now();
     return new Promise((resolve) => {
       this.resolve = resolve;
       this.el.classList.add('show');
