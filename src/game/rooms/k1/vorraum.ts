@@ -133,12 +133,14 @@ const props: PropDef[] = [
       name: 'Oberlicht',
       points: [{ x: 80, y: 30 }],
       hotspot: { x: 80, y: 0, z: 66 },
-      verbs: () => [say('Ein Oberlicht. Das Licht fällt schräg herein und legt ein helles Rechteck auf den Boden. Wer hier durchgeht, geht durchs Licht.')],
+      // It is night outside (Kapitel 1 follows Kapitel 0 at once): the bright pane is a lamp, not the day.
+      verbs: () => [say('Ein Oberlicht. Draußen ist Nacht; das Licht kommt von einer Lampe davor. Es fällt schräg herein und legt ein helles Rechteck auf den Boden. Wer hier durchgeht, geht durchs Licht.')],
     },
   },
-  { id: 'postA', box: box(GATE.postA), texture: () => VRK.postA },
-  { id: 'postB', box: box(GATE.postB), texture: () => VRK.postB },
-  { id: 'lintel', box: box(GATE.lintel), texture: () => VRK.lintel },
+  // The gate frame stands in front of whoever walks through it: `tall` shows the player's outline there.
+  { id: 'postA', box: box(GATE.postA), texture: () => VRK.postA, tall: true },
+  { id: 'postB', box: box(GATE.postB), texture: () => VRK.postB, tall: true },
+  { id: 'lintel', box: box(GATE.lintel), texture: () => VRK.lintel, tall: true },
 ];
 
 export const vorraum = k1Room({
@@ -200,7 +202,8 @@ export const vorraum = k1Room({
     }
     if (offered(c.state) && arrival === 'fromHall' && !c.state.flag('k1.vorraum.back')) {
       c.setFlag('k1.vorraum.back');
-      await c.say(N('Der Hocker steht noch da. Die Thermoskanne ist weg.'));
+      // The stool and its thermos are one fixed picture, and the look at them says so: nothing has been taken away.
+      await c.say(N('Der Hocker steht noch da. Die Thermoskanne auch. Es wartet nur niemand mehr.'));
     }
   },
 });

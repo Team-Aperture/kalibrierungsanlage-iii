@@ -221,7 +221,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   const boardActions = h('div', { class: 'board-actions' });
   const notesEl = spec.notes ? h('div', { class: 'notes' }) : null;
   const bookEl = spec.book ? h('div', { class: 'book' }) : null;
-  const helpBtn = spec.help ? button('', () => revealHelp(), { key: 'H' }) : null;
+  const helpBtn = spec.help ? button('', () => revealHelp(), spec.keys === 'letters' ? {} : { key: 'H' }) : null;
   const closeBtn = button('Schließen', () => !spec.finishing?.() && spec.onClose(), { key: 'Esc' });
   const hitEls = new Map<string, HTMLButtonElement>();
   let hits: Hit[] = [];
@@ -330,8 +330,12 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
       maxW = narrow ? Math.min(window.innerWidth - (spec.exact ? 16 : 32), 640) : Math.min(window.innerWidth * (spec.exact && low ? 0.58 : 0.56), 620);
       if (spec.exact && low) maxH = window.innerHeight - (narrow ? 24 : 44);
       else maxH = narrow ? window.innerHeight * 0.58 : window.innerHeight - 60;
-      // Low screens: sentences sit in a bar at the bottom edge, and the board fits above it.
-      if (!narrow && spec.keys === 'saetze' && window.innerHeight <= 500) maxH -= spec.exact ? 54 : 58;
+      // Low screens: sentences (and the verbs of the adventure) sit in a bar at the bottom edge, and the board fits above it.
+      if (!narrow && (spec.keys === 'saetze' || spec.keys === 'words') && window.innerHeight <= 500) maxH -= spec.keys === 'words' ? 66 : spec.exact ? 54 : 58;
+      // Low screens, buttons under the board („Kurbeln“, the arrows): the board leaves them their rows, so that the
+      // last one is not cut off by the lower edge of the window.
+      const unten = boardActions.childElementCount;
+      if (!narrow && !spec.keys && low && unten) maxH = Math.min(maxH, window.innerHeight - 39 - (unten > 3 ? 62 : Math.ceil(unten / 2) * 52 + 2));
     }
     const k = Math.max(1, Math.floor(Math.min((maxW * dpr) / buf.w, (maxH * dpr) / buf.h)));
     css = k / dpr;
@@ -520,16 +524,23 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     const goal = spec.goal();
     const steps = spec.steps();
     const legend = spec.legend?.() ?? [];
-    const key = [goal, ...steps, ...legend.map((l) => l.text)].join('|');
+    const title = titleOf();
+    // The little pictures of the legend are drawn first: they belong to the round as much as the words do
+    // (the header and the pictures used to stay on the round before when only they changed).
+    const bilder = legend.map((l) => {
+      const lb: Buf = { w: l.w ?? 16, h: l.h ?? 12, d: new Uint8Array((l.w ?? 16) * (l.h ?? 12)).fill(255) };
+      l.icon(lb);
+      return lb;
+    });
+    const key = [title, goal, ...steps, ...legend.map((l, i) => `${l.text}#${bilder[i].d.join('')}`)].join('|');
     if (key === guide) return;
     guide = key;
-    titleEl.textContent = titleOf();
+    titleEl.textContent = title;
     goalEl.replaceChildren(h('b', { text: 'ZIEL' }), h('span', { text: goal }));
     stepsEl.replaceChildren(...steps.map((t) => h('li', { text: t })));
     legendEl.replaceChildren(
-      ...legend.map((l) => {
-        const lb: Buf = { w: l.w ?? 16, h: l.h ?? 12, d: new Uint8Array((l.w ?? 16) * (l.h ?? 12)).fill(255) };
-        l.icon(lb);
+      ...legend.map((l, i) => {
+        const lb = bilder[i];
         const cv = h('canvas', { width: lb.w, height: lb.h, 'aria-hidden': 'true' }) as HTMLCanvasElement;
         cv.style.width = `${lb.w * 2}px`;
         cv.style.height = `${lb.h * 2}px`;
@@ -589,7 +600,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     const n = spec.help.stage();
     helpBox.innerHTML = '';
     helpBox.style.display = n === 0 ? 'none' : '';
-    for (let k = 1; k <= n; k++) helpBox.append(h('div', {}, h('span', { class: 'stage', text: `HILFE ${k}` }), spec.help.text(k)));
+    for (let k = 1; k <= n; k++) helpBox.append(h('div', {}, h('span', { class: 'stage', text: `HILFE ${k}` }), h('span', { class: 'rat', text: spec.help.text(k) })));
     helpBtn.querySelector('span')!.textContent = n >= 3 ? 'Hilfe 3/3' : `Hilfe holen ${n + 1}/3`;
     const had = document.activeElement === helpBtn;
     helpBtn.disabled = n >= 3;
@@ -597,7 +608,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   }
 
   function revealHelp(): void {
-    if (!spec.help || spec.help.stage() >= 3) return;
+    if (!spec.help || spec.help.stage() >= 3 || spec.finishing?.()) return;
     spec.help.reveal();
     renderHelp();
     // On small screens the help box can sit below the fold.
@@ -631,7 +642,11 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
         hitEls.get(hits[0].id)?.focus({ preventScroll: true });
       }
     }
-    if (e.code === 'KeyH') revealHelp();
+    // One stage for one press (a held key used to fetch all three), and not where letters are typed: there H
+    // lies between two of them, and the button on the screen is safer.
+    if (e.code === 'KeyH' && !e.repeat && spec.keys !== 'letters') revealHelp();
+    // A board that takes letters keeps all of them: P must not pause it in the middle of a word.
+    if (spec.keys === 'letters' && /^Key[A-Z]$/.test(e.code) && !e.ctrlKey && !e.metaKey && !e.altKey) e.preventDefault();
     // Letter keys printed on the actions (Enter and Space belong to the focused button).
     const a = spec.actions().find((x) => x.key?.length === 1 && (/\d/.test(x.key) ? e.key === x.key : e.code === `Key${x.key}`));
     if (a && !a.disabled && !e.repeat) a.onClick();

@@ -8,7 +8,7 @@ import * as K from '../../src/game/puzzles/k3/kontrast';
 import * as G from '../../src/game/puzzles/k3/gruft';
 import * as S from '../../src/game/puzzles/k3/spring';
 import * as V from '../../src/game/puzzles/k3/verben';
-import { HEFT, HEFT_VERB } from '../../src/content/k3/knut';
+import { HEFT, HEFT_VERB, LOOK_NOW, NOTHING, NOTHING_NOW, NOTHING_UNTIL, THING } from '../../src/content/k3/knut';
 import * as M from '../../src/game/puzzles/k3/mikro';
 import * as P from '../../src/game/puzzles/k3/passwort';
 import * as Z from '../../src/game/puzzles/k3/zuzweit';
@@ -68,15 +68,25 @@ describe('Rätsel 1: Der Grüne Wald', () => {
     expect(K.validActs(s, ['l'])).toBe(false);
     expect(K.validActs(s, 'uu')).toBe(false);
   });
+
+  it('a long walk is still a walk: wandering about does not cost the saved position', () => {
+    const [s] = K.SCREENS;
+    // Up and down on the meadow, a thousand steps: more than the board used to remember after a reload.
+    const walk = Array.from({ length: 1000 }, (_, i) => (i % 2 ? 'd' : 'u'));
+    expect(K.validActs(s, walk)).toBe(true);
+    expect(K.replay(s, walk)).toEqual(K.startOf(s));
+    expect(K.validActs(s, Array.from({ length: K.MAX_ACTS + 2 }, (_, i) => (i % 2 ? 'd' : 'u')))).toBe(false);
+  });
 });
 
 describe('Rätsel 2: Die ewige Gruft', () => {
   const afraid: Record<string, string> = { ruestung: 'schleim', spinne: 'ruestung', fledermaus: 'spinne', gespenst: 'fledermaus', schleim: 'gespenst' };
   /** Every game that can be played at all: how many end well, in which orders, and the chance of blind luck. */
-  function play(c: G.Crypt): { orders: Set<string>; luck: number } {
+  function play(c: G.Crypt): { orders: Set<string>; luck: number; most: number } {
     const orders = new Set<string>();
+    let most = 0;
     const go = (done: number[], hearts: number, by: string | null): number => {
-      if (done.length === c.rooms.length) return orders.add(done.join()), 1;
+      if (done.length === c.rooms.length) return (most = Math.max(most, hearts)), orders.add(done.join()), 1;
       const near = done.length ? c.rooms.map((_, i) => i).filter((i) => !done.includes(i) && c.doors.some((d) => d.includes(i) && done.includes(d[0] === i ? d[1] : d[0]))) : [c.first];
       const picks = near.flatMap((i) => {
         const { kind, hurt } = c.rooms[i];
@@ -85,7 +95,7 @@ describe('Rätsel 2: Die ewige Gruft', () => {
       });
       return picks.reduce((a, b) => a + b, 0) / picks.length;
     };
-    return { luck: go([], c.hearts, null), orders };
+    return { luck: go([], c.hearts, null), orders, most };
   }
 
   it('can always be won, in very few orders', () => {
@@ -98,6 +108,12 @@ describe('Rätsel 2: Die ewige Gruft', () => {
       expect(all[i].orders.has(way.map(([r]) => r).join()), c.id).toBe(true);
       expect(G.allRaised(c, G.replay(c, way)!)).toBe(true);
     });
+  });
+
+  it('the second help names the most hearts any way leaves: one, one, and two on the lowest floor', () => {
+    const all = G.CRYPTS.map(play);
+    expect(all.map((r) => r.most)).toEqual([1, 1, 2]);
+    expect(G.CRYPTS.map((c) => G.mostHearts(c))).toEqual(all.map((r) => r.most));
   });
 
   it('everybody scares exactly one and is scared of exactly one', () => {
@@ -387,6 +403,39 @@ describe('Rätsel 4: Jedes Verb nur einmal', () => {
     // There are such things in the first two acts (the drawer, the rope, bread for the ferryman).
     expect(V.SCENES[1].deeds.filter((d) => !d.then.some((f) => HEFT.hafen.some((h) => h.fact === f)))).toHaveLength(2);
   });
+
+  it('looks and answers that follow the scene name things and facts the game really has', () => {
+    /** Every fact a deed can bring about, and the scene it belongs to. */
+    const facts = new Map<string, V.Scene>();
+    for (const s of V.SCENES) for (const d of s.deeds) for (const f of d.then) if (!f.startsWith('!')) facts.set(f, s);
+    const has = (s: V.Scene, id: string) => s.things.some((t) => t.id === id) || s.bag.includes(id);
+    for (const [id, [fact, look]] of Object.entries(LOOK_NOW)) {
+      expect(THING[id], id).toBeDefined();
+      expect(facts.has(fact), `${id}: ${fact}`).toBe(true);
+      // The thing is in the scene in which that fact comes about, and the two looks differ.
+      expect(has(facts.get(fact)!, id), `${id}: ${fact}`).toBe(true);
+      expect(look).not.toBe(THING[id].look);
+      expect(look, id).toMatch(/[.!]$/);
+    }
+    for (const [key, until] of Object.entries(NOTHING_UNTIL)) {
+      expect(NOTHING[key], key).toBeDefined();
+      const [verb, to] = key.split(':');
+      expect(V.VERBS, key).toContain(verb);
+      for (const f of until) {
+        expect(facts.has(f), `${key}: ${f}`).toBe(true);
+        expect(has(facts.get(f)!, to), `${key}: ${f}`).toBe(true);
+        // … and the verb is one of that scene, so the answer can really come up there.
+        expect(facts.get(f)!.verbs, key).toContain(verb);
+      }
+    }
+    for (const key of Object.keys(NOTHING_NOW)) expect(NOTHING_UNTIL[key], key).toBeDefined();
+  });
+
+  it('a look tells what the picture shows: every state a step leaves behind has words of its own', () => {
+    // What the board draws differently once it holds (ui/k3/verben.ts), thing by thing.
+    const drawn: Record<string, string> = { schublade: 'lade.offen', faehrmann: 'wach', laterne: 'an', papagei: 'still', bild: 'gesehen', fenster: 'fenster.zu', schrank: 'licht', fass: 'fass.weg', falltuer: 'schloss.auf' };
+    expect(Object.fromEntries(Object.entries(LOOK_NOW).map(([id, [fact]]) => [id, fact]))).toEqual(drawn);
+  });
 });
 
 describe('Rätsel 5: Mikrochaos', () => {
@@ -431,6 +480,27 @@ describe('Rätsel 5: Mikrochaos', () => {
       r.games.forEach((_, i) => expect(i - M.checkpoint(r, i)).toBeLessThan(5));
     }
   });
+
+  it('what the board says about the house rules is true: none goes away within a round, one is gone between two rounds and comes back', () => {
+    for (const r of M.ROUNDS) {
+      // Within a round the list only grows, and no rule comes twice.
+      r.games.forEach((_, i) => {
+        if (i) for (const id of M.rulesAt(r, i - 1)) expect(M.rulesAt(r, i), `${r.id} ${i}`).toContain(id);
+        expect(new Set(M.rulesAt(r, i)).size, `${r.id} ${i}`).toBe(M.rulesAt(r, i).length);
+      });
+      // No rule comes with the first game: whoever goes wrong there starts the round again, and no card says „neu“.
+      expect(M.newRuleAt(r, 0), r.id).toBeNull();
+      expect(M.checkpoint(r, 0), r.id).toBe(0);
+      r.games.forEach((_, i) => i && expect(M.newRuleAt(r, M.checkpoint(r, i)), `${r.id} ${i}`).not.toBeNull());
+    }
+    const [, eins, zwei] = M.ROUNDS;
+    const end = M.rulesAt(eins, eins.games.length - 1);
+    // „Nur zwischen zwei Runden fällt manchmal eine heraus. Sie kommt zuverlässig wieder.“
+    expect(end.filter((id) => !zwei.rules.includes(id))).toEqual(['anders']);
+    expect(zwei.adds.map((a) => a.rule)).toContain('anders');
+    // Everything else the round before ended with is still on the wall.
+    expect(M.rulesAt(M.ROUNDS[0], 3).every((id) => eins.rules.includes(id))).toBe(true);
+  });
 });
 
 describe('Rätsel 6: Passwort', () => {
@@ -465,6 +535,24 @@ describe('Rätsel 6: Passwort', () => {
       expect(P.isDone(p, P.password(p, p.wanted))).toBe(true);
       expect(P.isDone(p, p.rules.map(() => null))).toBe(false);
     }
+  });
+
+  it('what the first help says about each page is true', () => {
+    const steps = (r: P.Rule): number[] => [r.raum, r.herzen, r.federn].filter(Boolean);
+    const [uebung, heft, letzte] = P.PAGES;
+    // Page 1: the first letter is the room, the other two are the hearts and the feathers.
+    expect(uebung.rules.map((r) => [r.raum, r.herzen, r.federn])).toEqual([[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+    // Page 2: „Einer geht rückwärts, einer macht Zweierschritte, und einer hört auf zwei Angaben gleichzeitig.“
+    expect(heft.rules.filter((r) => steps(r).some((w) => w < 0))).toHaveLength(1);
+    expect(heft.rules.filter((r) => steps(r).some((w) => Math.abs(w) === 2))).toHaveLength(1);
+    expect(heft.rules.map((r) => steps(r).length)).toEqual([1, 1, 1, 2]);
+    // Last page: „Hier hören zwei Buchstaben auf zwei Dinge auf einmal, der letzte sogar auf alle drei.“
+    expect(letzte.rules.map((r) => steps(r).length)).toEqual([1, 2, 1, 2, 3]);
+  });
+
+  it('the crow on the screen has what the last entry of the notebook says', () => {
+    // The scene after the board (game/k3/szenen.ts) counts them out: five feathers and a single heart, in the door of room 8.
+    expect(P.PAGES[P.PAGES.length - 1].wanted).toEqual({ raum: 8, herzen: 1, federn: 5 });
   });
 });
 
@@ -534,6 +622,14 @@ describe('Rätsel 7: Zu zweit', () => {
     expect(Z.validGos(s, ['x'])).toBe(false);
   });
 
+  it('a long wait is still a saved position', () => {
+    const [s] = Z.STAGES;
+    // Standing still a thousand times while he waits at his gate: more than the board used to remember after a reload.
+    const wait = Array.from({ length: 1000 }, () => 'w');
+    expect(Z.validGos(s, wait)).toBe(true);
+    expect(Z.validGos(s, Array.from({ length: Z.MAX_GOS + 1 }, () => 'w'))).toBe(false);
+  });
+
   it('the second picture starts locked in: waiting is the only move, and it is enough', () => {
     const s = Z.STAGES[1];
     const d = Z.startOf(s);
@@ -575,6 +671,46 @@ describe('Rätsel 7: Zu zweit', () => {
         }
       }
     expect(called).toBeGreaterThan(100);
+  });
+
+  it('the third help finds the way from the positions it used to call hopeless, and at once', () => {
+    const [, , three, four] = Z.STAGES;
+    // Bild 3: through the gate and three steps into the nook. The way out is as short as it can be.
+    const nook = [...'uurduddrdd'] as Z.Go[];
+    let d = Z.replay(three, nook)!;
+    expect(Z.lost(three, d)).toBe(false);
+    let found = Z.search(three, d, 20_000);
+    expect(found.way).not.toBeNull();
+    expect(Z.isDone(three, Z.replay(three, [...nook, ...found.way!])!)).toBe(true);
+    // And it is a shortest one: the test's own search finds nothing with one step less.
+    expect(shortestFrom(three, d, found.way!.length - 1)).toBeNull();
+    // Bild 3: twelve steps up and down beside the plate, he waits sixteen steps behind. Four steps win.
+    const beside = [...'uurdudddurdudududududu'] as Z.Go[];
+    d = Z.replay(three, beside)!;
+    expect(d.trail.length).toBeGreaterThan(14);
+    found = Z.search(three, d, 20_000);
+    expect(found.way).toHaveLength(4);
+    expect(Z.isDone(three, Z.replay(three, [...beside, ...found.way!])!)).toBe(true);
+    // Bild 4: sixteen steps of the shortest way and one WARTEN too many.
+    const waited = [...Z.solve(four)!.slice(0, 16), 'w'] as Z.Go[];
+    d = Z.replay(four, waited)!;
+    found = Z.search(four, d, 20_000);
+    expect(found.way).not.toBeNull();
+    expect(Z.isDone(four, Z.replay(four, [...waited, ...found.way!])!)).toBe(true);
+    // (The seconds this takes are the test's own search above, not the game's.)
+  }, 30_000);
+
+  it('from the start of every picture the small search of the help finds the way: it may always send back there', () => {
+    for (const s of Z.STAGES) expect(Z.search(s, Z.startOf(s), 5_000).way, s.id).not.toBeNull();
+  });
+
+  it('a search that ran out of budget says so, instead of calling the position hopeless', () => {
+    const five = Z.STAGES[4];
+    const tiny = Z.search(five, Z.startOf(five), 50);
+    expect(tiny.way).toBeNull();
+    expect(tiny.complete).toBe(false);
+    // The same position with the full budget: there is a way, so the small search was not allowed to say no.
+    expect(Z.search(five, Z.startOf(five)).way).toHaveLength(32);
   });
 
   /** The same search as above, from any position of the game. */

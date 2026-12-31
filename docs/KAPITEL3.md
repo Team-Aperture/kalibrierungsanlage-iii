@@ -100,7 +100,7 @@ Die Räume feiern Gattungen, keine bestimmten Spiele. Namen, Figuren, Bilder und
 | 2 Gruft | Rollenspiel mit sehr viel Drama | Die Heldenrolle ist im ersten Raum gestolpert. Du spielst die Totenbeschwörung und hilfst allen wieder auf. |
 | 3 Spielhalle | Hüpfspiel am Automaten | SPRINGINSFELD läuft immer nur geradeaus. |
 | 4 Kulisse | Klick-Abenteuer mit neun Verben | „Knut in der Flaute“, ein Stück in drei Akten. |
-| 5 Mikro | lauter Vier-Sekunden-Spiele | Zwanzig Stück, mit Hausregeln, die nie wieder weggehen. |
+| 5 Mikro | lauter Vier-Sekunden-Spiele | Zwanzig Stück, mit Hausregeln, die sich in jeder Runde ansammeln. |
 | Halle | Automat für zwei | ZU ZWEIT. Fünf Bilder. |
 | Raum 3, hinten links | nie veröffentlicht | **DUNKELPROTOKOLL.** Von R-3MI und V-TGM für den Pausenraum gebaut, aus Versehen gruselig geworden. Freiwillig. |
 
@@ -203,7 +203,7 @@ Drehung am Rad planen, bevor die Batterie dafür bezahlt.
 | Die Insel | ↓ + → ↓ ↑ ← ↑ − − ↑ ← + + ← ↓ ↓ ↓ − − ↓ ↓ ↑ ↑ ↑ ↑ + + ↑ ↑ → → − − → → → + → ↓ |
 
 **2 · Die Gruft.** Spalte/Reihe auf dem Spielplan. Danach läuft immer das zuletzt besiegte Monster mit, außer wo es anders dasteht.
-Die Reihenfolge der Räume ist in jedem Stockwerk die einzige, für die die Herzen reichen.
+In den ersten beiden Stockwerken reichen die Herzen für genau eine Reihenfolge der Räume, im dritten für sieben.
 
 | Stockwerk | Reihenfolge |
 | --- | --- |

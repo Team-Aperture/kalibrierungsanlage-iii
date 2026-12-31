@@ -340,8 +340,10 @@ export class Music {
     const p = PIECES[track];
     const spb = 60 / p.bpm;
     this.out = this.ctx.createGain();
-    this.out.gain.setValueAtTime(0.0001, this.ctx.currentTime);
-    this.out.gain.exponentialRampToValueAtTime(1, this.ctx.currentTime + 1.2);
+    // A short straight fade: rising from −80 dB swallowed the first beat of every piece, and the old piece's
+    // fade-out is the crossfade anyway.
+    this.out.gain.setValueAtTime(0, this.ctx.currentTime);
+    this.out.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 0.25);
     // One soft echo stands in for the room.
     const echo = this.ctx.createDelay(1);
     echo.delayTime.value = Math.min(0.9, spb * 0.75);
@@ -359,7 +361,9 @@ export class Music {
     this.cursor = 0;
     const loopLen = p.beats * spb;
     const pump = () => {
-      const until = this.ctx.currentTime + 0.6;
+      // Two seconds ahead: the notes are fixed, and a busy main thread (a room being drawn in the background,
+      // a slow phone) used to make the tune drop every note it was late for.
+      const until = this.ctx.currentTime + 2;
       for (;;) {
         const n = this.queue[this.cursor];
         const at = this.t0 + this.loops * loopLen + n.at;
@@ -384,9 +388,10 @@ export class Music {
     if (!o) return;
     const t = this.ctx.currentTime;
     o.gain.cancelScheduledValues(t);
-    o.gain.setValueAtTime(Math.max(0.0001, o.gain.value), t);
-    o.gain.exponentialRampToValueAtTime(0.0001, t + fade);
-    window.setTimeout(() => o.disconnect(), fade * 1000 + 1500);
+    o.gain.setValueAtTime(o.gain.value, t);
+    o.gain.setTargetAtTime(0, t, fade / 4);
+    // (Notes are scheduled up to two seconds ahead; by then the piece is far below hearing.)
+    window.setTimeout(() => o.disconnect(), fade * 1000 + 3000);
   }
 
   private voice(v: Voice, note: number, t: number, len: number, vol: number): void {

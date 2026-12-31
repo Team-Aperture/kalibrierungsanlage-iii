@@ -43,7 +43,7 @@ Nine walkable places: Schleuse 0-2 (reused from Kapitel 0 with a new opening), V
 ### West wing · Doppelblick (Schrägmagazin, Rücksteg)
 
 - Inspect the rack: a front mounting shoe is missing (bay 2, front row).
-- Optional but useful: go into the **Rücksteg** with Z0TTL-77, inspect the welded cable guide behind bay 5 (third row) and mark it with chalk. Open the latch: it becomes a shortcut to the hall.
+- Optional but useful: go into the **Rücksteg**, inspect the welded cable guide behind bay 5 (third row) and have it marked with chalk: Z0TTL-77 does it if there, otherwise you take the chalk from the crate by the door and draw the cross yourself. Open the latch: it becomes a shortcut to the hall.
 - Use the eyepiece. Two rehearsals come first (or skip them): one hook where a beam from the left crosses one from the right, then two hooks with a missing holder that rules out one of two answers. Then place four handles and pull.
 - **Solution**: bay 1 row 2, bay 3 row 1, bay 4 row 3, bay 4 row 4 (`(1,1) (3,0) (4,2) (4,3)` in the brief's notation). Handles only fit where two beams cross; both rings and notches count along as you place them. A wrong set says which hook is missing or blocked; handles stay where they are.
 - The slats rise one after another and a band of warm light crosses the hall. If the desk was already delivered, its bell catches the light.

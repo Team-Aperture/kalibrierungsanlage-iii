@@ -91,7 +91,9 @@ export function replay(s: Screen, acts: readonly Act[]): Pos | null {
   return p;
 }
 
-export function validActs(s: Screen, v: unknown, max = 600): v is Act[] {
+/** Far more than anybody walks on one screen: a list that was merely long used to be thrown away after a reload. */
+export const MAX_ACTS = 5000;
+export function validActs(s: Screen, v: unknown, max = MAX_ACTS): v is Act[] {
   return Array.isArray(v) && v.length <= max && v.every((a) => ACTS.includes(a as Act)) && replay(s, v as Act[]) !== null;
 }
 

@@ -31,6 +31,9 @@ export function zollstockPanel(o: ZollstockOpts): PixelPanel {
   let doneAt = 0;
   /** The joint that is moving right now. */
   let dreht: { i: number; at: number } | null = null;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
 
   const s = () => STOECKE[round];
   const zuBreit = () => breite(s(), f).w - s().etui;
@@ -136,27 +139,29 @@ export function zollstockPanel(o: ZollstockOpts): PixelPanel {
     dreht = o.reducedMotion ? null : { i, at: performance.now() };
     o.sfx(f[i] ? 'klack' : 'ratchet', { volume: 0.5 });
     o.onChange(round, [...f]);
-    if (passt(s(), f)) {
-      done = true;
-      doneAt = performance.now();
-      window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 350);
-      window.setTimeout(
-        () => {
-          if (round === STOECKE.length - 1) {
-            o.onSolved();
-            return;
-          }
-          round++;
-          help.fresh();
-          f = anfang(s());
-          done = false;
-          o.onChange(round, [...f]);
-          panel.update();
-        },
-        o.reducedMotion ? 1100 : 1900,
-      );
-    }
+    if (passt(s(), f)) finish();
     panel.update();
+  }
+
+  function finish(): void {
+    done = true;
+    doneAt = performance.now();
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), 350);
+    spaeter(
+      () => {
+        if (round === STOECKE.length - 1) {
+          o.onSolved();
+          return;
+        }
+        round++;
+        help.fresh();
+        f = anfang(s());
+        done = false;
+        o.onChange(round, [...f]);
+        panel.update();
+      },
+      o.reducedMotion ? 1100 : 1900,
+    );
   }
 
   function helpText(stage: number): string {
@@ -200,7 +205,10 @@ export function zollstockPanel(o: ZollstockOpts): PixelPanel {
       'Du siehst ihn von der Seite: Jedes Glied liegt eine Lage tiefer als das davor. Die Zahl ist seine Länge.',
       'Mit den Nummern klappst du ein Gelenk um. Zugeklappt läuft das nächste Glied zurück, ausgestreckt läuft es weiter.',
       'Alles, was links oder rechts aus dem grünen Etui guckt, ist rot.',
-      'Probieren musst du nicht: Das längste Glied füllt das Etui fast allein aus. Von ihm aus ergibt sich ein Gelenk nach dem anderen.',
+      // On the last ruler one joint (the fourth) fits both ways for a while: there it takes a look ahead.
+      round === 2
+        ? 'Das längste Glied füllt das Etui fast allein aus. Von ihm aus ergibt sich fast jedes Gelenk. Nur an einer Stelle musst du ein paar Glieder vorausdenken.'
+        : 'Probieren musst du nicht: Das längste Glied füllt das Etui fast allein aus. Von ihm aus ergibt sich ein Gelenk nach dem anderen.',
     ],
     legend: () => [
       { icon: (b) => (disc(b, 7, 6, 5, C.VOID), disc(b, 7, 6, 4, C.S9)), text: 'zugeklappt: Das nächste Glied läuft zurück.' },
@@ -248,5 +256,16 @@ export function zollstockPanel(o: ZollstockOpts): PixelPanel {
     animated: () => !!dreht || (done && !o.reducedMotion),
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
+  // Closed or reloaded in the beat after the last joint was folded: it fits already, so it goes on from there.
+  if (passt(s(), f)) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

@@ -179,7 +179,10 @@ function prueferStage(s: GameState): Stage {
         id: 'k4.pr.buehne',
         scenes: [
           [
-            PR('„Dort oben auf dem Turm soll ich gesessen haben. Ich habe es vorhin ausprobiert. Es ist erstaunlich bequem.“', 'MOMENT'),
+            // Once the camera's place is found he sits up there himself, and says so.
+            s.flag('k4.kreuz')
+              ? PR('„Hier oben auf dem Turm soll ich gesessen haben. Es ist erstaunlich bequem.“', 'MOMENT')
+              : PR('„Dort oben auf dem Turm soll ich gesessen haben. Ich habe es vorhin ausprobiert. Es ist erstaunlich bequem.“', 'MOMENT'),
             ME('„Und? Kommt die Erinnerung?“'),
             PR('„Nein. Aber in dem Brett ist eine Kuhle. Als hätte dort schon jemand lange gewartet.“', 'WARUM?'),
             ME('„Vielleicht ist die Kuhle auch nur zu früh.“'),
@@ -576,7 +579,7 @@ function zottlStage(s: GameState): Stage {
             id: 'k4.zo.schild',
             scenes: [
               [
-                ZO('„Guck, da: VORSICH! Das T ist um die Ecke! Man muss nur zwei Schritte gehen, dann hat man’s! Eigentlich ist das ein Schild zum Mitmachen!“', 'grin'),
+                ZO('„Guck, da: VORSICH! Das T ist eine Zeile tiefer gerutscht! Man muss nur weiterlesen, dann hat man’s! Eigentlich ist das ein Schild zum Mitmachen!“', 'grin'),
                 ME('„Und das da? OHA?“'),
                 ZO('„Das hat keiner bestellt. Da war einfach ein Oha-Tag.“', 'soft'),
               ],

@@ -8,6 +8,7 @@ import { fits, isSolved, isStuck, load, NETS, orders, toggle } from '../../game/
 import { bevel, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { big, bigC, helpOf, type BoardOpts } from '../k2/draw';
 import { sprite } from '../k3/draw';
+import { boardTimers } from './draw';
 
 const W = 206;
 const H = 160;
@@ -31,6 +32,8 @@ const ICONS: Record<string, string[]> = {
 const TINT: Record<string, number> = { kaffee: C.SALMON, radio: C.OCHRE, kolben: C.S9, schott: C.PEACH, messwerk: C.MINT, licht: C.AMBER, lampe: C.AMBER, heizung: C.SALMON, gong: C.MINT };
 
 export interface KaffeeOpts extends BoardOpts {
+  /** „Bildschirmflackern“: with it off, the row of units does not blink after a start that failed. */
+  flicker: boolean;
   round: number;
   on: number[];
   onChange: (round: number, on: number[]) => void;
@@ -43,6 +46,8 @@ export function kaffeePanel(o: KaffeeOpts): PixelPanel {
   let done = false;
   /** What the net has just been through: a start that worked, or one that did not. */
   let act: { dev: number; at: number; ok: boolean; before: number } | null = null;
+  /** The beat after the last switch: its timers stop with the board (see boardTimers). */
+  const uhr = boardTimers();
 
   const net = () => NETS[round];
   const card = (i: number) => ({ x: 3 + (i % 3) * CARD_W, y: (round === 0 ? TOP + 26 : TOP) + Math.floor(i / 3) * CARD_H });
@@ -81,7 +86,7 @@ export function kaffeePanel(o: KaffeeOpts): PixelPanel {
       rect(b, x, y, cw - 1, hh, C.VOID);
       const i = owner[k];
       if (failing) {
-        const blink = o.reducedMotion || Math.floor(age / 120) % 2 === 0;
+        const blink = o.reducedMotion || !o.flicker || Math.floor(age / 120) % 2 === 0;
         rect(b, x + 1, y + 1, cw - 3, hh - 2, blink ? C.RED : C.RED_D);
       } else if (i !== undefined) {
         const c = TINT[devices[i].id];
@@ -177,8 +182,8 @@ export function kaffeePanel(o: KaffeeOpts): PixelPanel {
 
   function finish(): void {
     done = true;
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 0 : 700);
-    window.setTimeout(
+    uhr.later(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 0 : 700);
+    uhr.later(
       () => {
         if (round === NETS.length - 1) {
           o.onSolved();
@@ -207,7 +212,8 @@ export function kaffeePanel(o: KaffeeOpts): PixelPanel {
       const d = n.devices[act.dev];
       out.push([`${d.name} bleibt aus: ${act.before} + ${d.start} = ${act.before + d.start}, der Notstrom schafft nur ${n.power}.`, 'err']);
     }
-    out.push(on.length ? `Es läuft: ${list()}. Zusammen ${used} von ${n.power}, frei sind ${n.power - used}.` : `Noch ist alles aus. Alle ${n.power} Einheiten sind frei.`);
+    const frei = n.power - used;
+    out.push(on.length ? `${on.length === 1 ? 'Es läuft' : 'Es laufen'}: ${list()}. Zusammen ${used} von ${n.power}, frei ${frei === 1 ? 'ist' : 'sind'} ${frei}.` : `Noch ist alles aus. Alle ${n.power} Einheiten sind frei.`);
     if (isStuck(n, on)) out.push(['So geht kein Gerät mehr an. Schalt etwas aus und versuch eine andere Reihenfolge.', 'err']);
     return out;
   }
@@ -260,5 +266,12 @@ export function kaffeePanel(o: KaffeeOpts): PixelPanel {
     animated: () => !!act && now() - act.at < 1700,
     finishing: () => done,
   });
+  uhr.bind(panel);
+  // Saved in the beat between the last switch and its booking (a reload just then): everything runs already. The
+  // board goes on from there instead of standing open with nothing left to switch.
+  if (isSolved(net(), on)) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

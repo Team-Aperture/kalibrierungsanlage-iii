@@ -85,6 +85,9 @@ export function normalizeChapter0(d: SaveData): void {
     if (has) d.inventory.push(item);
   };
   const had = (item: 'sicherung' | 'kurbel') => d.inventory.includes(item);
+  // Nobody signs here without having read the file first. A signature without it was given at the desk in Kapitel 1
+  // while this chapter was being played again: it is not this slot's, and it would end the chapter by itself.
+  if (d.chapter === 0 && !d.chapterComplete && k.eintrag !== null && !f['k0.akte']) k.eintrag = null;
   // From the far end of the chapter back to its beginning.
   if (f['signal.started'] || f['signal.done'] || f['k0.akte'] || k.eintrag !== null || k.welle.solved) f['crank.used'] = true;
   if (f['crank.used']) {

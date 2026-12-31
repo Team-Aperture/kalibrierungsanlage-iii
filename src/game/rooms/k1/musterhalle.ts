@@ -31,7 +31,7 @@ import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef, Verb } from '../types';
 import { benchDone, bothWings, box, eastDone, gunAt, k1, k1Room, liveDone, look, met, offered, rect, reiheDone, say, top, westDone } from './common';
 
-const anim = { shutter: null as number | null, button: false, flag: false, light: null as string | null };
+const anim = { shutter: null as number | null, button: false, flag: false, light: null as string | null, heart: false };
 
 const shutterFrame = (s: GameState) => anim.shutter ?? (westDone(s) ? SHUTTER_FRAMES : 0);
 const boothState = (s: GameState) => (reiheDone(s) ? 'birds' : eastDone(s) ? 'desk' : 'empty');
@@ -72,7 +72,8 @@ async function pressButton(c: ScriptCtx): Promise<void> {
   c.setFlag('k1.button');
   if (first) {
     await c.say(
-      N(from === 'east' ? 'Ganz leise, von weit her aus dem Osten: ein kleines, mechanisches Ding.' : 'Ein Ding. Diesmal nicht von weit her, sondern von hinter der Scheibe.'),
+      // The very first press: there was no earlier Ding to compare it with.
+      N(from === 'east' ? 'Ganz leise, von weit her aus dem Osten: ein kleines, mechanisches Ding.' : 'Ein Ding, gleich hinter der Scheibe.'),
       N('Hinter dem runden Fenster hebt sich eine Messingfahne.'),
     );
   } else {
@@ -82,7 +83,8 @@ async function pressButton(c: ScriptCtx): Promise<void> {
   c.sfx('tink', { volume: 0.4 });
   anim.flag = false;
   c.refresh();
-  if (first) await c.say(N('Eine kleine Feder klappt die Fahne wieder herunter. Die Kabine bleibt leer.'));
+  // Once the birds are upstairs the booth is not empty any more (see the look at the booth).
+  if (first) await c.say(N(`Eine kleine Feder klappt die Fahne wieder herunter. ${reiheDone(s) ? 'Auf der Fensterbank winkt ein Pinguin.' : 'Die Kabine bleibt leer.'}`));
 }
 
 function buttonLook(s: GameState): string {
@@ -126,6 +128,10 @@ async function reunion(c: ScriptCtx): Promise<void> {
     await c.say(
       RM('„… Hiii.“', 'nervous'),
       N('R-3MI hält einen Zettel in der Hand. Darauf steht nur ein Wort: HIII. Er faltet ihn einmal zusammen, dann noch einmal.'),
+    );
+    // Folded twice and put away: the pose with the note, held since the rehearsal, ends here.
+    c.actor('r3mi')?.play('idle');
+    await c.say(
       VT('“He had a whole speech.”', 'Er hatte eine ganze Rede vorbereitet.', 'amused'),
       RM('„Ich bin noch bei der Überschrift.“', 'nervous'),
     );
@@ -243,9 +249,11 @@ async function reunion(c: ScriptCtx): Promise<void> {
     c.persist();
     void c.move('r3mi', R3MI_SPOT.x, R3MI_SPOT.y, 'sw');
     void c.move('vtgm', VTGM_SPOT.x, VTGM_SPOT.y, 'sw');
-    c.move('gun', 6, 123).then(() => c.removeActor('gun'));
+    const gunOff = c.move('gun', 6, 123).then(() => c.removeActor('gun'));
     await c.move('zottl', 6, 128);
     c.removeActor('zottl');
+    // The scene ends only when both are through the door: its end takes away whoever the story has moved on.
+    await gunOff;
     c.app.ui.setStatus(musterhalle.status(s));
     await c.followPlayer(rm ? 200 : 600);
   });
@@ -267,40 +275,61 @@ async function talkHosts(c: ScriptCtx, who: 'r3mi' | 'vtgm'): Promise<void> {
 const cubeShown = (id: string) => (s: GameState): string | null => {
   const both = bothWings(s);
   const one = westDone(s) !== eastDone(s);
+  // `anim.heart`: finished before the player's eyes, a moment before it is saved (see heartCube).
+  const painted = s.flag('k1.heart.done') || anim.heart;
   if (id === 'smile') return !both ? MHK.cube('smile') : null;
   if (id === 'smileNear') return both ? MHK.cube('smileNear') : null;
-  if (id === 'heart') return one && !s.flag('k1.heart.done') ? MHK.cube('heartHalf') : both || s.flag('k1.heart.done') ? MHK.cube('heart') : null;
+  if (id === 'heart') return one && !painted ? MHK.cube('heartHalf') : both || painted ? MHK.cube('heart') : null;
   return null;
 };
+
+/** Where one stands to look at the heart, and where Z0TTL-77 stops beside the cube: 18 wu apart. */
+const HEART_POINT = { x: 308, y: 252 };
+const HEART_VISIT = { x: 326, y: 252 };
+/** Z0TTL-77 comes and goes through the gate to the Rangierboden. */
+const EAST_GATE = { x: MH.L - 6, y: 144 };
 
 async function heartCube(c: ScriptCtx): Promise<void> {
   const s = c.state;
   s.setFlag('k1.graffiti.2');
-  if (bothWings(s) || s.flag('k1.heart.done')) {
-    await c.say(bothWings(s) ? 'Zwei Würfel, eng aneinandergeschoben. Auf dem einen ein Herz, auf dem anderen das schiefe Lächeln. Sie sehen zufrieden aus.' : 'Ein frisch gemaltes Herz auf einem Werkswürfel. Fertig.');
+  if (bothWings(s)) {
+    await c.say('Zwei Würfel, eng aneinandergeschoben. Auf dem einen ein Herz, auf dem anderen das schiefe Lächeln. Sie sehen zufrieden aus.');
     return;
   }
-  await c.say(N('Ein Herz, halb gemalt. Die Linie hört mitten im Bogen auf, als wäre jemand gerade weggerufen worden.'));
-  if (s.flag('k1.kappe.offered')) return;
-  c.setFlag('k1.kappe.offered');
+  const painted = s.flag('k1.heart.done');
+  await c.say(painted ? 'Ein frisch gemaltes Herz auf einem Werkswürfel. Fertig.' : N('Ein Herz, halb gemalt. Die Linie hört mitten im Bogen auf, als wäre jemand gerade weggerufen worden.'));
+  // Z0TTL-77's visit is over once the cap has changed hands, and only then is anything of it saved: a game
+  // closed in the middle of it (and an older save that lost the cap that way) gets the visit again.
+  if (s.has('kappe')) return;
   await c.cutscene(async () => {
-    const z = c.addActor({ id: 'zottl.visit', kind: 'zottl', x: 330, y: 200, facing: 'sw', solid: false });
-    await c.move('zottl.visit', 306, 252, 'nw');
-    void z;
-    await c.say(ZO('„Oh. Das bin ich gerade.“', 'sorry'));
-    await c.act('zottl.visit', 'draw');
-    c.setFlag('k1.heart.done');
-    c.sfx('tink', { volume: 0.4 });
+    // Exactly onto the spot in front of the heart, so that Z0TTL-77 never ends up standing inside the player.
+    await c.walkTo(HEART_POINT.x, HEART_POINT.y);
+    c.scene.player.faceTowards(HEART_POINT.x, CUBE_SPOTS.heart[4]);
+    c.addActor({ id: 'zottl.visit', kind: 'zottl', x: EAST_GATE.x, y: EAST_GATE.y, facing: 'sw', solid: false });
+    await c.move('zottl.visit', HEART_VISIT.x, HEART_VISIT.y, 'nw');
+    if (!painted) {
+      await c.say(ZO('„Oh. Das bin ich gerade.“', 'sorry'));
+      await c.act('zottl.visit', 'draw');
+      // The finished heart shows at once; it is saved together with the cap.
+      anim.heart = true;
+      c.refresh();
+      c.sfx('tink', { volume: 0.4 });
+    }
     await c.act('zottl.visit', 'offer', true);
     await c.say(ZO('„Willst du auch mal?“'), N('Z0TTL-77 hält dir feierlich etwas hin. Es ist die Kappe. Nur die Kappe.'));
+    s.setFlag('k1.heart.done');
+    s.setFlag('k1.kappe.offered');
     c.give('kappe');
+    // The cap has changed hands: the held-out arm goes down again.
+    c.actor('zottl.visit')?.play('idle');
     await c.say(ZO('„Den Rest brauch ich noch.“', 'grin'));
-    await c.move('zottl.visit', 340, 200);
+    await c.move('zottl.visit', EAST_GATE.x, EAST_GATE.y);
     c.removeActor('zottl.visit');
   });
 }
 
-const looks: Array<{ id: string; name: string; b: [number, number, number, number, number, number]; at: { x: number; y: number }; text: (s: GameState) => string }> = [
+type B6 = [number, number, number, number, number, number];
+const looks: Array<{ id: string; name: string; b: B6; /** A smaller volume to point at (default: all of `b`). */ pick?: B6; at: { x: number; y: number }; text: (s: GameState) => string }> = [
   {
     id: 'hook',
     name: 'Garderobenhaken',
@@ -313,12 +342,16 @@ const looks: Array<{ id: string; name: string; b: [number, number, number, numbe
     name: 'Hohe Fenster',
     b: [MH.highWindows.x0, -2, MH.highWindows.z0, MH.highWindows.x1, 0, MH.highWindows.z1],
     at: { x: 66, y: 40 },
-    text: () => 'Ganz oben ein Streifen Fenster. Tageslicht fällt herein und malt einen hellen Balken in den Staub.',
+    // Kapitel 1 plays on a November night: what comes in up there is lamp light, and nobody can look out yet.
+    text: () => 'Ganz oben ein Streifen Fenster, zu hoch zum Hinaussehen. Draußen ist Nacht. Nur eine Lampe scheint herein und malt einen hellen Balken in den Staub.',
   },
   {
     id: 'demo',
     name: 'Vorführboden',
     b: [MH.demo.x0, MH.demo.y0, 0, MH.demo.x1, MH.demo.y1, 1],
+    // Only a piece of its southern border answers, next to where one stands to look at it: the tiles
+    // themselves are floor to walk on (a third of the hall used to mean "look at the floor").
+    pick: [168, MH.demo.y1 - 7, 0, 216, MH.demo.y1 + 3, 1],
     at: { x: 192, y: 226 },
     text: (s) =>
       westDone(s)
@@ -348,7 +381,7 @@ const props: PropDef[] = [
         look(async (c) => {
           const s = c.state;
           if (!westDone(s)) return c.say('Das Kabinenfenster ist von innen mit Lamellen verschlossen. Durch einen Spalt sieht man nur Dunkel.');
-          if (reiheDone(s)) return c.say('Hinter der Scheibe: das Pult, und auf der Fensterbank sechs kleine Pinguine in einer Reihe. Einer winkt. Vermutlich ein Federwerk.');
+          if (reiheDone(s)) return c.say(liveDone(s) ? 'Hinter der Scheibe: das Pult, auf der Fensterbank fünf kleine Pinguine in einer Reihe, und der sechste oben auf dem Pult. Er winkt. Vermutlich ein Federwerk.' : 'Hinter der Scheibe: das Pult, und auf der Fensterbank sechs kleine Pinguine in einer Reihe. Einer winkt. Vermutlich ein Federwerk.');
           if (eastDone(s)) return c.say('Hinter der Scheibe steht jetzt das Pult. Auf ihm eine kleine Messingglocke. Der Platz dahinter ist leer. Noch.');
           return c.say('Warmes Licht fällt durch die Scheibe. Dahinter: eine leere Montageschiene, wo ein Pult hingehört. Die Kabine wartet.');
         }),
@@ -426,10 +459,11 @@ const props: PropDef[] = [
     box: box(CRATES_BOX),
     texture: () => MHK.crates,
     interact: {
-      name: 'Kisten',
+      name: 'Kiste',
       points: [{ x: 272, y: 250 }],
       hotspot: top(CRATES_BOX),
-      verbs: () => [say('Kisten mit der Aufschrift MUSTER · NICHT STAPELN. Sie sind gestapelt.')],
+      // One crate, as the picture shows it, with the lettering that is painted on it.
+      verbs: () => [say('Eine Holzkiste mit der Aufschrift ANLIEFERUNG. Angeliefert ist sie. Abgeholt hat sie nie jemand.')],
     },
   },
   {
@@ -451,7 +485,7 @@ const props: PropDef[] = [
             await c.say(westDone(c.state) ? 'Du sitzt einen Moment im warmen Licht. Niemand will etwas von dir.' : 'Du sitzt einen Moment. Die Halle summt. Niemand will etwas von dir.');
           },
         },
-        say('Eine Besucherbank. Die Sitzfläche ist blank gewetzt.'),
+        look(async (c) => c.say('Eine Besucherbank. Die Sitzfläche ist blank gewetzt.'), false),
       ],
     },
   },
@@ -486,12 +520,13 @@ const props: PropDef[] = [
       box: box(l.b),
       texture: null,
       embedded: true,
-      interact: { name: l.name, points: [l.at], hotspot: top(l.b, 2), verbs: () => [look(async (c) => c.say(l.text(c.state)))] },
+      interact: { name: l.name, points: [l.at], hotspot: top(l.pick ?? l.b, 2), pick: l.pick && box(l.pick), verbs: () => [look(async (c) => c.say(l.text(c.state)))] },
     }),
   ),
-  { id: 'postA', box: box(GATE.postA), texture: () => MHK.postA },
-  { id: 'postB', box: box(GATE.postB), texture: () => MHK.postB },
-  { id: 'lintel', box: box(GATE.lintel), texture: () => MHK.lintel },
+  // The gate frame stands in front of whoever walks through it: `tall` shows the player's outline there.
+  { id: 'postA', box: box(GATE.postA), texture: () => MHK.postA, tall: true },
+  { id: 'postB', box: box(GATE.postB), texture: () => MHK.postB, tall: true },
+  { id: 'lintel', box: box(GATE.lintel), texture: () => MHK.lintel, tall: true },
 ];
 void HALL_CUBES;
 
@@ -589,7 +624,14 @@ export const musterhalle = k1Room({
     },
     { exit: 'lack', name: 'Lacknische 77', box: [MH.doors.lack.x0, -2, 0, MH.doors.lack.x1, 0, MH.doors.lack.h], hotspot: { x: 36, y: 0, z: 50 }, look: 'LACKNISCHE 77. Aus dem Türspalt riecht es nach Lösungsmittel und guter Laune.' },
     { exit: 'post', name: 'Hauspost', box: [MH.doors.post.x0, -2, 0, MH.doors.post.x1, 0, MH.doors.post.h], hotspot: { x: 319, y: 0, z: 54 }, look: (s) => (bothWings(s) ? 'HAUSPOST. Dahinter rattert die Hängebahn.' : 'HAUSPOST. Dahinter ist es still.') },
-    { exit: 'rangier', name: 'Rangierboden', box: [MH.L - 4, MH.gate.y0, 0, MH.L, MH.gate.y1, MH.gate.h], hotspot: { x: MH.L, y: 144, z: 76 }, look: (s) => (eastDone(s) ? 'Das große Tor zum Rangierboden. Der Lastenaufzug ist oben.' : 'Das große Tor zum Rangierboden. Von dort kam das Ding.') },
+    {
+      exit: 'rangier',
+      name: 'Rangierboden',
+      box: [MH.L - 4, MH.gate.y0, 0, MH.L, MH.gate.y1, MH.gate.h],
+      hotspot: { x: MH.L, y: 144, z: 76 },
+      // "Das Ding" only for whoever has pressed the button while the bell still stood over there.
+      look: (s) => (eastDone(s) ? 'Das große Tor zum Rangierboden. Das Pult ist oben angekommen.' : s.flag('k1.button') ? 'Das große Tor zum Rangierboden. Von dort kam das Ding.' : 'Das große Tor zum Rangierboden. Dahinter brummt der Boden.'),
+    },
   ],
   status: (s) => `SEKTOR 1 · MUSTERHALLE · FENSTER: ${westDone(s) ? 'OFFEN' : 'ZU'} · PULT: ${eastDone(s) ? 'IN DER KABINE' : 'FEHLT'}`,
   lightingKey: (s) => anim.light ?? (westDone(s) && (s.flag('k1.shutter.seen') || anim.shutter === null) ? 'open' : 'closed'),
@@ -645,6 +687,7 @@ export const musterhalle = k1Room({
     anim.button = false;
     anim.flag = false;
     anim.light = null;
+    anim.heart = false;
     if (westDone(c.state) && !c.state.flag('k1.shutter.seen')) {
       anim.shutter = 0;
       c.scene.overrideLight = 'closed';

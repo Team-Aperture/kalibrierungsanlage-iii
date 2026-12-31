@@ -84,8 +84,11 @@ function look(d: Dark): Dark {
 /** Steps between the two, along the corridors. */
 export const gap = (d: Dark): number => distances(d.x, d.y)[d.vy * SIZE + d.vx];
 
-/** Steps from every cell to (x, y). */
-export function distances(x: number, y: number): number[] {
+/** Steps from every cell to (x, y). The corridors never change, so each cell is counted out once and kept. */
+const FAR = new Map<number, readonly number[]>();
+export function distances(x: number, y: number): readonly number[] {
+  const known = FAR.get(y * SIZE + x);
+  if (known) return known;
   const out = new Array<number>(SIZE * SIZE).fill(Infinity);
   out[y * SIZE + x] = 0;
   const queue = [y * SIZE + x];
@@ -97,14 +100,24 @@ export function distances(x: number, y: number): number[] {
       out[Y * SIZE + X] = out[c] + 1;
       queue.push(Y * SIZE + X);
     }
+  FAR.set(y * SIZE + x, out);
   return out;
 }
 
 export type Happening = 'wand' | 'blatt' | 'erwischt' | 'unterschrieben' | null;
 
 export function act(d: Dark, a: Act): { d: Dark; what: Happening } {
+  const r = move(d, a);
+  return r.d === d ? r : { d: look(r.d), what: r.what };
+}
+
+/**
+ * The rules of one step, without what the player remembers having seen. A search for a safe way takes
+ * thousands of steps and needs nothing else: the memory would be copied for every one of them.
+ */
+function move(d: Dark, a: Act): { d: Dark; what: Happening } {
   if (d.signed || d.caught) return { d, what: null };
-  if (a === 'links' || a === 'rechts') return { d: look({ ...d, dir: ((d.dir + (a === 'links' ? 3 : 1)) % 4) as Facing }), what: null };
+  if (a === 'links' || a === 'rechts') return { d: { ...d, dir: ((d.dir + (a === 'links' ? 3 : 1)) % 4) as Facing }, what: null };
   let { x, y } = d;
   if (a === 'vor') {
     const [dx, dy] = AHEAD[d.dir];
@@ -141,7 +154,7 @@ export function act(d: Dark, a: Act): { d: Dark; what: Happening } {
       what = 'erwischt';
     }
   }
-  return { d: look({ ...d, x, y, pages, vx, vy, visits, signed, caught, steps }), what };
+  return { d: { ...d, x, y, pages, vx, vy, visits, signed, caught, steps }, what };
 }
 
 /** A walk in compass directions (0 north … 3 west, 4 = stand still) that ends in a signature without ever being caught, or null. */
@@ -156,7 +169,7 @@ export function safeWalk(from: Dark): number[] | null {
     const next: typeof layer = [];
     for (const n of layer)
       for (let go = 0; go < 5; go++) {
-        const r = go === 4 ? act(n.d, 'warten') : act({ ...n.d, dir: go as Facing }, 'vor');
+        const r = go === 4 ? move(n.d, 'warten') : move({ ...n.d, dir: go as Facing }, 'vor');
         if (r.what === 'wand' || r.d.caught) continue;
         const e = { d: r.d, prev: n, go };
         if (r.d.signed) {

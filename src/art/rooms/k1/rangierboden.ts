@@ -104,7 +104,8 @@ const backShader: Shader = (f) => {
     return true;
   }
   if (sign(f, 'LADELUKE REGIE', h.x0 + 2, h.z1 + 12, 0.85)) return true;
-  if (sign(f, 'RANGIERBODEN · ZUL. GESAMTGEWICHT 1 PULT', 16, 96, 0.85)) return true;
+  // Clear of the ceiling pipe: 5 in front of the wall at z 102, it covers the rows 93…101, where the text used to be.
+  if (sign(f, 'RANGIERBODEN · ZUL. GESAMTGEWICHT 1 PULT', 16, 86, 0.85)) return true;
   panels(f, { seed: 1311, base: 0.46, dado: 26, rust: 0.18, top: H, w: 32 });
   return true;
 };
@@ -127,10 +128,12 @@ export function buildRangierBg(): Surface {
       { wall: 'left', a0: RB.gate.y0, a1: RB.gate.y1, z0: 0, z1: RB.gate.h, sill: true },
       { wall: 'back', a0: RB.hatch.x0, a1: RB.hatch.x1, z0: RB.hatch.z0, z1: RB.hatch.z1, depth: 10, open: true },
     ],
-    extent: [[RB.hatch.x0, -40, RB.hatch.z0 - 2, RB.hatch.x1, 0, RB.hatch.z1]],
   });
-  // Behind the hatch: a shaft towards the booth level, dim.
-  s.quad({ x: RB.hatch.x0, y: -40, z: RB.hatch.z0 - 30 }, { x: RB.hatch.x1 - RB.hatch.x0, y: 0, z: 0 }, { x: 0, y: 0, z: 62 }, (f) => {
+  // Behind the hatch: a shaft towards the booth level, dim. A point 40 behind the wall is seen 40 further right
+  // and 40 higher, so the backdrop stands that much to the left and lower: then it fills the view through the
+  // opening (it used to hang beside the hatch, past the end of the wall, and left the opening empty).
+  const back = 40;
+  s.quad({ x: RB.hatch.x0 - back, y: -back, z: RB.hatch.z0 - back }, { x: RB.hatch.x1 - RB.hatch.x0, y: 0, z: 0 }, { x: 0, y: 0, z: RB.hatch.z1 - RB.hatch.z0 }, (f) => {
     darkPaint(f, 0.22, 1313);
     if (seam(f.v, 10, 1)) f.alb = 0.32;
     return true;
@@ -141,18 +144,25 @@ export function buildRangierBg(): Surface {
     const p = gridCell(c[0], c[1]);
     s.box(p.x - 5, p.y - 1, 0, p.x + 5, p.y + 1, 0.6, (f) => ((f.mat = M.COPPER), (f.alb = 0.75), true));
   }
-  // Lift guide rails on the right of the dock, up to the ceiling opening.
-  const lf = RB.lift;
-  for (const y of [lf.y0 + 1, lf.y1 - 4]) {
-    s.box(lf.x1 + 4, y, 0, lf.x1 + 7, y + 3, H, (f) => {
-      darkPaint(f, 0.5, 1314 + y);
-      if (f.z < 24 && f.tag !== FACE.TOP) hazard(f, 6, 1316);
-      bevel(f, 0.25);
-      return true;
-    });
-  }
   s.pipe('x', 0, L, 5, H - 10, 3.5, pipeShader(0.46, 1318));
   s.pipe('y', 0, W, 5, H - 16, 2.5, pipeShader(0.42, 1319));
+  return s;
+}
+
+/**
+ * The lift's two guide rails, on the right of the dock, up to the ceiling. Things of their own, not part of the
+ * background: barriers, desk and player stand behind them and have to be drawn behind them.
+ */
+export const RAIL_BOXES: Box3[] = [RB.lift.y0 + 1, RB.lift.y1 - 4].map((y): Box3 => [RB.lift.x1 + 4, y, 0, RB.lift.x1 + 7, y + 3, H]);
+export function buildRail(i: number): Surface {
+  const [x0, y0, z0, x1, y1, z1] = RAIL_BOXES[i];
+  const s = surfaceFor([RAIL_BOXES[i]]);
+  s.box(x0, y0, z0, x1, y1, z1, (f) => {
+    darkPaint(f, 0.5, 1314 + y0);
+    if (f.z < 24 && f.tag !== FACE.TOP) hazard(f, 6, 1316);
+    bevel(f, 0.25);
+    return true;
+  });
   return s;
 }
 
@@ -177,6 +187,16 @@ export const LIFT_FRAMES = 6;
 export const LIFT_BOX: Box3 = [RB.lift.x0, RB.lift.y0, 0, RB.lift.x1, RB.lift.y1, 3];
 
 /**
+ * Z0TTL-77's chalk heart on the platform (the lift's look text names it): only a rim, one pixel wide, on the
+ * field where the desk's full heart has to end up.
+ */
+const CHALK_HEART = gridCell(SPERRGUT.dock.h[0], SPERRGUT.dock.h[1]);
+function chalkHeart(f: Frag): boolean {
+  const inside = (dx: number, dy: number) => heartField(((f.x - CHALK_HEART.x + dx) / 6.5) * 1.25, (-(f.y - CHALK_HEART.y + dy) / 6.5) * 1.25 + 0.1) < 0;
+  return inside(0, 0) && !(inside(1, 0) && inside(-1, 0) && inside(0, 1) && inside(0, -1));
+}
+
+/**
  * Lift platform at height fraction k/LIFT_FRAMES; `slip` shows the shipping slip on its
  * back, `photo` the Lacknische photograph waiting in a clip (taken before the desk came).
  */
@@ -187,6 +207,10 @@ export function buildLift(k: number, slip: boolean, photo = false): Surface {
   s.box(lf.x0, lf.y0, z, lf.x1, lf.y1, z + 3, (f) => {
     plates(f, 16, 1330, 0.52);
     if (f.tag !== FACE.TOP) hazard(f, 6, 1331);
+    else if (chalkHeart(f)) {
+      f.mat = M.PAPER;
+      f.alb = 0.88;
+    }
     return true;
   });
   // Back panel (rear guard) with the slip.
@@ -284,9 +308,10 @@ export const DESK_C = { x: G.x0 + (G.cols * CELL) / 2, y: G.y0 + (G.rows * CELL)
  */
 /**
  * The hint desk. `clip` adds the little picture clip on the operator's edge (only once
- * the desk stands in the Regie): empty, or holding the Lacknische photo.
+ * the desk stands in the Regie): empty, or holding the Lacknische photo. `plate` adds the
+ * test's nameplate there (after the live test).
  */
-export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DESK_C, clip?: 'empty' | 'photo'): Surface {
+export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DESK_C, clip?: 'empty' | 'photo', plate = false): Surface {
   const cx = c.x;
   const cy = c.y;
   const lb = deskLocalBox(dir);
@@ -309,10 +334,10 @@ export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DE
     const endFace = ax !== 0 ? f.tag === FACE.RIGHT && Math.abs(lx(f)) > 21 : f.tag === FACE.LEFT && Math.abs(ly(f)) > 21;
     if (endFace) {
       const atH = ax !== 0 ? Math.sign(lx(f)) === ax : Math.sign(ly(f)) === ay;
-      const u = (f.u - f.w / 2) / (f.w / 2);
-      const v = (f.v - f.h / 2) / (f.h / 2);
-      const d = heartField(u * 1.35, v * 1.35);
-      if (atH ? d < 0 : Math.abs(d) < 0.14) {
+      // The same heart on both ends: filled on H, on D only its rim, one pixel wide (it used to be a band around
+      // the heart that came out as a solid blob, bigger than the filled one).
+      const inside = (du: number, dv: number) => heartField(((f.u + du - f.w / 2) / (f.w / 2)) * 1.35, ((f.v + dv - f.h / 2) / (f.h / 2)) * 1.35) < 0;
+      if (inside(0, 0) && (atH || !(inside(1, 0) && inside(-1, 0) && inside(0, 1) && inside(0, -1)))) {
         f.mat = M.RED_PAINT;
         f.alb = atH ? 0.85 : 0.72;
       }
@@ -375,6 +400,21 @@ export function buildDesk(dir: DeskDir, z0 = 0, c: { x: number; y: number } = DE
     // The clip's brass jaws on top.
     s.box(px - 1, py - 0.5, zt + (clip === 'photo' ? 5.6 : 1.4), px + 1, py + 0.5, zt + (clip === 'photo' ? 6.8 : 2.6), (f) => ((f.mat = M.COPPER), (f.alb = 0.8), true));
   }
+  if (plate && ax !== 0) {
+    // The test's nameplate, set down at the operator's edge near the H end: a pale card with one dark line for
+    // the name. (In the Regie the desk's other edge is hidden behind the display sill and its birds.)
+    const nx = cx + ax * 16.5;
+    const ny = cy - (DESK_HALF_W - 1.5);
+    s.box(nx - 4.5, ny - 0.4, zt, nx + 4.5, ny + 0.4, zt + 3.5, (f) => {
+      f.mat = M.PAPER;
+      f.alb = 0.94;
+      if (f.tag === FACE.LEFT && f.v > 1.2 && f.v < 2.3 && f.u > 1.5 && f.u < f.w - 1.5) {
+        f.mat = M.STEEL_DARK;
+        f.alb = 0.15;
+      }
+      return true;
+    });
+  }
   return s;
 }
 
@@ -395,6 +435,7 @@ export const RBK = {
   barrier: (i: number) => `rb.barrier.${i}`,
   lift: (k: number, slip: boolean, photo = false) => `rb.lift.${k}${slip ? '.slip' : ''}${photo ? '.photo' : ''}`,
   hatch: (o: boolean) => `rb.hatch.${o ? 'open' : 'shut'}`,
+  rail: (i: number) => `rb.rail.${i}`,
   crates: 'rb.crates',
   carton: 'rb.carton',
   desk: (d: DeskDir) => `rb.desk.${d}`,
@@ -409,6 +450,7 @@ export function rangierJobs(): BakeJob[] {
     { key: RBK.crates, build: () => buildRbCrates(0) },
     { key: RBK.carton, build: () => buildRbCrates(1) },
   ];
+  RAIL_BOXES.forEach((_b, i) => j.push({ key: RBK.rail(i), build: () => buildRail(i) }));
   SPERRGUT.obstacles.forEach((_o, i) => j.push({ key: RBK.barrier(i), build: () => buildBarrier(i) }));
   for (let k = 0; k <= LIFT_FRAMES; k++) for (const slip of [false, true]) j.push({ key: RBK.lift(k, slip), build: () => buildLift(k, slip) });
   j.push({ key: RBK.lift(0, false, true), build: () => buildLift(0, false, true) });
@@ -429,6 +471,7 @@ export const PREVIEW = {
       { key: 'carton', build: () => buildRbCrates(1), box: B(RB_CRATES[2]) },
       { key: 'desk', build: () => buildDesk(deskDir([5, 3], [3, 3])), box: shift(deskLocalBox('E'), DESK_C.x, DESK_C.y) },
     ];
+    RAIL_BOXES.forEach((b, i) => items.push({ key: `rail${i}`, build: () => buildRail(i), box: B(b) }));
     SPERRGUT.obstacles.forEach((o, i) => items.push({ key: `bar${i}`, build: () => buildBarrier(i), box: B(barrierBox(o[0], o[1])) }));
     return items;
   },

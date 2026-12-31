@@ -4,6 +4,7 @@
  * cardboard box with a ribbon. And the longer everybody works, the more often the photo is right.
  */
 
+import { BUK } from '../../art/rooms/k4/buehne';
 import { BEIDE, CR, H1, HZ, L, ME, N, PR, R, RM, VOX, VT, ZO } from '../../content/k1/lines';
 import { BU, SE } from '../../content/rooms/k4.layout';
 import { PREMIERE } from '../../film/wenden';
@@ -11,6 +12,7 @@ import { fly, staged, turn } from '../k2/crew';
 import { hutAuf } from '../k2/hut';
 import type { ScriptCtx } from '../script';
 import { openBremsweg, openKreuz, openStandpunkt, openZwei, zeigeFoto } from './panels';
+import { AUF_LEITER, AUF_TURM } from './posten';
 import { gebaut } from './story';
 import { aufPosten, hinaus } from './szenen1';
 
@@ -353,10 +355,10 @@ export async function alle(c: ScriptCtx): Promise<void> {
     da('r3mi', 8, 111);
     da('zottl', 62, 106);
     da('crow', 90, 184);
-    da('pruefer', 212, 130);
+    da('pruefer', 236, 130);
     c.refresh();
     void c.panTo({ x: 160, y: 84, z: 24 }, rm ? 200 : 1500);
-    await Promise.all([c.walkTo(136, 100), c.move('r3mi', 170, 86, 'sw'), c.move('crow', 158, 58, 'sw'), c.move('zottl', 92, 96, 'se'), c.move('pruefer', 210, 132, 'nw')]);
+    await Promise.all([c.walkTo(136, 100), c.move('r3mi', 170, 86, 'sw'), c.move('crow', 158, 58, 'sw'), c.move('zottl', 92, 96, 'se'), c.move('pruefer', 234, 132, 'nw')]);
     c.faceActor('r3mi');
     await c.say(
       RM('„Sie STEHT! Und ich steh AUCH noch! Ich hab unterwegs nur drei Sachen umgeworfen, und zwei davon haben es nicht GEMERKT!“', 'happy'),
@@ -406,7 +408,8 @@ export async function alle(c: ScriptCtx): Promise<void> {
       N('Und HATZZ bekommt eine Fahrradklingel.'),
     );
     c.sfx('klingel');
-    c.actor('hatzz')?.play('freude');
+    // One turn for joy, then back to floating: a pose that is only set would stay for the rest of the scene.
+    void c.act('hatzz', 'freude');
     await c.wait(rm ? 200 : 700);
     c.sfx('klingel', { rate: 1.15 });
     await c.say(
@@ -443,8 +446,11 @@ export async function alle(c: ScriptCtx): Promise<void> {
     c.actor('h1')?.callout('?');
     void c.panTo({ x: 160, y: 70, z: 30 }, rm ? 200 : 1200);
     await c.move('r3mi', 178, 84, 'nw');
+    await c.say(RM('„Ich probier sie gleich mal AUS!“', 'happy'));
+    // Up the ladder, as the next sentence says, with the torch held out towards the sheet.
+    await c.hop('r3mi', AUF_LEITER.x, AUF_LEITER.y, AUF_LEITER.z ?? 0, 'ne');
+    void c.act('r3mi', 'lampe', true);
     await c.say(
-      RM('„Ich probier sie gleich mal AUS!“', 'happy'),
       N('R-3MI steigt auf die Trittleiter und leuchtet mit der neuen Lampe durch das Loch im Tuch. Von vorn ist dieses Loch das Startfeld.'),
       H1('„R-3MI. Bleib bitte genau so stehen.“', 'skeptisch'),
       N('H1 schwebt mit dem alten Foto neben ihn und vergleicht. Sehr langsam und sehr gründlich.'),
@@ -484,12 +490,30 @@ export async function alle(c: ScriptCtx): Promise<void> {
       H1('„Ich fasse einmal zusammen. Der Tropfen, der Nagel, die Schleife und jetzt der Satz. Vier Dinge, die es seit heute gibt. Und auf einem Foto, das viel älter ist, sind sie alle schon drauf.“', 'skeptisch'),
       RM('„Und ICH! Ich bin AUCH drauf! Und ich war noch nie auf der OBERSTEN Stufe! Bis EBEN!“', 'nervous'),
       PR('„Fünf Dinge.“', 'STIMMT'),
+    );
+    // Everybody goes back to work: R-3MI puts the torch down and comes off the ladder, on its far side.
+    void c.act('r3mi', 'idle');
+    await c.hop('r3mi', 214, 86, 0, 'sw');
+    await c.say(
       N('Niemand weiß so recht, was man dazu sagen soll. Also macht jeder erst einmal seine Arbeit. Das hilft meistens.'),
       PR('„Dann noch die Kurbeln, bitte. Und die Lampe. Und zwei Besucher für die andere Seite.“', 'GENAU.'),
       CR('„Kurbeln kann ich.“', 'ruhig'),
       BEIDE('„LAMPE!“'),
       HZ('„BESUCHER! BESUCHER! H1, wir sind schon wieder BESUCHER!“', 'froh'),
       PR('„Dann bitte alle auf ihre Plätze. Genau so, wie Sie auf dem alten Foto stehen.“', 'PLATZ!'),
+    );
+    // One step towards the ladder, on a floor that was painted twice last night, and he is past it.
+    c.sfx('feet', { volume: 0.5 });
+    const rutscht = (async () => {
+      const a = c.actor('r3mi');
+      if (!a) return;
+      const tempo = a.speed;
+      a.speed = 110;
+      await c.move('r3mi', 170, 86, 'sw');
+      a.speed = tempo;
+      void c.act('r3mi', 'wave');
+    })();
+    await c.say(
       N('R-3MI macht einen Schritt in Richtung Leiter. Er kommt drei Meter weiter links wieder zum Stehen, mit rudernden Armen.'),
       RM('„Der BODEN! Der ist ja noch NASS! Den hab ich heute Nacht AUCH gestrichen!“', 'nervous'),
       VT('“Twice.”', 'Zweimal.', 'deadpan'),
@@ -498,6 +522,7 @@ export async function alle(c: ScriptCtx): Promise<void> {
       PR('„Ich notiere: Bremsweg unbestimmt. Würden Sie das bitte ordnen? Nur Sie stehen im Trockenen.“', 'BREMSE'),
       RM('„Ich bleib so lange genau HIER! Ich BEWEG mich nicht, bis jemand sagt, wohin!“', 'nervous'),
     );
+    await rutscht;
     // To their posts; H1 and HATZZ go round to the front.
     void hinaus(c, 'h1', 28, 8);
     void hinaus(c, 'hatzz', 28, 8);
@@ -520,6 +545,14 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
     c.refresh();
+    // The picture keeps step with the telling: the lamp behind the sheet is still off (it goes on a few lines
+    // further down), and the red way to the receiver only shows at the third attempt.
+    const licht = (an: boolean, strahl = false): void => {
+      c.scene.overrideLight = an ? null : 'an';
+      c.scene.setPropBase('lampe', BUK.lampe(an));
+      c.scene.setPropBase('tuch', BUK.tuch(an ? strahl : null));
+    };
+    licht(false);
     void c.panTo({ x: 158, y: 78, z: 34 }, rm ? 200 : 1400);
     await c.walkTo(120, 146);
     c.face('N');
@@ -530,12 +563,19 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
       ME('„Das stand damals auch da! ‚Trägheitsprüfung akzeptiert. Der Würfel hatte keine Bremsen, aber immerhin eine Richtung.‘“'),
       RM('„Ich hatte AUCH eine Richtung! Sogar MEHRERE! Und alle auf EINMAL!“', 'happy'),
       PR('„Jeder steht auf seinem Platz, und keiner ist allein dorthin gekommen. Das schreibe ich mir auf.“', 'NOTIZ.'),
+    );
+    c.sfx('switch');
+    licht(true);
+    await c.say(
       N('Hinter dem Tuch geht die Lampe an. Vorn leuchtet das Raster: dreißig Felder, zwei Wände, vier Spiegel, ein schwarzer Kasten.'),
       VOX('HATZZ · VON VORN', '„Das sieht ja aus wie FRÜHER! Nur in ECHT!“'),
       VOX('H1 · VON VORN', '„Es sieht aus wie die Seite, HATZZ. Ich staune nur, wie viel Sperrholz man dafür braucht.“'),
       PR('„Dann bitte einmal alles hintereinander. Eine Generalprobe.“', 'PROBE!'),
-      RM('„ACHTUNG! STRAHL!“', 'happy'),
     );
+    // Up the ladder: only from there the torch reaches the hole in the sheet.
+    await aufPosten(c, 'buehne', ['r3mi']);
+    c.actor('r3mi')?.face('ne');
+    await c.say(RM('„ACHTUNG! STRAHL!“', 'happy'));
     void c.act('r3mi', 'lampe', true);
     c.sfx('spark', { volume: 0.7 });
     await c.wait(rm ? 100 : 600);
@@ -561,6 +601,7 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
       VT('“Briefly. Yes. That is better.”', 'Kurzzeitig. Ja. Das ist besser.', 'amused'),
     );
     c.sfx('bell');
+    licht(true, true);
     await c.say(
       N('Beim dritten Mal trifft R-3MI das Startfeld. Ganz genau und ganz in der Mitte.'),
       N('Das Licht läuft von Spiegel zu Spiegel, um vier Ecken, und landet im schwarzen Kasten. Vorn wird ein Feld nach dem anderen rot.'),
@@ -581,6 +622,9 @@ export async function geprobtJetzt(c: ScriptCtx): Promise<void> {
       N('Links macht den Schnabel auf. Links macht den Schnabel wieder zu.'),
       H1Vorn('„Das wären dann zehn Dinge!“'),
     );
+    // The rehearsal is over: the torch comes down, R-3MI stays where he is.
+    void c.act('r3mi', 'idle');
+    c.actor('r3mi')?.face('sw');
 
     // Who took the photo?
     void c.panTo({ x: 172, y: 112, z: 22 }, rm ? 200 : 1300);
@@ -646,8 +690,13 @@ export async function werWar(c: ScriptCtx): Promise<void> {
       VOX('HATZZ · DURCH DAS LOCH', '„Auf dem alten Foto hängt da AUCH eins! An derselben STELLE!“'),
       ME('„Und was ist darauf?“'),
       PR('„Dafür ist es zu klein. Mit bloßem Auge sieht man nur, dass etwas darauf ist. In der Dunkelkammer steht aber ein Vergrößerer.“', 'SPÄTER'),
-      N('Er klettert auf den Turm, setzt sich, wackelt kurz und hebt den Spiegel. Von vorn sieht man jetzt nur noch seinen Kopf. Oben links. Rund und weiß.'),
     );
+    // Up the tower, as the next sentence says: that is where the old photo has him.
+    void c.panTo({ x: 200, y: 100, z: 30 }, rm ? 200 : 1100);
+    await c.move('pruefer', 216, 121, 'ne');
+    await c.hop('pruefer', AUF_TURM.x, AUF_TURM.y, AUF_TURM.z ?? 0, 'sw');
+    void c.act('pruefer', 'spiegel');
+    await c.say(N('Er klettert auf den Turm, setzt sich, wackelt kurz und hebt den Spiegel. Von vorn sieht man jetzt nur noch seinen Kopf. Oben links. Rund und weiß.'));
     c.setFlag('k4.kreuz');
     await aufPosten(c, 'buehne', ['pruefer', 'gun']);
     await c.say(PR('„Wenn Sie so weit sind: Das Kreuz gehört Ihnen.“', 'LICHT!'));
@@ -670,7 +719,8 @@ export async function premiere(c: ScriptCtx): Promise<void> {
       N('Und das Erstaunliche ist: Es wird wirklich leise. Sogar vorn.'),
     );
     if (hutAuf(c.state)) await c.say(N('Vorn nehmen H1 und HATZZ die Zylinder ab. Im Theater macht man das so, sonst sieht die Reihe dahinter nichts. Es gibt keine Reihe dahinter.'));
-    const gesehen = await c.hold(c.app.film('Premiere', PREMIERE));
+    // The piece ends with the picture: what follows the flash is spoken into the quiet.
+    const gesehen = await c.hold(c.app.film('Premiere', PREMIERE, undefined, { music: 'none' }));
     c.state.preview('k4.foto');
     c.scene.keepActor('r3mi');
     for (const id of ['vtgm', 'gun', 'zottl', 'crow', 'pruefer'] as const) c.scene.keepActor(id);
@@ -695,6 +745,8 @@ export async function premiere(c: ScriptCtx): Promise<void> {
       ZO('„Und? Schlimm?“', 'soft'),
       CR('„Nein. Man muss nur besser hinschauen.“', 'freude'),
     );
+    // Down from the tower first: nobody walks through the air.
+    if (c.actor('pruefer')?.z) await c.hop('pruefer', 216, 121, 0, 'sw');
     await c.move('pruefer', 196, 152, 'sw');
     c.faceActor('pruefer');
     await c.say(
@@ -708,6 +760,8 @@ export async function premiere(c: ScriptCtx): Promise<void> {
       N('V-TGM, GUN1-BANDE, Z0TTL-77 und N3-CR0W sehen sich an. Sie haben offenbar etwas besprochen.'),
       ZO('„Wirst schon sehen!“', 'grin'),
     );
+    // And down from the ladder, before everybody leaves.
+    if (c.actor('r3mi')?.z) await c.hop('r3mi', 172, 90, 0, 'sw');
     await Promise.all((['r3mi', 'pruefer', 'gun', 'zottl', 'vtgm', 'crow'] as const).map((id) => hinaus(c, id, 5, 111)));
     c.setFlag('k4.foto');
     await c.followPlayer(rm ? 200 : 700);

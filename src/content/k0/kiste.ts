@@ -62,6 +62,6 @@ export const TAUSCH_FERTIG: Line[] = [
   A('AUSWEIS ERHALTEN. DAS FOTO IST SEHR SCHLECHT.', 'person'),
   ME('„Ich musste gerade niesen.“'),
   A('ES WIRD AUFGEHOBEN.', 'haken'),
-  N('An dem Schlüssel hängt ein kleiner Anhänger mit einem einzigen Wort: SIE.'),
+  N('An dem Schlüssel hängt ein kleiner Anhänger. Auf der einen Seite steht SPIND 3, auf der anderen ein einziges Wort: SIE.'),
 ];
 export const KISTE_OFFEN: Line[] = [N('Die Kiste steht offen. Darin poliert der Greifarm deinen alten Testausweis. Er gibt sich große Mühe, besonders beim Foto.')];

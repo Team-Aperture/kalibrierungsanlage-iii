@@ -317,6 +317,12 @@ export function stiftePanel(o: StifteOpts): PixelPanel {
       panel.update();
     },
   });
+  // The last pin is saved at once, the open lock only a moment later. Whoever reloads in between
+  // finds every pin in its place: the lock opens from there, and no pin has to be set again.
+  if (isOpen(lock(), pins)) {
+    finish();
+    panel.update();
+  }
   return panel;
 }
 

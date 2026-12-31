@@ -64,7 +64,7 @@ export const ITEMS: Record<ItemId, ItemInfo> = {
   foto: {
     name: 'Das alte Foto',
     description:
-      'Vorne Kammer 04, wie du sie kennst, mit einem ganz kleinen „b. w.“ in der Ecke. Hinten Kammer 04, wie sie niemand kennt. Auf dem Rand steht mit Bleistift MORGEN. Die Ecken sind rund vom vielen Herumtragen. Wer es gemacht hat, weiß niemand.',
+      'Vorne Kammer 04, wie du sie kennst. Hinten Kammer 04, wie sie niemand kennt. Auf dem Rand steht mit Bleistift MORGEN. Die Ecken sind rund vom vielen Herumtragen. Wer es gemacht hat, steht nicht darauf.',
   },
   plan: {
     name: 'Lageplan',

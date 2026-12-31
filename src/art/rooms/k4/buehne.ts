@@ -15,10 +15,11 @@ import { M } from '../../materials';
 import { C } from '../../palette';
 import { bevel, darkPaint, hazard, steel } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
-import { TAFEL, titelBox, wandbild } from './kammer';
+import { wandY } from '../../fotos/schrift';
+import { TAFEL, titelBox, wandbildHinten } from './kammer';
 import { FELD, imLoch, rasterHinten } from './rasterbild';
 import { buildKreuz } from './sektor';
-import { dielen, eimer, karton, kleiderstaender, latte, leuchte, male, schildFlaeche, trittleiter } from './teile';
+import { dielen, eimer, karton, kleiderstaender, latte, leuchte, male, schildFlaeche, trittleiter, wandtext } from './teile';
 
 const { L, W, H, ding } = BU;
 export const BU_LIGHTING: Record<string, LightingState> = {
@@ -43,7 +44,7 @@ const DIM: Record<number, number> = { [C.WHITE]: C.S7, [C.S10]: C.S6, [C.S9]: C.
 const rueck: Pix = (() => {
   const p = new Pix(L, H);
   p.each(0, 0, L, H, (x, y) => {
-    const c = wandbild.get(L - 1 - x, y);
+    const c = wandbildHinten.get(L - 1 - x, y);
     return DIM[c] ?? (fbm(x * 0.4, y * 0.5, 4601, 2) > 0.62 && bayer(x, y) < 0.4 ? C.S3 : c === C.VOID ? C.S1 : c);
   });
   return p;
@@ -154,12 +155,13 @@ export function buildTuch(strahl: boolean | null): Surface {
     const u = Math.floor(f.u - 3);
     const y = Math.floor(56 - (f.v - 3));
     const c = bild.get(u, y);
-    const imRaster = y >= FELD.y0 && y < FELD.y0 + 5 * FELD.p - 1 && u >= FELD.x0 && u < FELD.x0 + 6 * FELD.p - 1 && c !== C.VOID;
+    const imFeld = y >= FELD.y0 && y < FELD.y0 + 5 * FELD.p - 1 && u >= FELD.x0 && u < FELD.x0 + 6 * FELD.p - 1;
+    const imRaster = imFeld && c !== C.VOID;
     // The starting field is a hole in the sheet, with a hem. One can look through it, and send a beam.
     if (imLoch(u, y)) return leuchte(f, C.VOID);
     if (strahl === null) {
-      // Only a sheet, with the lines of the cells in pencil.
-      male(f, imRaster ? C.S10 : C.S9, 1.2);
+      // Only a sheet, with the lines of the cells in pencil: dark enough to be there in the work light too.
+      male(f, imRaster ? C.S10 : imFeld ? C.S6 : C.S9, 1.2);
       f.alb += Math.sin(u * 0.34 + Math.sin(y * 0.1)) * 0.06;
       return true;
     }
@@ -175,12 +177,14 @@ export function buildRuecktitel(richtig: boolean): Surface {
   const box = titelBox(BU.titel);
   const s = surfaceFor([box]);
   zeilen.forEach((t, r) => {
-    const x0 = (BU.titel.x0 + BU.titel.x1) / 2 - (t.length * TAFEL.bw) / 2;
+    // On whole dots, and exactly behind the boards of the front (which round the other way).
+    const x0 = Math.ceil((BU.titel.x0 + BU.titel.x1) / 2 - (t.length * TAFEL.bw) / 2);
     [...t].forEach((c, i) => {
       const p = new Pix(TAFEL.bw, TAFEL.bh, C.PEACH);
       p.each(0, 0, TAFEL.bw, TAFEL.bh, (x, y) => (hash2(x + i * 11, y + r * 20, 4620) < 0.1 ? C.S10 : undefined));
       p.rect(0, 0, TAFEL.bw, 1, C.WHITE).rect(TAFEL.bw - 1, 0, 1, TAFEL.bh, C.BR3).rect(0, TAFEL.bh - 1, TAFEL.bw, 1, C.BR3).rect(5, 0, 1, 1, C.RED);
-      if (c !== ' ') p.text(c, 2, 3, r === 0 ? C.VOID : C.RED_D, 2);
+      // The card hangs on the wall and is sheared with it; its letter is set against that and stands upright.
+      if (c !== ' ') wandtext(p, c, 2, 3, r === 0 ? C.VOID : C.RED_D, 2, wandY(1.4, x0 + i * TAFEL.bw, TAFEL.reihe[r] + TAFEL.bh));
       s.box(x0 + i * TAFEL.bw, 0, TAFEL.reihe[r], x0 + (i + 1) * TAFEL.bw, 1.4, TAFEL.reihe[r] + TAFEL.bh, (f) => leuchte(f, f.tag === FACE.LEFT ? p.get(Math.floor(f.u), Math.floor(f.h - f.v)) : C.BR4));
     });
   });

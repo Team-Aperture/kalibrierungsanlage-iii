@@ -10,6 +10,7 @@ import { act, AHEAD, ALL_PAGES, eyeAhead, gap, lightning, MAZE, PAGE_AT, safePla
 import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { disc, helpOf, ring, zahl, type BoardOpts } from '../k2/draw';
 import { bayer } from '../../art/dither';
+import { once } from './draw';
 
 const W = 206;
 const VIEW = { x: 4, y: 12, w: 146, h: 104 };
@@ -43,6 +44,8 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
   let comment = o.comment('start');
   let flash = o.reducedMotion || !o.flicker ? 0 : performance.now();
   let sawEye = false;
+  /** The key that is arriving has been held down since before (a repeat). */
+  let held = false;
 
   /** How far the unit is along the way we are looking, if it can be seen, or 0. */
   const eyeAt = (): number => eyeAhead(d);
@@ -311,8 +314,9 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
   function press(a: Act): void {
     if (done) return;
     if (caughtAt) {
-      // The fright has to be seen before a hurried key can skip it.
-      if (performance.now() - caughtAt > shock() + 350) again();
+      // The fright has to be seen before a hurried key can skip it, and a key that was simply never let go
+      // is no answer at all: only a fresh press starts again.
+      if (!held && performance.now() - caughtAt > shock() + 350) again();
       return;
     }
     const was = lightning(d);
@@ -369,9 +373,18 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
   }
 
   function helpText(stage: number): string {
-    if (caughtAt) return 'Es geht halb so schnell wie du, und es nimmt immer den kürzesten Weg zu dir. Lauf also nicht in eine Sackgasse, solange ABSTAND klein ist: Lock es erst weg, zum Beispiel einmal um den großen Ring herum.';
     if (stage === 1) return 'Bei jedem vierten Schritt blitzt es. Dann siehst du den ganzen Gang vor dir, und auf der Karte erscheint das rote Auge, egal wo es gerade ist. Drehen kostet keinen Schritt. ABSTAND zählt, wie viele Schritte es noch von dir entfernt ist.';
     if (stage === 2) return 'Die drei Blätter liegen in drei Ecken: oben rechts, unten rechts und unten links. Zwei davon liegen in kurzen Sackgassen. Geh da nur hinein, wenn ABSTAND mindestens 4 zeigt, sonst steht es am Ausgang, bevor du wieder draußen bist.';
+    return third();
+  }
+  /** The third help needs a search through the whole corridor: once per position is enough. */
+  const third = once(
+    () => `${d.x},${d.y},${d.dir},${d.pages},${d.vx},${d.vy},${d.steps},${caughtAt ? 1 : 0}`,
+    () => nextStep(),
+  );
+  function nextStep(): string {
+    // After a catch only this help changes: the first two keep saying what they say.
+    if (caughtAt) return 'Es geht halb so schnell wie du, und es nimmt immer den kürzesten Weg zu dir. Lauf also nicht in eine Sackgasse, solange ABSTAND klein ist: Lock es erst weg, zum Beispiel einmal um den großen Ring herum.';
     if (d.pages === ALL_PAGES) return 'Du hast alles. Warte einfach, bis es bei dir ist. Jetzt will es nur noch unterschreiben.';
     const plan = safePlan(d);
     if (!plan) return 'Von hier aus erwischt es dich auf jeden Fall. Das gehört dazu. Danach fängst du an der Tür noch einmal an.';
@@ -414,6 +427,11 @@ export function dunkelPanel(o: DunkelOpts): PixelPanel {
     finishing: () => done,
     onArrow: (k) => press(({ up: 'vor', down: 'warten', left: 'links', right: 'rechts' } as const)[k]),
   });
+  // Whether the key that is just arriving is one that has been held down since before. Asked on the way in,
+  // because the arrow keys reach the board through the panel, which does not say.
+  panel.el.addEventListener('keydown', (e) => void (held = e.repeat), true);
+  panel.el.addEventListener('keyup', () => void (held = false), true);
+  panel.el.addEventListener('pointerdown', () => void (held = false), true);
   panel.el.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const a = ({ KeyW: 'vor', KeyS: 'warten', KeyA: 'links', KeyD: 'rechts' } as const)[e.code as 'KeyW'];

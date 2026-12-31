@@ -87,6 +87,8 @@ export function reihePanel(o: ReiheOpts): PixelPanel {
   /** A bird is on its way: the round is only over once the last one has landed. */
   let moving = false;
   let timer = 0;
+  /** The beat after the last bird, before the win is handed over. */
+  let book = 0;
 
   /** All moves of the current round as far as they are decided. */
   function script(): Step[] {
@@ -133,7 +135,7 @@ export function reihePanel(o: ReiheOpts): PixelPanel {
       if (proven('L') && proven('R')) {
         solved = true;
         o.sfx('solved');
-        window.setTimeout(() => o.onSolved(), o.reducedMotion ? 900 : 1900);
+        book = window.setTimeout(() => o.onSolved(), o.reducedMotion ? 900 : 1900);
       } else o.sfx(proven(round) ? 'beep' : 'deny');
     }
     panel.update();
@@ -394,6 +396,14 @@ export function reihePanel(o: ReiheOpts): PixelPanel {
   shown = script().length;
   // Opened on a proof that is already complete (the game was closed while the last round played): book it.
   if (solved) window.setTimeout(() => panel.el.isConnected && o.onSolved(), o.reducedMotion ? 900 : 1900);
+  // Torn down from outside (leaving to the main menu closes every window at once): no round goes on playing,
+  // and no win is handed to a world that is gone.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    window.clearTimeout(timer);
+    window.clearTimeout(book);
+    destroy();
+  };
   panel.update();
   return panel;
 }

@@ -76,6 +76,12 @@ export interface FilmOpts {
   close: (el: HTMLElement) => void;
   /** Development: start at this shot / beat and hold it. */
   at?: { shot: number; beat: number; hold?: boolean };
+  /**
+   * Music and room tone once the film is over. Left out, both go back to what they were when it began: a
+   * film shown in the middle of a scene must not leave its room silent. A chapter's opening asks for silence
+   * (the room that follows sets its own), and a scene whose film has started its music says so to keep it.
+   */
+  after?: { music?: Track; ambience?: Ambience };
 }
 
 const FADE_OUT = 0.55;
@@ -155,6 +161,7 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     };
 
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
+    const before = { music: o.audio.wantedMusic, ambience: o.audio.wantedAmbience };
 
     const startBeat = (byHand = false) => {
       const b = o.shots[shot].beats[beat];
@@ -167,8 +174,9 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       }
       if (b.ambience) o.audio.ambience(b.ambience);
       if (b.music) o.audio.music(b.music);
-      if (typeof b.sfx === 'string') o.audio.sfx(b.sfx);
-      else for (const [n, at, opt] of b.sfx ?? []) later(at, () => !done && o.audio.sfx(n, opt));
+      // The film's sounds go through a path of their own, which ends with the film.
+      if (typeof b.sfx === 'string') o.audio.sfx(b.sfx, { film: true });
+      else for (const [n, at, opt] of b.sfx ?? []) later(at, () => !done && o.audio.sfx(n, { ...opt, film: true }));
       shown = performance.now();
       counts = shown + (byHand ? 0 : GRACE);
     };
@@ -199,6 +207,9 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     const next = (byHand = false) => {
       if (done || fade === 'out') return;
       if (beat + 1 < o.shots[shot].beats.length) {
+        // Whoever taps on has left this caption: its sounds that are still to come stay away (the rungs of a
+        // ladder used to go on being climbed under the next two captions).
+        if (byHand) for (const id of timers.splice(0)) window.clearTimeout(id);
         beat++;
         startBeat(byHand);
         return;
@@ -226,8 +237,9 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       for (const id of timers) window.clearTimeout(id);
       window.removeEventListener('resize', layout);
       window.removeEventListener('keydown', onKey, true);
-      o.audio.music('none');
-      o.audio.ambience('none');
+      o.audio.endFilm();
+      o.audio.music(o.after?.music ?? before.music);
+      o.audio.ambience(o.after?.ambience ?? before.ambience);
       if (el.isConnected) o.close(el);
       resolve(watched);
     };

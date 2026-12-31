@@ -10,7 +10,7 @@
  */
 
 import type { Stage, Topic } from '../../game/k1/talk';
-import { abend, besuch, enthuellt, fuenfOffen, gruftDone, gunInHalle, mikroDone, verbenDone, vierOffen, vorbei, zottlDa } from '../../game/k3/story';
+import { abend, besuch, enthuellt, fuenfOffen, gruftDone, gunInHalle, mikroDone, passwortDone, verbenDone, vierOffen, vorbei, zottlDa } from '../../game/k3/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { CR, L, ME, N, R, RM, VT, ZO } from '../k1/lines';
@@ -26,6 +26,19 @@ const REGAL: Line[] = [
 ];
 
 export function remiStage3(s: GameState): Stage {
+  // In the arcade he only ever stands next to the dark cabinet: from the moment the chain is off until somebody has won it.
+  if (s.room === 'spielhalle')
+    return {
+      id: 'rm3.dunkel',
+      scenes: [
+        [
+          RM('„Ich steh hier nur, damit ich WEISS, wo er ist! Solange ich ihn sehe, kann er nicht HINTER mir sein!“', 'nervous'),
+          ME('„Es ist ein Automat. Er hat keine Beine.“'),
+          RM('„Das AUGE da drin hat auch keine! Und es kommt TROTZDEM!“', 'nervous'),
+        ],
+      ],
+      repeats: [[RM('„Spiel ruhig! Ich guck zu! Aber nur mit dem HALBEN Auge! Das ganze trau ich mich nicht!“', 'nervous')]],
+    };
   if (vorbei(s))
     return {
       id: 'rm3.nachher',
@@ -61,6 +74,19 @@ export function remiStage3(s: GameState): Stage {
         ],
       ],
       repeats: [[RM('„Geh du vor! Ich steh direkt hinter dir! Also, ein Stück hinter dir! In Sichtweite!“', 'nervous')]],
+    };
+  // The password is found: from here on the two of them play, and everybody else is the audience.
+  if (passwortDone(s))
+    return {
+      id: 'rm3.duo',
+      scenes: [
+        [
+          RM('„Ich bin jetzt PUBLIKUM! Aber ich hab gar kein Formular dafür! Darf man denn einfach so ZUGUCKEN?“', 'nervous'),
+          VT('“There is no form for it. I looked.”', 'Dafür gibt es kein Formular. Ich habe nachgesehen.', 'deadpan'),
+          RM('„KEINS? Dann guck ich eben OHNE zu! Das hab ich noch NIE gemacht!“', 'happy'),
+        ],
+      ],
+      repeats: [[RM('„Spielt ruhig weiter! Ich guck zu! Und wenn es spannend wird, guck ich kurz WEG! Aber nur kurz!“', 'nervous')]],
     };
   if (enthuellt(s))
     return {
@@ -110,12 +136,19 @@ export function remiStage3(s: GameState): Stage {
       id: 'rm3.hub2',
       scenes: [
         ...(besuch(s) ? [] : [REGAL]),
-        [
-          RM('„Geht ihr in Raum 3? Da, wo der … wo das … wo V-TGM ist?“', 'nervous'),
-          ME('„Ja, da müssen wir hin.“'),
-          RM('„Der Automat hinten links ist VERSCHLOSSEN. Und das ist GUT so. Und wenn ihr ihn aufmacht, dann ruft mich NICHT!“', 'nervous'),
-          RM('„Oder ruft mich vorher! Damit ich Nein sagen kann!“', 'nervous'),
-        ],
+        // Once the chain is off he has come running, and has heard all of it.
+        s.flag('k3.dunkel.auf')
+          ? [
+              RM('„Geht ihr wieder in Raum 3? Der Automat hinten links ist jetzt OFFEN! Ich hab’s GEHÖRT! Die ganze KETTE!“', 'nervous'),
+              ME('„Du musst nicht hinsehen.“'),
+              RM('„Ich seh aber IMMER hin! Erst seh ich hin, und DANN mach ich das Auge zu! Das ist die falsche REIHENFOLGE!“', 'nervous'),
+            ]
+          : [
+              RM('„Geht ihr in Raum 3? Da, wo der … wo das … wo V-TGM ist?“', 'nervous'),
+              ME('„Ja, da müssen wir hin.“'),
+              RM('„Der Automat hinten links ist VERSCHLOSSEN. Und das ist GUT so. Und wenn ihr ihn aufmacht, dann ruft mich NICHT!“', 'nervous'),
+              RM('„Oder ruft mich vorher! Damit ich Nein sagen kann!“', 'nervous'),
+            ],
         [
           RM('„Ich lese gerade meine vierhundertzwölf Formulare nach. Auf Nummer dreihundertsieben steht: ‚Hiermit frage ich an, ob Nummer dreihundertsechs angekommen ist.‘“', 'nervous'),
           ME('„Und was steht auf dreihundertacht?“'),
@@ -285,6 +318,18 @@ export function vtgmStage3(s: GameState): Stage {
           ],
           repeats: [[VT('“You do not have to play it. But it would be happy.”', 'Du musst es nicht spielen. Aber es würde sich freuen.', 'soft')]],
         };
+  if (passwortDone(s))
+    return {
+      id: 'vt3.duo',
+      scenes: [
+        [
+          VT('“He stands on the right. He kept the left side free for eleven years.”', 'Er steht rechts. Die linke Seite hat er elf Jahre lang frei gehalten.', 'neutral'),
+          ME('„Und jetzt?“'),
+          VT('“Now it is yours. I would go back there.”', 'Jetzt gehört sie dir. Ich würde wieder hingehen.', 'soft'),
+        ],
+      ],
+      repeats: [[VT('“We are the audience. We are good at it.”', 'Wir sind das Publikum. Wir können das gut.', 'deadpan')]],
+    };
   if (enthuellt(s))
     return {
       id: 'vt3.heft',
@@ -438,6 +483,19 @@ export function gunStage3(s: GameState): Stage {
       ],
       repeats: [[R('„Alle gehen zum Fenster. Wir gehen mit.“'), L('„Ich geh VOR!“')]],
     };
+  if (passwortDone(s))
+    return {
+      id: 'gun3.duo',
+      scenes: [
+        [
+          L('„Wir sind PUBLIKUM! Ich klatsche bei JEDEM Tor!“'),
+          R('„Er klatscht auch, wenn gar keins aufgeht. Ich klatsche nur, wenn eins aufgeht. So weiß man wenigstens, woran man ist.“'),
+          L('„ZUGABE!“'),
+          R('„Sie haben noch gar nicht aufgehört.“'),
+        ],
+      ],
+      repeats: [[R('„Spielt weiter. Wir sagen nichts vor.“'), L('„Ich sag NICHTS! Aber ich WEISS was!“'), R('„Er weiß nichts. Aber das sagt er wirklich nicht.“')]],
+    };
   if (enthuellt(s))
     return {
       id: 'gun3.heft',
@@ -511,7 +569,7 @@ const GUN_TOPICS: Topic[] = [
   },
   {
     id: 'gun3.hockey',
-    label: '„Wie steht es eigentlich beim Tischhockey?“',
+    label: '„Wie steht es eigentlich beim Air-Hockey?“',
     lines: [
       L('„Wir FÜHREN!“'),
       R('„Es steht unentschieden. Seit sechs Jahren. Er gleicht immer aus, bevor er schlafen geht.“'),
@@ -595,6 +653,18 @@ export function zottlStage3(s: GameState): Stage {
           ],
           repeats: [[ZO('„Da drüben am Fenster blinkt’s! Geh gucken, ich komm nach!“')]],
         };
+  if (passwortDone(s))
+    return {
+      id: 'zo3.duo',
+      scenes: [
+        [
+          ZO('„Das Schild ist fertig! ‚PUBLIKUM‘! Mit Rahmen! Jetzt mal ich noch ein zweites: ‚BITTE NICHT VORSAGEN‘!“', 'grin'),
+          ME('„Sagt denn jemand vor?“'),
+          ZO('„Noch nicht. Aber Links holt schon die ganze Zeit Luft.“', 'sorry'),
+        ],
+      ],
+      repeats: [[ZO('„Spiel ruhig weiter! Ich mal solange ganz leise. Das hab ich heute am Meer geübt!“', 'grin')]],
+    };
   if (enthuellt(s))
     return {
       id: 'zo3.heft',

@@ -79,6 +79,8 @@ export interface HouseLook {
   plate?: 0 | 1 | 2;
   /** The chandelier hangs straight, up under the ceiling, and is lit. */
   chandelier?: boolean;
+  /** What the number stand in the lost-property office shows (the room's own rule; 'NR 47' at first). */
+  queue?: string;
 }
 
 const WARM: Ramp = [C.S1, C.BR0, C.BR1, C.BR2, C.BR3, C.BR4, C.OCHRE, C.PEACH];
@@ -263,7 +265,7 @@ function court(s: Side, look: HouseLook): void {
 export const SEAT = (i: number): number => 70 + i * 11;
 
 /** Ebene 1, right: the Fundbüro. */
-function lost(s: Side): void {
+function lost(s: Side, look: HouseLook = {}): void {
   shell(s, 0.26, 69, RAMP.steel, { tile: 22, lamp: 36, core: 0.5 });
   const { p, fl, top } = s;
   // Counter with a bell.
@@ -294,7 +296,8 @@ function lost(s: Side): void {
   }
   p.rect(cx(s, SEAT(0)) - 4, fl - 8, SEAT(3) - SEAT(0) + 7, 1, C.S5);
   // The queue: a stand with a number.
-  p.rect(bx(s, 34, 26), top + 22, 26, 11, C.S1).text('0 4 1', bx(s, 34, 26) + 4, top + 25, C.RED);
+  const nummer = look.queue ?? 'NR 47';
+  p.rect(bx(s, 34, 26), top + 22, 26, 11, C.S1).text(nummer, bx(s, 34, 26) + (nummer.length < 5 ? 5 : 4), top + 25, C.RED);
 }
 
 /** Ebene 0, right: the track where it all began. */
@@ -395,7 +398,7 @@ function paintHouse(p: Pix, W: number, look: HouseLook): void {
   hall(left(0));
   boiler(left(-1));
   court(right(2), look);
-  lost(right(1));
+  lost(right(1), look);
   track(right(0));
   workshop(right(-1), look);
   // What runs through the ceilings.

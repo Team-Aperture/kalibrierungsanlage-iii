@@ -20,6 +20,7 @@ import {
   factoryCube,
   floorLine,
   glass,
+  heartField,
   lamp,
   lighting,
   maskShader,
@@ -36,7 +37,7 @@ import type { LightingState } from '../../light';
 import { M } from '../../materials';
 import { C } from '../../palette';
 import { bevel, darkPaint, seam, steel, stencil } from '../../shaders';
-import { FACE, TAG, type Shader, type Surface } from '../../surface';
+import { FACE, TAG, type Frag, type Shader, type Surface } from '../../surface';
 
 const { L, W, H } = MH;
 const BZ = MH.booth.z;
@@ -51,7 +52,7 @@ const pendants = [
 ];
 
 const base = (warm: boolean) => [
-  // High windows: cool daylight falling in from the upper left.
+  // High windows: cold light falling in from the upper left. It is night (Kapitel 1 follows Kapitel 0 at once), so a lamp outside.
   spot(66, -4, 132, [0.2, 0.55, -0.81], 260, 1.25, 'cold', 0.94, 0.78),
   ...pendants.map((p) => lamp(p.x, p.y, 96, 120, warm ? 0.95 : 1.15, 'neutral')),
   lamp(10, 178, 40, 70, 0.9, 'amber'),
@@ -59,6 +60,8 @@ const base = (warm: boolean) => [
   lamp(58, 200, 78, 150, 1.5, 'amber', { wrap: 0.4 }),
   lamp(262, 30, 70, 80, 0.6, 'neutral'),
   lamp(L - 20, 144, 60, 110, 0.55, 'cold'),
+  // The painted cubes in the south-east corner: no pendant reaches them, and only their red marks showed.
+  lamp(322, 252, 44, 64, 0.8, 'neutral'),
   lamp(200, 420, 120, 480, 0.42, 'cold', { wrap: 0.85 }),
 ];
 
@@ -66,7 +69,7 @@ export const LIGHTING: Record<string, LightingState> = {
   closed: lighting('closed', 0.34, base(false)),
   open: lighting('open', 0.34, [
     ...base(true),
-    // Warm daylight from the booth, through the opened window, a long band across the floor.
+    // Warm lamp light from the booth, through the opened window, a long band across the floor.
     spot(176, -54, 104, [0, 0.78, -0.62], 300, 2.2, 'amber', 0.96, 0.86),
     spot(176, -54, 104, [0, 0.9, -0.43], 340, 1.4, 'amber', 0.97, 0.9),
     lamp(176, -30, 90, 90, 1.0, 'amber'),
@@ -116,7 +119,9 @@ const floorShader: Shader = (f) => {
   }
   // Waiting line in front of the visitor button.
   if (Math.abs(y - 52) < 1 && x > 236 && x < 300) floorLine(f, 'white', true);
-  if (stencilFloor(f, 'BESUCHER', 248, 64)) return true;
+  // West of the strip that the east gate's lintel and post cover on screen (seen from the camera they stand
+  // in front of the floor at x 266…304 here).
+  if (stencilFloor(f, 'BESUCHER', 200, 64)) return true;
   // Walking traces between the doors.
   if (hash2(Math.floor(x / 2), Math.floor(y / 2), 807) > 0.985) f.alb -= 0.1;
   return true;
@@ -133,7 +138,8 @@ function stencilFloor(f: { x: number; y: number; mat: number; alb: number }, tex
   if (gx > 2) return false;
   const bits = GLYPH_CACHE(text[gi]);
   if (!bits[gy * 3 + gx]) return false;
-  if (valueNoise(f.x * 0.4, f.y * 0.4, 808) > 0.7) return false;
+  // Worn, but still a word: about one pixel in eight is gone (it used to be nearly one in three).
+  if (valueNoise(f.x * 0.4, f.y * 0.4, 808) > 0.86) return false;
   f.mat = M.PAPER;
   f.alb = 0.7;
   return true;
@@ -142,12 +148,37 @@ function stencilFloor(f: { x: number; y: number; mat: number; alb: number }, tex
 import { glyphBits } from '../../font';
 const GLYPH_CACHE = (ch: string) => glyphBits(ch);
 
+/**
+ * Where the wall text right of the visitor button begins: 67 wide, it has to end before the Hauspost door's
+ * frame. The Regie paints the same wall from above and takes the place from here.
+ */
+export const WAIT_SIGN_X = 228;
+
+/**
+ * A door or wall label of this hall: a light plate with dark letters. kit's doorFrame letters the band above a
+ * door in white and hands the pixels between the letters back to the wall, and white on this hall's pale cladding
+ * cannot be read; white on a dark plate is no better where the light is dim, because the thin strokes get
+ * dithered away. Dark strokes stay whole in any light. `vTop` is the letters' top row (a door: h + 11).
+ */
+function plateSign(f: Frag, label: string, u0: number, vTop: number): boolean {
+  if (f.z <= vTop - 6.5 || f.z >= vTop + 1.5 || f.u <= u0 - 2.5 || f.u >= u0 + label.length * 4 + 1.5) return false;
+  f.mat = M.PAPER;
+  f.alb = 0.84;
+  if (stencil(f, label, u0, vTop)) {
+    f.mat = M.STEEL_DARK;
+    f.alb = 0.08;
+  }
+  return true;
+}
+
 const backShader: Shader = (f) => {
   const x = f.x;
   const z = f.z;
   const d = MH.doors;
-  if (doorFrame(f, x, z, { a0: d.lack.x0, a1: d.lack.x1, h: d.lack.h }, 'LACKNISCHE 77', d.lack.x0 - 8)) return true;
-  if (doorFrame(f, x, z, { a0: d.post.x0, a1: d.post.x1, h: d.post.h }, 'HAUSPOST', d.post.x0 - 1)) return true;
+  if (plateSign(f, 'LACKNISCHE 77', d.lack.x0 - 8, d.lack.h + 11)) return true;
+  if (doorFrame(f, x, z, { a0: d.lack.x0, a1: d.lack.x1, h: d.lack.h })) return true;
+  if (plateSign(f, 'HAUSPOST', d.post.x0 - 1, d.post.h + 11)) return true;
+  if (doorFrame(f, x, z, { a0: d.post.x0, a1: d.post.x1, h: d.post.h })) return true;
   // Window surround: a heavy steel frame.
   if (x > WIN.x0 - 6 && x < WIN.x1 + 6 && z > WIN.z0 - 6 && z < WIN.z1 + 6) {
     steel(f, 0.56, 811);
@@ -168,7 +199,7 @@ const backShader: Shader = (f) => {
     f.alb = rr > rw.r + 3 ? 0.3 : 0.6 + (rr > rw.r + 1.5 ? 0.2 : 0);
     return true;
   }
-  if (sign(f, 'HINWEIS', rw.x - 13, rw.z - rw.r - 6, 0.9)) return true;
+  if (plateSign(f, 'HINWEIS', rw.x - 13, rw.z - rw.r - 6)) return true;
   // High windows frame.
   const hw = MH.highWindows;
   if (x > hw.x0 - 3 && x < hw.x1 + 3 && z > hw.z0 - 3 && z < hw.z1 + 3) {
@@ -189,7 +220,7 @@ const backShader: Shader = (f) => {
   }
   cladding(f, 32, 32, 816, 0.6);
   if (sign(f, 'MUSTERHALLE', 64, 52, 0.25, M.STEEL_DARK)) return true;
-  if (sign(f, 'BITTE HIER WARTEN', 236, 40, 0.3, M.STEEL_DARK)) return true;
+  if (sign(f, 'BITTE HIER WARTEN', WAIT_SIGN_X, 40, 0.3, M.STEEL_DARK)) return true;
   return true;
 };
 
@@ -197,19 +228,18 @@ const leftShader: Shader = (f) => {
   const y = f.y;
   const z = f.z;
   const d = MH.doors;
-  if (doorFrame(f, y, z, { a0: d.mag.y0, a1: d.mag.y1, h: d.mag.h }, 'SCHRÄGMAGAZIN', W - d.mag.y1 - 4)) return true;
-  if (doorFrame(f, y, z, { a0: d.vor.y0, a1: d.vor.y1, h: d.vor.h }, 'SCHLEUSE 0-2', W - d.vor.y1 - 2)) return true;
+  if (plateSign(f, 'SCHRÄGMAGAZIN', W - d.mag.y1 - 4, d.mag.h + 11)) return true;
+  if (doorFrame(f, y, z, { a0: d.mag.y0, a1: d.mag.y1, h: d.mag.h })) return true;
+  if (plateSign(f, 'SCHLEUSE 0-2', W - d.vor.y1 - 2, d.vor.h + 11)) return true;
+  if (doorFrame(f, y, z, { a0: d.vor.y0, a1: d.vor.y1, h: d.vor.h })) return true;
   // Latch door: flush, no handle on this side.
   if (y > d.latch.y0 - 2 && y < d.latch.y1 + 2 && z < d.latch.h + 2) {
     steel(f, 0.5, 821);
     if (y < d.latch.y0 - 1 || y > d.latch.y1 + 1 || z > d.latch.h + 1) f.alb = 0.22;
     return true;
   }
-  if (z > d.latch.h + 4 && z < d.latch.h + 12 && y > d.latch.y0 - 4 && y < d.latch.y1 + 26) {
-    steel(f, 0.55, 822);
-    if (sign(f, 'NUR VON INNEN', W - d.latch.y1 - 22, d.latch.h + 10.5)) return true;
-    return true;
-  }
+  // Starts where it did, and is as long as its thirteen letters (the old plate ended one letter short: NUR VON INNE).
+  if (plateSign(f, 'NUR VON INNEN', W - d.latch.y1 - 22, d.latch.h + 10.5)) return true;
   // The coat hook, comically high, and its label at a sensible height.
   const hk = MH.hook;
   if (Math.abs(y - hk.y) < 2 && Math.abs(z - hk.z) < 2.5) {
@@ -217,11 +247,8 @@ const leftShader: Shader = (f) => {
     f.alb = z > hk.z ? 0.8 : 0.5;
     return true;
   }
-  if (z > 44 && z < 52 && y > hk.y - 16 && y < hk.y + 16) {
-    steel(f, 0.55, 823);
-    if (sign(f, 'GARDEROBE', W - hk.y - 18, 50.5)) return true;
-    return true;
-  }
+  // As long as its word (the old plate was 32 wide for 35 and cut the first and the last letter).
+  if (plateSign(f, 'GARDEROBE', W - hk.y - 18, 50.5)) return true;
   if (z < 20) {
     darkPaint(f, 0.36, 824);
     if (seam(f.u, 32, 1)) f.alb -= 0.1;
@@ -386,19 +413,33 @@ export function buildShutter(k: number): Surface {
 
 export const BUTTON_BOX: Box3 = MH.button;
 
-/** The visitor button on its pedestal: dented, the label on the back of the housing. */
-export function buildButton(pressed: boolean): Surface {
-  const [x0, y0, , x1, y1, z1] = MH.button;
-  const s = surfaceFor([MH.button]);
-  s.box(x0 + 1, y0 + 1, 0, x1 - 1, y1 - 1, z1 - 6, (f) => {
-    darkPaint(f, 0.44, 871);
-    if (f.tag === FACE.LEFT && f.v > f.h - 9 && f.v < f.h - 3 && f.u > 2 && f.u < f.w - 2) {
-      steel(f, 0.7, 872);
-      if (stencil(f, 'HILFE', 1.5, f.h - 3.5)) f.alb = 0.2;
+/**
+ * The sign on the front of the button's pedestal (which stands in box `b`): wider than the pedestal, because the
+ * word HILFE is (19 against 12). The Regie shows the same button from above and hangs the same sign on it.
+ */
+export const buttonSignBox = (b: Box3): Box3 => [b[0] - 4, b[4] - 1, b[2] + 8, b[3] + 4, b[4] - 0.2, b[2] + 17];
+export function buttonSign(s: Surface, b: Box3): void {
+  const [x0, y0, z0, x1, y1, z1] = buttonSignBox(b);
+  s.box(x0, y0, z0, x1, y1, z1, (f) => {
+    f.mat = M.PAPER;
+    f.alb = 0.86;
+    if (f.tag === FACE.LEFT) {
+      if (f.u < 1 || f.v < 1 || f.u > f.w - 1 || f.v > f.h - 1) f.alb = 0.5;
+      else if (stencil(f, 'HILFE', (f.w - 19) / 2, f.h - 2)) {
+        f.mat = M.STEEL_DARK;
+        f.alb = 0.1;
+      }
     }
-    bevel(f, 0.2);
     return true;
   });
+}
+
+/** The visitor button on its pedestal: dented, with the sign HILFE on its front. */
+export function buildButton(pressed: boolean): Surface {
+  const [x0, y0, , x1, y1, z1] = MH.button;
+  const s = surfaceFor([MH.button, buttonSignBox(MH.button)]);
+  s.box(x0 + 1, y0 + 1, 0, x1 - 1, y1 - 1, z1 - 6, (f) => (darkPaint(f, 0.44, 871), bevel(f, 0.2), true));
+  buttonSign(s, MH.button);
   // Housing.
   s.box(x0, y0, z1 - 6, x1, y1, z1 - 2, (f) => (steel(f, 0.62, 873), bevel(f, 0.25), true));
   // Big round button, dented.
@@ -495,7 +536,9 @@ export function miniBird(s: Surface, x: number, y: number, z: number, i: number)
   if (i % 2 === 0) s.point(x, y, z + 6, M.RED_PAINT, 0.7);
 }
 
-export const FLAG_BOX: Box3 = [MH.round.x - 8, -9, MH.round.z - 10, MH.round.x + 8, -4, MH.round.z + 12];
+export const FLAG_BOX: Box3 = [MH.round.x - 8, -9, MH.round.z - 14, MH.round.x + 8, -4, MH.round.z + 12];
+/** How far behind the wall the flag hangs. Seen through the hole it appears that much further right and higher. */
+const FLAG_DEPTH = 6;
 
 /** The brass flag behind the round window: down, or up (raised by the visitor button). */
 export function buildFlag(up: boolean, note: boolean): Surface {
@@ -505,18 +548,21 @@ export function buildFlag(up: boolean, note: boolean): Surface {
     if (Math.hypot(f.x - rw.x, f.z - rw.z) < rw.r) return false;
     return maskShader(f);
   }, FACE.LEFT, 2);
-  // Pivot and arm.
+  // Only what shows inside the hole is drawn at all: nothing can peek out past the mask around it.
+  const seen = (x: number, z: number) => Math.hypot(x + FLAG_DEPTH - rw.x, z + FLAG_DEPTH - rw.z) < rw.r - 0.4;
+  // Pivot and arm. The pivot sits low and to the right, so that the plate lies in the lower left of the window
+  // when it is down and in its upper middle when it is up (raised straight up it used to leave the window).
   const px = rw.x + 5;
-  const pz = rw.z - 6;
-  s.box(px - 1, -8, pz - 1, px + 1, -5, pz + 1, (f) => (steel(f, 0.7, 893), true));
-  const ang = up ? Math.PI * 0.5 : Math.PI * 0.95;
+  const pz = rw.z - 12;
+  const ang = up ? Math.PI * 0.75 : Math.PI * 0.95;
   const ax = Math.cos(ang);
   const az = Math.sin(ang);
-  for (let t = 0; t < 12; t += 0.5) s.point(px + ax * t, -6, pz + az * t, M.COPPER, 0.65);
+  for (let t = 0; t < 12; t += 0.5) if (seen(px + ax * t, pz + az * t)) s.point(px + ax * t, -FLAG_DEPTH, pz + az * t, M.COPPER, 0.65);
   // The flag plate.
   const fx = px + ax * 12;
   const fz = pz + az * 12;
-  s.quad({ x: fx - 1, y: -6, z: fz - 3 }, { x: -7, y: 0, z: 0 }, { x: 0, y: 0, z: 6 }, (f) => {
+  s.quad({ x: fx - 1, y: -FLAG_DEPTH, z: fz - 3 }, { x: -7, y: 0, z: 0 }, { x: 0, y: 0, z: 6 }, (f) => {
+    if (!seen(f.x, f.z)) return false;
     f.mat = M.COPPER;
     f.alb = 0.85;
     if (f.u < 0.8 || f.v < 0.8) f.alb = 0.5;
@@ -581,9 +627,48 @@ export const CUBE_SPOTS = {
   smileNear: [318, 228, 0, 334, 244, 16] as Box3,
 } as const;
 
-export function buildHallCube(b: Box3, marks: { top?: CubeMark; left?: CubeMark; right?: CubeMark }, seed: number, num: string): Surface {
+export function buildHallCube(b: Box3, marks: { top?: CubeMark; left?: CubeMark; right?: CubeMark }, seed: number, num: string, halfHeart = false): Surface {
   const s = surfaceFor([b]);
   factoryCube(s, b, marks, seed, num);
+  if (halfHeart) {
+    // „Ein Herz, halb gemalt. Die Linie hört mitten im Bogen auf“: the rim of the very heart the finished cube
+    // carries, one pixel wide, without the top of its right arc.
+    const [x0, , z0, x1, y1, z1] = b;
+    const e = 1.5;
+    s.quad({ x: x0, y: y1, z: z0 + 1 }, { x: x1 - x0, y: 0, z: 0 }, { x: 0, y: 0, z: z1 - z0 - 1 }, (f) => {
+      const at = (du: number, dv: number) => {
+        const u = (f.u + du - f.w / 2) / (f.w / 2 - e);
+        const v = (f.v + dv - f.h / 2) / (f.h / 2 - e);
+        return { u, v, in: heartField(u * 1.25, v * 1.25 + 0.1) < 0 };
+      };
+      const here = at(0, 0);
+      if (!here.in || (here.u > 0.2 && here.v > 0)) return false;
+      if (at(1, 0).in && at(-1, 0).in && at(0, 1).in && at(0, -1).in) return false;
+      f.mat = M.RED_PAINT;
+      f.alb = 0.78;
+      return true;
+    }, FACE.LEFT, 0.5);
+  }
+  return s;
+}
+
+/**
+ * A gate lintel with the name of where it leads. kit's edgeGatePart only letters a LEFT face wider than 10, and a
+ * lintel's long face is its RIGHT one, so no gate ever said anything. The word is laid over that face here, on a
+ * dark plate (the hazard stripes would swallow it).
+ */
+export function gateLintel(b: Box3, label: string, seed: number): Surface {
+  const s = edgeGatePart(b, undefined, seed);
+  const [, y0, z0, x1, y1, z1] = b;
+  const w = y1 - y0;
+  const u0 = Math.max(2, (w - label.length * 4 + 1) / 2);
+  s.quad({ x: x1, y: y1, z: z0 }, { x: 0, y: -w, z: 0 }, { x: 0, y: 0, z: z1 - z0 }, (f) => {
+    if (f.u < u0 - 2.5 || f.u > u0 + label.length * 4 + 1.5 || f.v < 0.8 || f.v > f.h - 0.4) return false;
+    if (sign(f, label, u0, f.h - 1.5)) return true;
+    f.mat = M.STEEL_DARK;
+    f.alb = 0.14;
+    return true;
+  }, FACE.RIGHT, 0.5);
   return s;
 }
 
@@ -605,9 +690,9 @@ export const MHK = {
   lintel: 'mh.gate.l',
 } as const;
 
-export const HALL_CUBES: Record<string, { box: Box3; marks: { top?: CubeMark; left?: CubeMark; right?: CubeMark }; seed: number; num: string }> = {
+export const HALL_CUBES: Record<string, { box: Box3; marks: { top?: CubeMark; left?: CubeMark; right?: CubeMark }; seed: number; num: string; halfHeart?: boolean }> = {
   smile: { box: CUBE_SPOTS.smile, marks: { right: 'smile', left: 'number', top: 'none' }, seed: 901, num: '12' },
-  heartHalf: { box: CUBE_SPOTS.heart, marks: { left: 'heartOutline', right: 'number', top: 'none' }, seed: 902, num: '31' },
+  heartHalf: { box: CUBE_SPOTS.heart, marks: { left: 'none', right: 'number', top: 'none' }, seed: 902, num: '31', halfHeart: true },
   heart: { box: CUBE_SPOTS.heart, marks: { left: 'heart', right: 'number', top: 'none' }, seed: 902, num: '31' },
   smileNear: { box: CUBE_SPOTS.smileNear, marks: { left: 'smile', right: 'heart', top: 'none' }, seed: 903, num: '12' },
 };
@@ -624,12 +709,12 @@ export function jobs(): BakeJob[] {
     { key: MHK.bench, build: buildBench },
     { key: MHK.postA, build: () => edgeGatePart(GATE.postA, undefined, 911) },
     { key: MHK.postB, build: () => edgeGatePart(GATE.postB, undefined, 912) },
-    { key: MHK.lintel, build: () => edgeGatePart(GATE.lintel, 'RANGIERBODEN', 913) },
+    { key: MHK.lintel, build: () => gateLintel(GATE.lintel, 'RANGIERBODEN', 913) },
   ];
   for (let k = 0; k <= SHUTTER_FRAMES; k++) j.push({ key: MHK.shutter(k), build: () => buildShutter(k) });
   for (const st of ['empty', 'desk', 'birds'] as BoothState[]) j.push({ key: MHK.booth(st), build: () => buildBooth(st) });
   for (const up of [false, true]) for (const note of [false, true]) j.push({ key: MHK.flag(up, note), build: () => buildFlag(up, note) });
-  for (const [id, c] of Object.entries(HALL_CUBES)) j.push({ key: MHK.cube(id), build: () => buildHallCube(c.box, c.marks, c.seed, c.num) });
+  for (const [id, c] of Object.entries(HALL_CUBES)) j.push({ key: MHK.cube(id), build: () => buildHallCube(c.box, c.marks, c.seed, c.num, c.halfHeart) });
   return j;
 }
 
@@ -651,6 +736,6 @@ export const PREVIEW = {
     { key: 'cube2', build: () => buildHallCube(HALL_CUBES.heart.box, HALL_CUBES.heart.marks, 902, '31'), box: B(CUBE_SPOTS.heart) },
     { key: 'ga', build: () => edgeGatePart(GATE.postA), box: B(GATE.postA) },
     { key: 'gb', build: () => edgeGatePart(GATE.postB), box: B(GATE.postB) },
-    { key: 'gl', build: () => edgeGatePart(GATE.lintel, 'RANGIERBODEN'), box: B(GATE.lintel) },
+    { key: 'gl', build: () => gateLintel(GATE.lintel, 'RANGIERBODEN', 913), box: B(GATE.lintel) },
   ],
 };

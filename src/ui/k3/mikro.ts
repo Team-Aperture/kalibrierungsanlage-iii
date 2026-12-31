@@ -93,6 +93,9 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
   const R = () => ROUNDS[round];
   const G = () => R().games[i];
   const rules = () => rulesAt(R(), i);
+  /** A rule that already held in an earlier round. Every round starts with a list of its own: one of them is gone for a while and comes back. */
+  const known = (r: RuleId): boolean => ROUNDS.slice(0, round).some((q) => q.rules.includes(r) || q.adds.some((a) => a.rule === r));
+  const announce = (r: RuleId): string => `${known(r) ? 'Die Hausregel ist wieder da' : 'Neue Hausregel'}: ${RULE_TEXT[r]}`;
 
   function thing(b: Buf, t: Thing, x: number, y: number, time: number): void {
     const cx = x + GRID.cw / 2;
@@ -164,7 +167,7 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
       const y = GRID.y + 6;
       const go = losAt(card);
       bevel(b, 10, y, W - 20, go - y + 26, C.S1, C.AMBER, C.OCHRE, C.VOID);
-      textC(b, 'NEUE HAUSREGEL', W / 2, y + 7, C.AMBER);
+      textC(b, known(card) ? 'DIE HAUSREGEL IST WIEDER DA' : 'NEUE HAUSREGEL', W / 2, y + 7, C.AMBER);
       bigC(b, head, W / 2, y + 17, C.WHITE);
       lines.forEach((l, k) => textC(b, l, W / 2, y + 35 + k * 8, C.S9));
       bevel(b, W / 2 - 32, go, 64, 22, C.G1, C.MINT, C.G0, focus === 'los' ? C.WHITE : C.VOID);
@@ -179,7 +182,7 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
 
   const hits = (): Hit[] => {
     if (done || good || fail) return [];
-    if (card) return [{ id: 'los', x: W / 2 - 40, y: losAt(card) - 4, w: 80, h: 30, label: `Neue Hausregel: ${RULE_TEXT[card]} Los!`, onClick: start }];
+    if (card) return [{ id: 'los', x: W / 2 - 40, y: losAt(card) - 4, w: 80, h: 30, label: `${announce(card)} Los!`, onClick: start }];
     return G()
       .things.map((t, k): Hit => ({
         id: `t.${k}`,
@@ -283,9 +286,13 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
 
   function readout(): Array<string | [string, 'ok' | 'err']> {
     if (done) return [['Alles erwischt! Irgendwo klatschen sehr kleine Hände.', 'ok']];
-    if (fail) return [[fail, 'err'], `Es geht zurück zu Spiel ${checkpoint(R(), i) + 1}, da kam die letzte neue Regel dazu.`];
+    if (fail) {
+      // Back to the game a rule last came with. Where none has come yet in this round, that is its first game.
+      const cp = checkpoint(R(), i);
+      return [[fail, 'err'], cp === i ? `Spiel ${i + 1} kommt gleich noch einmal.` : newRuleAt(R(), cp) ? `Es geht zurück zu Spiel ${cp + 1}: Da kam zuletzt eine Hausregel dazu.` : 'Es geht zurück an den Anfang der Runde, zu Spiel 1.'];
+    }
     if (good) return [[['Ja!', 'Genau der!', 'Zack!', 'Erwischt!'][(i + round) % 4], 'ok']];
-    if (card) return [`Neue Hausregel: ${RULE_TEXT[card]} Sie bleibt ab jetzt bestehen.`];
+    if (card) return [`${announce(card)} Sie bleibt für den Rest dieser Runde bestehen.`];
     const out: Array<string | [string, 'ok' | 'err']> = [];
     if (asked) out.push(`Der Befehl von eben war: „${orderText(R().games[i - 1].order)}“`);
     if (puff) out.push('Die Zündschnur ist abgebrannt. Es war zum Glück nur Deko. Lass dir so viel Zeit, wie du willst.');
@@ -314,16 +321,16 @@ export function mikroPanel(o: MikroOpts): PixelPanel {
     goal: () => `Schaff ${zahl(R().games.length)} winzige Spiele hintereinander. Es ist jedes Mal nur ein einziger Klick.`,
     steps: () => [
       'Oben steht der Befehl: was du dir holen sollst, und manchmal auch, auf welcher Seite.',
-      'Unten stehen die Hausregeln. Es kommen immer mehr dazu, und keine geht wieder weg.',
+      'Unten stehen die Hausregeln, die gerade gelten. In jeder Runde kommen neue dazu, und bis zum Ende der Runde geht keine wieder weg.',
       'Jede Hausregel ändert genau das, was auf ihr steht. Alles andere bleibt, wie es war.',
-      'Es gibt immer genau eine richtige Antwort. Gehst du daneben, sagt dir das Spiel, warum, und du machst bei der letzten neuen Regel weiter.',
+      'Es gibt immer genau eine richtige Antwort. Gehst du daneben, sagt dir das Spiel, warum, und du machst bei dem Spiel weiter, mit dem in dieser Runde zuletzt eine Regel dazukam (sonst bei Spiel 1).',
       'Die Zündschnur kannst du ignorieren. Sie ist nur aufgeregt.',
     ],
     draw,
     hits,
     readout,
     actions: () => [
-      ...(fail ? [{ id: 'weiter', label: `Weiter ab Spiel ${checkpoint(R(), i) + 1}`, primary: true, group: 'board' as const, onClick: again }] : []),
+      ...(fail ? [{ id: 'weiter', label: checkpoint(R(), i) === i ? 'Noch einmal' : `Weiter ab Spiel ${checkpoint(R(), i) + 1}`, primary: true, group: 'board' as const, onClick: again }] : []),
       ...(rules().includes('eben') && i > 0 && !fail && !card && !done
         ? [
             {

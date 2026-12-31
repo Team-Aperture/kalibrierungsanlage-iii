@@ -6,7 +6,7 @@
 
 import { TA, type Box3 } from '../../../content/rooms/k3.layout';
 import { fbm, hash2 } from '../../../core/rng';
-import { egg, eggBox } from '../../archiv';
+import { capWord, egg, eggBox, floorWord } from '../../archiv';
 import { buildShell, lamp, lighting, sign, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
@@ -25,15 +25,24 @@ export const TA_LIGHTING: Record<string, LightingState> = {
   klar: { ...lighting('klar', 0.34, base), mono: FOUR },
 };
 
+/** Where LAUFEN stands on the floor: in front of the cross, under its lower arm. */
+const WORD = { x: TA.pad.x - 12, y: TA.pad.y + 35 };
 const floorShader: Shader = (f) => {
   f.mat = M.STEEL;
   f.alb = 0.5 + (Math.floor(f.x / 4) + Math.floor(f.y / 4)) % 2 * 0.05;
+  // The printed name under the cross.
+  const name = floorWord(f, 'LAUFEN', WORD.x, WORD.y);
   if (seam(f.x, 36, 1) || seam(f.y, 40, 1)) f.alb = 0.26;
   // The speaker, bottom right, as it should be.
   const g = TA.grid;
   if (f.x > g.x0 && f.x < g.x1 && f.y > g.y0 && f.y < g.y1) f.alb = Math.floor((f.x - g.x0 + (f.y - g.y0) * 0.6) / 4) % 2 ? 0.16 : 0.6;
-  // Printed names.
-  if (f.y > TA.pad.y + 27 && f.y < TA.pad.y + 34 && sign(f, 'LAUFEN', TA.pad.x - 12, -TA.pad.y - 27, 0.1, M.STEEL_DARK)) return true;
+  if (name) {
+    // Print that keeps the lightest of the four greens: this corner of the floor is dim, and lit paint would
+    // drown in the dots of the floor around it.
+    f.mat = M.PAPER;
+    f.alb = 0.95;
+    f.emi = C.WHITE;
+  }
   return true;
 };
 
@@ -63,7 +72,8 @@ const backShader: Shader = (f) => {
         f.mat = M.PAPER;
         f.alb = 1;
       }
-      if (v > h + 1.5 && v < h + 7.5 && sign(f, 'VIER FARBEN REICHEN', 56, s.z0 - 1.6, 0.9)) return true;
+      // Two units lower than the band's upper edge: the letters step up to their right and need that room.
+      if (v > h + 1.5 && v < h + 7.5 && sign(f, 'VIER FARBEN REICHEN', 56, s.z0 - 3.6, 0.9)) return true;
       return true;
     }
     f.mat = M.GLASS;
@@ -157,14 +167,9 @@ export function buildButton(i: 0 | 1): Surface {
   const s = surfaceFor([buttonBox(i)]);
   s.cylV(b.x, b.y, b.r, 0, 7, (f) => {
     darkPaint(f, f.tag === TAG.CYL_SIDE ? 0.3 : 0.5, 3350 + i);
-    if (f.tag !== TAG.CYL_SIDE) {
-      const u = Math.floor((f.x - b.x + 5) / 2);
-      const v = Math.floor((f.y - b.y + 5) / 2);
-      const g = i ? ['.###.', '#...#', '#####', '#...#', '#...#'] : ['####.', '#...#', '####.', '#...#', '####.'];
-      if (g[v]?.[u] === '#') {
-        f.mat = M.PAPER;
-        f.alb = 1;
-      }
+    if (f.tag !== TAG.CYL_SIDE && capWord(f, i ? 'A' : 'B', b.x, b.y, 7)) {
+      f.mat = M.PAPER;
+      f.alb = 1;
     }
     return true;
   });

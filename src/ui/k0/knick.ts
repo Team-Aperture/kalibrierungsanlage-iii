@@ -8,7 +8,7 @@ import { C } from '../../art/palette';
 import { BESCHWERDEN, clampFold, folded, isSolved, linesOk, solution, width } from '../../game/puzzles/k0/knick';
 import { arrowHead, check, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { helpOf, type BoardOpts } from '../k2/draw';
-import { zeichen } from './draw';
+import { boardTimers, zeichen } from './draw';
 
 const W = 206;
 const H = 138;
@@ -31,6 +31,8 @@ export function knickPanel(o: KnickOpts): PixelPanel {
   let sel: 'a' | 'b' = 'a';
   let done = false;
   let closing = done ? 1 : 0;
+  /** The beat after the last fold: its timers stop with the board (see boardTimers). */
+  const uhr = boardTimers();
 
   const n = () => BESCHWERDEN[round];
   const ROW = () => (n().rows.length > 3 ? 9 : 11);
@@ -161,8 +163,8 @@ export function knickPanel(o: KnickOpts): PixelPanel {
     closing = 0;
     drag = null;
     o.sfx('paper', { volume: 0.7 });
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 0 : 500);
-    window.setTimeout(
+    uhr.later(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 0 : 500);
+    uhr.later(
       () => {
         if (round === BESCHWERDEN.length - 1) {
           o.onSolved();
@@ -249,6 +251,8 @@ export function knickPanel(o: KnickOpts): PixelPanel {
     },
   });
 
+  uhr.bind(panel);
+
   const canvas = panel.el.querySelector('canvas')!;
   canvas.style.touchAction = 'none';
   canvas.style.cursor = 'ew-resize';
@@ -270,5 +274,11 @@ export function knickPanel(o: KnickOpts): PixelPanel {
   });
   canvas.addEventListener('pointermove', (e) => drag && put(drag, column(e)));
   for (const end of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) canvas.addEventListener(end, () => (drag = null));
+  // Saved in the beat between the last fold and its booking (a reload just then): the page reads right already. The
+  // board goes on from there instead of showing a tick on every line and waiting for a fold that is already made.
+  if (isSolved(n(), f[0], f[1])) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

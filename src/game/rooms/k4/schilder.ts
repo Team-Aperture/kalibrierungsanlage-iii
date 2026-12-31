@@ -9,7 +9,7 @@ import { SL } from '../../../content/rooms/k4.layout';
 import { schildGemalt, stichprobe, vorSchilder } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { besetzung, box, dahinter, k1Room, look, rect, ringDone, schilderDone, zweiteHaelfte } from './common';
+import { besetzung, box, dahinter, geurteilt, k1Room, look, mitSpiegel, rect, ringDone, schilderDone, zweiteHaelfte } from './common';
 
 const pruefen = (s: GameState): Verb[] =>
   schilderDone(s) ? [] : [{ id: 'use', label: s.flag('k4.schilder') ? 'Die Stichprobe machen' : 'Was ist da drin?', primary: true, run: async (c) => (c.state.flag('k4.schilder') ? stichprobe(c) : vorSchilder(c)) }];
@@ -21,6 +21,13 @@ const HAENGEND = [
   'NICHT LESEN. Zu spät.',
   'OBNE. Alles da, nur nicht in der richtigen Reihenfolge. Man versteht es trotzdem, wenn man den Kopf ein bisschen schief hält.',
 ];
+
+/**
+ * In the evening LINGS stands on a plinth in the foyer, and its place under the ceiling is empty. It goes
+ * with the verdict, not with the ring: whoever looks in here on the way to the foyer is not to miss it yet.
+ */
+const LINGS = 1;
+const haengtNoch = (s: GameState, i: number): boolean => !(i === LINGS && geurteilt(s));
 
 const props: PropDef[] = [
   {
@@ -107,13 +114,14 @@ const props: PropDef[] = [
     return {
       id: `haengt.${i}`,
       box: box(haengtBox(i)),
-      texture: () => SLK.haengt(i, 1),
+      texture: (s) => (haengtNoch(s, i) ? SLK.haengt(i, 1) : null),
       interact: {
         name: 'Hängendes Schild',
         points: [{ x: b.x + 14, y: b.y }, { x: b.x + 14, y: b.y - 28 }],
         hotspot: { x: b.x, y: b.y, z: b.z + 8 },
         reach: 14,
         aside: true,
+        enabled: (s) => haengtNoch(s, i),
         verbs: () => [look(async (c) => c.say(HAENGEND[i]))],
       },
     };
@@ -148,7 +156,19 @@ const props: PropDef[] = [
       points: [{ x: 220, y: 34 }],
       hotspot: { x: KEIN_SCHILD.x + 26, y: 0, z: KEIN_SCHILD.z + 5 },
       reach: 14,
-      verbs: (c) => [look(async (x) => x.say('KEIN SCHILD, steht auf dem Schild.', ZO('„Das hab ich gemalt, als mir nichts eingefallen ist! Es hängt da nur, damit die Stelle nicht leer ist!“', 'grin'))), ...dahinter(c, 'hinweisschild')],
+      verbs: (c) => [
+        look(async (x) =>
+          x.say(
+            'KEIN SCHILD, steht auf dem Schild.',
+            // From half time on Z0TTL-77 is elsewhere: then nobody answers, and the sentence is only remembered.
+            x.actor('zottl')
+              ? ZO('„Das hab ich gemalt, als mir nichts eingefallen ist! Es hängt da nur, damit die Stelle nicht leer ist!“', 'grin')
+              : N('„Das hab ich gemalt, als mir nichts eingefallen ist“, hat Z0TTL-77 dazu gesagt. „Es hängt da nur, damit die Stelle nicht leer ist.“'),
+          ),
+        ),
+        ...dahinter(c, 'hinweisschild'),
+      ],
+      ...mitSpiegel('hinweisschild'),
     },
   },
   {
@@ -198,6 +218,7 @@ export const schilder = k1Room({
     update: (time) => {
       if (c.settings.reducedMotion) return;
       SL.haengt.forEach((_, i) => {
+        if (!haengtNoch(c.state, i)) return;
         const w = Math.sin(time / 1500 + i * 1.3) + Math.sin(time / 2300 + i * 2.1) * 0.6;
         c.scene.setPropBase(`haengt.${i}`, SLK.haengt(i, w > 0.75 ? 2 : w < -0.75 ? 0 : 1));
       });

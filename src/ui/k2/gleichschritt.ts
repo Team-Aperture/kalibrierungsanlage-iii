@@ -233,7 +233,7 @@ export function gleichschrittPanel(o: GleichschrittOpts): PixelPanel {
     }
     if (!way.length) return 'Geschafft!';
     const next = way.slice(0, 4).map((d) => NAME[d]);
-    return `Von hier sind es noch ${way.length === 1 ? 'ein Schritt' : `${way.length} Schritte`}. Als Nächstes (für H1): ${next.join(', ')}${way.length > 4 ? ' …' : '.'}`;
+    return `Von hier ${way.length === 1 ? 'ist es noch ein Schritt' : `sind es noch ${way.length} Schritte`}. Als Nächstes (für H1): ${next.join(', ')}${way.length > 4 ? ' …' : '.'}`;
   }
 
   const help = helpOf(o, helpText);
@@ -312,6 +312,12 @@ export function gleichschrittPanel(o: GleichschrittOpts): PixelPanel {
     const d = ORDER.find((x) => e.code === `Key${KEYS[x]}`);
     if (d) go(d);
   });
+  // The last step is saved at once, the stamp only a moment later. Whoever reloads in between
+  // finds both over their keyholes: the course is finished from there, not walked again.
+  if (isDone(course(), pair())) {
+    finish();
+    panel.update();
+  }
   return panel;
 }
 

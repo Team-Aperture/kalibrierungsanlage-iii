@@ -42,6 +42,12 @@ export const RUECK: Record<RueckId, Line[]> = {
   ],
 };
 
+/** In the evening every flat has been turned round: behind the column is its painted side now. */
+export const SAEULE_GEWENDET: Line[] = [
+  N('Du hältst den Spiegel hinter die Säule. Seit heute Abend steht sie andersherum. Also zeigt er dir die Vorderseite: Marmor aus drei Schichten Farbe.'),
+  N('Der Abdruck von R-3MI ist jetzt vorn. Für den braucht man keinen Spiegel mehr.'),
+];
+
 export const RUECK_FERTIG: Line[] = [
   N('Das war die letzte. Neun Rückseiten, und an keiner war etwas auszusetzen.'),
   N('Als du den Spiegel einsteckst, klebt auf seiner Rückseite ein runder grüner Aufkleber: UNBEANSTANDET. Du hast ihn nicht dort hingeklebt.'),

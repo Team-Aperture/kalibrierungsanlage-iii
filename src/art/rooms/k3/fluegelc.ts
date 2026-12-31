@@ -17,11 +17,14 @@ import { FACE, TAG, type Frag, type Shader, type Surface } from '../../surface';
 const { L, W, H } = FC;
 
 const sun = (w: { x0: number; x1: number }) => spot((w.x0 + w.x1) / 2, -30, 92, [0, 0.62, -0.78], 170, 1.7, 'amber', 0.9, 0.6);
-const base = [...FC.windows.map(sun), lamp(280, 60, 70, 120, 0.9, 'cold'), lamp(160, 80, 80, 260, 0.45, 'cold', { wrap: 0.8 })];
+const tubes = [lamp(280, 60, 70, 120, 0.9, 'cold'), lamp(160, 80, 80, 260, 0.45, 'cold', { wrap: 0.8 })];
+const base = [...FC.windows.map(sun), ...tubes];
 export const FC_LIGHTING: Record<string, LightingState> = {
   // Green light flickers under the door while somebody is in there.
   zu: lighting('zu', 0.34, [...base, lamp(4, 48, 6, 62, 1.5, 'green')]),
   offen: lighting('offen', 0.4, [...base, lamp(-6, 48, 34, 110, 1.9, 'amber')]),
+  // The same evening as in the hall next door: no sun in the panes, only the tubes and the warm light from the open door.
+  abend: lighting('abend', 0.34, [...tubes, lamp(-6, 48, 34, 110, 1.9, 'amber')]),
 };
 
 /** Footprints: three toes forward, one back, from the door along the corridor and back again. */
@@ -78,7 +81,7 @@ const wall = (f: Frag, seed: number): void => {
   grime(f, 12, seed + 5);
 };
 
-const backShader: Shader = (f) => {
+const backShader = (night: boolean): Shader => (f) => {
   for (const w of FC.windows) {
     if (f.x < w.x0 - 3 || f.x > w.x1 + 3 || f.z < FC.windowZ.z0 - 3 || f.z > FC.windowZ.z1 + 3) continue;
     const u = f.x - w.x0;
@@ -106,6 +109,12 @@ const backShader: Shader = (f) => {
     // Dirty panes with the sunrise behind them; somebody has wiped a round peephole.
     const wiped = w.x0 < 90 && Math.hypot(u - 9, v - 11) < 6;
     const g = v / hh + (fbm(f.x * 0.09, f.z * 0.09, 3011, 3) - 0.5) * 0.5;
+    if (night) {
+      // In the evening the same panes are dark, and the dirt is all that is left to see on them.
+      f.emi = wiped ? (v < 9 ? C.VOID : C.S1) : g > 0.66 ? C.S2 : g > 0.3 ? C.S1 : C.VOID;
+      if (!wiped && hash2(Math.floor(f.x), Math.floor(f.z), 3012) > 0.86) f.emi = C.S2;
+      return true;
+    }
     f.emi = wiped ? (v < 9 ? C.S5 : g > 0.4 ? C.PEACH : C.SALMON) : g > 0.92 ? C.S7 : g > 0.66 ? C.BR4 : g > 0.38 ? C.OCHRE : g > 0.2 ? C.BR4 : C.BR3;
     if (!wiped && hash2(Math.floor(f.x), Math.floor(f.z), 3012) > 0.86) f.emi = C.BR3;
     return true;
@@ -141,13 +150,13 @@ const leftShader: Shader = (f) => {
   return true;
 };
 
-export function buildFluegelBg(): Surface {
+export function buildFluegelBg(night = false): Surface {
   const s = buildShell({
     L,
     W,
     H,
     floor: floorShader,
-    back: backShader,
+    back: backShader(night),
     left: leftShader,
     openings: [
       {
@@ -301,10 +310,11 @@ export function buildFEgg(): Surface {
   return s;
 }
 
-export const FCK = { bg: 'fc.bg', door: 'fc.door', sofa: 'fc.sofa', machine: 'fc.machine', crates: 'fc.crates', plant: 'fc.plant', tape: 'fc.tape', egg: 'fc.egg' } as const;
+export const FCK = { bg: 'fc.bg', bgNight: 'fc.bgnight', door: 'fc.door', sofa: 'fc.sofa', machine: 'fc.machine', crates: 'fc.crates', plant: 'fc.plant', tape: 'fc.tape', egg: 'fc.egg' } as const;
 export function fluegelJobs(): BakeJob[] {
   return [
-    { key: FCK.bg, build: buildFluegelBg },
+    { key: FCK.bg, build: () => buildFluegelBg(), lights: ['zu', 'offen'] },
+    { key: FCK.bgNight, build: () => buildFluegelBg(true), lights: ['abend'] },
     { key: FCK.door, build: buildDoor },
     { key: FCK.sofa, build: buildSofa },
     { key: FCK.machine, build: buildMachine },
@@ -318,8 +328,8 @@ const B = (b: Box3) => b as number[];
 export const PREVIEW = {
   lighting: FC_LIGHTING,
   items: (light?: string) => [
-    { key: FCK.bg, build: buildFluegelBg, bg: true },
-    ...(light === 'offen' ? [] : [{ key: FCK.door, build: buildDoor, box: B(DOOR_BOX) }]),
+    { key: FCK.bg, build: () => buildFluegelBg(light === 'abend'), bg: true },
+    ...(light === 'offen' || light === 'abend' ? [] : [{ key: FCK.door, build: buildDoor, box: B(DOOR_BOX) }]),
     { key: FCK.sofa, build: buildSofa, box: B(SOFA_BOX) },
     { key: FCK.machine, build: buildMachine, box: B(MACHINE_BOX) },
     { key: FCK.crates, build: buildFCrates, box: B(FCRATES_BOX) },

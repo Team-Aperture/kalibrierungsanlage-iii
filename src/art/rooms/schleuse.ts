@@ -9,11 +9,12 @@ import type { Box3 } from '../../content/rooms/wartungszelle.layout';
 import { fbm, hash2, smoothstep, valueNoise } from '../../core/rng';
 import type { Light, LightingState, Occluder } from '../light';
 import { M } from '../materials';
-import { C } from '../palette';
+import { C, PALETTE_RGB } from '../palette';
 import { emblemDecal, type DecalOpts } from '../brand/decal';
 import { bevel, darkPaint, grime, hazard, inRect, rivets, rustStreaks, seam, stencil, steel, vent } from '../shaders';
-import { FACE, Surface, TAG, type Shader } from '../surface';
+import { FACE, NO_EMI, Surface, TAG, type Frag, type Shader } from '../surface';
 import { gangNotes, pauseDoor } from './k0/gang';
+import { warmLight } from './k0/zettel';
 
 export { buildDesk, buildGateBox, buildLocker, buildRepeater, buildTools, buildWrench, M3_FACE } from './k0/gang';
 
@@ -97,13 +98,19 @@ const backWallShader: Shader = (f) => {
     steel(f, 0.6, 335);
     if (z < 61) f.alb -= 0.2;
     if (z > 67) f.alb += 0.2;
-    if (stencil(f, 'BEOBACHTUNGSGANG B-0', 36, 66.5 + PD) || stencil(f, 'SCHLEUSE 0-2 >', 252, 66.5 + PD)) {
+    // Each word stands in a span that neither post hides (strips 36…44 and 178…186, see SL.columns), and low enough
+    // in the band to stay clear of the tube lamps above it (see TUBE_Z). The paint carries its own colour: the
+    // lamps shine past this band, and lit by the rest each word faded out towards one end.
+    const top = 65.5 + PD;
+    if (stencil(f, 'BEOBACHTUNGSGANG B-0', 47, top) || stencil(f, 'SCHLEUSE 0-2 >', 252, top)) {
       f.mat = M.PAPER;
       f.alb = 0.95;
+      f.emi = C.S9;
     }
-    if (stencil(f, 'ABSTURZGEFAHR', 128, 66.5 + PD)) {
+    if (stencil(f, 'ABSTURZGEFAHR', 189, top)) {
       f.mat = M.HAZARD;
       f.alb = 0.9;
+      f.emi = C.OCHRE;
     }
     return true;
   }
@@ -449,8 +456,8 @@ export function buildTerminal07(): Surface {
     bevel(f, 0.26);
     return true;
   });
-  // Cable bundle up into the wall.
-  for (const cx of [x0 + 8, x0 + 12]) s.cylV(cx, 2, 1, 40, 70, (f) => (f.mat = M.RUBBER, f.alb = 0.3, true), false);
+  // Cable bundle up into the wall. It ends below the lettered band (z 60…68): it used to run through SCHLEUSE 0-2.
+  for (const cx of [x0 + 8, x0 + 12]) s.cylV(cx, 2, 1, 40, 58, (f) => (f.mat = M.RUBBER, f.alb = 0.3, true), false);
   return s;
 }
 export const T07_SCREEN = { O: { x: SL.terminal[0] + 5, y: 12.02, z: 22 }, U: { x: 22, y: 0, z: 0 }, V: { x: 0, y: 0, z: 15 }, w: 22, h: 15 };
@@ -575,9 +582,10 @@ export function buildGantry(): Surface {
   });
   // Trolley with a hook block hanging down.
   const tx = 150;
+  const ty = (b[1] + b[4]) / 2;
   s.box(tx - 6, b[1] - 1, b[2] - 6, tx + 6, b[4] + 1, b[2], (f) => (darkPaint(f, 0.5, 502), bevel(f, 0.25), true));
-  s.cylV(tx, 57, 0.5, 40, b[2] - 6, (f) => (steel(f, 0.6, 503), true), false);
-  s.box(tx - 3, 54, 32, tx + 3, 60, 40, (f) => {
+  s.cylV(tx, ty, 0.5, 40, b[2] - 6, (f) => (steel(f, 0.6, 503), true), false);
+  s.box(tx - 3, ty - 3, 32, tx + 3, ty + 3, 40, (f) => {
     f.mat = M.HAZARD;
     f.alb = 0.75;
     bevel(f, 0.2);
@@ -687,10 +695,13 @@ export const PENDANTS = [
   { x: 276, y: 118, z: 2 },
 ];
 
+/** Where a tube lamp hangs: clear of the lettered band below it (z 60…68), on which it used to sit. */
+export const TUBE_Z = 72;
 /** Wall tube lamp above the walkway. */
 export function buildTubeLamp(x: number, on: boolean): Surface {
-  const b: Box3 = [x - 10, 0, 70, x + 10, 4, 74];
-  const s = surfaceFor(b, [[x - 10, 0, 66, x + 10, 4, 74]]);
+  const z = TUBE_Z;
+  const b: Box3 = [x - 10, 0, z, x + 10, 4, z + 4];
+  const s = surfaceFor(b, [[x - 10, 0, z - 2, x + 10, 4, z + 4]]);
   s.box(b[0], b[1], b[2], b[3], b[4], b[5], (f) => {
     darkPaint(f, 0.44, 541);
     if (f.tag === FACE.LEFT && f.u > 1 && f.u < f.w - 1 && f.v > 0.8 && f.v < f.h - 0.8) {
@@ -702,9 +713,60 @@ export function buildTubeLamp(x: number, on: boolean): Surface {
     bevel(f, 0.25);
     return true;
   });
-  s.box(x - 7, 0, 66, x - 6, 2, 70, (f) => (darkPaint(f, 0.4, 542), true));
-  s.box(x + 6, 0, 66, x + 7, 2, 70, (f) => (darkPaint(f, 0.4, 542), true));
+  s.box(x - 7, 0, z - 2, x - 6, 2, z, (f) => (darkPaint(f, 0.4, 542), true));
+  s.box(x + 6, 0, z - 2, x + 7, 2, z, (f) => (darkPaint(f, 0.4, 542), true));
   return s;
+}
+
+// ---------------------------------------------------------------------------
+// The blackout
+// ---------------------------------------------------------------------------
+
+/** 0…1, how light a palette colour is. */
+const lightness = (c: number): number => {
+  const [r, g, b] = PALETTE_RGB[c];
+  return (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+};
+
+/**
+ * Prepares a built surface for the dark state (call it after the lit state has been baked).
+ *
+ * What is drawn in fixed colours (papers, plates, the discs in the gate box, the lit doorway of the break room)
+ * ignores the lamps, so it went on glowing at full brightness when every lamp was out. In the dark such a pixel
+ * becomes paint of the same lightness and takes whatever light is left. Two things shine: the luminous ring of
+ * the mural, and the short corridor to the cell, where the one lamp hangs that cannot be switched off.
+ */
+export function blackout(s: Surface): void {
+  const e = SL.entrance;
+  const d = SL.pause;
+  const f = { px: 0, py: 0, mat: 0, alb: 0, emi: NO_EMI } as Frag;
+  for (let i = 0; i < s.emi.length; i++) {
+    if (!s.mat[i]) continue;
+    const x = s.pos[i * 3];
+    const y = s.pos[i * 3 + 1];
+    const z = s.pos[i * 3 + 2];
+    if (x < -0.05 && x >= -24 && Math.abs(y - e.y0) < 0.05 && z >= 0 && z <= e.h) {
+      // Through the opening one looks at the side wall of the corridor: it is lit from the cell.
+      f.px = s.ox + (i % s.w);
+      f.py = s.oy + Math.floor(i / s.w);
+      warmLight(f, x + 24, z, 24, e.h);
+      s.mat[i] = f.mat;
+      s.alb[i] = f.alb;
+      s.emi[i] = f.emi;
+      continue;
+    }
+    const c = s.emi[i];
+    if (c < 0) {
+      // The bright inner edge of the frame of the break room was light from inside. There is none now.
+      if (Math.abs(y) < 0.05 && x > d.x0 - 1 && x < d.x1 + 1 && z < d.h + 3 && s.alb[i] > 0.9) s.alb[i] = 0.62;
+      continue;
+    }
+    // Luminous paint on the hall wall.
+    if (x < 1 && y > Wd) continue;
+    s.emi[i] = NO_EMI;
+    // The break room has gone dark as well: an open door into a room without light takes nothing from the lamp outside.
+    s.alb[i] = Math.abs(y) < 0.05 && x > d.x0 && x < d.x1 && z < d.h ? 0.04 : lightness(c);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -747,8 +809,13 @@ const pendant = (p: { x: number; y: number; z: number }, i: number): Light => ({
   shadows: true,
   wrap: 0.15,
 });
-/** The break room next door. This light stays on, whatever else goes out. */
+/** The break room next door, while there is light in the hall. */
 const pause = (i: number): Light => ({ x: (SL.pause.x0 + SL.pause.x1) / 2, y: 8, z: 22, radius: 52, intensity: i, hue: 'amber', wrap: 0.5 });
+/**
+ * The way back to the cell. This light stays on, whatever else goes out: it is the lamp over the ladder, the one
+ * that cannot be switched off (complaint 64), and it falls into the gallery through Schleuse 0-1.
+ */
+const zelle = (i: number): Light => ({ x: 3, y: (SL.entrance.y0 + SL.entrance.y1) / 2, z: 22, radius: 52, intensity: i, hue: 'amber', wrap: 0.5 });
 const deskLamp = (i: number): Light => ({ x: SL.desk[0] + 6, y: 10, z: SL.desk[5] + 9, radius: 34, intensity: i, hue: 'neutral', wrap: 0.4 });
 const beacon = (x: number, i: number): Light => ({ x: x + 10, y: SL.pistonY + 10, z: -50, radius: 46, intensity: i, hue: 'red', wrap: 0.5 });
 
@@ -779,7 +846,7 @@ export const LIGHTING: Record<string, LightingState> = {
     occluders: OCC,
     fog: { z0: -10, z1: -PD, amount: 0.65 },
     lights: [
-      pause(1.1),
+      zelle(1.1),
       { x: 268, y: 26, z: 30, radius: 120, intensity: 1.45, hue: 'green', wrap: 0.45 },
       { x: 305, y: 10, z: 54, radius: 44, intensity: 0.85, hue: 'red', wrap: 0.4 },
       { x: 200, y: 230, z: 60, radius: 320, intensity: 0.2, hue: 'cold', wrap: 0.8 },

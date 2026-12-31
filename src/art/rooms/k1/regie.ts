@@ -13,6 +13,7 @@ import type { LightingState } from '../../light';
 import { M } from '../../materials';
 import { bevel, darkPaint, seam, steel, stencil } from '../../shaders';
 import { FACE, TAG, type Frag, type Shader, type Surface } from '../../surface';
+import { buttonSign, buttonSignBox, WAIT_SIGN_X } from './musterhalle';
 import { buildDesk, deskLocalBox } from './rangierboden';
 
 const { L, W, H } = RG;
@@ -154,7 +155,7 @@ const pitFloor: Shader = (f) => {
 const hallWall: Shader = (f) => {
   const hx = f.x + RG.dx;
   const hz = f.z - D;
-  if (stencil(f, 'BITTE HIER WARTEN', 236 - RG.dx, 40)) {
+  if (stencil(f, 'BITTE HIER WARTEN', WAIT_SIGN_X - RG.dx, 40)) {
     f.mat = M.PAPER;
     f.alb = 0.8;
     return true;
@@ -218,10 +219,15 @@ export function buildSill(): Surface {
     } else if (f.tag === FACE.LEFT) {
       if (f.v > f.h - 3) f.alb = 0.56;
       const slot = Math.floor((f.x - b[0]) / 16);
-      if (f.v > 6 && f.v < 12 && ((f.x - b[0]) % 16) > 5 && ((f.x - b[0]) % 16) < 11) {
+      // Number plates of 10 × 8 with the digit in the middle: on the old 6 × 6 the 3 × 5 digit filled the plate
+      // and read as a blob, and the test speaks of „Nummer 2 und Nummer 5“.
+      if (f.v > 5 && f.v < 13 && ((f.x - b[0]) % 16) > 3 && ((f.x - b[0]) % 16) < 13) {
         f.mat = M.PAPER;
-        f.alb = 0.75;
-        if (stencil(f, String(slot + 1), slot * 16 + 6.5, 11.5)) f.alb = 0.2;
+        f.alb = 0.8;
+        if (stencil(f, String(slot + 1), slot * 16 + 6.5, 11.5)) {
+          f.mat = M.STEEL_DARK;
+          f.alb = 0.1;
+        }
       }
     }
     bevel(f, 0.2);
@@ -236,9 +242,14 @@ export function buildFlap(up: boolean): Surface {
   const s = surfaceFor([FLAP_BOX]);
   s.box(210, 48, 0, 234, 58, 16, (f) => {
     darkPaint(f, 0.36, 1620);
-    if (f.tag === FACE.LEFT && f.v > 8 && f.v < 13 && f.u > 3 && f.u < 21) {
-      steel(f, 0.72, 1621);
-      if (stencil(f, 'BESUCHER', 3.5, 12.5)) f.alb = 0.2;
+    // The word is 31 wide and the face 24: two lines on a plate that has a margin around them (one line showed
+    // BESU, on a plate no higher than its letters).
+    if (f.tag === FACE.LEFT && f.v > 1.5 && f.v < 14.5 && f.u > 1.5 && f.u < 22.5) {
+      steel(f, 0.74, 1621);
+      if (stencil(f, 'BESU-', 2.5, 13) || stencil(f, 'CHER', 2.5, 7)) {
+        f.mat = M.STEEL_DARK;
+        f.alb = 0.1;
+      }
     }
     bevel(f, 0.25);
     return true;
@@ -267,8 +278,8 @@ export const RG_DESK_BOX: Box3 = (() => {
   const b = deskLocalBox('E');
   return [b[0] + RG_DESK_C.x, b[1] + RG_DESK_C.y, 0, b[3] + RG_DESK_C.x, b[4] + RG_DESK_C.y, b[5]];
 })();
-export function buildRegieDesk(photo = false): Surface {
-  return buildDesk('E', 0, RG_DESK_C, photo ? 'photo' : 'empty');
+export function buildRegieDesk(photo = false, plate = false): Surface {
+  return buildDesk('E', 0, RG_DESK_C, photo ? 'photo' : 'empty', plate);
 }
 
 /** Document camera with three stands: the hint goes on one, decoys on the others. */
@@ -318,8 +329,10 @@ const HB = MH.button;
 export const PIT_BUTTON_BOX: Box3 = [HB[0] - RG.dx, HB[1] + RG.dy, D, HB[3] - RG.dx, HB[4] + RG.dy, D + HB[5]];
 export function buildPitButton(pressed: boolean): Surface {
   const [x0, y0, z0, x1, y1, z1] = PIT_BUTTON_BOX;
-  const s = surfaceFor([PIT_BUTTON_BOX]);
+  const s = surfaceFor([PIT_BUTTON_BOX, buttonSignBox(PIT_BUTTON_BOX)]);
   s.box(x0 + 1, y0 + 1, z0, x1 - 1, y1 - 1, z1 - 6, (f) => (darkPaint(f, 0.44, 871), bevel(f, 0.2), true));
+  // The sign HILFE on the pedestal's front, as in the hall.
+  buttonSign(s, PIT_BUTTON_BOX);
   s.box(x0, y0, z1 - 6, x1, y1, z1 - 2, (f) => (steel(f, 0.62, 873), bevel(f, 0.25), true));
   s.cylV((x0 + x1) / 2, (y0 + y1) / 2, 4.5, z1 - 2, pressed ? z1 - 1.2 : z1, (f) => {
     f.mat = M.RED_PAINT;
@@ -347,7 +360,7 @@ export const RGK = {
   bg: 'rg.bg',
   sill: 'rg.sill',
   flap: (up: boolean) => `rg.flap.${up ? 'up' : 'down'}`,
-  desk: (photo: boolean) => `rg.desk${photo ? '.photo' : ''}`,
+  desk: (photo: boolean, plate = false) => `rg.desk${photo ? '.photo' : ''}${plate ? '.plate' : ''}`,
   doccam: 'rg.doccam',
   button: (p: boolean) => `rg.button.${p ? 'down' : 'up'}`,
   viewers: 'rg.viewers',
@@ -361,6 +374,8 @@ export function regieJobs(): BakeJob[] {
     { key: RGK.flap(true), build: () => buildFlap(true) },
     { key: RGK.desk(false), build: () => buildRegieDesk(false) },
     { key: RGK.desk(true), build: () => buildRegieDesk(true) },
+    { key: RGK.desk(false, true), build: () => buildRegieDesk(false, true) },
+    { key: RGK.desk(true, true), build: () => buildRegieDesk(true, true) },
     { key: RGK.doccam, build: buildDocCam },
     { key: RGK.button(false), build: () => buildPitButton(false) },
     { key: RGK.button(true), build: () => buildPitButton(true) },

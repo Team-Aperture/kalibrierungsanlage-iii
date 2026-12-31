@@ -40,6 +40,25 @@ export const THING: Record<string, { den: string; dem: string; look: string }> =
   zwieback: { den: 'den Zwieback', dem: 'dem Zwieback', look: 'Schiffszwieback. Er war schon auf drei Weltmeeren und ist danach nicht weicher geworden.' },
 };
 
+/**
+ * The same thing once the scene has moved on: `thing` → the fact that changes it, and what a look tells
+ * from then on. Looking is free, so it must never describe what is no longer there.
+ */
+export const LOOK_NOW: Record<string, [fact: string, look: string]> = {
+  // Flur
+  schublade: ['lade.offen', 'Die Schublade steht offen. Geklemmt hat sie nur, solange keiner richtig gezogen hat.'],
+  // Hafen
+  faehrmann: ['wach', 'Der Fährmann ist wach. Er fährt nur mit Licht. Steht jedenfalls auf der Mütze.'],
+  laterne: ['an', 'Eine Hafenlaterne. Sie brennt. Der Druckknopf an der Seite hat seine Arbeit getan.'],
+  // Zur Flaute
+  papagei: ['still', 'Der Papagei gibt Ruhe. Was Knut jetzt auch anstellt: „DIEB!“ ruft hier keiner mehr.'],
+  bild: ['gesehen', 'Ein Gemälde von genau diesem Raum. Aus der Nähe sieht man: Links im Boden ist eine Falltür, und das Fass steht ein Stück weiter rechts.'],
+  fenster: ['fenster.zu', 'Das Fenster ist zu. Es kommt nichts mehr herein, und es kann auch nichts mehr hinaus.'],
+  schrank: ['licht', 'Der Schrank steht offen und ist dunkel. Die Glühwürmchen sitzen jetzt auf Knuts Mütze.'],
+  fass: ['fass.weg', 'Das Fass steht jetzt ein Stück daneben. Es verdeckt nichts mehr.'],
+  falltuer: ['schloss.auf', 'Eine Falltür. Das Schloss ist auf. Darunter pfeift es leise.'],
+};
+
 /** What happens when something really happens: `scene:verb:thing[:item]`. */
 export const DEED: Record<string, string> = {
   'flur:ziehe:matte': 'Knut zieht die Matte weg. Darunter liegt der Schlüssel! Innen. Damit ihn draußen keiner findet.',
@@ -62,8 +81,9 @@ export const DEED: Record<string, string> = {
   'flaute:schau:bild': 'Aus der Nähe sieht man es genau: Auf dem Gemälde steht das Fass woanders. Und da, wo es heute steht, ist eine Falltür!',
   'flaute:schau:papagei': 'Knut schaut den Papagei an. Der Papagei schaut Knut an. Nach zwei Minuten schaut der Papagei weg und sagt nichts mehr. Er ist beleidigt.',
   'flaute:gib:papagei:zwieback': 'Der Papagei beißt in den Zwieback. Damit ist er bis übermorgen beschäftigt.',
-  'flaute:schliesse:papagei': 'Knut macht die Käfigtür zu und hängt ein Tuch darüber. „Gute Nacht“, sagt der Papagei.',
-  'flaute:oeffne:papagei': 'Knut macht die Käfigtür weit auf. Der Papagei geht zu Fuß hinaus. Man hört ihn draußen noch eine Weile „DIEB!“ rufen, aber es ist keiner da.',
+  // The picture keeps the parrot in his cage, turned to the wall, whatever has silenced him: so do these two.
+  'flaute:schliesse:papagei': 'Knut macht die Käfigtür richtig zu. „Gute Nacht“, sagt der Papagei und dreht sich zur Wand.',
+  'flaute:oeffne:papagei': 'Knut macht die Käfigtür weit auf. Der Papagei sieht die offene Tür an, dann Knut. Wer bewacht schon etwas, das offen steht? Er dreht sich zur Wand und sagt nichts mehr.',
   'flaute:schau:wirt': 'Knut schaut den Wirt so lange an, bis der fragt, ob er etwas im Gesicht hat. Er geht nachsehen.',
   'flaute:rede:wirt': 'Knut erzählt dem Wirt vom Wetter. Es ist Flaute. Es war Flaute. Der Wirt muss plötzlich dringend in die Küche.',
   'flaute:gib:wirt:zwieback': 'Der Wirt probiert den Zwieback und geht dann seine Zähne suchen.',
@@ -232,6 +252,52 @@ export const NOTHING: Record<string, string> = {
   'benutze:falltuer': 'Da hängt ein Schloss. Man bräuchte etwas, das hineinpasst.',
   'benutze:falltuer:loeffel': 'Der Löffel verbiegt sich, das Schloss nicht.',
   'benutze:falltuer:zwieback': 'Der Zwieback würde die Falltür schaffen. Aber dann ist der Boden kaputt, und der Wirt kommt.',
+};
+
+/**
+ * Answers from `NOTHING` that describe the scene as it starts (an open window, a lantern that is out,
+ * a parrot on guard). Once one of these facts holds they no longer fit and are left out: then the
+ * answer from `NOTHING_NOW` is given, or else the next plainer one.
+ */
+export const NOTHING_UNTIL: Record<string, string[]> = {
+  // Hafen
+  'oeffne:faehrmann': ['wach'],
+  'rede:glocke': ['wach'],
+  'druecke:kiste': ['kiste.offen'],
+  'ziehe:laterne': ['hat.laterne'],
+  'oeffne:laterne': ['an'],
+  'gib:laterne': ['an'],
+  'rede:laterne': ['an'],
+  // Zur Flaute
+  'rede:papagei': ['still'],
+  'gib:papagei:loeffel': ['still'],
+  'benutze:papagei:loeffel': ['still'],
+  'benutze:papagei:zwieback': ['still'],
+  'benutze:haken:loeffel': ['still', 'wirt.weg'],
+  'nimm:fenster': ['fenster.zu'],
+  'oeffne:fenster': ['fenster.zu'],
+  'ziehe:fenster': ['fenster.zu'],
+  'rede:fenster': ['fenster.zu'],
+  'benutze:fenster': ['fenster.zu'],
+  'benutze:fenster:loeffel': ['fenster.zu'],
+  'schliesse:schrank': ['licht'],
+  'druecke:schrank': ['licht'],
+  'schau:schrank': ['licht'],
+  'rede:schrank': ['licht'],
+  'gib:schrank': ['licht'],
+  'benutze:schrank': ['licht'],
+  'schau:falltuer': ['schloss.auf'],
+  'benutze:falltuer': ['schloss.auf'],
+};
+/**
+ * Lines for „Benutze“ with bare hands that ask what with, or point to another verb. Once something
+ * from the bag is named they are no answer: then the plain answer of the verb is given.
+ */
+export const WITHOUT_ITEM = ['benutze:tuer', 'benutze:wirt', 'benutze:fenster', 'benutze:schrank', 'benutze:falltuer'];
+/** Where the plain answer of the verb would be wrong as well („Das ist schon zu“ about an open cupboard). */
+export const NOTHING_NOW: Record<string, string> = {
+  'oeffne:fenster': 'Knut hat es gerade erst zubekommen. Es bleibt zu.',
+  'schliesse:schrank': 'Der Schrank ist leer. Die Glühwürmchen sind auf Knuts Mütze umgezogen. Da gibt es nichts mehr einzuschließen.',
 };
 
 /** When there is nothing better to say. */

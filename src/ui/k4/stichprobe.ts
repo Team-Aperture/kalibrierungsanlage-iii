@@ -105,6 +105,9 @@ export function stichprobePanel(o: StichprobeOpts): PixelPanel {
   /** Everything has been turned; the backs can be read until the player goes on. */
   let done = false;
   let doneAt = 0;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
 
   const p = () => PRUEFUNGEN[round];
   const letzte = () => round === PRUEFUNGEN.length - 1;
@@ -185,8 +188,8 @@ export function stichprobePanel(o: StichprobeOpts): PixelPanel {
       done = true;
       doneAt = performance.now();
       o.sfx('whir', { volume: 0.4 });
-      window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 500);
-      window.setTimeout(() => panel.update(), 900);
+      spaeter(() => o.sfx('solved', { volume: 0.7 }), 500);
+      spaeter(() => panel.update(), 900);
       // Whoever closes the board now has solved this check all the same.
       if (!letzte()) o.onChange(round + 1, []);
       panel.update();
@@ -305,5 +308,11 @@ export function stichprobePanel(o: StichprobeOpts): PixelPanel {
     reducedMotion: o.reducedMotion,
     animated: () => done && !o.reducedMotion && performance.now() - doneAt < 1400,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

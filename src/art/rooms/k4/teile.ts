@@ -8,7 +8,8 @@ import { BLENDEN, type Blende, type Box3 } from '../../../content/rooms/k4.layou
 import { fbm, hash2 } from '../../../core/rng';
 import { CLEAR, Pix, quantize } from '../../../film/raster';
 import { faceTextPixel, glyphBits } from '../../font';
-import { cardboard, planks, sign, surfaceFor } from '../../kit';
+import type { Gefaelle } from '../../fotos/schrift';
+import { cardboard, edgeGatePart, planks, sign, surfaceFor } from '../../kit';
 import { M } from '../../materials';
 import { C, RAMP } from '../../palette';
 import { bevel, darkPaint, steel } from '../../shaders';
@@ -356,11 +357,41 @@ export function goldTor(b: Box3): Surface {
   });
   return s;
 }
+/** `Pix.text` (the 3×5 sign font, `k` dots to a block) for a picture that goes onto a wall: see `Gefaelle`. */
+export function wandtext(p: Pix, text: string, x: number, y: number, c: number, k: number, wand: Gefaelle): void {
+  [...text].forEach((ch, i) => {
+    const g = glyphBits(ch);
+    const x0 = x + i * 4 * k;
+    // Column by column: the two halves of a block two dots wide may stand on different rows of the wall.
+    for (let gy = 0; gy < 5; gy++) for (let gx = 0; gx < 3 * k; gx++) if (g[gy * 3 + Math.floor(gx / k)]) p.rect(x0 + gx, y + gy * k - (wand(x0 + gx) - wand(x0)), 1, k, c);
+  });
+}
+/**
+ * The beam of a gate on the right edge of a room, with its word on it. The kit's gate writes a word only
+ * on a beam that runs along x; these run along y, and it is their long side that faces the viewer.
+ */
+export function torBalken(b: Box3, wort: string, seed: number): Surface {
+  const s = edgeGatePart(b, undefined, seed);
+  const [, y0, z0, x1, y1, z1] = b;
+  const w = y1 - y0;
+  const u0 = Math.round((w - wort.length * 4 + 1) / 2);
+  s.quad({ x: x1, y: y1, z: z0 }, { x: 0, y: -w, z: 0 }, { x: 0, y: 0, z: z1 - z0 }, (f) => {
+    // A dark plate over the warning stripes, so that the word can be read.
+    if (f.u < u0 - 2.5 || f.u > u0 + wort.length * 4 + 1.5 || f.v < 0.6 || f.v > f.h - 0.6) return false;
+    // The letters keep their colour in any light: one of these gates stands in a dark corner.
+    if (sign(f, wort, u0, f.h - 1.5)) return leuchte(f, C.S10);
+    darkPaint(f, 0.16, seed + 3);
+    return true;
+  }, FACE.RIGHT, 0.1);
+  return s;
+}
 /** A letter on the back wall, seen from the wrong side: readable, but not at once. */
 export function rueckBuchstabe(f: Frag, ch: string, u0: number, vTop: number, k = 1): boolean {
-  const du = f.u - u0;
+  // The same nudge as in faceTextPixel: a pixel centre exactly on the edge between two columns must not
+  // be decided by the last bit of a float (the W in the middle of the wall lost two of its strokes that way).
+  const du = f.u - u0 + 1e-6;
   if (du < 0 || du >= 3 * k) return false;
-  const ly = Math.floor((vTop - f.v + 0.5 * du + 0.5) / k);
+  const ly = Math.floor((vTop - f.v + 0.5 * du + 0.5 + 1e-6) / k);
   return ly >= 0 && ly < 5 && glyphBits(ch)[ly * 3 + 2 - Math.floor(du / k)] === 1;
 }
 /** Large upright letters on the back wall. */

@@ -41,12 +41,13 @@ function bitteWenden(s: GameState): string | null {
   if (!K4.leineDone(s)) return room === 'dunkelkammer' ? 'Häng die Abzüge auf: Auf jedem Foto ist das Foto davor zu sehen.' : 'Entwickle das Foto in der Dunkelkammer, ganz links hinten im Rückgang.';
   if (!K4.ringDone(s)) return null;
   if (!K4.geurteilt(s)) return room === 'foyer' ? 'Sprich mit SDBH-R.' : 'Im Foyer wartet SDBH-R mit dem Formular.';
-  return K4.vorbei(s) ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
+  return K4.vorbei(s) ? 'Geschafft! Sieh dich um, solange du magst.' : null;
 }
 
 /** Kapitel 0: every line also has to make sense for somebody who has wandered off meanwhile. */
 function prologue(s: GameState): string | null {
-  if (!s.flag('intro.done') || s.data.chapterComplete) return null;
+  if (!s.flag('intro.done')) return null;
+  if (s.data.chapterComplete) return 'Geschafft! Sieh dich um, solange du magst.';
   const { room } = s;
   if (!K0.hatLaufzettel(s) && room !== 'schleuse') return room === 'wartungszelle' ? 'An der Wand piept ein Bildschirm. Sieh nach, was er will.' : null;
   if (!K0.strom(s)) {
@@ -80,14 +81,14 @@ function nachDir(s: GameState): string | null {
   if (!offered(s)) return null;
   if (!bothWings(s)) {
     if (!westDone(s) && room === 'magazin') return 'Löse den Rollladen: Setz im Okular die vier Griffe.';
-    if (!westDone(s) && room === 'ruecksteg') return 'Sieh dir das Regal von hinten an.';
+    if (!westDone(s) && room === 'ruecksteg') return s.flag('k1.chalk') ? 'Zurück ins Schrägmagazin: Setz im Okular die vier Griffe.' : 'Sieh dir das Regal von hinten an.';
     if (!eastDone(s) && room === 'rangierboden') return 'Bring das Pult auf den Lift. Die Steuerung ist links.';
     if (westDone(s)) return 'Hol das Pult: im Osten, durch das große Tor rechts in der Halle.';
     if (eastDone(s)) return 'Öffne das Kabinenfenster: im Westen, durch die Tür zum Schrägmagazin.';
     return 'Links im Schrägmagazin das Fenster öffnen, rechts am Rangierboden das Pult holen.';
   }
   if (!reiheDone(s)) return room === 'hauspost' ? 'Teil die sechs Vögel am Sortiertisch gerecht auf.' : 'Geh in die Hauspost: in der Halle die rechte Tür hinten.';
-  if (shiftDone(s)) return 'Geschafft! Sieh dich um, so lange du magst.';
+  if (shiftDone(s)) return 'Geschafft! Sieh dich um, solange du magst.';
   if (liveDone(s)) {
     if (!s.flag('k1.quiet')) return room === 'regie' ? 'Geh hinunter in die Halle. R-3MI und V-TGM warten auf dich.' : 'R-3MI und V-TGM warten in der Halle auf dich.';
     return room === 'regie' ? 'Schließ am Pult die Schicht ab.' : 'Geh zurück in die Regie und schließ am Pult die Schicht ab.';
@@ -122,7 +123,7 @@ function imUmlauf(s: GameState): string | null {
     if (!gathered(s)) return 'Geh durch die runde Tür zur Lastenbühne.';
     return 'Bring alle mit der Lastenbühne aufs Dach.';
   }
-  if (s.flag('k2.schluss')) return room === 'dach' ? 'Geschafft! Sieh dich um, so lange du magst.' : 'Geschafft! Sieh dich um, so lange du magst. Aufs Dach geht es wieder über den Lichthof.';
+  if (s.flag('k2.schluss')) return room === 'dach' ? 'Geschafft! Sieh dich um, solange du magst.' : 'Geschafft! Sieh dich um, solange du magst. Aufs Dach geht es wieder über den Lichthof.';
   if (room !== 'dach') return room === 'lichthof' ? 'Fahr mit der Lastenbühne wieder aufs Dach.' : 'Fahr in den Lichthof und von dort aufs Dach.';
   if (!s.flag('k2.da')) return null;
   if (!s.flag('k2.dose')) return signed(s) ? 'Leg die Dose wieder zurück.' : 'Such die Dose. HATZZ sagt dir, ob es wärmer wird.';
@@ -157,7 +158,7 @@ function nochEineRunde(s: GameState): string | null {
   if (!duoDone(s)) return 'Spiel mit N3-CR0W am Automaten ZU ZWEIT.';
   if (!abend(s)) return null;
   if (!gesendet(s)) return 'Das Fenster blinkt wieder. Geh zum alten Fernseher.';
-  return vorbei(s) ? 'Geschafft! Sieh dich um, so lange du magst.' : null;
+  return vorbei(s) ? 'Geschafft! Sieh dich um, solange du magst.' : null;
 }
 
 export function goalFor(s: GameState): string | null {

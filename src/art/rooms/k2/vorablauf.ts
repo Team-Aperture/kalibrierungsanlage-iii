@@ -215,7 +215,8 @@ const leftShader: Shader = (f) => {
     else if (Math.hypot(((ay + 3) % 6) - 3 + 0, ((f.z - 25 + 4) % 14) - 4) < 0.9) f.alb = 0.15;
     return true;
   }
-  if (sign(f, 'KAMMERN', W - 78, 58, 0.8)) return true;
+  // The lettering sits over the two doors and moves with them (see VL.doors).
+  if (sign(f, 'KAMMERN', W - VL.doors.y0 - 34, 58, 0.8)) return true;
   if (f.z > 24) cladding(f, 34, 32, 2232, 0.45);
   else panels(f, { seed: 2233, base: 0.42, dado: 24, rust: 0.06, top: 24, w: 34 });
   if (Math.abs(f.z - 24) < 1) {

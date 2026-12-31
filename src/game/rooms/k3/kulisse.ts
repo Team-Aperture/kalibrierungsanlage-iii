@@ -189,7 +189,7 @@ const props: PropDef[] = [
       points: [{ x: 232, y: 96 }, { x: 210, y: 96 }],
       hotspot: { x: 233, y: 55, z: 44 },
       reach: 16,
-      verbs: () => [withEgg('kulisse', say('Ein Ruderboot mit Mast. Das Segel ist mit einem Diskettenaufkleber geflickt. Am Heck steht FLAUTE II. Von FLAUTE I hängt nur noch ein Foto an der Wand. Es zeigt Wasser.'))],
+      verbs: () => [withEgg('kulisse', say('Ein Ruderboot mit Mast. Das Segel ist mit einem Diskettenaufkleber geflickt. Am Heck, hinter den Wellen, steht FLAUTE II. Von FLAUTE I hängt nur noch ein Foto an der Wand. Es zeigt Wasser.'))],
     },
   },
   eggProp('kulisse', KEGG_BOX, KUK.egg, [{ x: 246, y: 96 }, { x: 226, y: 96 }], { x: KU.egg.x, y: KU.egg.y, z: 34 }),
@@ -203,7 +203,7 @@ const props: PropDef[] = [
       points: [{ x: 235, y: 132 }, { x: 186, y: 158 }, { x: 235, y: 179 }],
       hotspot: { x: 235, y: 156, z: 24 },
       reach: 14,
-      verbs: () => [look(async (c) => c.say(N('Sechs Klappsitze. Auf einem liegt eine Papierkrone. Auf dem Zettel daran steht: „Für den, der zuerst auf die Lösung kommt.“'), HZ('„Und auf den anderen fünf?“'), CR('„Da saßen die, die hinterher gesagt haben, sie hätten es auch gewusst.“', 'trocken')))],
+      verbs: () => [look(async (c) => c.say(N('Sechs Klappsitze. Über einer Lehne hängt eine Papierkrone. Auf dem Zettel daran steht: „Für den, der zuerst auf die Lösung kommt.“'), HZ('„Und auf den anderen fünf?“'), CR('„Da saßen die, die hinterher gesagt haben, sie hätten es auch gewusst.“', 'trocken')))],
     },
   },
   {
@@ -236,7 +236,7 @@ export const kulisse = k3Room({
   jobs: kulisseJobs,
   props,
   // The stage belongs to the play: nobody walks over it.
-  solids: () => [{ x0: S.x0, y0: 0, x1: S.x1, y1: S.y1 + 2 }, { x0: KU.steps.x0, y0: S.y1, x1: KU.steps.x1, y1: KU.steps.y1 }, rect(KDESK_BOX), rect(KCHAIRS_BOX), rect(KPROPS_BOX), ...KU.spots.map((p) => ({ x0: p.x - 5, y0: p.y - 5, x1: p.x + 5, y1: p.y + 5 }))],
+  solids: () => [{ x0: S.x0, y0: 0, x1: S.x1, y1: S.y1 + 2 }, { x0: KU.steps.x0, y0: S.y1, x1: KU.steps.x1, y1: KU.steps.y1 }, rect(KDESK_BOX), rect(KCHAIRS_BOX), rect(KPROPS_BOX)],
   arrivals: KU.arrivals,
   exits: [{ id: 'archiv', rect: { x0: 0, y0: 124, x1: 8, y1: 148 }, approach: { x: 4, y: 136 }, to: 'archiv', arrival: 'fromKulisse' }],
   doors: [{ exit: 'archiv', name: 'Zurück ins Archiv', box: [-1, KU.door.y0, 0, 1, KU.door.y1, KU.door.h], hotspot: { x: 0, y: 136, z: 46 }, look: 'Der Ausgang. Darüber steht ganz klein: „Abgang links“.' }],

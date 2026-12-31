@@ -8,7 +8,7 @@
 import Phaser from 'phaser';
 import { actorFrames } from '../../art/actors';
 import { TIGHT } from '../../art/actors/hut';
-import { LiftView, type Lane, type Rider } from '../../art/umlauf';
+import { LiftView, riderX, type Lane, type Rider } from '../../art/umlauf';
 import { LIFT } from '../../content/rooms/k2.layout';
 import { drawActor, drawFolded, drawPlayer } from '../../film/cast';
 import type { RoomId } from '../../state/types';
@@ -68,7 +68,10 @@ export class Lift {
     if (this.waiting) {
       const { lane, done } = this.waiting;
       const cabin = view.next(lane);
-      if (Math.abs(view.floorOf(lane, cabin)) < 3) {
+      // Never the cabin R-3MI is coming by in: three more would stand on top of him, and what he calls out
+      // would hang on them. His goes past, and the next one is level a moment later.
+      const his = lane === 0 && this.remi?.cabin === cabin;
+      if (!his && Math.abs(view.floorOf(lane, cabin)) < 3) {
         this.waiting = null;
         done(cabin);
       }
@@ -106,7 +109,7 @@ export class Lift {
         this.bubble.setTexture(key).setOrigin(0.3, 1).setVisible(true);
       }
       // The words travel up with the speaker as far as the opening reaches.
-      this.bubble?.setPosition(Math.round(laneMid(0) + 14), Math.round(laneMid(0) / 2 - Math.min(LIFT.h - 6, z + 30)));
+      this.bubble?.setPosition(Math.round(riderX(0) + 1), Math.round(laneMid(0) / 2 - Math.min(LIFT.h - 6, z + 30)));
       if (z > LIFT.h + 4) {
         view.remove('r3mi');
         const { gone } = this.remi;
@@ -159,7 +162,7 @@ export class Lift {
         v.img.destroy();
         return false;
       }
-      v.img.setPosition(Math.round(laneMid(v.lane) + 10), Math.round(laneMid(v.lane) / 2 - Math.max(20, Math.min(LIFT.h - 4, v.z() + 34))));
+      v.img.setPosition(Math.round(riderX(v.lane) - 3), Math.round(laneMid(v.lane) / 2 - Math.max(20, Math.min(LIFT.h - 4, v.z() + 34))));
       return true;
     });
   }
@@ -253,10 +256,12 @@ export class Lift {
 
   private crew(lane: Lane, cabin: number): void {
     this.view.add({ id: 'du', lane, cabin, draw: (g, x, y, t) => drawPlayer(g, x, y, 'SW', 'idle', t * 2, 0.92) });
+    // HATZZ as close to the player as in the Lichthof, when the two fetch R-3MI: two pixels further right, and
+    // HATZZ is behind the pillar between the shafts with nothing to be seen but the edge of a ring.
     if (awake(this.c.state))
       this.load(lane, cabin, [
         { kind: 'h1', dx: -9, anim: 'idle_se' },
-        { kind: 'hatzz', dx: 9 },
+        { kind: 'hatzz', dx: 7 },
       ]);
   }
 

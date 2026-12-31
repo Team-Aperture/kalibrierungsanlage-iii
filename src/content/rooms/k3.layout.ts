@@ -172,11 +172,8 @@ export const KU = {
   lantern: { x: 172, y: 50, z: 46 },
   desk: [122, 138, 0, 166, 160, 20] as Box3,
   chairs: [196, 142, 0, 274, 170, 16] as Box3,
-  spots: [
-    { x: 60, y: 168 },
-    { x: 180, y: 120 },
-  ],
-  props: [14, 164, 0, 50, 182, 22] as Box3,
+  /** Long enough for its label: REQUISITE needs 39 units from where a crate's stencil starts. */
+  props: [14, 164, 0, 54, 182, 22] as Box3,
   egg: { x: 246, y: 55, z: 22 },
   arrivals: { fromArchiv: { x: 16, y: 136, facing: 'E' as const } },
 } as const;

@@ -32,6 +32,16 @@ export interface Rider {
 const { x0, w, gap, h, wall, depth, pitch, slab } = LIFT;
 const laneX = (l: Lane): number => x0 + (l ? w + gap : 0);
 
+/**
+ * Where a passenger stands in a cabin, from the left end of its lane and from the wall's front. A little left of
+ * the middle and towards the front: the cabin's middle lies behind the edge of the pillar, and whoever stood
+ * right of it (HATZZ, on every ride) could not be seen at all. Six pixels on the screen: more would cut H1,
+ * who stands on the left, at the other edge of the opening.
+ */
+const STAND = { x: (w - wall) / 2 - 3, y: -wall - depth / 2 + 3 };
+/** The same place on the screen, for what the room draws over a passenger (a word called out of the cabin). */
+export const riderX = (l: Lane): number => laneX(l) + STAND.x - STAND.y;
+
 /** The two holes in the back wall (for the room shell). */
 export function liftOpenings(): Opening[] {
   return ([0, 1] as Lane[]).map((l) => ({ wall: 'back', a0: laneX(l), a1: laneX(l) + w, z0: 0, z1: h, depth: wall, open: true, sill: true }));
@@ -211,9 +221,16 @@ export class LiftView {
     for (const r of this.riders) {
       const z = this.floorOf(r.lane, r.cabin);
       if (z < -pitch || z > h + 8) continue;
-      const X = laneX(r.lane) + (w - wall) / 2;
-      const Y = -wall - depth / 2;
+      const X = laneX(r.lane) + STAND.x;
+      const Y = STAND.y;
+      // An arm must not reach past the pillar into the other shaft: every cabin has a side wall, and nobody is
+      // seen outside their own opening.
+      this.g.save();
+      this.g.beginPath();
+      this.g.rect(laneX(r.lane) - this.ox, 0, w, this.cv.height);
+      this.g.clip();
       r.draw(this.g, X - Y - this.ox, (X + Y) / 2 - z - this.oy, t);
+      this.g.restore();
       drew = true;
     }
     if (drew) {

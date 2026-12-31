@@ -5,6 +5,7 @@
  */
 
 import type { Stage, Topic } from '../../game/k1/talk';
+import { erledigt } from '../../game/k0/story';
 import { bothWings, eastDone, k1, liveDone, reiheDone, westDone } from '../../game/k1/story';
 import type { GameState } from '../../state/gameState';
 import { BEIDE, L, ME, N, R, RM, VT, ZO } from './lines';
@@ -53,7 +54,7 @@ export function hostStage(s: GameState): Stage {
         [
           RM('„Ich hab beim Test wirklich nicht gewusst, welcher es ist. Erst als V-TGM die andere Hälfte gesagt hat.“'),
           VT('“Same here. That was new.”', 'Ging mir auch so. Das war neu.'),
-          RM('„Allein hätten wir beide falsch gelegen. Oder geraten.“'),
+          RM('„Allein hätten wir beide falschgelegen. Oder geraten.“'),
           VT('“You would have guessed. I would have waited.”', 'Du hättest geraten. Ich hätte gewartet.', 'deadpan'),
           RM('„… fair.“'),
         ],
@@ -145,10 +146,11 @@ export const REMI_TOPICS: Topic[] = [
     id: 'kaffee',
     label: '„Die Anlage dachte, ich wäre nie gegangen.“',
     when: (s) => s.akte.eintrag !== null,
-    lines: [
+    lines: (s) => [
       RM('„Dann war das alles für DICH! Hier riecht es nämlich jeden Morgen um sieben nach frischem Kaffee.“', 'happy'),
       VT('“We looked for the source. For five months.”', 'Wir haben gesucht, wo das herkommt. Fünf Monate lang.', 'deadpan'),
-      ME('„Ich habe davon keinen einzigen getrunken. Ich war zu Hause!“'),
+      // Whoever settled complaint no. 7 in Kapitel 0 has had exactly one of them.
+      erledigt(s, 'tasse') ? ME('„Ich habe davon genau einen getrunken. Vorhin. Davor war ich zu Hause!“') : ME('„Ich habe davon keinen einzigen getrunken. Ich war zu Hause!“'),
       RM('„Und jetzt hast du dich richtig abgemeldet und gleich wieder angemeldet? Wie lange warst du denn weg?“'),
       ME('„Vierzehn Sekunden.“'),
       VT('“We noticed. The lights went a little dimmer.”', 'Das haben wir gemerkt. Das Licht wurde ein bisschen dunkler.', 'soft'),
@@ -379,7 +381,8 @@ export function gunMagazin(s: GameState): Stage {
     id: 'gun.mag.chalk',
     scenes: [
       [
-        R('„Z0TTL-77 hat hinten eine zugeschweißte Stelle gefunden und angemalt.“'),
+        // Whoever found the weld alone has drawn the cross alone, too (see markGuide in the Rücksteg).
+        s.flag('k1.chalk.self') ? R('„Du hast hinten eine zugeschweißte Stelle gefunden und angekreuzt.“') : R('„Z0TTL-77 hat hinten eine zugeschweißte Stelle gefunden und angemalt.“'),
         L('„Mit einem Kreuz! Das siehst du jetzt auch im Okular.“'),
         R('„Damit bleibt genau eine Möglichkeit übrig. Ich habe nachgezählt.“'),
         L('„Zweimal!“'),
@@ -538,7 +541,20 @@ export const ZOTTL_TOPICS: Topic[] = [
   },
 ];
 
-export function zottlMagazin(): Stage {
+export function zottlMagazin(s?: GameState): Stage {
+  // The cross is the player's own (found and drawn without Z0TTL-77, who came over to the Magazin later).
+  if (s?.flag('k1.chalk.self'))
+    return {
+      id: 'zottl.mag.self',
+      scenes: [
+        [
+          ZO('„Das Kreuz an der Rückseite ist von dir, oder? Von vorn gezählt: Fach 5, dritte Reihe. Das stimmt genau.“'),
+          ZO('„Es ist ein bisschen schief. Das ist gut. Dann sieht man, dass es von Hand ist.“', 'grin'),
+          ZO('„Die zwei Köpfe haben sich so gefreut, dass sie kurz aufgehört haben zu streiten.“'),
+        ],
+      ],
+      repeats: [[ZO('„Fach 5, dritte Reihe. Da passt kein Haken rein, da ist alles zu.“')], [ZO('„Ich warte hier und halte die Kreide bereit. Falls noch was angekreuzt werden muss.“')]],
+    };
   return {
     id: 'zottl.mag',
     scenes: [
@@ -552,13 +568,11 @@ export function zottlMagazin(): Stage {
   };
 }
 
+/**
+ * Only while the desk still stands on the Rangierboden: once it is up, Z0TTL-77 says goodbye to it in the
+ * room's own scene and rolls on (to the Magazin or, called, to the Hauspost), so nobody is left here to talk to.
+ */
 export function zottlDesk(s: GameState): Stage {
-  if (eastDone(s))
-    return {
-      id: 'zottl.desk.done',
-      scenes: [[ZO('„Das Pult ist oben. Ich hab ihm gewinkt.“'), ZO('„Es hat zurückgeklingelt. Glaub ich.“', 'grin'), ZO('„Auf dem Lift liegt übrigens noch ein Zettel. Der ist nicht von mir. Der ist nicht mal bemalt.“')]],
-      repeats: [[ZO('„Jetzt ist hier so viel Platz. Vielleicht mal ich dem Boden was drauf.“')]],
-    };
   if (k1(s).sperr.moves === 0)
     return {
       id: 'zottl.desk.start',

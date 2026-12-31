@@ -5,7 +5,7 @@
  */
 
 import { C } from '../../art/palette';
-import { allRaised, cost, CRYPTS, fight, isRaised, open, replay, RING, scaredOf, scares, solve, startOf, type Fight, type Kind } from '../../game/puzzles/k3/gruft';
+import { allRaised, cost, CRYPTS, fight, isRaised, mostHearts, open, replay, RING, scaredOf, scares, solve, startOf, type Fight, type Kind } from '../../game/puzzles/k3/gruft';
 import { arrowHead, bevel, check, dither, frame, glyph, line, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { helpOf, zahl, type BoardOpts } from '../k2/draw';
 import { CROW, sprite, spriteC, type Ink, INK } from './draw';
@@ -160,12 +160,15 @@ export function gruftPanel(o: GruftOpts): PixelPanel {
       return {
         id: `r.${i}`,
         ...box(i),
-        label: `${cap(MONSTER[r.kind].name)}, ${up ? 'aufgestanden' : `kostet ${zahl(cost(crypt(), p, i), 'ein')} ${cost(crypt(), p, i) === 1 ? 'Herz' : 'Herzen'}${can ? '' : ', noch nicht erreichbar'}`}`,
+        label: `${cap(MONSTER[r.kind].name)}, ${up ? 'aufgestanden' : `${price(cost(crypt(), p, i))}${can ? '' : ', noch nicht erreichbar'}`}`,
         pressed: sel === i,
         disabled: done,
         onClick: () => pick(i),
       };
     });
+
+  /** „kostet zwei Herzen“, „kostet ein Herz“, „kostet nichts“. */
+  const price = (n: number): string => (n ? `kostet ${zahl(n, 'ein')} ${n === 1 ? 'Herz' : 'Herzen'}` : 'kostet nichts');
 
   function pick(i: number): void {
     if (done) return;
@@ -255,10 +258,13 @@ export function gruftPanel(o: GruftOpts): PixelPanel {
     const c = crypt();
     if (stage === 1) return 'Du hast viel weniger Herzen, als die Monster zusammen kosten. Die meisten müssen also gratis umfallen. Rechne von den teuren Räumen rückwärts: Wer müsste dafür neben dir stehen, und wo wohnt der?';
     if (stage === 2) {
-      const p = replay(c, solve(c)!)!;
-      return `Es ist erlaubt, eine Begleitung zu behalten, auch wenn gerade jemand Neues aufgestanden ist. Manchmal lohnt es sich, dafür einen Umweg zu gehen. Am Ende ${p.hearts === 1 ? 'bleibt höchstens ein Herz' : `können ${zahl(p.hearts, 'ein')} Herzen`} übrig${p.hearts === 1 ? '' : 'bleiben'}.`;
+      // Counted over every way there is: the lowest floor can be left with two hearts, although most ways leave one.
+      const most = mostHearts(c);
+      return `Es ist erlaubt, eine Begleitung zu behalten, auch wenn gerade jemand Neues aufgestanden ist. Manchmal lohnt es sich, dafür einen Umweg zu gehen. Am Ende ${most === 1 ? 'bleibt höchstens ein Herz' : `bleiben höchstens ${zahl(most)} Herzen`} übrig.`;
     }
     const way = solve(c, party());
+    // Everybody is up already (the board was closed before the next floor came): there is no next room to name.
+    if (way && !way.length) return 'Hier ist nichts mehr zu tun: Alle stehen wieder.';
     if (!way) {
       for (let k = fights.length - 1; k >= 0; k--) if (solve(c, replay(c, fights.slice(0, k))!)) return `Von hier geht es nicht mehr auf. Nimm ${fights.length - k === 1 ? 'einen Kampf' : `${fights.length - k} Kämpfe`} zurück.`;
       return 'Fang noch einmal von vorn an.';
@@ -266,7 +272,11 @@ export function gruftPanel(o: GruftOpts): PixelPanel {
     const [room, take] = way[0];
     const r = c.rooms[room];
     const g = Math.max(...c.rooms.map((q) => q.y));
-    const where = g ? `${['oben', 'in der Mitte', 'unten'][g === 1 ? r.y * 2 : r.y]}, ${ROOM[r.x + 1] ?? 'vierter'} Raum von links` : `${ROOM[r.x + 1] ?? 'vierter'} Raum von links`;
+    // „Zweiter Raum von links“ counts the rooms of that row, not the columns of the map; a row with one room needs no number.
+    const row = c.rooms.filter((q) => q.y === r.y);
+    const nth = `${ROOM[row.filter((q) => q.x < r.x).length + 1] ?? 'vierter'} Raum von links`;
+    const level = ['oben', 'in der Mitte', 'unten'][g === 1 ? r.y * 2 : r.y];
+    const where = !g ? nth : row.length === 1 ? level : `${level}, ${nth}`;
     return `Als Nächstes: ${MONSTER[r.kind].name} (${where}). ${take ? 'Nimm das Monster danach mit.' : 'Behalte danach deine Begleitung.'}`;
   }
 
@@ -287,7 +297,7 @@ export function gruftPanel(o: GruftOpts): PixelPanel {
     aria: 'Die ewige Gruft: alle Monster besiegen und wieder aufwecken',
     w: W,
     h: H,
-    goal: () => 'Du bist Totenbeschwörer: Besiege jedes Monster einmal, dann steht es auf und ist auf deiner Seite. Niemand bleibt liegen!',
+    goal: () => 'Du spielst die Totenbeschwörung: Besiege jedes Monster einmal, dann steht es auf und ist auf deiner Seite. Niemand bleibt liegen!',
     steps: () => [
       'Jeder Kampf kostet so viele Herzen, wie unter dem Monster stehen. Ein Herz musst du immer behalten.',
       'Steht das Richtige neben dir, erschrickt das Monster und kostet nichts. Wer wen erschreckt, steht unten rechts. Das Gespenst erschreckt wieder den Schleim.',
@@ -320,6 +330,11 @@ export function gruftPanel(o: GruftOpts): PixelPanel {
     animated: () => !o.reducedMotion,
     finishing: () => done,
   });
+  // Saved with the last one raised, closed before the next floor came: the floor ends now, by itself.
+  if (allRaised(crypt(), party())) {
+    finish();
+    panel.update();
+  }
   void startOf;
   return panel;
 }

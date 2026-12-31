@@ -12,7 +12,7 @@ import { abschluss } from '../../k4/rekord';
 import { ankunft, ENTTARNT, enttarnt, urteil } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { alleDa, besetzung, box, dahinter, fotografiert, front, geurteilt, getroffen, hintenOffen, k1Room, look, namenDone, rect, ringDone, versteckt, vorbei } from './common';
+import { alleDa, besetzung, box, dahinter, fotografiert, front, geurteilt, getroffen, hintenOffen, k1Room, look, mitSpiegel, namenDone, rect, ringDone, versteckt, vorbei } from './common';
 
 const mitte = (i: number) => (blendeVorn(i).x0 + blendeVorn(i).x1) / 2;
 const suchen = (s: GameState): boolean => versteckt(s) && !namenDone(s);
@@ -56,6 +56,7 @@ const blenden: PropDef[] = BLENDE.map((b, i) => ({
       const h = horchen(c.state);
       return [...h, look(async (x) => x.say(ringDone(x.state) ? HINTEN[i] : b.text), !h.length), ...(b.back ? dahinter(c, b.back) : [])];
     },
+    ...(b.back ? mitSpiegel(b.back) : {}),
   },
 }));
 /** In the evening the flats have been turned round, one and all. */
@@ -100,7 +101,7 @@ const props: PropDef[] = [
             c.say(
               ...(c.state.k4.girlande.solved
                 ? ['Jeder Wimpel hat jetzt zwei Wörter: eins für vorn und eins für hinten. Und beide sind richtig herum.']
-                : ['HERZLICH WILLKOMMEN, sechzehn Wimpel und zwei leere. V-TGM hat die Abstände nachgemessen.', 'Wenn man dahinter steht, scheinen die Buchstaben durch. Dann steht da: NEMMOKLLIW HCILZREH. Es klingt wie ein sehr alter Fluch.']),
+                : ['HERZLICH WILLKOMMEN: achtzehn Wimpel mit Buchstaben und ein leerer dazwischen. V-TGM hat die Abstände nachgemessen.', 'Wenn man dahinter steht, scheinen die Buchstaben durch. Dann steht da: NEMMOKLLIW HCILZREH. Es klingt wie ein sehr alter Fluch.']),
             ),
           !offen,
         );
@@ -119,6 +120,7 @@ const props: PropDef[] = [
       hotspot: { x: 0, y: 58, z: 60 },
       reach: 14,
       verbs: (c) => [look(async (x) => x.say('BALD OFFEN! LÄCHELN!', N('Das Ausrufezeichen hinter OFFEN zittert ein bisschen. Das hinter LÄCHELN auch.'))), ...dahinter(c, 'plakat')],
+      ...mitSpiegel('plakat'),
     },
   },
   {
@@ -203,6 +205,7 @@ const props: PropDef[] = [
       hotspot: { x: 310, y: 70, z: 40 },
       reach: 14,
       verbs: (c) => [look(async (x) => x.say('Die einzige echte Palme im Raum. Neben der gemalten sieht sie ein bisschen unecht aus.')), ...dahinter(c, 'palme')],
+      ...mitSpiegel('palme'),
     },
   },
   ...FO.lampen.map(

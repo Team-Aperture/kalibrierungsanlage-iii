@@ -82,6 +82,9 @@ export function bremswegPanel(o: BremswegOpts): PixelPanel {
   let gewaehlt: number | null = null;
   let verlauf: Array<{ stand: Stand; zuege: number }> = [];
   let done = false;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
   let meldung: Array<string | [string, 'ok' | 'err']> = [];
   let beruehrt = 0;
   /** Somebody on the way: drawn between two cells while the clock runs. */
@@ -312,7 +315,7 @@ export function bremswegPanel(o: BremswegOpts): PixelPanel {
     zuege++;
     if (!o.reducedMotion) fahrt = { wer: i, von, nach: stand[i], t0: performance.now(), dauer: Math.min(360, 90 + z.weg.length * 60) };
     o.sfx('blip', { volume: 0.4 });
-    window.setTimeout(() => o.sfx(z.bremse.art === 'rutscher' ? 'tink' : 'thud', { volume: 0.4 }), o.reducedMotion ? 0 : Math.min(360, 90 + z.weg.length * 60));
+    spaeter(() => o.sfx(z.bremse.art === 'rutscher' ? 'tink' : 'thud', { volume: 0.4 }), o.reducedMotion ? 0 : Math.min(360, 90 + z.weg.length * 60));
     const ziel = g().rutscher[i].ziel;
     const drueber = !!ziel && z.weg.slice(0, -1).some((f) => f.r === ziel.r && f.c === ziel.c);
     meldung = [`${gross(w)} rutscht ${WORT[wohin]} bis zum Stillstand ${an}.`];
@@ -337,8 +340,8 @@ export function bremswegPanel(o: BremswegOpts): PixelPanel {
       ],
     ];
     panel.update();
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 300);
-    window.setTimeout(
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), 300);
+    spaeter(
       () => {
         if (letzte) {
           o.onSolved();
@@ -433,7 +436,7 @@ export function bremswegPanel(o: BremswegOpts): PixelPanel {
       stand = anfang(g());
       zuege = 0;
       o.onChange(round, stand.slice(), 0);
-    } else window.setTimeout(finish, 0);
+    } else spaeter(finish, 0);
   }
 
   const panel = pixelPanel({
@@ -504,5 +507,11 @@ export function bremswegPanel(o: BremswegOpts): PixelPanel {
     animated: () => !!fahrt,
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

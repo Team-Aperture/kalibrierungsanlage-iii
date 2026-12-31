@@ -10,7 +10,7 @@ import { KM } from '../../../content/rooms/k4.layout';
 import { kammerAnkunft } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef } from '../types';
-import { alleDa, besetzung, plaetzeDone, box, dahinter, fotografiert, k1Room, look, rect, ringDone, wandDone } from './common';
+import { alleDa, besetzung, plaetzeDone, box, dahinter, fotografiert, k1Room, look, mitSpiegel, rect, ringDone, wandDone } from './common';
 
 /** While the lamp behind it is burning, the page has a picture. */
 const strahlt = (s: GameState): boolean => plaetzeDone(s) && !fotografiert(s);
@@ -113,6 +113,7 @@ const KNOEPFE = (['senden', 'zurueck', 'route'] as const).map((k): PropDef => {
         ),
         ...(k === 'senden' ? dahinter(ctx, 'knopf') : []),
       ],
+      ...(k === 'senden' ? mitSpiegel('knopf') : {}),
     },
   };
 });
@@ -135,7 +136,7 @@ const props: PropDef[] = [
           c.say(
             ...(wandDone(c.state)
               ? ['KAMMER 04, STRAHLUMLEITUNG. Vierundzwanzig Bretter, und alle hängen richtig herum.', 'Was auf der Rückseite steht, sieht man von hier aus nicht. Man muss es wissen.']
-              : ['Die Überschrift. Ein paar von den Brettern hängen am falschen Platz. Man kann es aber mit gutem Willen lesen. Mit sehr gutem Willen.']),
+              : ['Die Überschrift: KAMMER 04, STRAHLUMLEITUNG. Von vorn hängt jedes Brett richtig. Was hinten steht, ist eine andere Frage.']),
           ),
         ),
       ],
@@ -170,7 +171,7 @@ const props: PropDef[] = [
       points: [{ x: 30, y: 18 }],
       hotspot: { x: 30, y: 0, z: 62 },
       reach: 15,
-      verbs: () => [look(async (c) => c.say('„Drehen Sie die Spiegel, senden Sie den Strahl und warten Sie, bis er antwortet.“', ME('„Das hab ich damals auch gelesen. Ich dachte, das ist nur so ein Spruch.“')))],
+      verbs: () => [look(async (c) => c.say('„Drehen Sie die Spiegel, senden Sie den Strahl und beobachten Sie.“ In KA-I ging der Satz noch weiter: „… wohin die Anlage Sie weiterleitet.“', 'Dafür hat die Wand nicht gereicht. Jemand hat stattdessen einen Punkt gemalt.', ME('„Das hab ich damals auch gelesen. Beobachtet hab ich dann vor allem, wie der Strahl gegen die Wand läuft.“')))],
     },
   },
   {
@@ -267,6 +268,7 @@ const props: PropDef[] = [
         ),
         ...dahinter(c, 'zeiger'),
       ],
+      ...mitSpiegel('zeiger'),
     },
   },
   {

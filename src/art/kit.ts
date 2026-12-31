@@ -356,7 +356,7 @@ export function cardboard(s: Surface, b: Box3, seed = 22): void {
   });
 }
 
-export type CubeMark = 'smile' | 'heart' | 'heartOutline' | 'number' | 'none' | 'smileWet';
+export type CubeMark = 'smile' | 'heart' | 'number' | 'none' | 'smileWet';
 
 /**
  * Original KA factory cube: rolled sheet metal with broad diagonal seams, a riveted
@@ -392,10 +392,10 @@ export function factoryCube(s: Surface, b: Box3, marks: { top?: CubeMark; left?:
           if (Math.abs(u) > 0.5 && Math.abs(v) > 0.28) f.alb = 0.9;
           if (stencil(f, num, cu - 3.5, cv + 2.5)) f.alb = 0.2;
         }
-      } else if (mark === 'heart' || mark === 'heartOutline') {
+      } else if (mark === 'heart') {
         const hv = f.tag === FACE.TOP ? -v : v;
         const d = heartField(u * 1.25, hv * 1.25 + 0.1);
-        if (mark === 'heart' ? d < 0 : Math.abs(d) < 0.09) {
+        if (d < 0) {
           f.mat = M.RED_PAINT;
           f.alb = 0.78;
         }
@@ -500,7 +500,8 @@ export function edgeGatePart(b: Box3, label?: string, seed = 61): Surface {
   const [x0, y0, z0, x1, y1, z1] = b;
   s.box(x0, y0, z0, x1, y1, z1, (f) => {
     darkPaint(f, 0.42, seed);
-    if (f.tag === FACE.LEFT && f.w > 10) {
+    // The long side carries the name, whichever wall the gate stands in.
+    if ((f.tag === FACE.LEFT || (f.tag === FACE.RIGHT && label)) && f.w > 10) {
       if (f.v < 2 || f.v > f.h - 1.5) f.alb = 0.26;
       else if (label && sign(f, label, Math.max(2, (f.w - label.length * 4) / 2), f.h - 1.5)) return true;
       else hazard(f, 6, seed + 1);
@@ -543,6 +544,7 @@ export async function runJobs(
   const surfaces = new Map<string, Surface>();
   const ids = Object.keys(states);
   let done = 0;
+  let since = performance.now();
   for (const job of jobs) {
     const surf = job.build();
     clearMask(surf);
@@ -550,7 +552,11 @@ export async function runJobs(
     for (const light of job.lights ?? ids) bakeSurface(scene, `${job.key}@${light}`, surf, states[light]);
     done++;
     progress(done / jobs.length);
-    if (done % 3 === 0) await nextFrame();
+    // By the clock, not by the count: three heavy jobs in a row held the picture (and the music) for a second.
+    if (performance.now() - since > 12) {
+      await nextFrame();
+      since = performance.now();
+    }
   }
   return surfaces;
 }

@@ -4,6 +4,7 @@ import * as SG from '../../src/game/puzzles/sperrgut';
 import * as LR from '../../src/game/puzzles/letzteReihe';
 import * as VS from '../../src/game/puzzles/versuch';
 import * as WF from '../../src/game/puzzles/wuerfel';
+import { defaultK1, normalizeK1 } from '../../src/state/k1';
 
 const key = (cells: DB.Cell[]) =>
   cells
@@ -192,6 +193,18 @@ describe('Die letzte Reihe (a plan against both replies)', () => {
     expect(LR.proofComplete({ opening: 'L', trayL: 'R', trayR: null })).toBe(false);
     expect(LR.trayStatus('L', 'L', 'L')).toBe('refuted');
     expect(LR.proofComplete({ opening: 'R', trayL: 'R', trayR: 'L' })).toBe(false);
+  });
+
+  it('a save repairs a solved flag without a proof, but never books a proof by itself', () => {
+    // Solved without a finished proof cannot happen in play: the proof is put right.
+    const broken = defaultK1();
+    broken.reihe = { opening: 'R', trayL: 'L', trayR: 'L', solved: true, help: 2 };
+    expect(normalizeK1(broken).reihe).toEqual({ opening: 'L', trayL: 'R', trayR: 'L', solved: true, help: 2 });
+    // A finished proof that was not booked (reload while the last round played itself) stays unbooked:
+    // the sorting table books it when it is used, and only then the send-off scene plays.
+    const pending = defaultK1();
+    pending.reihe = { opening: 'L', trayL: 'R', trayR: 'L', solved: false, help: 0 };
+    expect(normalizeK1(pending).reihe.solved).toBe(false);
   });
 
   it('the forced tail from C A C merges the two mirror branches', () => {

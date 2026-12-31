@@ -21,7 +21,7 @@ import { DOOR_LAMP, LIGHTING, M3_CELL_FACE, PANEL_SPARK, TERMINAL_SCREEN } from 
 import { bakeWartungszelle, WZK, wzArt } from '../../art/rooms/wartungszelleBake';
 import { drawMesswert, type Messwert } from '../../art/rooms/k0/zettel';
 import { openKaffee } from '../k0/panels';
-import { erledigt, hatLaufzettel, hatSicherung, signalDa, strom } from '../k0/story';
+import { erledigt, hatLaufzettel, hatSicherung, signalDa, strom, szeneOffen } from '../k0/story';
 import { amBildschirm, einmal, erstMelden, laufzettelLesen, stempeln, tell } from '../k0/szenen';
 import type { GameState } from '../../state/gameState';
 import type { ScriptCtx } from '../script';
@@ -383,6 +383,8 @@ async function powerUp(ctx: ScriptCtx): Promise<void> {
   const scene = ctx.scene;
   const rm = ctx.settings.reducedMotion;
   anim.power = false;
+  // Told again after a reload, the screen was set up for a room that has power already: it follows the scene again.
+  screen.mode = 'idle';
   await ctx.cutscene(async () => {
     anim.door = WZK.door('b3');
     anim.lamp = 'red';
@@ -394,9 +396,10 @@ async function powerUp(ctx: ScriptCtx): Promise<void> {
     await ctx.wait(rm ? 200 : 700);
     ctx.sfx('bubbles', { volume: 0.5, rate: 0.8 });
     await ctx.say(...Z.KAFFEE_LAEUFT);
-    // Power surge: tubes strike, stutter, then hold.
+    // Power surge: tubes strike, stutter, then hold. The stutter lights and darkens the whole room, so it needs
+    // „Bildschirmflackern“ as well: without it the light simply comes on.
     ctx.sfx('powerUp');
-    const pattern = rm ? [0, 1] : [1, 0, 1, 0, 0, 1, 0, 1];
+    const pattern = rm || !ctx.settings.flicker ? [0, 1] : [1, 0, 1, 0, 0, 1, 0, 1];
     for (const on of pattern) {
       scene.overrideLight = on ? 'lit' : 'dark';
       anim.power = !!on;
@@ -453,6 +456,8 @@ async function powerUp(ctx: ScriptCtx): Promise<void> {
     await ctx.followPlayer(rm ? 200 : 900);
     scene.overrideLight = null;
     await ctx.say(...Z.TUER_AUF);
+    // Told to the end: from here on a reload has nothing to catch up on (see onEnter).
+    ctx.setFlag(szeneOffen('strom'), false);
   });
 }
 
@@ -460,6 +465,8 @@ async function intro(ctx: ScriptCtx): Promise<void> {
   const scene = ctx.scene;
   const veil = scene.veil;
   const rm = ctx.settings.reducedMotion;
+  // Lights that stutter before they hold are flashes: with either setting they simply come on.
+  const calm = rm || !ctx.settings.flicker;
   await ctx.cutscene(async () => {
     veil.alpha = 1;
     veil.clearHoles();
@@ -476,7 +483,7 @@ async function intro(ctx: ScriptCtx): Promise<void> {
     // An indicator light activates.
     const ind = veil.hole({ ...DOOR_LAMP }, 9, 0);
     ctx.sfx('beep', { volume: 0.5 });
-    for (const v of [0.6, 0, 1]) {
+    for (const v of calm ? [1] : [0.6, 0, 1]) {
       ind.on = v;
       await ctx.wait(90);
     }
@@ -484,13 +491,16 @@ async function intro(ctx: ScriptCtx): Promise<void> {
     // The old screen flickers to life.
     const th = veil.hole({ x: 41, y: 22, z: 26 }, 40, 0);
     ctx.sfx('terminal');
-    for (const [v, ms] of [
-      [1, 70],
-      [0, 120],
-      [0.7, 60],
-      [0, 200],
-      [1, 0],
-    ] as const) {
+    const strikes: ReadonlyArray<readonly [on: number, ms: number]> = calm
+      ? [[1, 0]]
+      : [
+          [1, 70],
+          [0, 120],
+          [0.7, 60],
+          [0, 200],
+          [1, 0],
+        ];
+    for (const [v, ms] of strikes) {
       th.on = v;
       screen.mode = v > 0 ? 'boot' : 'off';
       if (ms) await ctx.wait(ms);
@@ -546,7 +556,9 @@ function screenRaster(mode: typeof screen.mode, t: number, calm = false): Uint8A
   const r = new Uint8Array(w * hh).fill(255);
   if (mode === 'off') return r;
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) r[y * w + x] = y % 2 === 0 ? C.G0 : C.G1;
-  const frame = Math.floor(t / 220);
+  // Calm (reduced motion or no flicker): one picture per mode, so bar, exclamation mark and cursor stand still,
+  // like the lamp on the shelf does.
+  const frame = calm ? 0 : Math.floor(t / 220);
   const emblemOpts = screenEmblemOpts(mode, t, calm);
   if (emblemOpts) {
     drawScreenEmblem(r, w, hh, emblemOpts);
@@ -628,11 +640,13 @@ export const wartungszelle: RoomDef = {
   bg: WZK.bg,
   lighting: LIGHTING,
   props,
-  solids: () => [
+  solids: (s) => [
     rect(WZ.terminal),
     rect(WZ.panel),
     { x0: 120, y0: 0, x1: 127, y1: 7 },
     { x0: 157, y0: 0, x1: 164, y1: 7 },
+    // The shut bulkhead fills its recess: whoever walked in there with the keys vanished behind the door's picture.
+    ...(s.door('schleuse01') === 'OPEN' ? [] : [{ x0: 127, y0: 0, x1: 157, y1: 8 }]),
     rect(WZ.shelf),
     rect(WZ.fan),
     rect(WZ.machine),
@@ -673,9 +687,13 @@ export const wartungszelle: RoomDef = {
   },
   onEnter: async (ctx, arrival) => {
     const s = ctx.state;
-    ctx.app.ambience(powered(s) ? 'humLit' : 'hum');
+    // The board is solved, but the game was closed (or left for the menu) before the room had finished answering:
+    // coffee, light, M-3, the stamp and the door are told again from the dark, so none of it is lost.
+    const offen = s.flag(szeneOffen('strom'));
+    ctx.app.ambience(powered(s) && !offen ? 'humLit' : 'hum');
     if (!s.flag('intro.done') && arrival !== 'fromSchleuse') await intro(ctx);
     else ctx.app.ui.setStatus(wartungszelle.status(s));
+    if (offen) await powerUp(ctx);
   },
   setup: (ctx) => setupOverlays(ctx),
 };
@@ -707,7 +725,7 @@ function setupOverlays(ctx: ScriptCtx) {
     if (mode === 'logo' && screen.t < 0) screen.t = time;
     const calm = ctx.settings.reducedMotion || !ctx.settings.flicker;
     const emblemOpts = screenEmblemOpts(mode, time, calm);
-    const key = emblemOpts ? `${mode}:${screenEmblemState(emblemOpts)}` : `${mode}:${Math.floor(time / 220)}`;
+    const key = emblemOpts ? `${mode}:${screenEmblemState(emblemOpts)}` : `${mode}:${calm ? 0 : Math.floor(time / 220)}`;
     if (key === lastScreen) return;
     lastScreen = key;
     art.screen.renderInto(screenTex.getContext(), screenRaster(mode, time, calm));

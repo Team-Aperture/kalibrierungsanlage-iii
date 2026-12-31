@@ -43,7 +43,8 @@ async function intro(c: ScriptCtx): Promise<void> {
       CR('„‚Der Grüne Wald‘. Ein Wanderer will nach Hause. Das ist die kürzeste Geschichte im ganzen Archiv. Und es hat noch nie jemand gesagt, dass sie langweilig ist.“', 'ernst'),
       CR('„Seit dem Stromausfall steht er auf derselben Wiese. Das Problem ist das große Rad da hinten. Der Kontrast.“'),
       ME('„Stimmt. Hier sieht alles aus wie einmal zu oft gewaschen.“'),
-      CR('„Und auf dem kleinen Bildschirm ist es noch schlimmer. Was man in diesem Spiel nicht sieht, das ist dort auch nicht da. Eigentlich war das nur eine schwache Batterie. Aber dann hat es allen gefallen, und man hat es so gelassen.“'),
+      CR('„Und auf dem kleinen Bildschirm ist es noch schlimmer. Was man in diesem Spiel nicht sieht, das ist dort auch nicht da.“'),
+      CR('„Eigentlich war das nur eine schwache Batterie. Aber dann hat es allen gefallen, und man hat es so gelassen.“'),
       H1('„‚Das ist so gewollt.‘ Das kommt mir bekannt vor.“', 'skeptisch'),
     );
     await fly(c, 'hatzz', 22, 122, { face: 'nw', speed: 110 });

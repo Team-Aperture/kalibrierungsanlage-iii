@@ -14,7 +14,7 @@ export const EI_TEXT: Record<EiId, { look: string; talk: Line[] }> = {
   },
   archiv: {
     look: 'Hinter den Kassetten im Regal steht ein grünes Ei in einem Fingerhut. Auf dem Fingerhut klebt ein Schild: „Kein Exponat“.',
-    talk: [HZ('„Noch eins! Und es hat einen HUT, aber unten!“', 'froh'), H1('„Er hat es beschriftet, damit er es nicht aus Versehen archiviert.“')],
+    talk: [HZ('„Ein EI! Und es hat einen HUT, aber unten!“', 'froh'), H1('„Er hat es beschriftet, damit er es nicht aus Versehen archiviert.“')],
   },
   tasche: {
     look: 'Mitten auf dem runden Knopf A liegt ein Ei. Es ist grün. Hier drinnen ist allerdings alles grün, also ist das kein Hinweis.',

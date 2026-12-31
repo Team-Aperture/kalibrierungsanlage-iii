@@ -35,10 +35,28 @@ const F: Record<string, string> = {
 const G = new Map(Object.entries(F).map(([k, v]) => [k, v.split('|')] as const));
 const rows = (ch: string): readonly string[] => { const g = G.get(ch); if (!g) throw new Error(`No glyph for „${ch}“`); return g; };
 export const width5 = (s: string): number => [...s].reduce((w, ch) => w + rows(ch)[0].length + 1, -1);
-export function text5(p: Pix, s: string, x: number, y: number, c: number): number {
+
+/**
+ * A flat picture that is shown on a wall of a room is sheared with the wall: one row for every two columns.
+ * Flat text is sheared with it, and at this size that changes the letters (an S closes into an 8, an e turns
+ * into an s). A `Gefaelle` says how many rows further down the wall shows column `x` of the picture. Text that
+ * is given one sets every letter against that slope: on the wall the letters stand upright, and only the line
+ * as a whole follows the wall. That is the house rule for writing on walls (see art/font.ts).
+ */
+export type Gefaelle = (x: number) => number;
+/**
+ * For a face that looks towards +y (a back wall, the front of a board): it stands at `y`, column 0 of its
+ * picture is at world x `x0`, and row 0 at height `top`. Exactly what Surface.quad does with pixel centres.
+ */
+export const wandY = (y: number, x0: number, top: number): Gefaelle => (u) => -Math.floor(top + 0.25 - y - Math.ceil(u - 0.5 - y + x0) / 2);
+/** For a face that looks towards +x (a left wall) at `x`, whose picture column is `u0` − y. */
+export const wandX = (x: number, u0: number, top: number): Gefaelle => (u) => -Math.floor(top + 0.75 - x + Math.ceil(u - 0.5 - u0 + x) / 2);
+
+/** `wand`: the picture goes onto a wall, see `Gefaelle`. Without it the text is flat (photos, boards, films). */
+export function text5(p: Pix, s: string, x: number, y: number, c: number, wand?: Gefaelle): number {
   for (const ch of s) {
     const g = rows(ch);
-    g.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') p.set(x + i, y + j, c); });
+    g.forEach((r, j) => { for (let i = 0; i < r.length; i++) if (r[i] === '#') p.set(x + i, y + j - (wand ? wand(x + i) - wand(x) : 0), c); });
     x += g[0].length + 1;
   }
   return x;

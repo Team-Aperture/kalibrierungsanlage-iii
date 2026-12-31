@@ -4,6 +4,7 @@
  * inspector. Wherever you go, he has gone round by the back and is there already.
  */
 
+import { BU } from '../../content/rooms/k4.layout';
 import type { RoomId } from '../../state/types';
 import type { ActorFacing } from '../entities/Actor';
 import * as K from './story';
@@ -73,8 +74,9 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
     vtgm: [p('kammer', 208, 56, 'sw')],
     h1: [p('kammer', 150, 104, 'sw')],
     hatzz: [p('kammer', 84, 112, 'se')],
-    gun: [p('foyer', 140, 88, 'se')],
-    pruefer: [p('rueckgang', 150, 84, 'se'), p('sektor', 126, 166, 'ne'), p('buehne', 212, 130, 'sw')],
+    // „Wir passen auf den Haufen auf, in dem nichts ist“: they stay with it until it is time to unpack.
+    gun: [p('rueckgang', 146, 40, 'sw')],
+    pruefer: [p('rueckgang', 150, 84, 'se'), p('sektor', 126, 166, 'ne'), p('buehne', 236, 130, 'sw')],
   },
   buehne: {
     r3mi: [p('buehne', 170, 86, 'sw')],
@@ -84,7 +86,7 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
     crow: [p('buehne', 236, 56, 'sw')],
     h1: [p('kammer', 150, 104, 'nw')],
     hatzz: [p('kammer', 84, 112, 'ne')],
-    pruefer: [p('buehne', 212, 130, 'sw'), p('kammer', 214, 62, 'sw')],
+    pruefer: [p('buehne', 236, 130, 'sw'), p('kammer', 214, 62, 'sw')],
   },
   rot: {
     pruefer: [p('dunkelkammer', 86, 50, 'se')],
@@ -99,7 +101,7 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
   foyer: {
     pruefer: [p('foyer', 168, 114, 'sw')],
     r3mi: [p('foyer', 194, 104, 'sw')],
-    vtgm: [p('foyer', 212, 124, 'sw')],
+    vtgm: [p('foyer', 214, 100, 'sw')],
     h1: [p('foyer', 146, 92, 'se')],
     hatzz: [p('foyer', 122, 98, 'se')],
     gun: [p('foyer', 130, 142, 'se')],
@@ -108,14 +110,23 @@ const PLAN: Record<Phase, Partial<Record<Wer4, Platz[]>>> = {
   },
 };
 
+/** The top step of the ladder on the stage: from there the torch reaches the hole in the sheet. */
+export const AUF_LEITER = p('buehne', BU.ding.leiter.x, BU.ding.leiter.y - 3, 'sw', 26);
+/** On top of the tower, where the old photo has the inspector. */
+export const AUF_TURM = p('buehne', BU.ding.turm.x, BU.ding.turm.y, 'sw', 42);
+
 /** Every place somebody can be found at right now. */
-export const plaetze = (s: K.S, wer: Wer4): Platz[] =>
+export const plaetze = (s: K.S, wer: Wer4): Platz[] => {
+  const ph = phase(s);
   // R-3MI has carried the ladder over before the wall is ready.
-  wer === 'r3mi' && phase(s) === 'leiter' && s.flag('k4.leiter')
-    ? [p('buehne', 170, 86, 'sw')]
-    : // He has left by the front door. And come back in by the other one.
-      wer === 'pruefer' && K.vorbei(s)
-      ? [p('schilder', 120, 26, 'sw')]
-      : (PLAN[phase(s)][wer] ?? []);
+  if (wer === 'r3mi' && ph === 'leiter' && s.flag('k4.leiter')) return [p('buehne', 170, 86, 'sw')];
+  // Once everybody has slid to their places he stands on it, as he does on the old photo, until the picture is taken.
+  if (wer === 'r3mi' && ph === 'buehne' && K.plaetzeDone(s)) return [AUF_LEITER];
+  // The inspector has climbed his tower. From the front only his head is left of him, so he is not in the chamber.
+  if (wer === 'pruefer' && ph === 'buehne' && s.flag('k4.kreuz')) return [AUF_TURM];
+  // He has left by the front door. And come back in by the other one.
+  if (wer === 'pruefer' && K.vorbei(s)) return [p('schilder', 120, 26, 'sw')];
+  return PLAN[ph][wer] ?? [];
+};
 /** Where somebody stands in this room, if they do. */
 export const platz = (s: K.S, wer: Wer4, room: RoomId): Platz | null => plaetze(s, wer).find((q) => q.room === room) ?? null;

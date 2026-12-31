@@ -32,11 +32,16 @@ export const SL = {
   door2: { x0: 292, x1: 318, open0: 296, open1: 314, openH: 42 },
   door2Box: [292, -2, 0, 318, 5, 50] as Box3,
   crates: [204, 0, 0, 222, 14, 18] as Box3,
+  /**
+   * Two slim posts in front of the walkway carry the crane beam. Nothing turns behind them (sx = x − y), so each
+   * hides one strip of the back wall for good: 36…44 is bare wall between the break room and Spind 3, 178…186 the
+   * gap between the Sperrgitter and the tool board. (As thick I-beams they stood on Spind 3 and on the gate.)
+   */
   columns: [
-    [92, 52, -96, 102, 62, 118],
-    [212, 52, -96, 222, 62, 118],
+    [92, 52, -96, 96, 56, 118],
+    [234, 52, -96, 238, 56, 118],
   ] as Box3[],
-  gantry: [92, 52, 104, 222, 62, 112] as Box3,
+  gantry: [92, 52, 104, 238, 56, 112] as Box3,
   fan: { cx: 64, cz: -50, r: 30 },
   pistons: [118, 178, 238] as number[],
   pistonY: 92,

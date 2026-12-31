@@ -5,6 +5,7 @@
 
 import type { Box3 } from '../content/rooms/k3.layout';
 import { fbm, hash2 } from '../core/rng';
+import { faceTextPixel, glyphBits } from './font';
 import { sign } from './kit';
 import { M } from './materials';
 import { C } from './palette';
@@ -210,12 +211,36 @@ export function archFrame(f: Frag, a: number, z: number, o: { a0: number; a1: nu
     return true;
   }
   if (z > o.h + 26 && z < o.h + 34 && Math.abs(a - c) < 34) {
-    if (!sign(f, name, u0, o.h + 33, 0.95)) return false;
+    // One unit below the band's upper edge: on the back wall every letter steps up to its right, and a letter
+    // that starts at the edge loses the top of its last column there (T and I turned into 1).
+    if (!sign(f, name, u0, o.h + 32, 0.95)) return false;
     f.emi = look.emi;
     return true;
   }
   return false;
 }
+/**
+ * A word on a lying face that looks at the ceiling (the top of a round button): written straight towards the
+ * viewer, two screen pixels to the dot. Laid flat with the face, a letter of this font is squeezed to less
+ * than a pixel per row and cannot be read.
+ */
+export function capWord(f: Frag, word: string, cx: number, cy: number, z: number): boolean {
+  const w = word.length * 8 - 2;
+  const lx = f.px - Math.round(cx - cy - w / 2);
+  const ly = f.py - Math.round((cx + cy) / 2 - z - 5);
+  if (lx < 0 || ly < 0 || ly >= 10 || lx >= w) return false;
+  const gx = Math.floor((lx % 8) / 2);
+  return gx < 3 && glyphBits(word[Math.floor(lx / 8)])[Math.floor(ly / 2) * 3 + gx] === 1;
+}
+
+/**
+ * A word printed on the floor along the line y = y0, starting at x0: drawn like the lettering on a wall that
+ * stood on that line (upright letters that step along it). Laid flat on the floor this font cannot be read.
+ */
+export function floorWord(f: Frag, word: string, x0: number, y0: number): boolean {
+  return f.y < y0 && faceTextPixel(word, f.x - f.y + y0, y0 - f.y, x0, 6, 1);
+}
+
 const DIGITS: Record<string, string[]> = { 1: ['.#.', '##.', '.#.', '.#.', '###'], 2: ['##.', '..#', '.#.', '#..', '###'], 3: ['##.', '..#', '.#.', '..#', '##.'], 4: ['#.#', '#.#', '###', '..#', '..#'], 5: ['###', '#..', '##.', '..#', '##.'] };
 const digit = (n: string, u: number, v: number): boolean => DIGITS[n]?.[v]?.[u] === '#';
 

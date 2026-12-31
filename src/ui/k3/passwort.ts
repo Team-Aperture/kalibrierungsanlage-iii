@@ -158,7 +158,7 @@ export function passwortPanel(o: PasswortOpts): PixelPanel {
     const want = password(page(), page().wanted);
     if (!isDone(page(), entry)) {
       const ok = want.filter((x, i) => x === entry[i]).length;
-      note = [`„${spell(entry)}“ – PASSWORT FALSCH. ${ok ? `Aber ${zahl(ok, 'ein')} von ${zahl(n())} Buchstaben ${ok === 1 ? 'stimmt' : 'stimmen'} schon.` : 'Kein einziger Buchstabe stimmt. Das ist auch eine Leistung.'}`, 'err'];
+      note = [`„${spell(entry)}“ – PASSWORT FALSCH. ${ok ? `Aber ${zahl(ok, 'einer')} von ${zahl(n())} Buchstaben ${ok === 1 ? 'stimmt' : 'stimmen'} schon.` : 'Kein einziger Buchstabe stimmt. Das ist auch eine Leistung.'}`, 'err'];
       o.sfx('bump', { volume: 0.6 });
       o.onChange(round, entry, tries);
       panel.update();
@@ -199,11 +199,12 @@ export function passwortPanel(o: PasswortOpts): PixelPanel {
   function helpText(stage: number): string {
     const p = page();
     const count = (r: (typeof p.rules)[number]) => TRAITS.filter((t) => r[t]).length;
+    // What stage 1 says about a page is counted out in tests/unit/k3.puzzles.test.ts against the rules.
     if (stage === 1)
       return [
         'Vergleich zwei Einträge, die sich nur wenig unterscheiden. Der erste Buchstabe wandert im Alphabet weiter, wenn die Raumnummer größer wird. Und die anderen beiden?',
-        'Schreib dir für jeden Buchstaben auf, der wievielte er im Alphabet ist (B = 0, D = 1, F = 2 …). Manche Buchstaben gehen rückwärts, einer macht Zweierschritte, und einer hört auf zwei Angaben gleichzeitig.',
-        'Such Einträge, bei denen nur eine einzige Angabe anders ist, und schau, welche Buchstaben sich dann bewegen. Hier hören fast alle auf zwei Dinge auf einmal, der letzte sogar auf alle drei.',
+        'Schreib dir für jeden Buchstaben auf, der wievielte er im Alphabet ist (B = 0, D = 1, F = 2 …). Einer geht rückwärts, einer macht Zweierschritte, und einer hört auf zwei Angaben gleichzeitig.',
+        'Such Einträge, bei denen nur eine einzige Angabe anders ist, und schau, welche Buchstaben sich dann bewegen. Hier hören zwei Buchstaben auf zwei Dinge auf einmal, der letzte sogar auf alle drei.',
       ][round];
     if (stage === 2) {
       const r = p.rules[slot];

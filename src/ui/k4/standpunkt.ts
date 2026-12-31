@@ -102,6 +102,9 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
   let note: [string, 'ok' | 'err'] | null = null;
   let done = false;
   let doneAt = 0;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
 
   let lage = HOCH;
 
@@ -345,8 +348,8 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     doneAt = performance.now();
     note = null;
     o.sfx('foto', { volume: 0.7 });
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 450);
-    window.setTimeout(
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), 450);
+    spaeter(
       () => {
         if (round === o.raeume.length - 1) {
           o.onSolved();
@@ -468,5 +471,11 @@ export function standpunktPanel(o: StandpunktOpts): PixelPanel {
     animated: () => (!done && help.stage() >= 3 && !o.reducedMotion) || (done && !o.reducedMotion && performance.now() - doneAt < 500),
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

@@ -9,6 +9,7 @@
  */
 
 import { NAME } from '../content/k4/name';
+import { setText } from './dom';
 
 export type Who = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'brad' | 'h1' | 'hatzz' | 'h1hatzz' | 'crow' | 'pruefer' | 'player' | 'system' | 'anlage' | 'zettel';
 export type Side = 'links' | 'rechts' | 'beide';
@@ -148,7 +149,25 @@ export class Dialogue {
     });
     window.addEventListener('keydown', (e) => {
       if (!this.open || this.blocked?.()) return;
+      // Tab would walk the focus onto the top bar, and the next Space would open the pause menu. During a line there
+      // is nothing to walk to; between answers the arrow keys and Tab both work.
+      if (e.key === 'Tab' && !this.choicesEl.querySelector('button')) {
+        e.preventDefault();
+        return;
+      }
       if (this.pendingChoices) {
+        // A key still held from the line before answers nothing: auto-repeat outlasts any waiting time.
+        if (e.repeat) {
+          e.preventDefault();
+          return;
+        }
+        // While the question is being typed the keys finish it, as a tap does. No answer is on the screen yet,
+        // so a digit does not choose one.
+        if (this.typing) {
+          e.preventDefault();
+          if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE' || e.code === 'NumpadEnter') this.complete();
+          return;
+        }
         const n = Number.parseInt(e.key, 10);
         if (Number.isInteger(n) && n >= 1 && n <= this.pendingChoices.length && performance.now() >= this.choiceReadyAt) {
           e.preventDefault();
@@ -237,7 +256,7 @@ export class Dialogue {
     const label = speakerLabel(line);
     this.speakerEl.textContent = label;
     this.speakerEl.style.display = label ? '' : 'none';
-    this.subEl.textContent = line.sub ?? '';
+    setText(this.subEl, line.sub ?? '');
     this.subEl.style.display = line.sub ? '' : 'none';
     this.choicesEl.replaceChildren();
     this.choicesEl.style.display = 'none';
@@ -263,7 +282,7 @@ export class Dialogue {
     const step = () => {
       if (!this.typing) return;
       this.shown = Math.min(this.full.length, this.shown + 1);
-      this.textEl.textContent = this.full.slice(0, this.shown);
+      setText(this.textEl, this.full.slice(0, this.shown));
       if (this.shown % 3 === 0) this.onType?.(line);
       if (this.shown >= this.full.length) this.complete();
       else this.timer = window.setTimeout(step, 1000 / cps);
@@ -276,7 +295,7 @@ export class Dialogue {
     this.typing = false;
     window.clearTimeout(this.timer);
     if (this.current) this.onTyped?.(this.current);
-    this.textEl.textContent = this.full;
+    setText(this.textEl, this.full);
     this.textEl.removeAttribute('aria-hidden');
     this.textEl.style.display = this.full ? '' : 'none';
     if (this.pendingChoices && this.queue.length === 0) {

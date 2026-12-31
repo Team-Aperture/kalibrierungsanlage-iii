@@ -7,7 +7,7 @@ import { CR, H1, HZ, L, ME, N, R, RM, VT, ZO } from '../../content/k1/lines';
 import type { Line } from '../../ui/dialogue';
 import { fly, staged, turn } from '../k2/crew';
 import type { ScriptCtx } from '../script';
-import { besuch, kontrastDone, zottlInHalle } from './story';
+import { besuch, gruftDone, kontrastDone, zottlInHalle } from './story';
 
 /** Where R-3MI and V-TGM stand in the hall when nothing in particular is going on. */
 export const RM_HUB = { x: 168, y: 182, facing: 'se' as const };
@@ -95,14 +95,21 @@ export async function einsSzene(c: ScriptCtx): Promise<void> {
       HZ('„Als jemand KAM!“', 'froh'),
       N('Er steckt die Karte zurück in die Kutte. Aber diesmal in die Tasche ganz vorn.'),
       CR(`„In Raum ${kontrastDone(c.state) ? 2 : 1} hängt übrigens noch eins. Ich erwähne das nur. Als Archivar.“`, 'freude'),
-      // With these two in the hall, the crypt is already behind you: the next one is the green room.
-      ...(da
+      // Only once the crypt is played is the room that is left the green one. (The two are in the hall as soon
+      // as somebody has looked into the crypt, played or not: then the room he names is the dark one they know.)
+      ...(da && gruftDone(c.state)
         ? [
             RM('„Ist es da AUCH so finster?“', 'nervous'),
             CR('„Nein. Da ist es grün.“'),
             RM('„Grün ist GUT! Aber wir warten trotzdem hier! Falls jemand das Regal umar… bewachen muss!“', 'happy'),
           ]
-        : []),
+        : da
+          ? [
+              RM('„Raum 2? Das ist doch der mit dem WORT! Da waren wir doch schon!“', 'nervous'),
+              CR('„Da wart ihr. Gespielt hat dort noch niemand.“', 'trocken'),
+              RM('„Dann kommen wir eben noch mal mit! Aber diesmal steh ich gleich neben der TÜR!“', 'nervous'),
+            ]
+          : []),
     );
     c.setFlag('k3.eins');
     await c.followPlayer(rm ? 200 : 700);

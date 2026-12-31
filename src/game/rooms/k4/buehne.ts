@@ -11,7 +11,7 @@ import { BU } from '../../../content/rooms/k4.layout';
 import { alle, bretter, buehneAnkunft, geprobtJetzt, kreuzWo, premiere, bremsweg, wandSteht, werWar } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { alleDa, besetzung, plaetzeDone, box, dahinter, fotografiert, gebaut, geprobt, k1Room, kreuzDone, look, rect, ringDone, wandDone } from './common';
+import { alleDa, besetzung, plaetzeDone, box, dahinter, fotografiert, gebaut, geprobt, k1Room, kreuzDone, look, mitSpiegel, rect, ringDone, wandDone } from './common';
 
 const strahlt = (s: GameState): boolean => plaetzeDone(s) && !fotografiert(s);
 const leiterDa = (s: GameState): boolean => s.flag('k4.leiter');
@@ -32,7 +32,8 @@ const TEILE: Record<(typeof BU_TEILE)[number], { name: string; text: string }> =
 
 const props: PropDef[] = [
   { id: 'titel', box: box(titelBox(BU.titel)), texture: (s) => BUK.titel(wandDone(s)), embedded: true },
-  { id: 'tuch', box: box(TUCH_BOX), texture: (s) => BUK.tuch(strahlt(s) ? true : alleDa(s) && !fotografiert(s) ? false : null), embedded: true },
+  // A plain sheet until the lamp behind it is really on (the rehearsal switches it on, and tells so).
+  { id: 'tuch', box: box(TUCH_BOX), texture: (s) => BUK.tuch(strahlt(s) ? true : null), embedded: true },
   { id: 'mini', box: box(MINI_BOX), texture: (s) => (s.flag('k4.kreuz') ? BUK.mini : null), embedded: true },
   {
     id: 'rueckwand',
@@ -87,7 +88,7 @@ const props: PropDef[] = [
       hotspot: { x: BU.loch.x, y: 0, z: BU.loch.z },
       reach: 15,
       verbs: () => [
-        look(async (c) => c.say(N('Ein Loch im Tuch, sauber umsäumt. Es sitzt genau da, wo vorn das Startfeld ist. Von vorn sieht es aus wie jedes andere Feld.'), N('Du schaust hindurch. Auf der anderen Seite ist die Kammer 04, und zwar so, wie du sie von früher kennst.'), ME('„Von hier hat also jemand zurückgesehen.“'), N('Der Saum ist ganz abgegriffen. Da hat schon oft jemand seine Stirn drangehalten.'))),
+        look(async (c) => c.say(N('Ein Loch im Tuch, sauber umsäumt. Es sitzt genau da, wo vorn das Startfeld ist. Von vorn sieht man nur ein Feld, das dunkler ist als die anderen.'), N('Du schaust hindurch. Auf der anderen Seite ist die Kammer 04, und zwar so, wie du sie von früher kennst.'), ME('„Von hier hat also jemand zurückgesehen.“'), N('Der Saum ist ganz abgegriffen. Da hat schon oft jemand seine Stirn drangehalten.'))),
       ],
     },
   },
@@ -101,6 +102,7 @@ const props: PropDef[] = [
       hotspot: { x: 94, y: 4, z: 34 },
       reach: 14,
       verbs: (c) => [look(async (x) => x.say('Ein großer Spiegel in einem Holzrahmen. Man sieht darin Sachen, die eigentlich hinter einem stehen. Dafür ist er da.')), ...dahinter(c, 'spiegel')],
+      ...mitSpiegel('spiegel'),
     },
   },
   ...BU_TEILE.map((t): PropDef => {

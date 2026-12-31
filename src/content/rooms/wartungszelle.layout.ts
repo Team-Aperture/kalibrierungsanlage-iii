@@ -32,9 +32,12 @@ export const WZ = {
   columnsRight: [[62, 0, 0, 68, 4, 72], [110, 0, 0, 116, 4, 72]] as Box3[],
   /** Hanging lamp (fixture centre, bottom of the shade). */
   lampA: { x: 64, y: 136, z: 90 },
-  /** Wall floodlights (powered only): right wall above the crates, left wall above the fan. */
+  /**
+   * Wall floodlights (powered only): right wall above the crates, left wall above the fan. The second one keeps
+   * clear of the ladder on screen (sx −110…−93 against the ladder's −93…−75): behind it only a blob of it showed.
+   */
   lampB: [176, 0, 60, 188, 5, 65] as Box3,
-  lampC: [0, 76, 60, 5, 88, 65] as Box3,
+  lampC: [0, 98, 60, 5, 110, 65] as Box3,
   grate: [40, 132, 56, 148] as const,
   /** The way in: a ladder up to the maintenance hatch (it runs out of view). */
   ladder: [29, 108, 0, 33, 122, 150] as Box3,

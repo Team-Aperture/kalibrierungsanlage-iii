@@ -51,6 +51,9 @@ export function leinePanel(o: LeineOpts): PixelPanel {
   let alleRichtig = false;
   let ringAt = 0;
   let zug: { id: string; x: number; y: number; x0: number; y0: number; los: boolean } | null = null;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
 
   const l = () => LEINEN[round];
   const n = () => l().abzuege.length;
@@ -219,8 +222,8 @@ export function leinePanel(o: LeineOpts): PixelPanel {
 
   function finish(): void {
     done = true;
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 300);
-    window.setTimeout(
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), 300);
+    spaeter(
       () => {
         round = 1;
         help.fresh();
@@ -245,7 +248,8 @@ export function leinePanel(o: LeineOpts): PixelPanel {
       note = ['Alle sechs Nachbarn passen. Und das erste und das letzte Foto zeigen dasselbe!', 'ok'];
       o.sfx('tink', { volume: 0.6 });
     } else {
-      note = [`${gut === 1 ? 'Ein Nachbar passt' : `${zahl(gut)[0].toUpperCase()}${zahl(gut).slice(1)} von sechs Nachbarn passen`}. Der Rest stimmt noch nicht.`, 'err'];
+      // None at all gets a sentence of its own: „kein“ does not fit into the one for two to five.
+      note = [gut === 0 ? 'Von den sechs Nachbarn passt noch kein einziger.' : `${gut === 1 ? 'Ein Nachbar passt' : `${zahl(gut)[0].toUpperCase()}${zahl(gut).slice(1)} von sechs Nachbarn passen`}. Der Rest stimmt noch nicht.`, 'err'];
       o.sfx('deny', { volume: 0.45 });
     }
     panel.update();
@@ -255,8 +259,8 @@ export function leinePanel(o: LeineOpts): PixelPanel {
     done = true;
     ringAt = performance.now();
     o.sfx('lift', { volume: 0.4 });
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 300 : 1700);
-    window.setTimeout(o.onSolved, o.reducedMotion ? 2000 : 3400);
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 300 : 1700);
+    spaeter(o.onSolved, o.reducedMotion ? 2000 : 3400);
     panel.update();
   }
 
@@ -422,5 +426,16 @@ export function leinePanel(o: LeineOpts): PixelPanel {
     animated: () => !!ringAt && !o.reducedMotion && performance.now() - ringAt < 1900,
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
+  // Closed or reloaded in the beat after the last print of the practice was hung: it hangs right already, so on to the seven.
+  if (round === 0 && haengt(l(), k)) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

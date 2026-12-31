@@ -173,9 +173,18 @@ async function findEgg(c: ScriptCtx, id: EiId): Promise<void> {
 }
 
 /** The board of a game: opens it, and runs the scene behind it once it is finished. */
-export function gameVerbs(o: { label: string; done: (s: GameState) => boolean; open: (c: ScriptCtx) => Promise<boolean>; after: (c: ScriptCtx) => Promise<void>; again: (c: ScriptCtx) => Promise<void>; look: string }): (c: ScriptCtx) => Verb[] {
+export function gameVerbs(o: {
+  label: string;
+  done: (s: GameState) => boolean;
+  open: (c: ScriptCtx) => Promise<boolean>;
+  after: (c: ScriptCtx) => Promise<void>;
+  again: (c: ScriptCtx) => Promise<void>;
+  look: string;
+  /** What a look tells once the game is finished, where its screen then shows something else. */
+  lookDone?: string;
+}): (c: ScriptCtx) => Verb[] {
   return ({ state }) => {
-    const lk: Verb = { id: 'look', label: 'Untersuchen', run: async (c) => c.say(o.look) };
+    const lk: Verb = { id: 'look', label: 'Untersuchen', run: async (c) => c.say(o.done(c.state) ? (o.lookDone ?? o.look) : o.look) };
     if (o.done(state)) return [{ id: 'use', label: 'Noch einmal ansehen', primary: true, run: o.again }, lk];
     return [
       {

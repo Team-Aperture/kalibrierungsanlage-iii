@@ -41,6 +41,10 @@ export function hintcamPanel(o: HintOpts): PixelPanel {
   let active: 'r' | 'v' = r === null ? 'r' : 'v';
   let blind = 0;
   let sent = false;
+  // Timers that call back into the game. The board can be torn down under them (leaving to the main menu
+  // closes every window at once): none of them may then fire into a world that is gone.
+  const pending: number[] = [];
+  const later = (fn: () => void, ms: number) => void pending.push(window.setTimeout(fn, ms));
   const b = o.build;
   const t = o.target;
 
@@ -164,7 +168,7 @@ export function hintcamPanel(o: HintOpts): PixelPanel {
       o.sfx('paper');
       note = 'Z0TTL-77 zieht ein kleines Rollo herunter: „Den nicht! Das wäre ja schon die Lösung.“';
       panel.update();
-      window.setTimeout(() => panel.update(), 1450);
+      later(() => panel.update(), 1450);
       return;
     }
     note = null;
@@ -217,7 +221,7 @@ export function hintcamPanel(o: HintOpts): PixelPanel {
           if (r === null || v === null) return;
           sent = true;
           panel.update();
-          window.setTimeout(() => o.onSend(r!, v!), o.reducedMotion ? 200 : 700);
+          later(() => o.onSend(r!, v!), o.reducedMotion ? 200 : 700);
         },
       },
       {
@@ -276,5 +280,10 @@ export function hintcamPanel(o: HintOpts): PixelPanel {
     reducedMotion: o.reducedMotion,
     animated: () => blind > performance.now(),
   });
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    pending.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

@@ -224,7 +224,8 @@ describe('Kapitel 0, step by step', () => {
         s.data.room = id;
         const goal = goalFor(s);
         // The signal comes by itself, and afterwards the chapter is over.
-        if (i >= k0Step('signal') || (i >= k0Step('signed in again') && id !== 'wartungszelle')) expect(goal, id).toBeNull();
+        if (i >= k0Step('signal')) expect(goal, id).toBe('Geschafft! Sieh dich um, solange du magst.');
+        else if (i >= k0Step('signed in again') && id !== 'wartungszelle') expect(goal, id).toBeNull();
         // Before the first screen the gallery has a scene of its own.
         else if (step.name === 'awake' && id !== 'wartungszelle') expect(goal, id).toBeNull();
         else {

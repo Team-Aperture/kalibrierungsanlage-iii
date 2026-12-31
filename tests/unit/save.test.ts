@@ -981,3 +981,48 @@ describe('a scene that was left half way', () => {
     expect(again.data.flags).toEqual(s.data.flags);
   });
 });
+
+describe('Kapitel 0 played again while Kapitel 1 is under way', () => {
+  it('the two leave each other alone, and Kapitel 1 keeps what it had read', () => {
+    const g = atK0(k0Step('signal'));
+    K0.vermerke(g, 'wels');
+    const signed = K0.eintrag(g);
+    expect(signed).not.toBeNull();
+    g.useChapter(1, true);
+    g.data.playTime = 60;
+    g.useChapter(0, true);
+    g.useChapter(1);
+    // Kapitel 1 still knows how the player signed and what was settled, although slot 0 is empty again.
+    expect(K0.eingetragen(g)).toBe(true);
+    expect(K0.eintrag(g)).toBe(signed);
+    expect(K0.erledigt(g, 'wels')).toBe(true);
+    // What is signed and ticked off from Kapitel 1 now stays in Kapitel 1.
+    g.k0.eintrag = 3;
+    if (K0.inAkte(g)) g.akte.eintrag = 3;
+    K0.vermerke(g, 'lampe');
+    expect(g.slot(0)!.k0.eintrag).toBeNull();
+    expect(g.slot(0)!.k0.erledigt).toEqual([]);
+    const again = new GameState(validateFile(JSON.parse(JSON.stringify(g.file)))!);
+    again.repair();
+    again.useChapter(0);
+    expect(again.k0.eintrag).toBeNull();
+    expect(again.k0.welle.solved).toBe(false);
+    expect(again.data.chapterComplete).toBe(false);
+  });
+
+  it('a Kapitel 1 that was never begun follows the new run', () => {
+    const g = atK0(k0Step('signal'));
+    g.useChapter(0, true);
+    expect(g.slot(1)?.playTime ?? 0).toBe(0);
+    g.useChapter(1);
+    expect(K0.eingetragen(g)).toBe(false);
+  });
+
+  it('a slot the old game has already signed from next door is put right; real signatures stay', () => {
+    const leaked = atK0(k0Step('awake'), (d) => void (d.k0.eintrag = 3));
+    const fixed = normalize(JSON.parse(JSON.stringify(leaked.data)));
+    expect(fixed.k0.eintrag).toBeNull();
+    expect(fixed.k0.welle.solved).toBe(false);
+    expect(normalize(JSON.parse(JSON.stringify(atK0(k0Step('signed in again')).data))).k0.eintrag).not.toBeNull();
+  });
+});

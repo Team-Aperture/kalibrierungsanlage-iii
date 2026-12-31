@@ -7,7 +7,7 @@ import { C } from '../../art/palette';
 import { clicks, flip, isSolved, lifts, SHAFTS, solutions, turn, type Disc, type Seat } from '../../game/puzzles/k0/welle';
 import { bevel, frame, glyph, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { disc, helpOf, type BoardOpts } from '../k2/draw';
-import { FARBE, zeichen, type Farbe, type Zeichen } from './draw';
+import { boardTimers, FARBE, zeichen, type Farbe, type Zeichen } from './draw';
 
 const W = 206;
 const H = 162;
@@ -36,6 +36,8 @@ export function wellePanel(o: WelleOpts): PixelPanel {
   /** The trial turn of the crank: when it began, and where it gets stuck (−1 = nowhere). */
   let run: { at: number; stop: number } | null = null;
   let told: [string, 'ok' | 'err'] | null = null;
+  /** The turn of the crank and the beat after it: their timers stop with the board (see boardTimers). */
+  const uhr = boardTimers();
 
   const s = () => SHAFTS[round];
   const cw = () => Math.floor(146 / s().n);
@@ -205,8 +207,8 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     }
     run = { at: performance.now(), stop };
     const last = stop < 0 ? s().n - 1 : stop;
-    for (let k = 0; k <= last; k++) window.setTimeout(() => run && o.sfx(k === stop ? 'clank' : 'ratchet', { volume: k === stop ? 0.7 : 0.45, rate: 0.9 + k * 0.02 }), k * STEP);
-    window.setTimeout(() => ended(stop, per), (last + 1) * STEP + (stop < 0 ? 100 : 500));
+    for (let k = 0; k <= last; k++) uhr.later(() => run && o.sfx(k === stop ? 'clank' : 'ratchet', { volume: k === stop ? 0.7 : 0.45, rate: 0.9 + k * 0.02 }), k * STEP);
+    uhr.later(() => ended(stop, per), (last + 1) * STEP + (stop < 0 ? 100 : 500));
     panel.update();
   }
 
@@ -219,8 +221,8 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     }
     done = true;
     o.sfx('gate', { volume: 0.5 });
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 0 : 350);
-    window.setTimeout(
+    uhr.later(() => o.sfx('solved', { volume: 0.7 }), o.reducedMotion ? 0 : 350);
+    uhr.later(
       () => {
         if (round === SHAFTS.length - 1) {
           o.onSolved();
@@ -248,7 +250,7 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     if (good === s().n) return [['Bei jedem Klick hebt genau eine Scheibe. Jetzt kurbeln!', 'ok']];
     const two = per.flatMap((k, c) => (k.length > 1 ? [c + 1] : []));
     const none = per.flatMap((k, c) => (k.length ? [] : [c + 1]));
-    const out: Array<string | [string, 'ok' | 'err']> = [`${good} von ${s().n} Klicks stimmen.`];
+    const out: Array<string | [string, 'ok' | 'err']> = [`${good} von ${s().n} Klicks ${good === 1 ? 'stimmt' : 'stimmen'}.`];
     if (two.length) out.push([`Hier heben zwei oder mehr: Klick ${two.join(', ')}.`, 'err']);
     if (none.length) out.push([`Hier hebt keine: Klick ${none.join(', ')}.`, 'err']);
     if (told) out.push(told);
@@ -261,7 +263,8 @@ export function wellePanel(o: WelleOpts): PixelPanel {
     if (stage === 2)
       return round === 0
         ? 'Achte auf Paare: Gelb lässt zweimal zwei Klicks hintereinander frei. Und Blau hat zwei Paare nebeneinander. Dreh, bis sie in den Lücken sitzen.'
-        : 'Grün hebt nur viermal und macht dann eine lange Pause. Probier zuerst Grün, bis alle vier in den Lücken von Gelb sitzen. Wenn es partout nicht passt, sitzt eine Scheibe falsch herum: Dreh sie um.';
+        : // Grün fits into the gaps of Gelb in three seats, and only one of them leaves room for Blau: the hint has to tell them apart.
+          'Grün hebt nur viermal und macht dann eine lange Pause. Probier zuerst Grün, bis alle vier in den Lücken von Gelb sitzen. Blau hebt nie zweimal hintereinander: Gelb und Grün dürfen zusammen also nirgends zwei Klicks nebeneinander frei lassen. Wenn eine Scheibe partout nicht passt, sitzt sie falsch herum: Dreh sie um.';
     const goal = solutions(s())[0];
     const d = seats.findIndex((x, i) => x.turn !== goal[i].turn || x.flip !== goal[i].flip);
     if (d < 0) return 'Alles sitzt richtig. Jetzt kurbeln.';
@@ -315,6 +318,7 @@ export function wellePanel(o: WelleOpts): PixelPanel {
       } else rotate(sel, dir === 'left' ? -1 : 1);
     },
   });
+  uhr.bind(panel);
   return panel;
 }
 

@@ -36,7 +36,9 @@ const floorShader: Shader = (f) => {
   for (const [x, y] of [[150, 112], [172, 116], [128, 116]] as const) {
     const u = f.x - x;
     const v = f.y - y;
-    if (Math.abs(Math.abs(u) - Math.abs(v)) < 0.9 && Math.abs(u) < 4) {
+    // Drawn along the planks and across them: seen from the camera that is an X. (An X drawn on the floor
+    // itself comes out as one upright stroke.)
+    if ((Math.abs(u) < 0.9 || Math.abs(v) < 0.9) && Math.abs(u) < 4 && Math.abs(v) < 4) {
       f.mat = M.PAPER;
       f.alb = 0.75;
     }
@@ -183,7 +185,10 @@ export function buildTavern(): Surface {
     if (v > 34 && v < 42 && u > 3 && u < w - 3) {
       f.mat = M.WOOD;
       f.alb = 0.2;
-      if (sign(f, 'ZUR FLAUTE', 6, 41, 1, M.AMBER_FLAT)) f.emi = C.AMBER;
+      // The board keeps its own dark colour, or the lantern paints it as amber as the letters. The letters
+      // start two units under its upper edge: they step up to their right and need that room.
+      f.emi = C.BR1;
+      if (sign(f, 'ZUR FLAUTE', 6, 39, 1, M.AMBER_FLAT)) f.emi = C.AMBER;
     }
     return true;
   });
@@ -208,7 +213,6 @@ export function buildBoat(): Surface {
         f.alb = 0.55;
       }
       if (f.tag === FACE.TOP && i === 9 && f.u > 3 && f.u < x1 - x0 - 5 && f.v > 3 && f.v < 17) f.alb = 0.16;
-      if (f.tag === FACE.LEFT && i === 6 && f.u > 6 && f.u < 34) sign(f, 'FLAUTE II', 8, 6, 0.9);
       return true;
     });
   }
@@ -293,7 +297,7 @@ export function buildKDesk(): Surface {
 }
 
 export const KCHAIRS_BOX: Box3 = KU.chairs;
-/** Six folding seats for the audience. One has a paper crown on it. */
+/** Six folding seats for the audience. A paper crown hangs over one backrest. */
 export function buildKChairs(): Surface {
   const [x0, y0, , x1, y1] = KU.chairs;
   const s = surfaceFor([[x0, y0, 0, x1, y1, 26]]);
@@ -305,7 +309,8 @@ export function buildKChairs(): Surface {
       s.box(x, y + 9, 0, x + 19, y + 11, 20, red);
       s.box(x + 1, y, 6, x + 18, y + 9, 9, red);
       for (const dx of [0, 18]) s.box(x + dx, y, 0, x + dx + 1.6, y + 9, 12, (f) => (planks(f, 3790, 20, 0.4), true));
-      if (r === 0 && i === 1) s.cylV(x + 9, y + 5, 3.4, 9, 13, (f) => (f.tag !== TAG.CYL_SIDE ? false : f.v > 2 && Math.floor(f.u * 0.8) % 2 ? false : ((f.mat = M.AMBER_FLAT), (f.alb = 0.9), true)));
+      // The crown hangs over a backrest: on the seat it was hidden behind that same backrest.
+      if (r === 0 && i === 1) s.cylV(x + 9, y + 10, 3.4, 20, 24, (f) => (f.tag !== TAG.CYL_SIDE ? false : f.v > 2 && Math.floor(f.u * 0.8) % 2 ? false : ((f.mat = M.AMBER_FLAT), (f.alb = 0.9), true)));
     }
   return s;
 }
@@ -315,7 +320,10 @@ export const KPROPS_BOX: Box3 = KU.props;
 export function buildKProps(): Surface {
   const [x0, y0, , x1, y1, z1] = KU.props;
   const s = surfaceFor([[x0, y0, 0, x1, y1, z1 + 14]]);
-  crate(s, [x0, y0, 0, x1, y1, 15], 3800, 'REQUISITE');
+  crate(s, [x0, y0, 0, x1, y1, 15], 3800);
+  // The label in light paint, between the frame planks: this corner only gets what is left of the stage light,
+  // and the dark stencil that crates usually carry cannot be seen in it.
+  s.quad({ x: x0, y: y1, z: 0 }, { x: x1 - x0, y: 0, z: 0 }, { x: 0, y: 0, z: 15 }, (f) => sign(f, 'REQUISITE', 3, 10, 0.95), FACE.LEFT, 0.01);
   s.cylV(x0 + 8, y0 + 9, 3, 15, 24, (f) => ((f.mat = M.GREEN_PAINT), (f.alb = 0.6), true));
   s.box(x0 + 14, y0 + 7, 15, x0 + 25, y0 + 10, 19, (f) => {
     const u = f.u - 5;

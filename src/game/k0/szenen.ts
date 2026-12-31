@@ -17,7 +17,7 @@ import { stempelBild } from '../../ui/k0/stempel';
 import { ask, talk } from '../k1/talk';
 import type { Verb } from '../rooms/types';
 import type { ScriptCtx } from '../script';
-import { akteGelesen, anzahlErledigt, eingetragen, fotoDa, geknickt, getan, getauscht, hatLaufzettel, nebenbei, STEMPEL, stempel, vermerke, type StempelId } from './story';
+import { akteGelesen, anzahlErledigt, eingetragen, fotoDa, geknickt, getan, getauscht, hatLaufzettel, inAkte, nebenbei, STEMPEL, stempel, vermerke, type StempelId } from './story';
 
 // ---------------------------------------------------------------------------
 // Looking at things
@@ -194,7 +194,8 @@ export async function unterschreiben(c: ScriptCtx, zaehler: (n: 0 | 1) => void):
   await c.say(...P.eingetragenAls(n));
   // Only now is it done: whoever leaves in between has simply not signed yet.
   s.k0.eintrag = n;
-  s.akte.eintrag = n;
+  // From Kapitel 1 it also goes into Kapitel 0's own slot, unless that one is being played again just now.
+  if (inAkte(s)) s.akte.eintrag = n;
   s.k0Changed('eintrag');
   c.persist();
   zaehler(1);

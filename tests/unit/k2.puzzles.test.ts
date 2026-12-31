@@ -11,6 +11,7 @@ import * as L from '../../src/game/puzzles/k2/leuchter';
 import * as P from '../../src/game/puzzles/k2/stifte';
 import * as B from '../../src/game/puzzles/k2/buehne';
 import * as A from '../../src/game/puzzles/k2/abdruck';
+import { validateK2 } from '../../src/state/k2';
 
 function permutations<T>(xs: T[]): T[][] {
   if (xs.length <= 1) return [xs];
@@ -129,6 +130,14 @@ describe('Rätsel 2: Im Gleichschritt', () => {
     expect(G.replay(c, ['right'])).toEqual({ a: 5, b: 3 });
     expect(G.replay(c, ['up'])).toEqual({ a: 1, b: 1 });
     expect(G.isDone(c, G.replay(c, ['right', 'down']))).toBe(true);
+  });
+
+  it('a very long walk is still there after a reload', () => {
+    // Somebody who wanders for a long time without „Von vorn“: the save must not go back to the start for that.
+    const steps: G.Dir[] = Array.from({ length: 1500 }, (_v, i) => (['left', 'up', 'right', 'down'] as const)[i % 4]);
+    const k = validateK2({ gleich: { round: 2, steps, solved: false, help: 0 } });
+    expect(k.gleich.steps).toEqual(steps);
+    expect(G.validHistory(['left', 'sideways'])).toBe(false);
   });
 });
 
@@ -347,6 +356,16 @@ describe('Rätsel 6: Die Lastenbühne', () => {
     expect(B.breaks(alle, B.START, ['vtgm', 'hatzz'])).toMatchObject({ rule: 'habit', place: 'buehne', habit: { id: 'hatzz' } });
     expect(B.validTrips(alle, [['du', 'gun'], ['du']])).toBe(true);
     expect(B.validTrips(alle, [['du', 'vtgm']])).toBe(false);
+  });
+
+  it('a very long list of rides is still there after a reload', () => {
+    // Up with GUN1-BANDE and down again, three hundred times: pointless, allowed, and not to be forgotten.
+    const trips: B.Trip[] = Array.from({ length: 600 }, () => ['du', 'gun']);
+    expect(B.replay(B.ROUNDS[1], trips)).toEqual(B.START);
+    const k = validateK2({ buehne: { round: 1, trips, solved: false, help: 0 } });
+    expect(k.buehne.trips).toEqual(trips);
+    // A list that breaks a rule is still thrown away, however short it is.
+    expect(validateK2({ buehne: { round: 1, trips: [['du', 'vtgm']], solved: false, help: 0 } }).buehne.trips).toEqual([]);
   });
 });
 

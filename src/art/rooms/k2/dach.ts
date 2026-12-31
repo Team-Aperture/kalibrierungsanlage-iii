@@ -129,13 +129,15 @@ export function roofSky(day: 0 | 1): { idx: Uint8Array; w: number; h: number; ox
         const wob = fbm(x * 0.05, y * 0.2, 2707, 2) * 0.24;
         if (pd + wob < 1.08) {
           const k = 1 - Math.abs(y - 18) / 18;
-          c = day ? (n < 0.35 + k * 0.4 ? C.PEACH : C.S9) : n < 0.3 + k * 0.2 ? C.S6 : C.S5;
+          // By day the pond is orange, as the text at the parapet says (peach and blue-grey made it pale pink).
+          c = day ? (n < 0.35 + k * 0.4 ? C.PEACH : C.AMBER) : n < 0.3 + k * 0.2 ? C.S6 : C.S5;
           if (hash2(Math.floor(x / 5), y, 2708) > 0.8) c = day ? C.WHITE : C.S7;
           if (pd + wob > 0.98) c = C.S2;
           // Somebody very large is up early.
           const bx = x + 178;
           const by = y - 21;
-          if (by <= 0 && by > -3.4 + (bx * bx) / 34 && Math.abs(bx) < 11) c = C.S1;
+          // … and the catfish has turned orange with it. Only a hat, if he wears one, stays black (see the room).
+          if (by <= 0 && by > -3.4 + (bx * bx) / 34 && Math.abs(bx) < 11) c = day ? C.OCHRE : C.S1;
           const ring = Math.abs(Math.hypot(bx / 2.6, by) - 7.4);
           if (ring < 0.5) c = day ? C.WHITE : C.S8;
         }
@@ -348,18 +350,25 @@ export function buildStairs(open: boolean): Surface {
         }
         return true;
       }
-      if (sign(f, 'TREPPE', 13, 48, 0.2, M.STEEL_DARK)) return true;
+      // The one word the narrator points at. White on a dark plate over the door, like the other signs of
+      // the house: dark letters on the steel could not be read, and white ones alone would fade on the sunlit wall.
+      if (f.u > 11 && f.u < 39 && f.v > 42.5 && f.v < 49.5) {
+        darkPaint(f, 0.3, 2744);
+        sign(f, 'TREPPE', 13, 48, 0.95);
+        return true;
+      }
     }
     return true;
   });
-  s.box(b[0], b[1] - 2, b[5], b[3] + 3, b[4] + 3, b[5] + 3, (f) => {
+  // The roof juts out only a little on the door side, so that it does not hang over the word.
+  s.box(b[0], b[1] - 2, b[5], b[3] + 1, b[4] + 3, b[5] + 3, (f) => {
     f.mat = M.STEEL;
     f.alb = f.tag === FACE.TOP ? 0.6 : 0.42;
     bevel(f, 0.2);
     return true;
   });
-  // Lamp over the door.
-  s.box(b[3], 45, 43, b[3] + 4, 49, 46, (f) => ((f.mat = M.AMBER_FLAT), (f.alb = 1), (f.emi = f.tag === FACE.TOP ? C.OCHRE : C.PEACH), true));
+  // The lamp, beside the word (it used to stand in front of the two P).
+  s.box(b[3], 64, 43, b[3] + 4, 68, 46, (f) => ((f.mat = M.AMBER_FLAT), (f.alb = 1), (f.emi = f.tag === FACE.TOP ? C.OCHRE : C.PEACH), true));
   return s;
 }
 

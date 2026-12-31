@@ -25,19 +25,29 @@ export async function aufPosten(c: ScriptCtx, room: Parameters<typeof platz>[2],
   await Promise.all(
     wer.map(async (id) => {
       const p = platz(c.state, id, room);
-      if (!p || !c.actor(id)) return;
-      if (id === 'h1' || id === 'hatzz') await fly(c, id, p.x, p.y, { face: p.facing });
+      const a = c.actor(id);
+      if (!p || !a) return;
+      // A post up on something (the ladder, the tower) is jumped onto, and jumped down from: nobody walks through the air.
+      if ((p.z ?? 0) !== a.z) await c.hop(id, p.x, p.y, p.z ?? 0, p.facing);
+      else if (a.z) a.face(p.facing);
+      else if (id === 'h1' || id === 'hatzz') await fly(c, id, p.x, p.y, { face: p.facing });
       else await c.move(id, p.x, p.y, p.facing);
     }),
   );
 }
 
-/** Walks somebody out through a door and takes them off the stage. */
-export async function hinaus(c: ScriptCtx, id: Leute | 'pruefer', x: number, y: number): Promise<void> {
+/**
+ * Walks somebody out through a door and takes them off the stage. `nurVersteckt`: for somebody whose post
+ * is still in this room until the scene is over. Taken off the stage, the next refresh (a panel being
+ * closed, a question answered) would stand them back on their mark; out of sight they stay away, and the
+ * end of the scene removes them.
+ */
+export async function hinaus(c: ScriptCtx, id: Leute | 'pruefer', x: number, y: number, nurVersteckt = false): Promise<void> {
   if (!c.actor(id)) return;
   if (id === 'h1' || id === 'hatzz') await fly(c, id, x, y);
   else await c.move(id, x, y);
-  c.removeActor(id);
+  if (nurVersteckt) c.actor(id)?.setVisible(false);
+  else c.removeActor(id);
 }
 
 // ---------------------------------------------------------------- 1 · the foyer at noon
@@ -430,7 +440,7 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
       ME('„Da steht etwas. ‚Noch eine Runde mit dir?‘“'),
       CR('„Ich muss nach dem Fernseher sehen.“', 'zu'),
     );
-    const crow = hinaus(c, 'crow', 167, 8);
+    const crow = hinaus(c, 'crow', 167, 8, true);
     await c.say(N('Und weg ist er. So schnell hast du ihn noch nie gehen sehen.'));
     await crow;
 
@@ -471,7 +481,8 @@ export async function kennenlernen(c: ScriptCtx): Promise<void> {
       ZO('„Beim ersten Mal war noch ein Flur drauf, den es gar nicht gibt. Der ist jetzt wieder weg.“', 'sorry'),
     );
     c.give('plan');
-    await zeigePlan(c);
+    // The plan already shows what this meeting leads to: the store is open, and the two jobs come next.
+    await zeigePlan(c, 'k4.treffen');
     await c.say(
       HZ('„Du? Was heißt eigentlich SDBH-R? Das muss doch was HEISSEN!“'),
       PR('„Das fragen alle.“'),
@@ -570,7 +581,8 @@ export async function schildGemalt(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
     void c.panTo({ x: 92, y: 88, z: 42 }, rm ? 200 : 1000);
-    await Promise.all([c.move('zottl', 104, 70, 'sw'), c.walkTo(132, 96)]);
+    // One step to the side: straight below Z0TTL-77 the player would cover the whole figure for the scene.
+    await Promise.all([c.move('zottl', 104, 70, 'sw'), c.walkTo(146, 84)]);
     c.faceActor('zottl');
     await c.say(
       ZO('„Sie stimmen! Die Regeln stimmen ALLE! Das hab ich ja selber nicht gewusst!“', 'grin'),
@@ -719,7 +731,7 @@ export async function griffe(c: ScriptCtx): Promise<void> {
       N('„Nein“, sagen H1, SDBH-R und du.'),
       PR('„Vielen Dank. Seit das Etui leer ist, habe ich ununterbrochen das Gefühl, ich hätte etwas vergessen.“', 'DANKE!'),
       H1('„Dann zu den Griffen. Darf ich das Foto noch einmal sehen?“'),
-      N('Du hältst es hoch. An einem grünen Rohr sind vier gelbe Griffe zu erkennen, einer schräger als der andere.'),
+      N('Du hältst es hoch. Hinter jedem der vier Spiegel sitzt eine kleine Kurbel, und jede hat einen gelben Griff.'),
       H1('„Das sind genau solche wie unsere.“', 'erstaunt'),
       HZ('„Das SIND unsere! Der eine hat eine KERBE! Da hab ich mit den Zähnen reingebissen, weil die Farbe nicht trocknen wollte!“', 'froh'),
       H1('„Die haben wir erst letzte Nacht gestrichen, HATZZ. Es wird wohl viele gelbe Griffe geben.“', 'skeptisch'),
@@ -739,7 +751,8 @@ export async function griffe(c: ScriptCtx): Promise<void> {
       HZ('„Das ist das BESTE, was wir je gebaut haben!“', 'froh'),
       H1('„Es ist auch das Einzige, was wir je gebaut haben.“', 'froh'),
     );
-    await c.move('pruefer', 134, 82, 'sw');
+    // A step further out than the frame needs: in a moment the door's right wing swings back to where he would stand.
+    await c.move('pruefer', 142, 86, 'sw');
     void c.panTo({ x: 134, y: 92, z: 24 }, rm ? 200 : 1000);
     c.sfx('sticker');
     await c.act('pruefer', 'kleben');
@@ -753,6 +766,9 @@ export async function griffe(c: ScriptCtx): Promise<void> {
       HZ('„JA! Sie ist FERTIG! H1! Wir sind FERTIG!“', 'froh'),
     );
     c.sfx('ratchet', { volume: 0.7 });
+    // They come off the door with this sound: from here on it stands open, and its picture says so.
+    c.state.preview('k4.griffe');
+    c.refresh();
     await c.say(N('Vier gelbe Griffe. H1 gibt sie dir einzeln. HATZZ zählt laut mit und verzählt sich nicht ein einziges Mal.'));
     c.setFlag('k4.griffe');
     if (!beides(c.state)) await aufPosten(c, 'rueckgang', ['h1', 'hatzz', 'pruefer']);
@@ -763,16 +779,51 @@ export async function griffe(c: ScriptCtx): Promise<void> {
 
 // ---------------------------------------------------------------- 5 · half way, and the first drop
 
+/**
+ * R-3MI makes off with his heap while everybody looks at the sign: along the back wall, behind the other
+ * two heaps, and out by the steel door. Nothing vanishes in front of the player's eyes; GUN1-BANDE has
+ * watched all of it and says so later.
+ */
+async function haufenWeg(c: ScriptCtx): Promise<void> {
+  const a = c.actor('r3mi');
+  const bild = c.scene.propImage('haufen.ordner');
+  if (!a || !bild || c.settings.reducedMotion) {
+    // Without movement both are simply gone the next time one looks over there.
+    bild?.setVisible(false);
+    a?.setVisible(false);
+    return;
+  }
+  const { x, y } = bild;
+  const von = a.x;
+  // The heap comes after him on its own track along the wall (a dot to the right is half a dot down on the
+  // screen). Its place in the picture's order stays the old one: it passes behind the other two heaps.
+  const zieht = c.scene.tweens.addCounter({ from: 0, to: 1, duration: 60_000, onUpdate: () => void bild.setPosition(Math.round(x + a.x - von), Math.round(y + (a.x - von) / 2)) });
+  a.speed = 96;
+  // No path of the room leads between the heaps and the flats, so he is told every corner.
+  await c.hold(a.follow([{ x: 100, y: 12 }, { x: 300, y: 12 }, { x: 319, y: 8 }]));
+  zieht.stop();
+  // Out of sight, not off the stage: his post is in this room until the scene says otherwise.
+  a.setVisible(false);
+  // He is through the steel door, and the heap slips in after him.
+  const dx = a.x - von;
+  c.scene.tweens.add({ targets: bild, x: Math.round(x + dx + 46), y: Math.round(y + dx / 2 + 3), duration: 320 });
+  await c.wait(340);
+  // Its place is empty for good once the scene has told where it went.
+  bild.setVisible(false).setPosition(x, y);
+}
+
 export async function halbzeit(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   await staged(c, async () => {
     void c.panTo({ x: 158, y: 76, z: 22 }, rm ? 200 : 1300);
     if (!c.actor('zottl')) c.addActor({ id: 'zottl', kind: 'zottl', x: 8, y: 64, facing: 'se', radius: 6, guest: true });
-    c.look('r3mi', { x: 319, y: 10 });
+    const weg = haufenWeg(c);
+    // Everybody where they can be seen: Z0TTL-77 clear of the open door's wing and of the player, and
+    // nobody's head in front of GUN1-BANDE, who have something to say later.
     await Promise.all([
-      c.walkTo(150, 88),
-      c.move('zottl', 122, 74, 'se'),
-      c.move('pruefer', 176, 64, 'sw'),
+      c.walkTo(160, 86),
+      c.move('zottl', 126, 70, 'se'),
+      c.move('pruefer', 206, 52, 'sw'),
       fly(c, 'h1', 186, 96, { face: 'sw' }),
       fly(c, 'hatzz', 206, 74, { face: 'sw' }),
     ]);
@@ -804,15 +855,15 @@ export async function halbzeit(c: ScriptCtx): Promise<void> {
       PR('„Das habe ich noch nicht herausgefunden. Dort geht nie jemand ans Telefon.“', 'WARUM?'),
       H1('„Ich fände es beruhigender, wenn es nicht stimmen würde.“', 'skeptisch'),
     );
+    await weg;
 
-    // R-3MI has moved one of the heaps.
+    // R-3MI has moved one of the heaps, and comes back for the applause.
     c.sfx('feet', { volume: 0.7 });
-    if (!c.actor('r3mi')) c.addActor({ id: 'r3mi', kind: 'r3mi', x: 319, y: 12, facing: 'sw', radius: 6, guest: true });
-    c.actor('r3mi')?.teleport(319, 12, 'sw');
     // The places of the next part are elsewhere; for this scene everybody stays.
-    for (const id of ['r3mi', 'gun', 'zottl', 'h1', 'hatzz'] as const) c.scene.keepActor(id);
+    for (const id of ['zottl', 'h1', 'hatzz'] as const) c.scene.keepActor(id);
     c.state.preview('k4.zwei');
     c.refresh();
+    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 319, y: 12, facing: 'sw', radius: 6, guest: true });
     await c.move('r3mi', 232, 62, 'sw');
     await c.say(
       N('Hinten rechts geht die Stahltür auf. R-3MI kommt heraus, völlig außer Atem, obwohl er gar nicht atmet.'),
@@ -830,9 +881,10 @@ export async function halbzeit(c: ScriptCtx): Promise<void> {
     // And N3-CR0W has made up his mind.
     c.addActor({ id: 'crow', kind: 'crow', x: 167, y: 8, facing: 'sw', radius: 6, guest: true });
     c.sfx('door', { volume: 0.5 });
-    await c.move('crow', 150, 44, 'sw');
-    for (const id of ['r3mi', 'zottl', 'h1', 'hatzz', 'gun'] as const) c.look(id, { x: 150, y: 44 });
-    c.scene.player.faceTowards(150, 44);
+    // He stays in the door, as the telling has it (further in he would stand behind the inspector's head).
+    await c.move('crow', 167, 16, 'sw');
+    for (const id of ['r3mi', 'zottl', 'h1', 'hatzz', 'gun'] as const) c.look(id, { x: 167, y: 16 });
+    c.scene.player.faceTowards(167, 16);
     await c.say(
       CR('„Ich habe Bretter.“', 'ernst'),
       N('Alle drehen sich um. N3-CR0W steht in der Tür zum Foyer. Er hält sich an seinem Stab fest wie an einem Geländer.'),
@@ -853,14 +905,13 @@ export async function halbzeit(c: ScriptCtx): Promise<void> {
       R('„Wir passen auf den Haufen auf, in dem nichts ist.“'),
       L('„Genau! Den fasst KEINER an!“'),
     );
-    // Off they go: the stage and the sector are open now.
+    // Off they go: the stage and the sector are open now. GUN1-BANDE stay with their heap, as they have just said.
     await Promise.all([
       hinaus(c, 'crow', 332, 69),
       hinaus(c, 'zottl', 332, 69),
       hinaus(c, 'h1', 332, 66),
       hinaus(c, 'hatzz', 332, 72),
-      hinaus(c, 'gun', 167, 8),
-      aufPosten(c, 'rueckgang', ['pruefer']),
+      aufPosten(c, 'rueckgang', ['pruefer', 'gun']),
     ]);
     c.setFlag('k4.zwei');
     await c.followPlayer(rm ? 200 : 700);

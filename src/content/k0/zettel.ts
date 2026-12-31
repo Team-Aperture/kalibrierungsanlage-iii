@@ -4,7 +4,7 @@
  * Whatever is reserved for the player says SIE.
  */
 
-import { geknickt, signalDa, strom, eingetragen } from '../../game/k0/story';
+import { geknickt, signalDa, spindAuf, strom, eingetragen } from '../../game/k0/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { A, G, ME, N, Z } from '../k1/lines';
@@ -219,6 +219,8 @@ export const KASTEN_ZETTEL: Line[] = [
   ME('„Und Spind 3 ist abgeschlossen.“'),
   N('Neben dem Schild klebt ein zweites, viel kleineres: „Ja.“'),
 ];
+/** Once locker 3 is open (and the crank in hand), nobody remarks that it is locked: drive and sign are all there is. */
+export const kastenZettel = (s: GameState): Line[] => (spindAuf(s) ? KASTEN_ZETTEL.slice(0, 2) : KASTEN_ZETTEL);
 export const SPIND_ANSEHEN: Line[] = [N('Spind Nummer 3. Auf dem Schild steht SIE, und auf dem Griff klebt noch die Schutzfolie.')];
 export const SPIND_KURBEL: Line[] = [N('Dein Spind steht offen. Innen hängt die Wimpelkette, und ganz unten liegt die Kurbel mit der grünen Scheibe.')];
 export const SPIND_ZU: Line[] = [
@@ -254,7 +256,7 @@ export const SPIND_LEER: Line[] = [
 ];
 
 export const WELLE_ZUERST: Line[] = [
-  N('Im Kasten stecken zwei Scheiben auf einer Welle, eine gelbe und eine blaue. Dazwischen ist ein Platz frei.'),
+  N('Im Kasten stecken zwei Scheiben auf einer Welle, eine gelbe und eine blaue. Daneben ist noch ein Platz frei.'),
   G('GITTER', 'MOTOR A: DEFEKT. MOTOR B: DEFEKT. BEIDE HATTEN SICH AUF DEN JEWEILS ANDEREN VERLASSEN.'),
   N('Du setzt die grüne Scheibe ein und steckst die Kurbel auf.'),
   G('GITTER', 'DRITTER ANTRIEB ERKANNT. BEZEICHNUNG: SIE.'),
@@ -262,7 +264,7 @@ export const WELLE_ZUERST: Line[] = [
   G('GITTER', 'HEBT EINE SCHEIBE, GEHT ES HINAUF. HEBEN ZWEI, KLEMMT ES. HEBT KEINE, RUTSCHT ES. MEHR MUSS MAN ÜBER GITTER NICHT WISSEN.'),
 ];
 export const GITTER_OFFEN: Line[] = [
-  N('Gelb hebt, Grün hebt, Blau hebt. Das Gitter fährt nach oben, als hätte es nie etwas anderes vorgehabt.'),
+  N('Gelb hebt, Blau hebt, Grün hebt. Das Gitter fährt nach oben, als hätte es nie etwas anderes vorgehabt.'),
   G('GITTER', 'HANDBETRIEB ERFOLGREICH. HANDBETRIEB WAR NIE VORGESEHEN.'),
   ME('„Und wozu lag dann eine Kurbel in meinem Spind?“'),
   G('GITTER', 'FÜR SIE.'),
@@ -323,8 +325,8 @@ export const linseWinken = (s: GameState): Line[] =>
 export const GITTER_ZU: Line[] = [N('Ein Sperrgitter quer über den Gang. Beide Motoren sind schon lange kaputt. Links daneben hängt ein Kasten, und darauf steht HAND.')];
 export const GITTER_HEBEN: Line[] = [N('Du versuchst, das Gitter anzuheben. Erst mit Kraft, dann mit Gefühl, dann mit gutem Zureden. Es rührt sich nicht.')];
 export const GITTER_OBEN: Line[] = [N('Das Gitter steckt oben im Rahmen. Es sieht zufrieden aus, soweit man das bei einem Gitter sagen kann.')];
-export const KASTEN_WELLE: Line[] = [N('Drei Scheiben auf einer Welle: Gelb, Grün und Blau. Jede hebt das Gitter ein Stück an. Im Moment machen sie das allerdings noch durcheinander.')];
-export const KASTEN_FERTIG: Line[] = [N('Gelb, Grün und Blau auf einer Welle. Die Kurbel darf stecken bleiben. Vielleicht will ja irgendwann wieder jemand selbst hinaus.')];
+export const KASTEN_WELLE: Line[] = [N('Drei Scheiben auf einer Welle: Gelb, Blau und Grün. Jede hebt das Gitter ein Stück an. Im Moment machen sie das allerdings noch durcheinander.')];
+export const KASTEN_FERTIG: Line[] = [N('Gelb, Blau und Grün auf einer Welle. Die Kurbel darf stecken bleiben. Vielleicht will ja irgendwann wieder jemand selbst hinaus.')];
 export const STIFTE: Line[] = [
   N('Zwei Kisten. Auf dem Lieferschein steht: 500 grüne Stifte.'),
   Z('LIEFERSCHEIN', '„Verwendung: Unterschrift der Testperson. Benötigt: 1 Stift. Reserve: 499.“', 'gelb'),

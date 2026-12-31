@@ -55,6 +55,7 @@ export async function openDoppelblick(c: ScriptCtx): Promise<boolean> {
       pulls: d.pulls,
       evidence: { front: true, rear: c.state.flag('k1.chalk') },
       reducedMotion: app.settings.reducedMotion,
+      flicker: app.settings.flicker,
       sfx: (n) => app.audio.sfx(n),
       onChange: (handles, rehearsed, pulls) => {
         d.handles = handles;
@@ -130,6 +131,7 @@ export async function openCube(c: ScriptCtx): Promise<boolean> {
       history: cube.history as MoveId[],
       help: cube.help,
       reducedMotion: app.settings.reducedMotion,
+      flicker: app.settings.flicker,
       sfx: (n) => app.audio.sfx(n),
       onChange: (history) => {
         cube.history = history;

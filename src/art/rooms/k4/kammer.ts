@@ -9,14 +9,14 @@ import { fbm, hash2 } from '../../../core/rng';
 import { Pix, quantize } from '../../../film/raster';
 import { anfang, liest, WAENDE } from '../../../game/puzzles/k4/zweiseiten';
 import { faceTextPixel } from '../../font';
-import { text5, width5 } from '../../fotos/schrift';
+import { text5, wandX, wandY, width5, type Gefaelle } from '../../fotos/schrift';
 import { buildShell, lamp, lighting, spot, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
 import { C } from '../../palette';
 import { FELD, rasterbild } from './rasterbild';
 import { FACE, type Shader, type Surface } from '../../surface';
-import { leuchte, textkasten } from './teile';
+import { leuchte, textkasten, wandtext } from './teile';
 
 const { L, W, H } = KM;
 export const KM_LIGHTING: Record<string, LightingState> = {
@@ -27,32 +27,39 @@ const rahmen = (p: Pix, x: number, y: number, w: number, h: number, linie: numbe
   p.rect(x + 1, y, w - 2, h, linie).rect(x, y + 1, w, h - 2, linie).rect(x + 1, y + 1, w - 2, h - 2, fuell);
 };
 
-/** The whole back wall as a flat picture; the stage shows the same one from behind. */
-export const wandbild: Pix = (() => {
+/**
+ * The whole back wall as a flat picture; the stage shows the same one from behind. `wand`: how the wall it is
+ * painted for shears a picture, so that the writing on it can be set against that (see `Gefaelle`).
+ */
+const seite = (wand: Gefaelle): Pix => {
   const p = new Pix(L, H, C.VOID);
   p.each(0, 0, L, H, (x, y) => quantize(0.62 - Math.hypot((x - 122) / 190, (y - 70) / 90) * 0.5, [C.VOID, C.S1, C.S2], x, y));
   p.rect(4, 3, L - 8, 1, C.S4).rect(4, 3, 1, H, C.S4).rect(L - 5, 3, 1, H, C.S4).rect(5, 40, L - 10, 1, C.S4);
   // What the page asks of its visitors.
-  ['Drehen Sie', 'die Spiegel,', 'senden Sie', 'den Strahl', 'und beob-', 'achten Sie.'].forEach((t, i) => text5(p, t, 13, 49 + i * 10, i > 3 ? C.WHITE : C.S9));
+  ['Drehen Sie', 'die Spiegel,', 'senden Sie', 'den Strahl', 'und beob-', 'achten Sie.'].forEach((t, i) => text5(p, t, 13, 49 + i * 10, i > 3 ? C.WHITE : C.S9, wand));
   // The field: six by five cells, as on the page, with the strokes of its four mirrors.
   const { x0, x1, z0, z1 } = KM.feld;
   rahmen(p, x0 - 3, H - z1 - 3, x1 - x0 + 6, z1 - z0 + 6, C.G2, C.G0);
   p.rect(x0, H - z1, x1 - x0, z1 - z0, C.VOID);
   const feld = rasterbild({ spiegel: true, strahl: false });
   p.each(x0, H - z1, FELD.w, FELD.h, (x, y) => feld.get(x - x0, y - (H - z1)));
-  text5(p, 'Sektor D', x0 + 2, H - z1 + 48, C.S8);
+  text5(p, 'Sektor D', x0 + 2, H - z1 + 48, C.S8, wand);
   // Where the beam may go. In alphabetical order, because nobody gives anything away here.
   [['A', 'Anfang'], ['B', 'Bündelung'], ['C', 'Korrektur'], ['D', 'Dämpfung'], ['E', 'Echo']].forEach(([k, t], i) => {
     const y = 48 + i * 13;
     rahmen(p, 162, y, 62, 11, C.S4, C.S2);
     rahmen(p, 162, y, 11, 11, C.MINT, C.G1);
-    text5(p, k, 166, y + 2, C.WHITE);
-    text5(p, t, 178, y + 2, C.S9);
+    text5(p, k, 166, y + 2, C.WHITE, wand);
+    text5(p, t, 178, y + 2, C.S9, wand);
   });
-  text5(p, 'Strahlsystem bereit.', x0 - 2, 114, C.MINT);
+  text5(p, 'Strahlsystem bereit.', x0 - 2, 114, C.MINT, wand);
   // The hole through which the beam is sent is the starting field of the grid. Nothing beside it: the page had nothing there.
   return p;
-})();
+};
+const RUECKWAND = wandY(0, 0, H);
+export const wandbild: Pix = seite(RUECKWAND);
+/** For the stage: there the page is seen from behind, mirrored, on a wall of the same kind. */
+export const wandbildHinten: Pix = seite((x) => RUECKWAND(L - 1 - x));
 const backShader: Shader = (f) => leuchte(f, wandbild.get(Math.floor(f.x), Math.floor(H - f.z)));
 
 /** The margin: how it is made. */
@@ -70,12 +77,14 @@ const QUELLTEXT: Array<Array<[string, number]>> = [
 ];
 const rand: Pix = (() => {
   const p = new Pix(W, H, C.VOID);
+  // This one hangs on the left wall, which runs up to the right.
+  const wand = wandX(0, W, H);
   p.rect(0, 0, 13, H, C.S1).rect(13, 0, 1, H, C.S3);
   QUELLTEXT.forEach((zeile, i) => {
     const y = 8 + i * 11;
-    p.text(String(i + 1), i < 9 ? 7 : 3, y + 1, C.S6);
+    wandtext(p, String(i + 1), i < 9 ? 7 : 3, y + 1, C.S6, 1, wand);
     let x = 20;
-    for (const [t, c] of zeile) x = text5(p, t, x, y, c);
+    for (const [t, c] of zeile) x = text5(p, t, x, y, c, wand);
   });
   return p;
 })();
@@ -125,8 +134,10 @@ const foyer: Shader = (f) => {
 const kasten = (() => {
   const w = L + 10;
   const p = new Pix(w, KM.kasten.h, C.VOID);
-  text5(p, 'Bitte sehen Sie nicht direkt in den Teststrahl.', 14, 8, C.S9);
-  text5(p, 'Er sieht zurück.', 14, 22, C.WHITE);
+  // The front of the box under the room's edge: see `textkasten` for where it stands.
+  const wand = wandY(W + 7, -8, -4);
+  text5(p, 'Bitte sehen Sie nicht direkt in den Teststrahl.', 14, 8, C.S9, wand);
+  text5(p, 'Er sieht zurück.', 14, 22, C.WHITE, wand);
   return p;
 })();
 
@@ -226,11 +237,13 @@ export function buildTitel(richtig: boolean): Surface {
   const s = surfaceFor([box]);
   zeilen.forEach((t, r) => {
     const b = t.length * TAFEL.bw;
-    const x0 = (KM.titel.x0 + KM.titel.x1) / 2 - b / 2;
+    // On whole dots: a board that begins between two of them would have its columns decided by rounding.
+    const x0 = Math.floor((KM.titel.x0 + KM.titel.x1) / 2 - b / 2);
     [...t].forEach((c, i) => {
       const p = new Pix(TAFEL.bw, TAFEL.bh, r === 0 ? C.S3 : C.G0);
       p.rect(0, 0, TAFEL.bw, 1, r === 0 ? C.S6 : C.G2).rect(0, 0, 1, TAFEL.bh, r === 0 ? C.S5 : C.G1).rect(TAFEL.bw - 1, 0, 1, TAFEL.bh, C.VOID).rect(0, TAFEL.bh - 1, TAFEL.bw, 1, C.VOID);
-      if (c !== ' ') p.text(c, 2, 2, r === 0 ? C.WHITE : C.MINT, 2);
+      // The board hangs on the wall and is sheared with it; its letter is set against that and stands upright.
+      if (c !== ' ') wandtext(p, c, 2, 2, r === 0 ? C.WHITE : C.MINT, 2, wandY(1, x0 + i * TAFEL.bw, TAFEL.reihe[r] + TAFEL.bh));
       s.box(x0 + i * TAFEL.bw, 0, TAFEL.reihe[r], x0 + (i + 1) * TAFEL.bw, 1, TAFEL.reihe[r] + TAFEL.bh, (f) => leuchte(f, f.tag === FACE.LEFT ? p.get(Math.floor(f.u), Math.floor(f.h - f.v)) : C.S4));
     });
   });
@@ -241,7 +254,7 @@ export function buildTitelLeer(): Surface {
   const box = titelBox(KM.titel);
   const s = surfaceFor([box]);
   [9, 15].forEach((n, r) => {
-    const x0 = (KM.titel.x0 + KM.titel.x1) / 2 - (n * TAFEL.bw) / 2;
+    const x0 = Math.floor((KM.titel.x0 + KM.titel.x1) / 2 - (n * TAFEL.bw) / 2);
     for (let i = 0; i < n; i++) s.box(x0 + i * TAFEL.bw + 5, 0, TAFEL.reihe[r] + 10, x0 + i * TAFEL.bw + 6, 1, TAFEL.reihe[r] + 11, (f) => leuchte(f, C.S8));
   });
   return s;

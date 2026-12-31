@@ -55,7 +55,7 @@ function fresh(chapter: 0 | 1): GameState {
 }
 
 function stages(s: GameState): Stage[] {
-  return [T.hostStage(s), T.gunMagazin(s), T.gunPost(s), T.gunRegie(s), T.zottlDesk(s), T.zottlRegie(s), T.zottlMagazin(), T.GUN_VORRAUM, T.GUN_HALL, T.ZOTTL_VORRAUM, T.ZOTTL_POST];
+  return [T.hostStage(s), T.gunMagazin(s), T.gunPost(s), T.gunRegie(s), T.zottlDesk(s), T.zottlRegie(s), T.zottlMagazin(s), T.GUN_VORRAUM, T.GUN_HALL, T.ZOTTL_VORRAUM, T.ZOTTL_POST];
 }
 const TOPICS: Topic[] = [...T.REMI_TOPICS, ...T.VTGM_TOPICS, ...T.GUN_TOPICS, ...T.GUN_MAGAZIN_TOPICS, ...T.ZOTTL_TOPICS, ...T.ZOTTL_VORRAUM_TOPICS, ...T.ZOTTL_DESK_TOPICS];
 
@@ -83,6 +83,12 @@ describe('conversations', () => {
       step(s);
       for (const st of stages(s)) all.set(st.id, st);
     }
+    // Whoever found the weld alone and drew the cross with the chalk from the crate hears about it from Z0TTL-77.
+    const allein = fresh(1);
+    allein.setFlag('k1.chalk');
+    allein.setFlag('k1.chalk.self');
+    for (const st of stages(allein)) all.set(st.id, st);
+    expect(all.has('zottl.mag.self')).toBe(true);
     for (const st of all.values()) {
       for (const scene of st.scenes) {
         check(scene, st.id);
@@ -171,7 +177,9 @@ describe('the goal line', () => {
       ['file', 'Unterschreib'],
     ];
     for (const [step, word] of words) expect(goalFor(atK0(k0Step(step))), step).toContain(word);
-    for (const step of ['signed in again', 'signal']) expect(goalFor(atK0(k0Step(step))), step).toBeNull();
+    expect(goalFor(atK0(k0Step('signed in again'))), 'signed in again').toBeNull();
+    // A finished chapter says so, like the others: the line used to go blank for good.
+    expect(goalFor(atK0(k0Step('signal'))), 'signal').toBe('Geschafft! Sieh dich um, solange du magst.');
   });
 });
 
@@ -558,5 +566,17 @@ describe('who has how many eyes', () => {
       expect(wrong, f).toEqual([]);
       expect(text.match(/(ans|mit dem|das) (linken?|rechten?) Auge\b/gi) ?? [], f).toEqual([]);
     }
+  });
+});
+
+describe('every spoken line in the whole game', () => {
+  /** All scripts of all chapters as they are written: scenes, rooms, talks. */
+  const dirs = ['src/game/rooms', 'src/game/rooms/k0', 'src/game/rooms/k1', 'src/game/rooms/k2', 'src/game/rooms/k3', 'src/game/rooms/k4', 'src/game/k0', 'src/game/k1', 'src/game/k2', 'src/game/k3', 'src/game/k4', 'src/content/k0', 'src/content/k1', 'src/content/k2', 'src/content/k3', 'src/content/k4'];
+  const files = dirs.flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.ts')).map((f) => [`${dir}/${f}`, readFileSync(`${dir}/${f}`, 'utf8')] as const));
+
+  it('fits its box: at most 190 characters, also where a scene is written straight into a room', () => {
+    const voices = 'CR|H1|HZ|H2|RM|VT|L|R|BEIDE|ZO|ME|N|PR|BR|SYS';
+    const long = files.flatMap(([f, src]) => [...src.matchAll(new RegExp(`\\b(?:${voices})\\((['\`])((?:\\\\.|(?!\\1).)*)\\1`, 'g'))].filter((m) => !m[2].includes('${') && m[2].length > 190).map((m) => `${f} (${m[2].length}): ${m[2]}`));
+    expect(long).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@
 
 import { SP } from '../../../content/rooms/k3.layout';
 import { CR, H1, HZ, ME, N, RM, VOX, VT } from '../../../content/k1/lines';
-import { vtgmStage3, vtgmTopics3 } from '../../../content/k3/talks';
+import { remiStage3, remiTopics3, vtgmStage3, vtgmTopics3 } from '../../../content/k3/talks';
 import { cabBox, CHANGER_BOX, CLAW_BOX, DUNKEL_BOX, HOCKEY_BOX, PRIZE_BOX, SCOUNTER_BOX, SEGG_BOX, spielJobs, SPK, SP_LIGHTING } from '../../../art/rooms/k3/spielhalle';
 import type { GameState } from '../../../state/gameState';
 import { openDunkel, openSpring } from '../../k3/panels';
@@ -17,6 +17,8 @@ import { anzahl, around, box, crowSpot, eggProp, fly, front, fuenfOffen, gameVer
 
 const CROW = { x: 192, y: 62, facing: 'sw' as const };
 const VTGM = { x: 56, y: 44, facing: 'sw' as const };
+/** R-3MI, once the chain is off: as far from the dark cabinet as one can stand and still see it. */
+const REMI = { x: 44, y: 88, facing: 'ne' as const };
 const AT_CAB = { x: 169, y: 40 };
 /** The chain is off. */
 const offen = (s: GameState): boolean => s.flag('k3.dunkel.auf');
@@ -68,7 +70,8 @@ async function intro(c: ScriptCtx): Promise<void> {
       CR('„Springinsfeld läuft immer nur geradeaus, und er kann nicht stehen bleiben.“'),
       ME('„Und wie lenkt man ihn?“'),
       CR('„Gar nicht. Man kann nur die Welt so hinstellen, dass er ankommt.“', 'ernst'),
-      CR('„Beim Stromausfall sind ihm die ganzen Teile herausgefallen. Trampoline, Schilder, Bretter. Sie lagen am Morgen alle unten im Münzfach. Seitdem läuft er ins Leere, kommt oben wieder rein und läuft weiter.“'),
+      CR('„Beim Stromausfall sind ihm die ganzen Teile herausgefallen. Trampoline, Schilder, Bretter. Sie lagen am Morgen alle unten im Münzfach.“'),
+      CR('„Seitdem läuft er ins Leere, kommt oben wieder rein und läuft weiter.“'),
       H1('„Das ist ja schrecklich.“', 'traurig'),
       CR('„Ich habe lange darüber nachgedacht, ob es das ist. Ich bin zu keinem Ergebnis gekommen. Er lächelt nämlich die ganze Zeit.“', 'trocken'),
     );
@@ -205,6 +208,10 @@ async function kette(c: ScriptCtx): Promise<void> {
     c.sfx('cap', { volume: 0.8 });
     await c.wait(rm ? 150 : 500);
     c.sfx('clank', { volume: 0.7 });
+    // From this flag on R-3MI belongs to the room. He is to come in by the arch, though, and not to
+    // appear at his place: so he is already there when the flag is set, unseen, until his cue.
+    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 14, y: 138, facing: 'ne', radius: 6, guest: true });
+    c.actor('r3mi')?.setVisible(false);
     c.setFlag('k3.dunkel.auf');
     c.scene.overrideLight = 'dunkel';
     c.refresh();
@@ -212,8 +219,8 @@ async function kette(c: ScriptCtx): Promise<void> {
       N('Die Kette fällt herunter. Der Bildschirm geht an, und zwar so, wie woanders etwas ausgeht. In der ganzen Spielhalle wird es dunkler.'),
       RM('„Ich hab’s GEHÖRT! Ich hab die KETTE gehört!“', 'nervous'),
     );
-    c.addActor({ id: 'r3mi', kind: 'r3mi', x: 14, y: 138, facing: 'ne', radius: 6, guest: true });
-    await c.move('r3mi', 44, 88, 'ne');
+    c.actor('r3mi')?.setVisible(true);
+    await c.move('r3mi', REMI.x, REMI.y, REMI.facing);
     await c.say(
       RM('„Ihr habt es AUFGEMACHT! Warum macht ihr denn so was AUF?“', 'nervous'),
       VT('“You designed the corridor.”', 'Du hast den Gang entworfen.', 'deadpan'),
@@ -228,8 +235,8 @@ async function kette(c: ScriptCtx): Promise<void> {
   });
 }
 
-/** What V-TGM says while you play. R-3MI watches too, through his fingers. */
-function kommentar(): (what: 'start' | 'auge' | 'blatt' | 'erwischt' | 'alle') => string | null {
+/** What V-TGM says while you play. R-3MI watches too, for as long as he is in the room: nobody comments from next door. */
+function kommentar(c: ScriptCtx): (what: 'start' | 'auge' | 'blatt' | 'erwischt' | 'alle') => string | null {
   const said: Record<string, number> = {};
   const lines: Record<string, string[]> = {
     start: ['V-TGM: “It is supposed to be dark.” (Das soll so dunkel sein.)'],
@@ -246,8 +253,9 @@ function kommentar(): (what: 'start' | 'auge' | 'blatt' | 'erwischt' | 'alle') =
     alle: ['V-TGM: “Now you have everything it ever wanted. Go and see it.” (Jetzt hast du alles, was es je wollte. Geh zu ihm hin.)'],
   };
   return (what) => {
+    const here = c.actor('r3mi') ? lines[what] : lines[what].filter((l) => !l.startsWith('R-3MI'));
     const n = (said[what] = (said[what] ?? -1) + 1);
-    return lines[what][n] ?? null;
+    return here[n] ?? null;
   };
 }
 
@@ -257,7 +265,7 @@ async function dunkelSpielen(c: ScriptCtx): Promise<void> {
   c.scene.keepActor('vtgm');
   c.app.audio.music('none');
   c.app.ambience('rain');
-  const done = await openDunkel(c, kommentar());
+  const done = await openDunkel(c, kommentar(c));
   c.app.ambience('none');
   c.app.audio.music('spiel');
   if (done) await dunkelEnde(c);
@@ -265,10 +273,11 @@ async function dunkelSpielen(c: ScriptCtx): Promise<void> {
 
 async function dunkelEnde(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
-  await staged(c, async () => {
+  // Whoever wins the cabinet a second time is not thanked a second time: the talk about it is told once.
+  if (!c.state.flag('k3.dunkel.ende')) await staged(c, async () => {
     void c.panTo({ x: 40, y: 48, z: 24 }, rm ? 200 : 700);
     await Promise.all([c.walkTo(30, 52), fly(c, 'h1', 50, 26, { face: 'sw' }), fly(c, 'hatzz', 62, 66, { face: 'nw' }), vtgmDazu(c)]);
-    if (!c.actor('r3mi')) c.addActor({ id: 'r3mi', kind: 'r3mi', x: 44, y: 88, facing: 'ne', radius: 6, guest: true });
+    if (!c.actor('r3mi')) c.addActor({ id: 'r3mi', kind: 'r3mi', ...REMI, radius: 6, guest: true });
     await c.say(
       N('Der Bildschirm wird langsam hell. Es ist kein schönes Licht, aber es ist eins.'),
       RM('„Es … es hat sich bedankt.“', 'soft'),
@@ -287,9 +296,10 @@ async function dunkelEnde(c: ScriptCtx): Promise<void> {
     c.setFlag('k3.dunkel.ende');
     await c.followPlayer(rm ? 200 : 600);
   });
-  const beide = vtgmInHalle(c.state);
-  await Promise.all([c.move('r3mi', 12, 138), beide ? c.wait(500).then(() => c.move('vtgm', 12, 138)) : null]);
-  c.removeActor('r3mi');
+  const beide = vtgmInHalle(c.state) && !!c.actor('vtgm');
+  const remi = !!c.actor('r3mi');
+  await Promise.all([remi ? c.move('r3mi', 12, 138) : null, beide ? c.wait(500).then(() => c.move('vtgm', 12, 138)) : null]);
+  if (remi) c.removeActor('r3mi');
   if (beide) c.removeActor('vtgm');
 }
 
@@ -348,6 +358,7 @@ const props: PropDef[] = [
               after: nachher,
               again: async (c) => c.say('Springinsfeld sitzt an der Flagge und lässt die Beine baumeln. Unten blinkt: „ER IST DA.“'),
               look: 'SPRINGINSFELD. Auf dem Leuchtschild hat es für SPRING gereicht. Eine kleine Figur mit rotem Hut läuft fröhlich ins Leere, fällt unten aus dem Bild und kommt oben wieder herein.',
+              lookDone: 'SPRINGINSFELD. Auf dem Leuchtschild hat es für SPRING gereicht. Die kleine Figur mit dem roten Hut sitzt an der Flagge und lässt die Beine baumeln.',
             }),
       },
     }),
@@ -413,6 +424,8 @@ const props: PropDef[] = [
     id: 'preise',
     box: box(PRIZE_BOX),
     texture: () => SPK.prizes,
+    // One of the two places to stand is behind the shelf: whoever stands there shows through it as an outline.
+    tall: true,
     interact: {
       name: 'Hauptgewinne',
       points: [{ x: 241, y: 138 }, { x: 259, y: 186 }],
@@ -457,6 +470,8 @@ export const spielhalle = k3Room({
     crowSpot(CROW),
     // Until the chain is off, V-TGM keeps the cabinet company; afterwards there is more to see in the hall.
     visitorSpot('vtgm', VTGM, (s) => vierOffen(s) && !vtgmInHalle(s), vtgmStage3, vtgmTopics3),
+    // Once the chain is off R-3MI cannot keep away, until somebody has won the thing: then he walks out with the others.
+    visitorSpot('r3mi', REMI, (s) => offen(s) && !s.k3.dunkel.solved, remiStage3, remiTopics3),
   ],
   onEnter: async (c) => {
     c.app.audio.music('spiel');

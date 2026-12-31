@@ -23,7 +23,7 @@ async function intro(c: ScriptCtx): Promise<void> {
     void c.panTo({ x: 116, y: 80, z: 24 }, rm ? 200 : 1300);
     await Promise.all([c.walkTo(92, 108), fly(c, 'h1', 70, 96, { face: 'se' }), fly(c, 'hatzz', 104, 136, { face: 'ne', speed: 120 })]);
     c.sfx('blip');
-    await c.say(N('Hinter dem fünften Bogen passiert alles gleichzeitig. Zwölf Fernseher, ein riesiger Schuh, ein riesiger Löffel und mittendrin zwei Pinguine, die durcheinanderreden.'));
+    await c.say(N('Hinter dem fünften Bogen passiert alles gleichzeitig. Elf Fernseher, ein riesiger Schuh, ein riesiger Löffel und mittendrin zwei Pinguine, die durcheinanderreden.'));
     c.look('gun', { x: 92, y: 108 });
     c.callout('gun', 'ONKEL KRÄHE!', 1500);
     void c.act('gun', 'pop');
@@ -49,7 +49,9 @@ async function intro(c: ScriptCtx): Promise<void> {
       H1('„Ich brauche schon für ‚Guten Morgen‘ länger.“'),
       CR('„Dieses hängt übrigens auch. Es hängt nur schneller als die anderen.“', 'trocken'),
       ME('„Und was ist kaputt?“'),
-      CR('„Die Hausregeln. Bei jedem Stromstoß ist eine dazugekommen, und keine geht wieder weg. Rot ist jetzt heiß. Wer schläft, darf nicht geweckt werden. Und bei ‚links‘ bin ich mir selbst nicht mehr sicher.“'),
+      // What the board does: within a round the rules only pile up; the last round starts without ANDERSHERUM and gets it back.
+      CR('„Die Hausregeln. Bei jedem Stromstoß ist eine dazugekommen. In einer Runde geht keine wieder weg. Nur zwischen zwei Runden fällt manchmal eine heraus. Sie kommt zuverlässig wieder.“'),
+      CR('„Rot ist jetzt heiß. Wer schläft, darf nicht geweckt werden. Und bei ‚links‘ bin ich mir selbst nicht mehr sicher.“'),
       CR('„Dafür ist die Uhr stehen geblieben. Man hat also zum ersten Mal in der Geschichte dieses Raumes Zeit zum Nachdenken.“', 'freude'),
       L('„NACHDENKEN? Das ist ein MIKROSPIEL!“'),
       R('„Dann ist es heute eben ein Mikrospiel für Leute, die gern nachdenken.“'),
@@ -71,7 +73,7 @@ async function nachher(c: ScriptCtx): Promise<void> {
     void c.act('gun', 'pop');
     void c.act('hatzz', 'freude');
     await c.say(
-      N('Auf allen zwölf Fernsehern steht gleichzeitig: GESCHAFFT! Dann gehen sie einer nach dem anderen auf Zimmerlautstärke.'),
+      N('Auf allen elf Fernsehern steht gleichzeitig: GESCHAFFT! Dann gehen sie einer nach dem anderen auf Zimmerlautstärke.'),
       L('„NOCH MAL!“'),
       R('„Wir haben doch gerade erst.“'),
       L('„Ja, EBEN! Deshalb weiß ich ja, dass es gut war!“'),
@@ -89,6 +91,8 @@ async function nachher(c: ScriptCtx): Promise<void> {
       CR('„Hier ist deine fünfte Marke. Das sind alle. Wir sehen uns in der Halle. Ich muss vorher noch etwas … abstauben.“', 'zu'),
     );
     await marke(c, anzahl(c.state));
+    // From this flag on he belongs in the hall, but he leaves on foot: he stays until his walk to the arch has ended.
+    c.scene.keepActor('crow');
     c.setFlag('k3.m5');
     void c.move('crow', 14, 90, 'nw').then(() => c.removeActor('crow'));
     await c.say(R('„Er hat gerade zum ersten Mal nicht Nein gesagt.“'), L('„Ich hab’s GEHÖRT!“'), R('„Ich sage es ja auch nur, damit es jemand gesagt hat.“'));
@@ -122,14 +126,14 @@ const props: PropDef[] = [
     id: 'schuh',
     box: box(SHOE_BOX),
     texture: () => MIK.shoe,
-    interact: { name: 'Riesenschuh', points: [{ x: 221, y: 56 }, { x: 188, y: 34 }], hotspot: { x: 221, y: 33, z: 44 }, reach: 14, verbs: () => [withEgg('mikro', look(async (c) => c.say(N('Ein Schnürschuh, so lang wie ein Sofa. Er ist sehr ordentlich zugebunden.'), ME('„Wo ist denn der zweite?“'), R('„Wir fragen uns eher, wo der Fuß ist.“'))))] },
+    interact: { name: 'Riesenschuh', points: [{ x: 221, y: 56 }, { x: 188, y: 34 }], hotspot: { x: 221, y: 33, z: 44 }, reach: 14, verbs: () => [withEgg('mikro', look(async (c) => c.say(N('Ein Schnürschuh, so lang wie ein Sofa. Er ist sehr ordentlich zugebunden.'), ME('„Wo ist denn der zweite?“'), c.actor('gun') ? R('„Wir fragen uns eher, wo der Fuß ist.“') : H1('„Ich frage mich eher, wo der Fuß ist.“', 'skeptisch'))))] },
   },
   eggProp('mikro', MEGG_BOX, MIK.egg, [{ x: 221, y: 56 }, { x: 188, y: 34 }], { x: MI.egg.x, y: MI.egg.y, z: 42 }),
   {
     id: 'stuehlchen',
     box: box(TINY_BOX),
     texture: () => MIK.tiny,
-    interact: { name: 'Winziger Stuhl', points: around(TINY_BOX, 9), hotspot: { x: 70, y: 146, z: 18 }, reach: 12, verbs: () => [look(async (c) => c.say(N('Ein Stuhl für jemanden, der elf Zentimeter groß ist. Darauf steht ein winziges Schild: RESERVIERT.'), HZ('„Für WEN?“', 'froh'), CR('„Das ist noch offen. Aber ich finde es höflich, vorbereitet zu sein.“', 'trocken')))] },
+    interact: { name: 'Winziger Stuhl', points: around(TINY_BOX, 9), hotspot: { x: 70, y: 146, z: 18 }, reach: 12, verbs: () => [look(async (c) => c.say(N('Ein Stuhl für jemanden, der elf Zentimeter groß ist. Darauf steht ein winziges Schild: RESERVIERT.'), HZ('„Für WEN?“', 'froh'), c.actor('crow') ? CR('„Das ist noch offen. Aber ich finde es höflich, vorbereitet zu sein.“', 'trocken') : H1('„Das steht nicht dabei. Aber das Schild ist frisch abgestaubt. Da rechnet jemand mit Besuch.“')))] },
   },
   {
     id: 'loeffel',

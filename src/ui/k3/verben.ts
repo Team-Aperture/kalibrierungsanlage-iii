@@ -9,7 +9,7 @@
  */
 
 import { C } from '../../art/palette';
-import { DEED, DONE, HEFT, HEFT_SEITE, HEFT_VERB, NOTHING, SCENE_GOAL, SCENE_TITLE, SHRUG, THING, VERB_NAME, WHY } from '../../content/k3/knut';
+import { DEED, DONE, HEFT, HEFT_SEITE, HEFT_VERB, LOOK_NOW, NOTHING, NOTHING_NOW, NOTHING_UNTIL, SCENE_GOAL, SCENE_TITLE, SHRUG, THING, VERB_NAME, WHY, WITHOUT_ITEM } from '../../content/k3/knut';
 import { bag, deedFor, doIt, isDone, replay, SCENES, solve, visible, type Move, type Play, type Verb } from '../../game/puzzles/k3/verben';
 import { bevel, dither, frame, line, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { disc, helpOf, ring, zahl, type BoardOpts } from '../k2/draw';
@@ -30,6 +30,24 @@ export interface VerbenOpts extends BoardOpts {
 type Box = [x: number, y: number, w: number, h: number];
 
 const KNUT = ['...BBBB....', '..BBBBBB...', '..RRRRRRR..', '..pppppp...', '..pkppkp...', '..pppppp...', '...pllp....', '.WcWcWcWc..', '.cWcWcWcc..', '.WcWcWcWp..', '.pcWcWcc...', '..SSSSSS...', '..SS..SS...', '..SS..SS...', '..SS..SS...', '..bb..bb...', '..bbb.bbb..'];
+/**
+ * Knut and the landlord as they stand in the two rooms, where the picture is closer: drawn at that size dot by
+ * dot. (Doubling the small Knut put blocks of two by two next to scenery of single pixels.)
+ */
+const KNUT_BIG = [
+  '.......BBBBBB.........', '......BBBBBBBB........', '.....BBBBBBBBBB.......', '....BBBBBBBBBBBB......', '....RRRRRRRRRRRRRR....', '....rrrrrrrrrrrrRRR...',
+  '....pppppppppppp......', '....pppppppppppp......', '....ppkkppppkkpp......', '....ppkkppppkkpp......', '....pppppppppppp......', '....pppppppppppp......',
+  '.....pplpppplpp.......', '......ppllllpp........', '...WccWWcppcWWccW.....', '..WWccWWccWWccWWcc....', '..ccWWccWWccWWcccc....', '..ccWWccWWccWWcccc....',
+  '..WWccWWccWWccWWpp....', '..WWccWWccWWccWWpp....', '..ppccWWccWWcccc......', '...pccWWccWWcccc......', '....KKKKKaaKKKKK......', '....SSSSSSSSSSSS......',
+  '....SSSSSssSSSSS......', '....SSSSs..sSSSS......', '....SSSs....sSSS......', '....SSSs....sSSS......', '....SSSs....sSSS......', '....SSSs....sSSS......',
+  '....bbbb....bbbb......', '....bbbbb...bbbbb.....', '....bbbbbb..bbbbbb....', '....bbbbbb..bbbbbb....',
+];
+const WIRT = [
+  '.......BBBBBBBB.........', '.....BBBBBBBBBBBB.......', '....BBBBBBBBBBBBBB......', '....BBBBBBBBBBBBBB......', '....BppppppppppppB......', '....ppBBppppppBBpp......',
+  '....ppkkppppppkkpp......', '....ppkkppppppkkpp......', '....ppppppllpppppp......', '....pppppllllppppp......', '....BBBBBBBBBBBBBB......', '....BBBBBbbbbBBBBB......',
+  '.....BBBBBBBBBBBB.......', '.......BBBBBBBB.........', '...WWWWWwwwwwwWWWWW.....', '..WWWWWWWWWWWWWWWWWw.w.w', 'WWWWWWaaoWWWWWWWWWWw.wWw', 'WWWWWWaaoWWWWWWWWWWw.w.w',
+  'WWWWWWaaoWWWWWWWWWWwpw.w', 'WWWWWWaooWWWWWWWWWWwpw.w', 'ppWWWWWWWWWWWWWWWWWw.www', '.pWWWWWWWWWWWWWWWWWw....', '..WWWWWWWWWWWWWWWWWw....', '..WWWWWWWWWWWWWWWWWw....',
+];
 const GULL = ['......wWW...', '.....WWkWoo.', '.....WWWW...', '..WWWWWWW...', '.WwwwwWWW...', 'SSwwwwWW....', '..SSWWW.....', '....o.o.....'];
 const KEY = ['.aaa......', 'a...aaaaaa', 'a...a..a.a', '.aaa......'];
 const SPOON = ['.www......', 'wSSwwwwwww', 'wSSw......', '.ww.......'];
@@ -122,7 +140,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
       dither(b, 140, 89, 50, 10, C.OCHRE, C.BR3, 0.4);
       frame(b, 140, 89, 50, 10, C.BR2);
     }
-    sprite(b, KNUT, open ? 154 : 98, open ? 62 : 58, { k: 2 });
+    sprite(b, KNUT_BIG, open ? 154 : 98, open ? 62 : 58);
   }
 
   function drawHafen(b: Buf, f: ReadonlySet<string>, t: number): void {
@@ -225,7 +243,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     // Counter, landlord, hook.
     for (let i = 0; i < 6; i++) rect(b, 86 + i * 8, 14, 4, 8, i % 2 ? C.G1 : C.RED_D);
     rect(b, 82, 22, 58, 2, C.BR4);
-    if (!f.has('wirt.weg')) sprite(b, ['...BBBBB....', '..BBBBBBB...', '..ppppppp...', '..pkpppkp...', '..ppplppp...', '..BBBBBBB...', '...BBBBB....', '.WWWWWWWWW..', 'WWWaWWWWWW.w', 'WWWaWWWWWWpw', 'pWWWWWWWWW.w', '.WWWWWWWWW..'], 94, 37, { k: 2 });
+    if (!f.has('wirt.weg')) sprite(b, WIRT, 94, 37);
     rect(b, 134, 38, 5, 2, C.S7);
     rect(b, 137, 38, 2, 5, C.S7);
     if (!f.has('hat.schluessel') && !f.has('schloss.auf')) sprite(b, ['.aa.', 'a..a', '.aa.', '.a..', '.a..', '.aa.', '.a..', '.aa.'], 135, 42);
@@ -255,7 +273,7 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
       rect(b, bx + 14 - r, 64 + j, r * 2, 1, j % 10 === 4 || j % 10 === 5 ? C.S6 : C.BR3);
       rect(b, bx + 14 - r, 64 + j, 3, 1, j % 10 === 4 || j % 10 === 5 ? C.S8 : C.BR4);
     }
-    sprite(b, KNUT, 124, 67, { k: 2 });
+    sprite(b, KNUT_BIG, 124, 67);
     if (light) for (let i = 0; i < 8; i++) px(b, 126 + ((i * 7 + Math.floor(t / 300)) % 18), 64 + (i % 4), C.AMBER);
     if (!quiet && (o.reducedMotion || Math.floor(t / 900) % 3 === 0)) {
       rect(b, 6, 45, 24, 9, C.WHITE);
@@ -354,7 +372,9 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     const own = isItem(id);
     if (!verb) {
       armed = null;
-      note = THING[id].look;
+      // Whatever a step has changed is described as it is now.
+      const now = LOOK_NOW[id];
+      note = now && play().facts.has(now[0]) ? now[1] : THING[id].look;
       o.sfx('blip', { volume: 0.4 });
       panel.update();
       return;
@@ -403,7 +423,8 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
       // It would work. Nothing is spent yet: say what it costs, and wait for the second tap.
       armed = m;
       const n = page(m);
-      const where = n ? `Im Lösungsheft ist das Schritt ${n}.` : 'Im Lösungsheft steht davon allerdings nichts.';
+      // (The booklet does mention the drawer, in brackets: so „kein eigener Schritt“, not „steht nicht drin“.)
+      const where = n ? `Im Lösungsheft ist das Schritt ${n}.` : 'Im Lösungsheft ist das allerdings kein eigener Schritt.';
       note = `Das würde klappen, und es verbraucht „${VERB_NAME[m[0]]}“. ${where} Tipp noch einmal darauf, wenn Knut es ${n ? '' : 'trotzdem '}tun soll.`;
       o.sfx('blip', { volume: 0.6 });
       panel.update();
@@ -426,7 +447,13 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     const near = s.deeds.find((d) => d.verb === v && d.to === to && (d.with ?? undefined) === w);
     const miss = near?.need?.find((n) => (n[0] === '!' ? p.facts.has(n.slice(1)) : !p.facts.has(n)));
     if (near && miss) note = miss[0] === '!' ? DONE[moves.length % DONE.length] : (WHY[`${s.id}:${miss}`] ?? 'Noch nicht.');
-    else note = NOTHING[m.join(':')] ?? NOTHING[`${v}:${to}`] ?? SHRUG[v][(to.length + moves.length) % 2];
+    else {
+      // An answer written for the scene as it started is left out once the scene has moved on.
+      const fits = (k: string): string | undefined => (NOTHING_UNTIL[k]?.some((f) => p.facts.has(f)) ? NOTHING_NOW[k] : NOTHING[k]);
+      // With something from the bag named, a line that asks „Womit?“ is no answer either.
+      const plain = w && WITHOUT_ITEM.includes(`${v}:${to}`) ? undefined : fits(`${v}:${to}`);
+      note = fits(m.join(':')) ?? plain ?? SHRUG[v][(to.length + moves.length) % 2];
+    }
     item = null;
     armed = null;
     o.sfx('bump', { volume: 0.35 });
@@ -462,11 +489,11 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     const p = play();
     const out: Array<string | [string, 'ok' | 'err']> = [];
     if (note) out.push(note);
-    if (done) return out;
+    if (done) return out.length ? out : [['Der Akt ist zu Ende gespielt.', 'ok']];
     const left = s.verbs.length - p.used.size;
     if (!note) out.push(verb ? (verb === 'gib' ? 'Tipp auf etwas in der Tasche, dann auf den, der es bekommen soll.' : verb === 'benutze' ? 'Tipp auf etwas in der Tasche und dann auf ein Ding im Bild. Oder gleich auf das Ding.' : 'Tipp jetzt auf ein Ding im Bild.') : 'Wähl ein Verb und tipp dann auf etwas im Bild. Ohne Verb schaust du dich nur um, das kostet nichts. Was zu tun ist, steht im Lösungsheft.');
-    if (!solve(s, p)) out.push([`Da fehlt jetzt ein Verb. ${left ? `Mit den ${zahl(left)}, die noch da sind,` : 'So'} kommt Knut nicht mehr ans Ziel.`, 'err']);
-    else if (moves.length) out.push(`Noch ${zahl(left, 'ein')} ${left === 1 ? 'Verb' : 'Verben'} übrig.`);
+    if (!solve(s, p)) out.push([`Da fehlt jetzt ein Verb. ${left === 1 ? 'Mit dem einen, das noch da ist,' : left ? `Mit den ${zahl(left)}, die noch da sind,` : 'So'} kommt Knut nicht mehr ans Ziel.`, 'err']);
+    else if (moves.length) out.push(left ? `Noch ${zahl(left, 'ein')} ${left === 1 ? 'Verb' : 'Verben'} übrig.` : 'Kein Verb mehr übrig.');
     return out;
   }
 
@@ -485,6 +512,8 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
         'BENUTZE ist für das Schloss. Also geht der Schrank mit ÖFFNE auf, also die Falltür mit ZIEHE, also das Fass mit DRÜCKE, also das Fenster mit SCHLIESSE. SCHAU gehört dem Gemälde. Für den Papagei bleibt GIB und für den Wirt REDE.',
       ][round];
     const way = solve(s, play());
+    // Nothing is left to do (the board was closed before the next act came): there is no next step to name.
+    if (way && !way.length) return 'Hier ist nichts mehr zu tun: Dieser Akt ist zu Ende gespielt.';
     if (!way) {
       for (let k = moves.length - 1; k >= 0; k--) if (solve(s, replay(s, moves.slice(0, k))!)) return `Von hier fehlt dir ein Verb. Nimm ${moves.length - k === 1 ? 'einen Schritt' : `${moves.length - k} Schritte`} zurück.`;
       return 'Fang noch einmal von vorn an.';
@@ -569,6 +598,11 @@ export function verbenPanel(o: VerbenOpts): PixelPanel {
     animated: () => !o.reducedMotion || done,
     finishing: () => done,
   });
+  // Saved with the last step done, closed before the next act came: the act ends now, by itself.
+  if (isDone(scene(), play())) {
+    finish();
+    panel.update();
+  }
   return panel;
 }
 export type { Ink };

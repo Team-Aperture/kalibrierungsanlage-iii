@@ -5,7 +5,7 @@
 
 import { MI, type Box3 } from '../../../content/rooms/k3.layout';
 import { fbm } from '../../../core/rng';
-import { art, egg, eggBox, PIC, television, type Picture } from '../../archiv';
+import { art, capWord, egg, eggBox, PIC, television, type Picture } from '../../archiv';
 import { buildShell, lamp, lighting, sign, spot, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
@@ -42,7 +42,7 @@ const floorShader: Shader = (f) => {
   return true;
 };
 
-const WORDS = [['FANG!', 40, 104, M.PAPER], ['NICHT!', 98, 100, M.PAPER], ['HUEPF!', 194, 108, M.STEEL_DARK], ['SCHNELL!', 194, 92, M.STEEL_DARK]] as const;
+const WORDS = [['FANG!', 40, 104, M.PAPER], ['NICHT!', 98, 100, M.PAPER], ['HÜPF!', 194, 108, M.STEEL_DARK], ['SCHNELL!', 194, 92, M.STEEL_DARK]] as const;
 const backShader: Shader = (f) => {
   for (const [t, u, v, m] of WORDS) if (sign(f, t, u, v, 1, m)) {
     f.emi = m === M.PAPER ? C.WHITE : C.VOID;
@@ -155,14 +155,9 @@ export function buildBigButton(): Surface {
   s.cylV(b.x, b.y, b.r - 4, 5, b.h, (f) => {
     f.mat = M.RED_PAINT;
     f.alb = f.tag === TAG.CYL_SIDE ? 0.4 : 0.56;
-    if (f.tag !== TAG.CYL_SIDE) {
-      const u = Math.floor((f.x - b.x + 9) / 1.7);
-      const v = Math.floor((f.y - b.y + 4) / 1.7);
-      const g = ['#...##..##', '#..#..#.#.', '#..#..#..#', '##..##..##'];
-      if (g[v]?.[u] === '#') {
-        f.mat = M.PAPER;
-        f.alb = 1;
-      }
+    if (f.tag !== TAG.CYL_SIDE && capWord(f, 'LOS', b.x, b.y, b.h)) {
+      f.mat = M.PAPER;
+      f.alb = 1;
     }
     return true;
   });

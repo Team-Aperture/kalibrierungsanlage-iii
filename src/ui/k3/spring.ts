@@ -383,10 +383,12 @@ export function springPanel(o: SpringOpts): PixelPanel {
     const end = plan.steps[plan.steps.length - 1];
     const got = bits(end.coins);
     const circle = plan.steps.slice(loopFrom);
-    const falls = circle.every((q) => q.x === circle[0].x) && circle.length > 2;
+    const column = circle.every((q) => q.x === circle[0].x) && circle.length > 2;
+    // Through the picture: somewhere in the circle he leaves it at the bottom and comes back in at the top.
+    const falls = column && circle.some((q, k) => k > 0 && circle[k - 1].y === height(l) - 1 && q.y === 0);
     const wasThere = plan.steps.some((q) => l.rows[q.y][q.x] === 'F');
     const haul = got === 0 ? 'holt er keine Münze' : got === all ? (all === 1 ? 'holt er die Münze' : `holt er alle ${zahl(all)} Münzen`) : `holt er ${zahl(got, 'eine')} von ${zahl(all)} Münzen`;
-    const then = falls ? 'Dann fällt er für immer durch dieselbe Spalte: unten hinaus, oben wieder herein.' : 'Dann läuft er im Kreis. Das ist das gelbe Stück der Spur.';
+    const then = falls ? 'Dann fällt er für immer durch dieselbe Spalte: unten hinaus, oben wieder herein.' : column ? 'Dann hüpft er für immer auf der Stelle. Das ist das gelbe Stück der Spur.' : 'Dann läuft er im Kreis. Das ist das gelbe Stück der Spur.';
     const flag = got === all ? ' Zur Flagge kommt er so aber nicht.' : wasThere ? ' An der Flagge kommt er vorbei, aber sie zählt erst mit allen Münzen.' : '';
     return `So, wie es jetzt gebaut ist, ${haul}. ${then}${flag}`;
   }
@@ -407,7 +409,7 @@ export function springPanel(o: SpringOpts): PixelPanel {
     const l = lev();
     if (stage === 1) return 'Die gepunktete Spur zeigt, wohin er mit den Teilen läuft, die gerade eingebaut sind. Such eine Münze, an der die Spur nicht vorbeikommt, und überleg, von wo aus er dorthin fallen oder springen könnte.';
     if (stage === 2) return round === 0 ? 'Der Bildschirm hat keinen Rand: Wer rechts hinausläuft, kommt links wieder herein, und wer unten herausfällt, kommt oben wieder an. Das ist kein Fehler, das ist ein Weg!' : `Hier brauchst du wirklich alle ${zahl(l.parts.length)} Teile. Denk daran, dass er links hinaus und rechts wieder herein kann, und unten hinaus und oben wieder herein.`;
-    const want = solutions(l, 1)[0];
+    const want = wanted();
     const wrong = setup.findIndex((p, i) => p && p !== want[i]);
     const cell = (i: number) => {
       const c = places(l)[i];
@@ -416,6 +418,13 @@ export function springPanel(o: SpringOpts): PixelPanel {
     if (wrong >= 0) return `Das Teil in ${cell(wrong)} steht dort nicht richtig. Nimm es wieder heraus.`;
     const next = want.findIndex((p, i) => p && !setup[i]);
     return next < 0 ? 'Alles steht richtig. Schau ihm zu!' : `${PART[want[next]!].a[0].toUpperCase() + PART[want[next]!].a.slice(1)} gehört in ${cell(next)}.`;
+  }
+
+  /** The one arrangement that works. Finding it means running every arrangement: once per level, not with every part that is put down. */
+  let known: { round: number; setup: Setup } | null = null;
+  function wanted(): Setup {
+    if (known?.round !== round) known = { round, setup: solutions(lev(), 1)[0] };
+    return known.setup;
   }
 
   const help = helpOf(o, helpText);
@@ -469,6 +478,12 @@ export function springPanel(o: SpringOpts): PixelPanel {
     // Once the track ends at the flag he is on his way there: leaving now would skip the scene after it.
     finishing: () => done || wins(),
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): he stops running with it.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    window.clearInterval(timer);
+    destroy();
+  };
   return panel;
 }
 export type { Ink };

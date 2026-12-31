@@ -82,8 +82,9 @@ const KAPITEL: Array<{ n: 1 | 2 | 3 | 4; steps: string[]; at: (i: number) => Gam
     steps: K4_STEPS.map((k) => k.name),
     at: (i) => atK4(i),
     orte: {
-      foyer: ['the inspector', 'half way', 'the picture', 'the ring'],
-      rueckgang: ['found', 'the inspector', 'half way'],
+      // (At half time GUN1-BANDE guard their heap in the Rückgang; the foyer is empty then.)
+      foyer: ['the inspector', 'the picture', 'the ring', 'the verdict'],
+      rueckgang: ['found', 'the inspector', 'half way', 'the ladder'],
       schilder: ['the inspector', 'the end'],
       sektor: ['half way', 'the ladder'],
       kammer: ['half way', 'everybody is there'],

@@ -66,10 +66,10 @@ async function intro(c: ScriptCtx): Promise<void> {
     );
     await zuZweitInDerTuer(c);
     void c.panTo({ x: 118, y: 62, z: 30 }, rm ? 200 : 1100);
+    await c.say(CR('„Wo war ich?“'), VT('“Darkness.”', 'Bei der Finsternis.', 'deadpan'));
+    // The great gesture belongs to the great sentence, not to the question before it.
     void c.act('crow', 'beschwoeren');
     await c.say(
-      CR('„Wo war ich?“'),
-      VT('“Darkness.”', 'Bei der Finsternis.', 'deadpan'),
       CR('„Ach ja. UND DANN KAM SIE NOCH EINMAL! Weil sich der erste Teil so gut verkauft hatte.“', 'ernst'),
       ME('„Das klingt nach einem Rollenspiel.“'),
       CR('„Man erkennt es daran, dass alle Namen mindestens einen Apostroph haben.“', 'trocken'),
@@ -162,13 +162,14 @@ async function nachher(c: ScriptCtx): Promise<void> {
     turn(c, 'crow');
     c.sfx('organ', { rate: 1.2 });
     await c.say(
-      N('Zuletzt stehen sie alle nebeneinander: Schleime, Spinnen, Ritter, Fledermäuse und Gespenster. Keiner liegt mehr. Dann kommt eine Schrift, die selbst ganz gerührt aussieht.'),
+      N('Zuletzt stehen sie alle nebeneinander: Schleime, Spinnen, Rüstungen, Fledermäuse und Gespenster. Keiner liegt mehr. Dann kommt eine Schrift, die selbst ganz gerührt aussieht.'),
       SYS('DU HAST DAS BÖSE BESIEGT. ES HAT SICH BEDANKT.', 'DIE EWIGE GRUFT'),
       HZ('„Der Schleim hat GEWUNKEN!“', 'froh'),
       H1('„Er hat doch gar keine Arme.“'),
       HZ('„Mit ALLEM!“', 'froh'),
       ...(da ? [RM('„Und ich hab ZURÜCKGEWUNKEN! Das ging ganz von allein!“', 'happy'), VT('“They all got up.”', 'Sie sind alle wieder aufgestanden.', 'soft')] : []),
-      CR('„Das ist mein liebstes Ende in der ganzen Sammlung. In allen anderen Spielen dieser Sorte ist der Keller am Schluss leer. Hier ist er voll.“', 'freude'),
+      // He has never played a game to its end: he knows this one from the manual, and sees it for the first time now.
+      CR('„So steht das Ende in der Anleitung. Gesehen habe ich es bis eben noch nie. In allen anderen Spielen dieser Sorte ist der Keller am Schluss leer. Hier ist er voll.“', 'freude'),
       ME('„Nennst du dich deshalb Totenbeschwörer?“'),
       CR('„Als ich hier angefangen habe, war alles aus. Jedes einzelne Gerät. Ich habe eins wieder zum Laufen gebracht. Und dann noch eins. Es war sonst nicht viel los.“'),
       CR('„Irgendwann hat jemand gesagt: ‚Du bist ja ein richtiger Totenbeschwörer.‘ Es war als Witz gemeint. Ich habe mir noch am selben Tag eine Kutte gekauft.“', 'trocken'),

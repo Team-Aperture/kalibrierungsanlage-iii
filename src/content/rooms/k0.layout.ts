@@ -36,5 +36,6 @@ export const SR = {
   /** Its cord goes up into the dark, past the lockers and not across their names. */
   lamp: { x: 111, y: 72, z: 62, top: 176 },
   door: { x0: 18, x1: 46, h: 46 },
-  arrivals: { start: { x: 32, y: 120, facing: 'NE' as const } },
+  /** A few steps into the room: straight behind the door (y 120) one stands hidden behind the right post of its frame. */
+  arrivals: { start: { x: 32, y: 104, facing: 'NE' as const } },
 } as const;

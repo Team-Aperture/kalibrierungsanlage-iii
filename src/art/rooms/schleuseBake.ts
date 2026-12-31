@@ -99,7 +99,13 @@ export async function bakeSchleuse(scene: Phaser.Scene, progress: (p: number) =>
   for (const job of jobs) {
     const surf = job.build();
     surfaces.set(job.key, surf);
-    for (const light of job.lights ?? SL_LIGHTS) bakeSurface(scene, `${job.key}@${light}`, surf, A.LIGHTING[light]);
+    const lights: readonly string[] = job.lights ?? SL_LIGHTS;
+    for (const light of lights) if (light !== 'dark') bakeSurface(scene, `${job.key}@${light}`, surf, A.LIGHTING[light]);
+    // The dark state comes last: what glows by itself in the lit hall is taken back first (see blackout).
+    if (lights.includes('dark')) {
+      A.blackout(surf);
+      bakeSurface(scene, `${job.key}@dark`, surf, A.LIGHTING.dark);
+    }
     done++;
     progress(done / jobs.length);
     if (done % 3 === 0) await nextFrame();

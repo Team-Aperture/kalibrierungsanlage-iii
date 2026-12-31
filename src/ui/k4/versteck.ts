@@ -84,6 +84,9 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
   let sel: Wer | null = null;
   let done = false;
   let doneAt = 0;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
 
   const reihe = () => REIHEN[round];
   const n = () => reihe().wer.length;
@@ -187,8 +190,8 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
     done = true;
     doneAt = performance.now();
     sel = null;
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 300);
-    window.setTimeout(
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), 300);
+    spaeter(
       () => {
         if (round === REIHEN.length - 1) {
           o.onSolved();
@@ -329,5 +332,16 @@ export function versteckPanel(o: VersteckOpts): PixelPanel {
     animated: () => done && !o.reducedMotion,
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
+  // Closed or reloaded in the beat after the last name tag was hung: everybody is found already, so it goes on from there.
+  if (geloest(reihe(), p)) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

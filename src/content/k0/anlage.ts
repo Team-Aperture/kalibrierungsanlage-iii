@@ -239,6 +239,11 @@ const WIEDER_DA: Stage = {
   ],
   repeats: [[A('WILLKOMMEN ZURÜCK.', 'person'), ME('„Ich war doch nur kurz im Gang.“'), A('DAS ZÄHLT.', 'haken')]],
 };
+/**
+ * Kapitel 0 once the signature is given (whoever looks into the finished chapter again): nothing is missing any
+ * more, so no screen asks for it. The text block is the one that is still being run in.
+ */
+const DANACH: Stage = { id: 'anlage.danach', scenes: [WIEDER_DA.scenes[0]], repeats: WIEDER_DA.repeats };
 /** The same for a save that has never signed anything. */
 const NIE_ABGEMELDET: Stage = {
   id: 'anlage.k1x',
@@ -256,6 +261,7 @@ const NIE_ABGEMELDET: Stage = {
 
 export function anlageStage(s: GameState): Stage {
   if (s.chapter === 1) return eingetragen(s) ? WIEDER_DA : NIE_ABGEMELDET;
+  if (eingetragen(s)) return DANACH;
   if (!hatSicherung(s)) return REGAL;
   if (!strom(s)) return sitztF3(s) ? NETZ : SICHERUNG;
   if (!s.flag('k0.raum')) return RAUM;
@@ -266,7 +272,7 @@ export function anlageStage(s: GameState): Stage {
 }
 
 /** Everything the screens say, for the tests that read all lines of the game. */
-export const ANLAGE_STAGES = [REGAL, SICHERUNG, NETZ, RAUM, WAND, KISTE, SPIND, GITTER, PULT, WIEDER_DA, NIE_ABGEMELDET];
+export const ANLAGE_STAGES = [REGAL, SICHERUNG, NETZ, RAUM, WAND, KISTE, SPIND, GITTER, PULT, DANACH, WIEDER_DA, NIE_ABGEMELDET];
 
 // ---------------------------------------------------------------------------
 // Three stamps, and the little arm that gives them

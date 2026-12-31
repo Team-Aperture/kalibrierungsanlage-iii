@@ -27,7 +27,9 @@ export class Companions {
     for (const id of KEYS) {
       if (c.actor(id)) continue;
       const o = at?.[id] ?? { x: p.x - (id === 'h1' ? 12 : 4), y: p.y - (id === 'h1' ? 4 : 14) };
-      c.addActor({ id, kind: id, solid: false, radius: 4, height: 46, facing: 'sw', ...o, interact: { aside: true, ...interact(id) } });
+      // Guests: the Werkstatt keeps places for the two under these very ids (before the lever), and its cast
+      // would send away whoever answers to them as soon as a scene ends. Whoever follows the player stays.
+      c.addActor({ id, kind: id, solid: false, radius: 4, height: 46, facing: 'sw', ...o, guest: true, interact: { aside: true, ...interact(id) } });
     }
     this.trail = [{ x: p.x, y: p.y }];
   }

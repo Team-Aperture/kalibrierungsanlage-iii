@@ -41,6 +41,8 @@ export interface DoppelOpts {
   pulls: number;
   evidence: { front: boolean; rear: boolean };
   reducedMotion: boolean;
+  /** „Bildschirmflackern“: without it wrong handles stay red instead of blinking. */
+  flicker: boolean;
   sfx: (n: 'click' | 'deny' | 'clank' | 'solved' | 'beep' | 'ratchet') => void;
   onChange: (handles: number[], rehearsed: boolean, pulls: number) => void;
   onHelp: (stage: number) => void;
@@ -110,6 +112,10 @@ export function doppelblickPanel(o: DoppelOpts): PixelPanel {
   let solved = false;
   let flash = 0;
   const history: number[][] = [];
+  // Timers that call back into the game. The board can be torn down under them (leaving to the main menu
+  // closes every window at once): none of them may then fire into a world that is gone.
+  const pending: number[] = [];
+  const later = (fn: () => void, ms: number) => void pending.push(window.setTimeout(fn, ms));
 
   const def = (): DoppelDef => (stage < 2 ? PROBES[stage] : DOPPELBLICK);
   const count = () => def().left.length;
@@ -173,7 +179,7 @@ export function doppelblickPanel(o: DoppelOpts): PixelPanel {
       const res = attempt?.handles[i];
       const bad = !!res && res.kind !== 'catch';
       const good = solved || probeDone || res?.kind === 'catch';
-      const blink = bad && !o.reducedMotion && performance.now() - flash < 1600 && Math.floor((performance.now() - flash) / 180) % 2 === 0;
+      const blink = bad && !o.reducedMotion && o.flicker && performance.now() - flash < 1600 && Math.floor((performance.now() - flash) / 180) % 2 === 0;
       drawHandle(b, cx(c.x), cy(c.d), blink ? C.WHITE : good ? C.MINT : C.RED, good ? C.WHITE : C.PEACH);
       if (bad) cross(b, cx(c.x) + 5, cy(c.d) + 3, C.WHITE);
     });
@@ -252,7 +258,7 @@ export function doppelblickPanel(o: DoppelOpts): PixelPanel {
     }
     const no = objection(c);
     if (no || handles.length >= count()) {
-      note = [no ?? `Alle ${count()} Griffe sind schon gesetzt. Tippe auf einen Griff, um ihn wieder abzunehmen.`, 'err'];
+      note = [no ?? `${count() === 2 ? 'Beide' : `Alle ${count()}`} Griffe sind schon gesetzt. Tippe auf einen Griff, um ihn wieder abzunehmen.`, 'err'];
       o.sfx('deny');
       panel.update();
       return;
@@ -382,9 +388,9 @@ export function doppelblickPanel(o: DoppelOpts): PixelPanel {
     if (attempt.ok) {
       solved = true;
       o.sfx('ratchet');
-      window.setTimeout(() => o.sfx('solved'), 400);
+      later(() => o.sfx('solved'), 400);
       panel.update();
-      window.setTimeout(() => o.onSolved(), 1600);
+      later(() => o.onSolved(), 1600);
     } else {
       o.sfx('clank');
       panel.update();
@@ -453,7 +459,12 @@ export function doppelblickPanel(o: DoppelOpts): PixelPanel {
     onClose: o.onClose,
     finishing: () => solved,
     reducedMotion: o.reducedMotion,
-    animated: () => !!attempt && !attempt.ok && !o.reducedMotion && performance.now() - flash < 1700,
+    animated: () => !!attempt && !attempt.ok && !o.reducedMotion && o.flicker && performance.now() - flash < 1700,
   });
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    pending.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

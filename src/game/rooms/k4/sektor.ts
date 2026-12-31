@@ -10,7 +10,7 @@ import { SE } from '../../../content/rooms/k4.layout';
 import { leiterMit, sektorAnkunft, standpunkt } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { besetzung, box, dahinter, k1Room, leiterDone, look, rect, ringDone } from './common';
+import { besetzung, box, dahinter, geurteilt, k1Room, leiterDone, look, mitSpiegel, rect, ringDone } from './common';
 
 /** The ladder goes along to the stage. */
 const mitgenommen = (s: GameState): boolean => s.flag('k4.leiter');
@@ -89,7 +89,17 @@ const props: PropDef[] = [
       hotspot: { x: 239, y: 40, z: 20 },
       reach: 13,
       enabled: (s) => s.flag('k4.sektor'),
-      verbs: () => [look(async (c) => c.say('Rote Aktenordner, vierzehn Stück. Auf allen steht dasselbe: MEINE FEHLER. Dahinter eine Nummer.', leiterDone(c.state) ? 'Auf jedem klebt jetzt ein runder grüner Aufkleber. Ordner drei hat zwei, weil R-3MI sich den gewünscht hat.' : 'Sie sind nach Datum sortiert, und zwar tadellos. Es gibt darin keinen einzigen Fehler.'))],
+      verbs: () => [
+        look(async (c) =>
+          c.say(
+            // After the verdict number one is gone: R-3MI has carried it to the front himself (and nobody is to know before).
+            geurteilt(c.state)
+              ? 'Rote Aktenordner, dreizehn Stück. Auf allen steht dasselbe: MEINE FEHLER. Dahinter eine Nummer. Die Eins fehlt. R-3MI hat sie heute Abend selbst hinausgetragen.'
+              : 'Rote Aktenordner, vierzehn Stück. Auf allen steht dasselbe: MEINE FEHLER. Dahinter eine Nummer.',
+            leiterDone(c.state) ? 'Auf jedem klebt jetzt ein runder grüner Aufkleber. Ordner drei hat zwei, weil R-3MI sich den gewünscht hat.' : 'Sie sind nach Datum sortiert, und zwar tadellos. Es gibt darin keinen einzigen Fehler.',
+          ),
+        ),
+      ],
     },
   },
   {
@@ -126,6 +136,7 @@ const props: PropDef[] = [
         look(async (x) => x.say('Vor dem Boden hängt der Textkasten von damals. Von hier aus ist die Schrift spiegelverkehrt: *KNOLK*.', 'Links ist ein kleiner Lautsprecher eingebaut. Daher kam das also immer.')),
         ...dahinter(c, 'textkasten'),
       ],
+      ...mitSpiegel('textkasten'),
     },
   },
 ];

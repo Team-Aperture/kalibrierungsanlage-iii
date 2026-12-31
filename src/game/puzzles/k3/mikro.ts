@@ -1,6 +1,7 @@
 /**
  * KAPITEL 3 · RÄTSEL 5 „Mikrochaos“ (pure logic). One tiny game after the other, one order
- * each, and house rules that pile up and never go away again.
+ * each, and house rules that pile up: within a round none ever goes away again. (Every round
+ * starts with a list of its own. The last one starts without ANDERSHERUM and gets it back.)
  *
  * How the right answer is found, always in this order:
  *   1. the order says what is wanted (with EBEN: the order of the game before),

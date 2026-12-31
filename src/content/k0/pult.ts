@@ -4,6 +4,7 @@
  * not leave.
  */
 
+import { eintrag } from '../../game/k0/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { A, G, ME, N } from '../k1/lines';
@@ -84,7 +85,7 @@ export const NACH_DEM_FILM: Line[] = [
   A('NACHWEIS ANERKANNT.', 'haken'),
   ME('„Ihr habt jeden Abend nachgesehen, ob ich aussteige? 151 Tage lang?“'),
   A('NUR WEGEN DER FAHRRÄDER.', 'auge'),
-  ME('„Es waren gar keine Fahrräder mehr im Bild.“'),
+  ME('„Im Oktober waren gar keine Fahrräder mehr im Bild.“'),
   A('DAS IST RICHTIG.', 'leer'),
   N('Mehr kommt nicht. Der Cursor blinkt eine ganze Weile. Dann schiebt sich neben der Mappe sehr langsam ein grüner Stift aus dem Pult.'),
 ];
@@ -152,7 +153,7 @@ export const WIEDER_DA: Line[] = [
 export const PULT_TEXTE = { ANTWORT };
 
 export const akteSpaeter = (s: GameState): string[] => {
-  const n = s.akte.eintrag;
+  const n = eintrag(s);
   return [...AKTE, ...(n === null ? [] : ['', '!25. NOVEMBER', 'Hat sich abgemeldet. Alle drei Stempel. Einer davon auf der Hand.', '14 Sekunden später: ist wieder da.', `+Ich bin hier als: ${EINTRAG_LABEL[n].replace(/[„“.]/g, '')}`])];
 };
 

@@ -140,7 +140,8 @@ export function crowStage(s: GameState): Stage {
               CR('„Nein, da stehen keine Trampoline drin. Das ist die größte Schwäche von dem Buch.“', 'trocken'),
             ],
           ],
-          repeats: [[CR('„Drück ruhig auf START, auch wenn du nicht sicher bist. Er fällt nur aus dem Bild. Er kommt auf der anderen Seite wieder rein und ist kein bisschen böse.“')]],
+          // The board has no start button: he runs all the time, and a part that was wrong simply comes out again.
+          repeats: [[CR('„Bau ruhig ein Teil ein, auch wenn du nicht sicher bist. Er fällt nur aus dem Bild. Er kommt auf der anderen Seite wieder rein und ist kein bisschen böse.“')]],
         };
   if (room === 'kulisse')
     return verbenDone(s)
@@ -267,7 +268,8 @@ const CROW_TOPICS: Topic[] = [
   {
     id: 'cr.tafel',
     label: '„Hilft das mit der Tafel wirklich?“',
-    when: (s) => s.flag('k3.zwei'),
+    // Only while the left side really has two lines: in the evening he writes a third one.
+    when: (s) => s.flag('k3.zwei') && !s.flag('k3.danach'),
     lines: [
       CR('„Meistens. Wenn mich etwas ärgert, gehe ich hin und überlege, auf welche Seite es gehört. Bis ich mich entschieden habe, ist der Kaffee durch und der Ärger oft auch.“'),
       ME('„Und wenn es links steht? Bei den Dingen, die du ändern kannst?“'),
@@ -379,7 +381,7 @@ function h1Stage3(s: GameState): Stage {
           H1('„Ja. Ich glaube, darum geht es bei Wegbegleitung.“', 'froh'),
         ],
       ],
-      repeats: [[H1('„Wir haben die Außentür nicht wieder abgeschlossen. Ich habe zweimal geprüft, dass sie offen ist. So herum habe ich das noch nie gemacht.“', 'froh')]],
+      repeats: [[H1('„Wir haben die Außentür nicht wieder abgeschlossen. Ich habe dreimal geprüft, dass sie offen ist. So herum habe ich das noch nie gemacht.“', 'froh')]],
     };
   if (abend(s)) return { id: 'h13.abend', scenes: [[H1('„Es blinkt genauso wie heute früh. Nur dass man es von hier drinnen gar nicht unheimlich findet. Von hier sieht es eher aus wie jemand, der winkt.“'), HZ('„HALLO!“', 'froh'), H1('„So ähnlich, ja.“', 'froh')]], repeats: [[H1('„Komm, wir gehen zum Fernseher. Ich habe da so einen Gedanken. Er hat mit Klopfen zu tun.“')]] };
   if (room === 'fluegelc')
@@ -388,9 +390,22 @@ function h1Stage3(s: GameState): Stage {
       : { id: 'h13.flur', scenes: [[H1('„Weißt du, was mir auffällt? Es gibt hier Fußspuren im Staub. Aber nur vom Sofa bis zur Tür. Und immer hin und zurück.“', 'skeptisch'), HZ('„Vielleicht wohnt hier ein SOFA!“', 'froh'), H1('„Das wäre meine zweite Vermutung.“')]], repeats: [[H1('„BITTE KLOPFEN. Ich finde, da kann man nichts falsch machen. Man muss es nur tun.“')]] };
   if (room === 'tasche') return { id: 'h13.tasche', scenes: [[H1('„Ich habe mich eben im Bildschirm gespiegelt und mich erst nicht erkannt. Dann habe ich gewartet, wer von uns zuerst etwas umwirft.“'), HZ('„Und?“'), H1('„Du warst es.“'), HZ('„Dann bist du H1!“', 'froh')]], repeats: [[H1('„Vier Farben. Eigentlich sehr übersichtlich. Man müsste nur die Schrauben wiederfinden.“')]] };
   if (room === 'gruft') return { id: 'h13.gruft', scenes: [[H1('„Die Kerzen sind aus Plastik, das Gemäuer ist aus Pappe, und im Sarg liegt eine Decke mit Autos darauf.“'), ME('„Dann ist es ja gar nicht gruselig.“'), H1('„Nein. Aber sag das bitte nicht zu laut. Ich glaube, die Gruft gibt sich große Mühe.“', 'froh'), N('Draußen donnert es. Es klingt geschmeichelt.')]], repeats: [[H1('„Der steinerne Ritter hat einen Papierhut auf. Ich habe beschlossen, dass er das weiß und trägt wie ein Mann von Welt.“')]] };
-  if (room === 'spielhalle') return { id: 'h13.halle', scenes: [[H1('„Auf dem Air-Hockey-Tisch schwebt ein Puck. Ich habe eben unter ihm durchgeguckt. Da ist nichts.“', 'erstaunt'), HZ('„Bei UNS ist da auch nichts!“', 'froh'), H1('„… Das stimmt. So habe ich das noch nie gesehen.“')]], repeats: [[H1('„Der Automat hinten links hat ein Vorhängeschloss. Ich sage das ganz ohne Hintergedanken. Es ist nur ein sehr schönes Vorhängeschloss.“')]] };
+  if (room === 'spielhalle') return { id: 'h13.halle', scenes: [[H1('„Auf dem Air-Hockey-Tisch schwebt ein Puck. Ich habe eben unter ihm durchgeguckt. Da ist nichts.“', 'erstaunt'), HZ('„Bei UNS ist da auch nichts!“', 'froh'), H1('„… Das stimmt. So habe ich das noch nie gesehen.“')]], repeats: [[H1(s.flag('k3.dunkel.auf') ? '„Der Automat hinten links hat kein Vorhängeschloss mehr. Ich sage das ganz ohne Bedauern. Es war nur ein sehr schönes Vorhängeschloss.“' : '„Der Automat hinten links hat ein Vorhängeschloss. Ich sage das ganz ohne Hintergedanken. Es ist nur ein sehr schönes Vorhängeschloss.“')]] };
   if (room === 'kulisse') return { id: 'h13.kulisse', scenes: [[H1('„Der Mond hängt an zwei Fäden und einem Haken. Und am Haken fehlt eine Unterlegscheibe.“', 'skeptisch'), HZ('„Hast du eine dabei?“'), H1('„Ich habe vier dabei. Aber dann müsste ich zugeben, dass ich gern am Mond schrauben würde.“', 'froh')]], repeats: [[H1('„Ein Verb pro Stück, und danach ist es weg. Da überlegt man sich jeden Satz zweimal. Ich mag das Spiel.“', 'froh')]] };
   if (room === 'mikro') return { id: 'h13.mikro', scenes: [[H1('„Ich habe jetzt vier Schilder gelesen, und auf allen vieren war ein Ausrufezeichen.“', 'erstaunt'), HZ('„Ich bin zu HAUSE!“', 'froh'), H1('„Ich warte dann solange im Schuh.“')]], repeats: [[H1('„Lies die Hausregeln von oben nach unten. Wenn etwas schiefgeht, liegt es meistens an der, die man schon auswendig zu können glaubt.“')]] };
+  // The password is found: from here on the two of them play, and nobody hunts for letters any more.
+  if (passwortDone(s))
+    return {
+      id: 'h13.duo',
+      scenes: [
+        [
+          H1('„Der Teppich ist an zwei Stellen durchgetreten. Auf der rechten steht er jetzt wieder. Die linke ist frei. Ich habe zweimal nachgesehen.“', 'froh'),
+          ME('„Die ist für mich.“'),
+          H1('„Das dachte ich mir. Ich habe sie trotzdem für dich frei gehalten. Bei so vielen Leuten weiß man nie.“'),
+        ],
+      ],
+      repeats: [[H1('„Geh ruhig wieder hin. Er hält den rechten Knüppel fest, seit du weggegangen bist. Ich habe mitgezählt: Er hat nicht ein Mal losgelassen.“')]],
+    };
   if (enthuellt(s))
     return {
       id: 'h13.heft',
@@ -409,7 +424,7 @@ function h1Stage3(s: GameState): Stage {
     id: 'h13.hub1',
     scenes: [
       [
-        H1('„Er sagt ‚Archivare spielen nicht‘. Aber der Teppich vor den Automaten ist an genau einer Stelle durchgetreten.“', 'skeptisch'),
+        H1('„Er sagt ‚Archivare spielen nicht‘. Aber der Teppich vor dem Ding unter dem Tuch ist an zwei Stellen durchgetreten. Nebeneinander.“', 'skeptisch'),
         HZ('„Vielleicht tanzt er da!“'),
         H1('„Auch das wäre eine Information.“', 'froh'),
       ],
@@ -462,13 +477,25 @@ function hatzzStage3(s: GameState): Stage {
   if (abend(s)) return { id: 'hz3.abend', scenes: [[HZ('„Es BLINKT! Da ist jemand! Los, komm, komm, komm!“', 'froh'), H1('„HATZZ, wir gehen da ganz ruhig hin.“'), HZ('„Ja! Ganz ruhig! Aber SCHNELL ruhig!“', 'froh')]], repeats: [[HZ('„Fernseher! Fenster! Da! JETZT!“', 'froh')]] };
   if (room === 'fluegelc')
     return metCrow(s)
-      ? { id: 'hz3.flur2', scenes: [[HZ('„Ich hab die Pflanze noch mal besucht! Es geht ihr gut!“', 'froh'), ME('„Das war vor zehn Minuten.“'), HZ('„In zehn Minuten kann viel passieren! Hab ich in Raum 5 gelernt!“')]], repeats: [[HZ('„Hallo, Extraleben! Tschüss, Extraleben!“', 'froh')]] }
+      ? { id: 'hz3.flur2', scenes: [[HZ('„Ich hab die Pflanze noch mal besucht! Es geht ihr gut!“', 'froh'), ME('„Das war vor zehn Minuten.“'), HZ(s.flag('k3.mikro') ? '„In zehn Minuten kann viel passieren! Hab ich in Raum 5 gelernt!“' : '„In zehn Minuten kann viel passieren! Vor zehn Minuten war ich noch ganz WOANDERS!“')]], repeats: [[HZ('„Hallo, Extraleben! Tschüss, Extraleben!“', 'froh')]] }
       : { id: 'hz3.flur', scenes: [[HZ('„Unter jedem Tuch ist was! Und man weiß nicht, was! Das ist wie GEBURTSTAG!“', 'froh'), H1('„Das ist ein Sofa, HATZZ. Man sieht es an der Form.“'), HZ('„Ein GEBURTSTAGSSOFA!“', 'froh')]], repeats: [[HZ('„Klopf klopf klopf! Darf ich? Nein? Du? Gut! Dann du! Aber BALD!“', 'froh')]] };
   if (room === 'tasche') return { id: 'hz3.tasche', scenes: [[HZ('„Ich hab an dem Rad gedreht! Und er hat gesagt, das DARF man!“', 'froh'), H1('„Seitdem ist HATZZ sehr still. Das macht mir ein bisschen Sorgen.“', 'skeptisch'), HZ('„Ich GENIESSE es!“', 'froh')]], repeats: [[HZ('„Grün! Dunkelgrün! Hellgrün! Und GRÜN! Das sind schon vier!“', 'froh')]] };
   if (room === 'gruft') return { id: 'hz3.gruft', scenes: [[HZ('„Pass auf! Ich sag jetzt ganz leise … gruft.“'), N('Der Donner macht ganz leise „bumm“.'), HZ('„Er kann auch LEISE!“', 'froh'), H1('„Bitte sag ihm nicht, dass er das üben soll.“')]], repeats: [[HZ('„G! R! U! F! … Ich sag’s nicht. Ich sag’s nicht. Ich hab’s nicht gesagt.“', 'froh')]] };
   if (room === 'spielhalle') return { id: 'hz3.halle', scenes: [[HZ('„Beim WELS 2 muss man gar nichts machen! Man guckt zu, wie der Wels schwimmt! Ich hab acht Millionen Punkte!“', 'froh'), ME('„Wofür denn?“'), HZ('„Fürs GUCKEN!“', 'froh')]], repeats: [[HZ('„Platz sechs! Von allen, die jemals hier waren! Also von ZWEI!“', 'froh')]] };
   if (room === 'kulisse') return { id: 'hz3.kulisse', scenes: [[HZ('„Ich weiß, welches Verb noch fehlt! KUSCHELE!“', 'froh'), H1('„Womit denn?“'), HZ('„Mit dem FASS!“', 'froh')]], repeats: [[HZ('„BENUTZE ALLES MIT ALLEM! Das ist meine Strategie!“', 'froh')]] };
   if (room === 'mikro') return { id: 'hz3.mikro', scenes: [[HZ('„JA! NEIN! LINKS! FERTIG! NOCH MAL!“', 'froh'), H1('„HATZZ hat gerade noch gar nicht angefangen.“'), HZ('„Ich hab mich WARM gemacht!“', 'froh')]], repeats: [[HZ('„LOS! Da steht LOS drauf! Das ist der beste Knopf, den es GIBT!“', 'froh')]] };
+  if (passwortDone(s))
+    return {
+      id: 'hz3.duo',
+      scenes: [
+        [
+          HZ('„Ich bin SCHIEDSRICHTER! Und es steht UNENTSCHIEDEN! Für BEIDE!“', 'froh'),
+          H1('„Bei diesem Spiel steht es immer unentschieden, HATZZ. Die beiden spielen zusammen.“'),
+          HZ('„Dann ist es das GERECHTESTE Spiel der Welt! Ich muss gar nicht PFEIFEN!“', 'froh'),
+        ],
+      ],
+      repeats: [[HZ('„WEITERSPIELEN! Der Schiedsrichter sagt: WEITERSPIELEN!“', 'froh')]],
+    };
   if (enthuellt(s)) return { id: 'hz3.heft', scenes: [[HZ('„Vielleicht heißt das Passwort PASSWORT!“', 'froh'), H1('„So viele Kästchen sind da gar nicht.“'), HZ('„Dann heißt es PASSW!“', 'froh')]], repeats: [[HZ('„Ich hab schon mal geraten! KKKKK! War falsch! Aber es hat sich RICHTIG angefühlt!“', 'froh')]] };
   if (fuenfOffen(s)) return { id: 'hz3.hub3', scenes: [[HZ('„Er war gar nicht böse, dass ich unter dem Tuch war.“'), ME('„Dachtest du das?“'), HZ('„Ich denk das immer erst hinterher. Aber dann denk ich’s SEHR.“', 'traurig'), H1('„Ich glaube, er war froh, HATZZ. Manchmal muss jemand kurz drunter gucken.“', 'froh')]], repeats: [[HZ('„Raum FÜNF! Da SCHEPPERT es! Ich mag Scheppern!“', 'froh')]] };
   if (vierOffen(s)) return { id: 'hz3.hub2', scenes: [[HZ('„Ich hab auf der Tafel nachgeguckt! Links steht ‚Blumen gießen‘ und ‚Staub‘! Und rechts steh ICH! Unterstrichen!“', 'froh'), H1('„Rechts stehen die Dinge, die er nicht ändern kann.“'), HZ('„Ja! Ich bin UNVERÄNDERLICH!“', 'froh')]], repeats: [[HZ('„Neonlicht oder Sägespäne? Neonlicht oder Sägespäne? BEIDES!“', 'froh')]] };

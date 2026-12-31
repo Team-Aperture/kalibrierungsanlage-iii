@@ -28,6 +28,23 @@ export function sprite(b: Buf, rows: readonly string[], x: number, y: number, o:
 export const spriteC = (b: Buf, rows: readonly string[], cx: number, cy: number, o: Parameters<typeof sprite>[4] = {}): void =>
   sprite(b, rows, Math.round(cx - (rows[0].length * (o.k ?? 1)) / 2), Math.round(cy - (rows.length * (o.k ?? 1)) / 2), o);
 
+/**
+ * Keeps what a help text said for one position. The panel asks for every open help text again with each
+ * update, also after a step that was refused: a text that needs a search is worked out once and then kept.
+ */
+export function once(key: () => string, text: () => string): () => string {
+  let at: string | null = null;
+  let was = '';
+  return () => {
+    const k = key();
+    if (k !== at) {
+      at = k;
+      was = text();
+    }
+    return was;
+  };
+}
+
 /** N3-CR0W, eleven pixels high, and the test person in the hood. */
 export const CROW = ['...KKK...', '..KKKKK..', '..KKmKKaa', '..KKKKKo.', '...KKK...', '..sKKKs..', '.ssKKKss.', '.sKKKKKs.', '.sKrKrKs.', '..KrKrK..', '...o.o...'];
 export const HOOD = ['...BBB...', '..BBBBB..', '.BBkkkBB.', '.BkkkkkB.', '.BBkkkBB.', '..BBBBB..', '.oBBBBBo.', '.oBBaBBo.', '..BBBBB..', '..bb.bb..', '..bb.bb..'];

@@ -7,7 +7,7 @@ import { SE, kachel, type Box3 } from '../../../content/rooms/k4.layout';
 import { fbm, hash2 } from '../../../core/rng';
 import { Pix } from '../../../film/raster';
 import { punkte } from '../../fotos';
-import { text5 } from '../../fotos/schrift';
+import { text5, wandY } from '../../fotos/schrift';
 import { buildShell, lamp, lighting, sign, spot, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
@@ -15,7 +15,7 @@ import { C } from '../../palette';
 import { bevel, darkPaint, hazard, steel } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
 import { buildHaufen } from './rueckgang';
-import { leuchte, male, schildFlaeche, textkasten, trittleiter } from './teile';
+import { leuchte, male, schildFlaeche, textkasten, trittleiter, wandtext } from './teile';
 
 const { L, W, H, ding } = SE;
 const common = [
@@ -54,7 +54,11 @@ const wandTafel = (f: Parameters<Shader>[0], a: number, z: number): void => {
 const kopfzeile = (() => {
   const p = new Pix(L, 14, C.VOID);
   p.rect(0, 13, L, 1, C.S5);
-  p.text('KAPITEL 01 //', 8, 5, C.S7).text('WARTUNGSSEKTOR', 64, 5, C.WHITE).text('[ MENÜ ]', L - 42, 5, C.S7);
+  // On the back wall: every letter set against the wall's slope, so that the S stays an S.
+  const wand = wandY(0, 0, H);
+  wandtext(p, 'KAPITEL 01 //', 8, 5, C.S7, 1, wand);
+  wandtext(p, 'WARTUNGSSEKTOR', 64, 5, C.WHITE, 1, wand);
+  wandtext(p, '[ MENÜ ]', L - 42, 5, C.S7, 1, wand);
   return p;
 })();
 const backShader: Shader = (f) => {
@@ -110,8 +114,10 @@ const kasten = (() => {
   // The speaker nobody ever saw: a small grille.
   p.rect(10, 9, 26, 28, C.S6).rect(9, 11, 28, 24, C.S6).rect(10, 10, 26, 26, C.S10).rect(12, 12, 22, 22, C.S3);
   for (let i = 0; i < 5; i++) p.rect(15, 15 + i * 4, 16, 2, C.S8);
-  text5(p, '*KLONK*', 56, 8, C.WHITE);
-  text5(p, 'Es klang, als hätte etwas aufgehört, sich zu bewegen.', 56, 22, C.S10);
+  // The front of the box under the room's edge: see `textkasten` for where it stands.
+  const wand = wandY(W + 7, -8, -4);
+  text5(p, '*KLONK*', 56, 8, C.WHITE, wand);
+  text5(p, 'Es klang, als hätte etwas aufgehört, sich zu bewegen.', 56, 22, C.S10, wand);
   // The little arrow in the corner.
   p.rect(w - 18, 34, 7, 1, C.CYAN).rect(w - 17, 35, 5, 1, C.CYAN).rect(w - 16, 36, 3, 1, C.CYAN).rect(w - 15, 37, 1, 1, C.CYAN);
   return p;

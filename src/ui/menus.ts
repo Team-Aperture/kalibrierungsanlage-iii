@@ -15,6 +15,10 @@ export interface MainMenuOpts {
   chapterLine?: string;
   /** Says something else than „Fortsetzen“ on the first button: the current chapter is finished, and this leads on. */
   continueLabel?: string;
+  /** A sentence that explains why the title screen is there (another window has played on). */
+  notice?: string;
+  /** The browser keeps nothing: the usual promise under the buttons would be wrong. */
+  unsaved?: boolean;
   /** Chapter 0 finished (the stored signal shows up in the system texts). */
   signal?: boolean;
   /** Offer the chapter select. */
@@ -98,7 +102,8 @@ export function mainMenu(o: MainMenuOpts): Modal {
     { class: 'title-main', role: 'dialog', 'aria-label': 'Hauptmenü' },
     hero,
     buttons,
-    h('div', { class: 'foot', text: 'Spielstand und Einstellungen bleiben in diesem Browser gespeichert.' }),
+    ...(o.notice ? [h('div', { class: 'title-notice', role: 'status', text: o.notice })] : []),
+    h('div', { class: 'foot', text: o.unsaved ? 'Dieser Browser speichert gerade nichts: Spielstand und Einstellungen gehen beim Schließen verloren.' : 'Spielstand und Einstellungen bleiben in diesem Browser gespeichert.' }),
   );
   const el = h('div', { class: 'overlay title-screen', id: 'main-menu' }, sys, main, idle, studio);
 
@@ -170,7 +175,7 @@ export function pauseMenu(o: PauseOpts): Modal {
     { class: 'panel', role: 'dialog', 'aria-label': 'Pause' },
     h('div', { class: 'label-row' }, emblemMark('badge', { scale: 2, cls: 'label-badge', animate: false }), h('span', { class: 'accent', text: 'PAUSE' }), h('span', { text: o.room })),
     o.goal ? h('div', { class: 'goal' }, h('b', { text: 'ALS NÄCHSTES' }), h('span', { text: o.goal })) : null,
-    h('div', { class: 'button-col' }, resume, button('Inventar', o.onInventory, { key: 'I' }), button('Einstellungen', o.onSettings), button('Speichern & Hauptmenü', o.onMenu)),
+    h('div', { class: 'button-col' }, resume, button('Inventar', o.onInventory), button('Einstellungen', o.onSettings), button('Speichern & Hauptmenü', o.onMenu)),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'STEUERUNG' }), h('p', { text: 'Gehen: WASD / Pfeiltasten, Klicken oder Tippen · Benutzen: E, Klick, Tippen · Untersuchen: Q, Rechtsklick, lange drücken · Inventar: I · Objekte hervorheben: Tab' })),
   );
   return { el: h('div', { class: 'overlay', id: 'pause-menu' }, panel), closable: true };

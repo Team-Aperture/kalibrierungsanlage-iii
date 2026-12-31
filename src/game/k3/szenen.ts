@@ -60,7 +60,8 @@ export async function treffen(c: ScriptCtx): Promise<void> {
       CR('„Krähe.“', 'trocken'),
       HZ('„Was ist denn da der Unterschied?“'),
       CR('„Raben sind groß, wohnen im Gebirge und kommen in Gedichten vor. Krähen sind etwas kleiner und kommen zurecht.“'),
-      H1('„Entschuldigung, wir haben uns gar nicht vorgestellt. Ich bin H1, das ist HATZZ, und das ist die TESTPERSON. Wir wollten fragen, ob jemand mitkommen möchte. Wir wissen nur noch nicht, wohin.“'),
+      H1('„Entschuldigung, wir haben uns gar nicht vorgestellt. Ich bin H1, das ist HATZZ, und das ist die TESTPERSON.“'),
+      H1('„Wir wollten fragen, ob jemand mitkommen möchte. Wir wissen nur noch nicht, wohin.“'),
     );
     void c.act('crow', 'verbeugen');
     await c.say(
@@ -86,7 +87,8 @@ export async function treffen(c: ScriptCtx): Promise<void> {
       CR('„Seit gestern Abend kommt darauf etwas an. Zweimal, Pause, dreimal, Pause, einmal. Dabei wird jedes Mal die halbe Halle hell. Und offenbar auch das halbe Tal.“'),
       ...(s.flag('k3.klopf.muster') ? [CR('„Und heute Vormittag klopft es dann in genau demselben Takt an meiner Tür. Mir ist die Tasse aus der Hand gefallen.“'), ME('„Entschuldigung.“'), CR('„Nicht doch. Es war ein schöner Schreck. Man hat so wenige.“', 'freude')] : []),
       H1('„Und du hast das nicht geschickt?“', 'skeptisch'),
-      CR('„Nein. Ich habe es für einen Schummelcode gehalten. Ich habe ihn die ganze Nacht in alles eingegeben, was hier Knöpfe hat. Bei einem Spiel hatte ich danach dreißig Leben. Das kann aber auch Zufall gewesen sein.“'),
+      CR('„Nein. Ich habe es für einen Schummelcode gehalten. Ich habe ihn die ganze Nacht in alles eingegeben, was hier Knöpfe hat.“'),
+      CR('„Bei einem Spiel hatte ich danach dreißig Leben. Das kann aber auch Zufall gewesen sein.“'),
       ME('„Es ist kein Code. Es ist Kanal 0. Bei mir kam es aus dem Küchenradio. Da war der Stecker auch nicht drin.“'),
       CR('„Kanal 0.“', 'ernst'),
       CR('„Dieses Gerät fängt bei Kanal 1 an. Ich habe nachgezählt.“', 'staunen'),
@@ -143,7 +145,8 @@ export async function treffen(c: ScriptCtx): Promise<void> {
         CR('„Doch, das war eine Antwort. Sie gehört bloß zu einer anderen Frage. Auf deine möchte ich heute nicht antworten.“', 'zu'),
       );
     await c.say(
-      CR('„Dann hört zu. Die Räume 1 und 2 sind offen. Mehr Strom gibt es gerade nicht. Aber jedes Spiel, das wieder läuft, speist die Halle mit. Wenn zwei wach sind, reicht es für die nächsten Türen.“'),
+      CR('„Dann hört zu. Die Räume 1 und 2 sind offen. Mehr Strom gibt es gerade nicht.“'),
+      CR('„Aber jedes Spiel, das wieder läuft, speist die Halle mit. Wenn zwei wach sind, reicht es für die nächsten Türen.“'),
       CR('„Und für jedes gerettete Spiel gibt es eine Spielmarke. Das ist nicht nötig. Aber es gehört sich.“'),
       CR('„Ich komme mit und erkläre alles. Aber ich komme als Archivar mit. Das heißt: Ich fasse nichts an, was Punkte gibt.“'),
       HZ('„Und wir kommen auch mit! Wir sind WEGBEGLEITUNG! Das steht auf einem SCHILD!“', 'froh'),
@@ -240,9 +243,11 @@ export async function zweiSzene(c: ScriptCtx): Promise<void> {
       HZ('„ICH STEHE AUF DER TAFEL!“', 'froh'),
       CR('„Und das hier ist die Seite des Tages.“'),
     );
-    void c.act('crow', 'vorlesen');
+    // He reads with the book in his wing for as long as the sentence lasts, and puts it away after it.
+    void c.act('crow', 'vorlesen', true);
+    await c.say(CR('„‚Wer durch die Tür kommt, kannst du dir nicht aussuchen. Ob du einen Stuhl anbietest, schon.‘“', 'ernst'));
+    void c.act('crow', 'idle');
     await c.say(
-      CR('„‚Wer durch die Tür kommt, kannst du dir nicht aussuchen. Ob du einen Stuhl anbietest, schon.‘“', 'ernst'),
       N('Alle gucken sich in der Halle um. Es gibt genau einen Sessel.'),
       CR('„Daran hätte ich früher denken können.“', 'staunen'),
       RM('„Ich steh gern! Wirklich! Sitzen ist bei mir gar nicht vorgesehen!“', 'happy'),
@@ -455,7 +460,7 @@ export async function tuchSzene(c: ScriptCtx): Promise<void> {
     await c.wait(rm ? 200 : 700);
     c.setFlag('k3.tuch');
     c.sfx('coin');
-    if (!rm) c.scene.cameras.main.flash(160, 90, 20, 24);
+    if (!rm && c.settings.flicker) c.scene.cameras.main.flash(160, 90, 20, 24);
     await c.wait(rm ? 200 : 700);
     await c.say(
       N('Das Tuch rutscht herunter. Darunter steht ein Automat, doppelt so breit wie alle anderen, knallrot, mit zwei Knüppeln und zweimal drei Knöpfen. Man könnte sich darin spiegeln.'),
@@ -506,7 +511,8 @@ export async function passwortEnde(c: ScriptCtx): Promise<void> {
     c.refresh();
     await c.say(
       SYS('PASSWORT RICHTIG. WILLKOMMEN ZURÜCK, SPIELER 2.', 'ZU ZWEIT'),
-      N('Auf dem Bildschirm steht eine kleine Krähe in einer Tür. Genau da, wo sie vor sehr langer Zeit stehen geblieben ist. Sie hat acht Federn und ein halbes Herz, und sie wippt mit dem Fuß.'),
+      // The saved game the notebook has just asked for (last page of puzzles/k3/passwort.ts): one heart, five feathers.
+      N('Auf dem Bildschirm steht eine kleine Krähe in einer Tür. Genau da, wo sie vor sehr langer Zeit stehen geblieben ist. Sie hat fünf Federn und ein einziges Herz, und sie wippt mit dem Fuß.'),
       CR('„Da bin ich ja.“', 'staunen'),
       N('Er stellt sich rechts hin, ohne darüber nachzudenken.'),
       CR('„Ich war immer rechts.“'),
@@ -633,9 +639,11 @@ export async function danach(c: ScriptCtx): Promise<void> {
       HZ('„Da steht noch was drunter.“'),
       SYS('NOCH EINE RUNDE?  JA / JA', 'ZU ZWEIT'),
     );
-    void c.act('crow', 'jubel');
+    // He laughs for as long as the laugh is told, and is done with it when he speaks.
+    void c.act('crow', 'jubel', true);
+    await c.say(N('Und da macht N3-CR0W etwas, das in dieser Halle schon sehr lange niemand mehr gehört hat. Er lacht. Es klingt wie ein altes Modem, das eine gute Nachricht bekommt.'));
+    void c.act('crow', 'idle');
     await c.say(
-      N('Und da macht N3-CR0W etwas, das in dieser Halle schon sehr lange niemand mehr gehört hat. Er lacht. Es klingt wie ein altes Modem, das eine gute Nachricht bekommt.'),
       CR('„Es ist vorbei. Und es ist überhaupt nicht weg!“', 'staunen'),
       ME('„Dachtest du denn, es wäre dann weg?“'),
       CR('„Vorbei und weg. Ich habe beides immer in dieselbe Spalte geschrieben. Dabei sind das zwei ganz verschiedene Wörter.“', 'freude'),
@@ -688,7 +696,7 @@ export async function danach(c: ScriptCtx): Promise<void> {
     );
     c.setFlag('k3.danach');
     c.sfx('signal', { volume: 0.6 });
-    c.scene.setPropBase('tv', ARK.tv1);
+    c.scene.setPropBase('fernseher', ARK.tv1);
     if (!rm && c.settings.flicker) c.scene.cameras.main.flash(220, 120, 130, 140);
     for (const id of ['h1', 'hatzz', 'crow', 'gun', 'zottl', 'r3mi', 'vtgm']) c.look(id, TV_AT);
     c.scene.player.faceTowards(TV_AT.x, TV_AT.y);
@@ -778,14 +786,16 @@ export async function antworten(c: ScriptCtx): Promise<void> {
         );
       await c.say(N('Du legst den Finger auf SENDEN.'));
       const beat = [330, 900, 300, 300, 900, ...(pick === 'gleich' ? [500] : [700, 500])];
+      // The screen blinks the beat back, but not for whoever has switched blinking off: then the sound carries it alone.
+      const calm = rm || !c.settings.flicker;
       for (const g of beat) {
         c.sfx('signal', { volume: 0.28, rate: 1.5 });
-        c.scene.setPropBase('tv', ARK.tv1);
+        c.scene.setPropBase('fernseher', ARK.tv1);
         await c.wait(rm ? Math.min(g, 260) : g * 0.6);
-        c.scene.setPropBase('tv', ARK.tv0);
+        if (!calm) c.scene.setPropBase('fernseher', ARK.tv0);
         await c.wait(rm ? 60 : g * 0.4);
       }
-      c.scene.setPropBase('tv', ARK.tv2);
+      c.scene.setPropBase('fernseher', ARK.tv2);
       c.sfx('relay', { volume: 0.5 });
       await c.wait(rm ? 400 : 1500);
       await c.say(
@@ -802,7 +812,7 @@ export async function antworten(c: ScriptCtx): Promise<void> {
       );
       await c.wait(rm ? 500 : 2200);
       c.sfx('blip', { rate: 0.8 });
-      c.scene.setPropBase('tv', ARK.tv3);
+      c.scene.setPropBase('fernseher', ARK.tv3);
       if (!rm && c.settings.flicker) c.scene.cameras.main.flash(260, 30, 120, 90);
       c.setFlag('k3.gesendet');
       await c.wait(rm ? 300 : 1200);

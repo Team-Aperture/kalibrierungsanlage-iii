@@ -66,6 +66,10 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
   let running = false;
   let failed: number | null = null;
   let timer = 0;
+  // Timers that call back into the game. The board can be torn down under them (leaving to the main menu
+  // closes every window at once): none of them may then fire into a world that is gone.
+  const pending: number[] = [];
+  const later = (fn: () => void, ms: number) => void pending.push(window.setTimeout(fn, ms));
 
   const left = (h: Head) => 2 - slots.filter((x) => x === h).length - (held === h ? 1 : 0);
 
@@ -232,7 +236,7 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
       note = ['Alle sechs gefunden! R-3MI und V-TGM erkennen zusammen jeden Vogel. Der Test ist fair.', 'ok'];
       o.sfx('solved');
       panel.update();
-      window.setTimeout(() => o.onFair(slots as Head[]), o.reducedMotion ? 900 : 1700);
+      later(() => o.onFair(slots as Head[]), o.reducedMotion ? 900 : 1700);
       return;
     }
     const i = ORDER[drawn];
@@ -327,5 +331,11 @@ export function werkbankPanel(o: BenchOpts): PixelPanel {
     finishing: () => fair,
     reducedMotion: o.reducedMotion,
   });
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    window.clearTimeout(timer);
+    pending.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

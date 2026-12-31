@@ -77,7 +77,8 @@ const leftShader: Shader = (f) => {
   const u = f.u - (W - 78);
   if (u > 0 && u < 40 && f.z > 40 && f.z < 78) {
     male(f, u < 1 || u > 39 || f.z < 41 || f.z > 77 ? C.S6 : C.WHITE);
-    if (sign(f, 'BALD', W - 78 + 4, 73, 0.2, M.STEEL_FLAT) || sign(f, 'OFFEN!', W - 78 + 4, 63, 1.1, M.RED_FLAT) || sign(f, 'LÄCHELN!', W - 78 + 4, 53, 0.2, M.STEEL_FLAT)) return true;
+    // The red is a dark one: at noon the sun through the glass door bleached a brighter one into the paper.
+    if (sign(f, 'BALD', W - 78 + 4, 73, 0.2, M.STEEL_FLAT) || sign(f, 'OFFEN!', W - 78 + 4, 63, 0.55, M.RED_FLAT) || sign(f, 'LÄCHELN!', W - 78 + 4, 53, 0.2, M.STEEL_FLAT)) return true;
   }
   return true;
 };
@@ -284,7 +285,8 @@ export function buildVorhang(): Surface {
 
 /** The finale: the flats have been turned round, and what was under the cloths stands in front of them. */
 export const AUSST: ReadonlyArray<{ id: 'ordner' | 'schild' | 'karten' | 'heft' | 'griff' | 'karton'; box: Box3 }> = [
-  { id: 'heft', box: [52, 66, 0, 66, 80, 22] },
+  // Left of the floor lamp, not around it (the lamp stands at x 60).
+  { id: 'heft', box: [34, 66, 0, 48, 80, 22] },
   { id: 'schild', box: [90, 66, 0, 104, 80, 22] },
   { id: 'karten', box: [128, 66, 0, 142, 80, 22] },
   { id: 'ordner', box: [200, 66, 0, 214, 80, 22] },

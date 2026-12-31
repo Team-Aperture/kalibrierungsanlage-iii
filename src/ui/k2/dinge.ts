@@ -7,6 +7,8 @@ import { disc } from './draw';
 export const DINGE = ['Glühbirne', 'Regenschirm', 'Gießkanne', 'Gummistiefel', 'Teekessel', 'Taucherhelm', 'Bowlingkugel'];
 /** With article, as object of a sentence. */
 export const DING_DEN = ['die Glühbirne', 'den Regenschirm', 'die Gießkanne', 'den Gummistiefel', 'den Teekessel', 'den Taucherhelm', 'die Bowlingkugel'];
+/** With article, at the beginning of a sentence. */
+export const DING_DER = ['Die Glühbirne', 'Der Regenschirm', 'Die Gießkanne', 'Der Gummistiefel', 'Der Teekessel', 'Der Taucherhelm', 'Die Bowlingkugel'];
 
 type Art = { rows: string[]; map: Record<string, number> };
 

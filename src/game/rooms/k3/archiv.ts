@@ -132,11 +132,14 @@ async function briefe(c: ScriptCtx): Promise<void> {
   );
   if (!c.state.flag('k3.briefe')) {
     c.setFlag('k3.briefe');
+    // From the evening on he has answered: with one card and one cross.
+    const sent = c.state.flag('k3.post');
     await c.say(
       ME('„Du hast sie alle aufgehoben.“'),
       CR('„Selbstverständlich. Sie sind sehr gut geschrieben.“', 'trocken'),
-      ME('„Und du hast kein einziges Mal geantwortet?“'),
+      ME(sent ? '„Und du hast elf Jahre lang kein einziges Mal geantwortet?“' : '„Und du hast kein einziges Mal geantwortet?“'),
       CR('„Ich habe jedes Mal angefangen. Aber dann hätte ich ja auch einen Schluss schreiben müssen.“', 'zu'),
+      ...(sent ? [CR('„Heute Abend hat ein Kreuz gereicht.“', 'freude')] : []),
     );
   }
 }
@@ -146,6 +149,8 @@ const props: PropDef[] = [
     id: 'zuzweit',
     box: box(DUO_BOX),
     texture: (s) => (!enthuellt(s) ? ARK.cloth : passwortDone(s) ? ARK.duoOn : ARK.duoOff),
+    // High enough to hide a whole figure: whoever walks behind it shows through as an outline.
+    tall: true,
     interact: {
       name: '',
       points: [
@@ -171,7 +176,7 @@ const props: PropDef[] = [
         if (s.flag('k3.danach') && !vorbei(s))
           return [
             { id: 'use', label: 'Genau hinsehen', primary: true, run: gesendet(s) ? schluss : antworten },
-            say_(gesendet(s) ? 'Der alte Fernseher. Auf dem Bildschirm steht etwas, das eben noch nicht da war.' : 'Der alte Fernseher. Er rauscht nicht mehr. Stattdessen blinkt er, immer im selben Takt, und der Stecker liegt daneben auf dem Boden.'),
+            say_(gesendet(s) ? 'Der alte Fernseher. Auf dem Bildschirm steht etwas, das eben noch nicht da war.' : 'Der alte Fernseher. Er rauscht, und mitten im Rauschen blinkt es, immer im selben Takt. Der Stecker liegt daneben auf dem Boden.'),
           ];
         if (vorbei(s))
           return [
@@ -206,7 +211,8 @@ const props: PropDef[] = [
       verbs: () => [
         look(async (c) =>
           c.say(
-            N('Die Bücher und die Spiele liegen im selben Stapel. „Gelassenheit für jeden Tag“, „Panzerknacken 3“, „Von der Kürze des Lebens“, „Die schönsten Schummelcodes“, „Über die Ruhe“, „Noch mehr Schummelcodes“.'),
+            N('Die Bücher und die Spiele liegen im selben Stapel. „Gelassenheit für jeden Tag“, „Panzerknacken 3“, „Von der Kürze des Lebens“.'),
+            N('Darunter: „Die schönsten Schummelcodes“, „Über die Ruhe“ und „Noch mehr Schummelcodes“.'),
             H1('„Das ist nicht alphabetisch.“', 'skeptisch'),
             CR('„Das ist nach Stimmung sortiert. Von unten nach oben wird es zuversichtlicher.“', 'trocken'),
           ),
@@ -219,6 +225,7 @@ const props: PropDef[] = [
     id: 'regal',
     box: box(ASHELF_BOX),
     texture: () => ARK.shelf,
+    tall: true,
     interact: {
       name: 'Regal mit Spielen',
       points: [{ x: 74, y: 208 }, { x: 52, y: 208 }, { x: 96, y: 208 }, { x: 128, y: 222 }],
@@ -272,7 +279,9 @@ const props: PropDef[] = [
       verbs: ({ state: s }) => [
         look(async (c) => {
           await c.say('Ein Messingrohr kommt aus der Decke und endet in einem Kasten mit Klappe. Hier ist jahrelang alles angekommen, was das Haupthaus nicht mehr haben wollte.');
-          if (s.flag('k3.post')) await c.say('Auf dem Stapel darunter liegt jetzt obenauf eine Karteikarte. Nein: ein Abdruck davon. Das Original steckt in einer Kutte.');
+          // The card leaves in the evening and only comes back, answered, in the last scene.
+          if (vorbei(s) && s.flag('k3.post')) await c.say('Auf dem Stapel darunter liegt jetzt obenauf eine Karteikarte. Nein: ein Abdruck davon. Das Original steckt in einer Kutte.');
+          else if (s.flag('k3.post')) await c.say('Darunter liegt ein sehr ordentlicher Stapel Briefe. Es sind elf. Die Klappe ist noch warm: Heute Abend ist hier zum ersten Mal etwas in die andere Richtung gefahren.');
           else await c.say('Darunter liegt ein sehr ordentlicher Stapel Briefe. Es sind elf. Alle haben denselben Absender: ARCHIV, SEKTOR 8.');
         }, false),
         { id: 'use', label: 'Die Briefe lesen', primary: true, run: briefe },

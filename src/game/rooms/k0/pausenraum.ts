@@ -8,6 +8,7 @@ import { SR } from '../../../content/rooms/k0.layout';
 import {
   GEKNICKT_1,
   GEKNICKT_2,
+  KAFFEE_MIT_TASSE,
   LOB,
   LOB_FRAGE,
   MEHR_LOB,
@@ -30,7 +31,7 @@ import { C } from '../../../art/palette';
 import { FOTO_BOX, GATE_BOXES, NEBEN_SCREEN, pausenraumJobs, SR_LIGHTING, SRK, type KisteState } from '../../../art/rooms/k0/pausenraum';
 import type { GameState } from '../../../state/gameState';
 import { ECHTE } from '../../../state/k0';
-import { anzahlErledigt, erledigt, fotoDa, geknickt, getan, getauscht } from '../../k0/story';
+import { anzahlErledigt, erledigt, fotoDa, geknickt, getan, getauscht, szeneOffen } from '../../k0/story';
 import { openKnick } from '../../k0/panels';
 import { amBildschirm, einmal, erledige, foto, laufzettelLesen, listeLesen, sache, stempeln, tell } from '../../k0/szenen';
 import { talk, type Stage } from '../../k1/talk';
@@ -74,7 +75,8 @@ async function nachDemKnicken(c: ScriptCtx): Promise<void> {
     const lob = LOB.find((l) => l.id === pick) ?? LOB[0];
     c.sfx('paper', { volume: 0.7 });
     await c.say(...lob.lines);
-    c.setFlag(`k0.lob.${lob.id}`);
+    // There is one blank form: if the scene is told a second time (see onEnter), the last answer is the one that counts.
+    for (const l of LOB) c.setFlag(`k0.lob.${l.id}`, l.id === lob.id);
     await c.say(...GEKNICKT_2);
     c.sfx('ratchet', { volume: 0.4 });
     c.sfx('paper');
@@ -85,6 +87,8 @@ async function nachDemKnicken(c: ScriptCtx): Promise<void> {
     if (fotoDa(s)) await foto(c);
     await stempeln(c, 'beschwerden');
     await c.say(...ZUR_KISTE);
+    // Told to the end: from here on a reload has nothing to catch up on.
+    c.setFlag(szeneOffen('beschwerden'), false);
     await c.followPlayer(rm ? 200 : 800);
   });
 }
@@ -211,7 +215,8 @@ const props: PropDef[] = [
       name: 'Klemmbrett',
       points: [{ x: 57, y: 18 }],
       hotspot: { x: 62, y: 2, z: 26 },
-      aside: true,
+      // Last in the action bar only (the screen above it comes first there): a finger on the paper means the paper.
+      aside: 'bar',
       verbs: () => [
         {
           id: 'use',
@@ -250,7 +255,7 @@ const props: PropDef[] = [
       verbs: (ctx) => {
         if (erledigt(ctx.state, 'tasse')) return [tell(NACHHER.tasse)];
         if (!ctx.state.has('tasse')) return [tell(VORHER.tasse)];
-        return [{ id: 'use', label: 'Tasse darunterstellen', primary: true, run: einschenken }, tell(VORHER.tasse, false)];
+        return [{ id: 'use', label: 'Tasse darunterstellen', primary: true, run: einschenken }, tell(KAFFEE_MIT_TASSE, false)];
       },
       accepts: (s, item) => item === 'tasse' && !erledigt(s, 'tasse'),
       onItem: async (c, item) => {
@@ -318,6 +323,13 @@ const props: PropDef[] = [
       hotspot: { x: 104, y: 77, z: 34 },
       reach: 12,
       verbs: ({ state: s }) => (getauscht(s) ? [tell(KISTE_OFFEN)] : [{ id: 'use', label: geknickt(s) ? 'Ausweis abgeben' : 'Öffnen', primary: true, run: kiste }, tell(KISTE_ANSEHEN, false)]),
+      // The goal line asks for exactly this swap, so the badge from the bag does the same as the verb.
+      accepts: (s, item) => item === 'ausweis' && !getauscht(s),
+      onItem: async (c, item) => {
+        if (item !== 'ausweis' || getauscht(c.state)) return false;
+        await kiste(c);
+        return true;
+      },
     },
   },
   {
@@ -375,8 +387,9 @@ const props: PropDef[] = [
     },
   },
   { id: 'schein', box: box([SR.lamp.x - 1, SR.lamp.y - 1, 17, SR.lamp.x + 1, SR.lamp.y + 1, SR.lamp.z]), texture: null },
-  { id: 'gateA', box: box(GATE_BOXES.a), texture: () => SRK.gateA },
-  { id: 'gateB', box: box(GATE_BOXES.b), texture: () => SRK.gateB },
+  // The posts stand in front of everything: whoever stops behind one is still seen through it.
+  { id: 'gateA', box: box(GATE_BOXES.a), texture: () => SRK.gateA, tall: true },
+  { id: 'gateB', box: box(GATE_BOXES.b), texture: () => SRK.gateB, tall: true },
   { id: 'gateTop', box: box(GATE_BOXES.top), texture: () => SRK.gateTop },
 ];
 
@@ -464,9 +477,13 @@ export const pausenraum = k1Room({
   ambience: () => 'humLit',
   status: (s) => `SEKTOR 0 · PAUSENRAUM · ${geknickt(s) ? `ERLEDIGT: ${anzahlErledigt(s)} VON ${ECHTE.length}` : 'BESCHWERDEN: 112'}`,
   // While the two of them are haggling, even the lamp holds still: the gripper has to be seen.
-  lightingKey: (s, time, settings) => (griff || erledigt(s, 'lampe') || !settings.flicker || settings.reducedMotion || !lampeAus(time) ? 'an' : 'aus'),
+  // (After the signal the hall is dark, and so is this room: nobody walks from a dark hall into a lit break room.)
+  lightingKey: (s, time, settings) => (s.flag('signal.active') ? 'aus' : griff || erledigt(s, 'lampe') || !settings.flicker || settings.reducedMotion || !lampeAus(time) ? 'an' : 'aus'),
   onEnter: async (c) => {
     const s = c.state;
+    // The three forms are folded, but the game was closed (or left for the menu) before the scene about them was
+    // over: it is told again in full, with the praise the player gives and the second stamp.
+    if (s.flag(szeneOffen('beschwerden'))) return nachDemKnicken(c);
     if (s.flag('k0.raum')) return;
     const rm = c.settings.reducedMotion;
     await c.cutscene(async () => {

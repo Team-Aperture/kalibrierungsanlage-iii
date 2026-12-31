@@ -393,13 +393,24 @@ body.touch .btn .key {
   text-overflow: ellipsis;
 }
 
-/* On a narrow screen a notice may take two lines: its end is usually the part that says what to do. */
-@media (max-width: 560px) {
-  .toast {
-    white-space: normal;
-    text-align: center;
-    width: max-content;
-  }
+/* A notice may take two lines at any width: its end is usually the part that says what to do. */
+.toast {
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+}
+
+/* Why the title screen is suddenly there (another window has played on). */
+.title-notice {
+  max-width: min(92vw, 560px);
+  margin: 2px auto 0;
+  padding: 6px 12px;
+  border-left: 3px solid var(--amber);
+  background: rgba(8, 10, 16, 0.86);
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
 }
 
 .toast.show {
@@ -528,7 +539,7 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
   text-align: center;
 }
 
-.actions .name span {
+.actions .name > span {
   padding: 2px 8px 3px;
   background: rgba(8, 10, 16, 0.78);
 }
@@ -1991,6 +2002,63 @@ body.reduce-motion .ka-btn {
   }
 }
 
+/* The same for the nine verbs of the adventure and the button that carries one out: on a phone held sideways six
+   of them and that button used to lie below the fold, and scrolling there pushed the picture away. */
+@media (max-height: 500px) {
+  .puzzle.has-words:not(.stack) {
+    padding-bottom: 0;
+    grid-template-rows: auto 1fr 60px;
+    grid-template-areas: 'board head' 'board side' '. .';
+  }
+
+  .puzzle.has-words:not(.stack) .board-col {
+    display: contents;
+  }
+
+  .puzzle.has-words:not(.stack) .board-wrap {
+    grid-area: board;
+  }
+
+  .puzzle.has-words:not(.stack) .board-actions.words {
+    grid-area: 1 / 1 / -1 / -1;
+    place-self: end stretch;
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    width: auto;
+    padding: 8px 0;
+    background: linear-gradient(var(--bg-scroll), var(--bg-scroll)) var(--bg-scroll);
+    border-top: 1px solid var(--line);
+  }
+
+  .puzzle.has-words:not(.stack) .board-actions.words .btn {
+    min-height: 44px;
+    padding: 0 2px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  .puzzle.has-words:not(.stack) .board-actions [id='k1-act-tun'] {
+    grid-column: span 2;
+  }
+}
+
+/* Beside the text the board stays where it is while the text scrolls: on a laptop the newest hint used to push
+   the top of the board out of the window, so that hint and board could not be read together. */
+@media (min-height: 501px) {
+  .puzzle.k1:not(.stack):not(.dock) .board-col {
+    position: sticky;
+    top: 0;
+    align-self: start;
+  }
+}
+
 /* On phones the buttons come right after the readout, the reading matter below them. */
 .puzzle.stack .side .rules { order: 2; }
 .puzzle.k1.stack .side .button-row { margin-top: 0; }
@@ -2468,7 +2536,7 @@ body.reduce-motion .foto4 {
   cursor: pointer;
 }
 
-.k4-karte .ecke span {
+.k4-karte .ecke > span {
   border-bottom: 1px dotted currentColor;
 }
 
@@ -3004,6 +3072,8 @@ body.reduce-motion .k4-karte.gewendet .seite.hinten {
   box-decoration-break: clone;
 }
 
+/* A name (R-3MI, GUN1-BANDE) is one word, whatever its hyphen suggests to the line breaker: in film captions and
+   everywhere else text is written into the page (`setText` in dom.ts). */
 .nb {
   white-space: nowrap;
 }

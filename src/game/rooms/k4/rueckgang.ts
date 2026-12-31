@@ -3,15 +3,22 @@
  * pencil marks, and everything that was not supposed to be seen. All other places branch off here.
  */
 
-import { HAUFEN, LEHNT_BOX, RAD_BOX, RG_LIGHTING, RGK, RGK_LINTEL, RGK_POSTA, RGK_POSTB, rueckgangJobs, STAENDER_BOX, TISCH_BOX } from '../../../art/rooms/k4/rueckgang';
+import { FLUEGEL_BOX, HAUFEN, LEHNT_BOX, RAD_BOX, RG_LIGHTING, RGK, RGK_LINTEL, RGK_POSTA, RGK_POSTB, rueckgangJobs, STAENDER_BOX, TISCH_BOX } from '../../../art/rooms/k4/rueckgang';
 import { HZ, H1, L, ME, N, PR, R, RM } from '../../../content/k1/lines';
 import { blendeHinten, RG } from '../../../content/rooms/k4.layout';
 import type { GameState } from '../../../state/gameState';
 import { griffe, halbzeit, kennenlernen, vorZollstock, zollstock } from '../../k4/szenen';
 import type { PropDef, Verb } from '../types';
-import { alleDa, beides, besetzung, box, fotografiert, getroffen, hintenOffen, k1Room, look, rect, ringDone, stockDone, versteckt, zweiteHaelfte } from './common';
+import { alleDa, beides, besetzung, box, fotografiert, getroffen, geurteilt, hintenOffen, k1Room, look, rect, ringDone, stockDone, versteckt, zweiteHaelfte } from './common';
 
 const imTisch = (s: GameState): boolean => getroffen(s) && !stockDone(s);
+/** The four handles have been handed over: from then on the door stands open, with its wings swung back. */
+const tuerOffen = (s: GameState): boolean => s.flag('k4.griffe') || zweiteHaelfte(s);
+/** The coat stand moves to the stage. It is gone from here once the player has seen it there. */
+const staenderDa = (s: GameState): boolean => !s.flag('k4.buehne');
+/** A heap goes when its owner does: R-3MI's at half time, the box of GUN1-BANDE when everybody is on the stage. */
+const haufenWeg = (id: (typeof HAUFEN)[number]['id'], s: GameState): boolean => (id === 'ordner' ? zweiteHaelfte(s) : id === 'karton' ? alleDa(s) : false);
+const haufenDa = (s: GameState): number => HAUFEN.filter(({ id }) => !haufenWeg(id, s)).length;
 
 /** Rätsel 3 can be started at the table and with either of the two who are standing at it. */
 const falten = (s: GameState): Verb[] =>
@@ -19,21 +26,24 @@ const falten = (s: GameState): Verb[] =>
     ? [{ id: 'use', label: s.flag('k4.tuer') ? 'Den Zollstock zusammenfalten' : 'Was macht ihr da?', primary: true, run: async (c) => (c.state.flag('k4.tuer') ? zollstock(c) : vorZollstock(c)) }]
     : [];
 
-/** What is written on the backs. Two of them are covered by a heap; there one looks at the heap. */
-const rueck = (i: number, name: string, text: string): PropDef => {
+/**
+ * What is written on the backs. Two of them are covered by a heap; there one looks at the heap.
+ * After the verdict the flats stand the other way round (`vorn`): then the painted sides face this corridor.
+ */
+const rueck = (i: number, name: string, text: string, vorn = false): PropDef => {
   const b = blendeHinten(i);
   const x = (b.x0 + b.x1) / 2;
   return {
-    id: `rueck.${i}`,
+    id: `${vorn ? 'vorn' : 'rueck'}.${i}`,
     box: { x0: b.x0 + 2, y0: 6, z0: 8, x1: b.x1 - 2, y1: 9, z1: 60 },
     texture: null,
     embedded: true,
-    interact: { name, points: [{ x, y: 18 }, { x: b.x1, y: 18 }, { x, y: 42 }], hotspot: { x, y: 8, z: 46 }, reach: 13, verbs: () => [look(async (c) => c.say(text))] },
+    interact: { name, points: [{ x, y: 18 }, { x: b.x1, y: 18 }, { x, y: 42 }], hotspot: { x, y: 8, z: 46 }, reach: 13, enabled: (s) => geurteilt(s) === vorn, verbs: () => [look(async (c) => c.say(text))] },
   };
 };
 
 const haufen: PropDef[] = HAUFEN.map(({ id, box: b }, k): PropDef => {
-  const weg = (s: GameState): boolean => (id === 'ordner' ? zweiteHaelfte(s) : id === 'karton' ? alleDa(s) : false);
+  const weg = (s: GameState): boolean => haufenWeg(id, s);
   return {
     id: `haufen.${id}`,
     box: box(b),
@@ -69,7 +79,16 @@ const haufen: PropDef[] = HAUFEN.map(({ id, box: b }, k): PropDef => {
             );
           },
         },
-        look(async (c) => c.say(id === 'nichts' && state.flag('k4.nichts') ? 'Zwei Tücher, zwischen denen nichts ist.' : 'Ein Tuch mit einer Beule darunter. Von diesen Haufen gibt es drei. „Nichts“, haben alle gesagt. Alle gleichzeitig.'), false),
+        look(
+          async (c) =>
+            c.say(
+              id === 'nichts' && state.flag('k4.nichts')
+                ? 'Zwei Tücher, zwischen denen nichts ist.'
+                : // As many as are still lying here.
+                  `Ein Tuch mit einer Beule darunter. Von diesen Haufen gibt es ${['nur noch den einen', 'noch zwei', 'drei'][haufenDa(c.state) - 1]}. „Nichts“, haben alle gesagt. Alle gleichzeitig.`,
+            ),
+          false,
+        ),
       ],
     },
   };
@@ -80,6 +99,10 @@ const props: PropDef[] = [
   rueck(2, 'Rückseite des Fensters', 'FENSTER steht darauf, und darunter ist eine Strichliste: Regen zwei, Sonne vier. Offenbar wurde abgestimmt.'),
   rueck(4, 'Rückseite des Kamins', 'KAMIN. VORSICHT, HEISS. Darunter, kleiner: „Stimmt gar nicht. Aber man fühlt es.“'),
   rueck(5, 'Rückseite des Löwen', 'LÖWE. Hier klebt noch die Vorlage: ein Foto von L-UX, kurz nach dem Aufwachen. Darunter steht: „Er weiß es noch nicht.“'),
+  rueck(1, 'Gemalte Palme', 'Die gemalte Palme. Seit heute Abend zeigt die schöne Seite nach hinten, und der Topf lächelt den Gang an.', true),
+  rueck(2, 'Gemaltes Fenster', 'Das gemalte Fenster mit der gemalten Sonne. Jetzt ist hier hinten immer schönes Wetter.', true),
+  rueck(4, 'Gemalter Kamin', 'Der gemalte Kamin mit dem gemalten Feuer. Hier hinten ist es davon genauso warm wie vorn: gar nicht. Aber man fühlt es.', true),
+  rueck(5, 'Goldener Löwe', 'Der goldene Löwe. Jetzt guckt er in den Gang, und zwar immer noch so, als hätte ihm gerade jemand gesagt, dass er ein Löwe ist.', true),
   ...haufen,
   {
     id: 'tisch',
@@ -100,7 +123,7 @@ const props: PropDef[] = [
   {
     id: 'lehnt',
     box: box(LEHNT_BOX),
-    texture: (s) => RGK.lehnt(!zweiteHaelfte(s)),
+    texture: (s) => RGK.lehnt(!tuerOffen(s)),
     interact: {
       name: 'Tür ohne Wand',
       points: [{ x: 110, y: 118 }, { x: 110, y: 74 }, { x: 140, y: 100 }],
@@ -114,7 +137,8 @@ const props: PropDef[] = [
           primary: true,
           run: async (c) => {
             const vorn = c.scene.player.y > 97;
-            c.sfx('door', { volume: 0.5 });
+            // An open door makes no sound.
+            if (!tuerOffen(c.state)) c.sfx('door', { volume: 0.5 });
             await c.walkTo(110, vorn ? 74 : 118);
             c.face(vorn ? 'N' : 'S');
             await c.say(...(state.flag('k4.durch') ? ['Du gehst durch die Tür. Du bist wieder hier.'] : ['Du gehst durch die Tür und bist auf der anderen Seite. Die andere Seite ist hier.', 'Es ist vielleicht die erste Tür, bei der man auf beiden Seiten richtig ist.']));
@@ -124,7 +148,7 @@ const props: PropDef[] = [
         look(
           async (c) =>
             c.say(
-              ...(zweiteHaelfte(c.state)
+              ...(tuerOffen(c.state)
                 ? ['Die Tür steht offen und braucht keine Griffe mehr. HATZZ hat einen Zettel daran geklebt: „OFFEN! IMMER!“']
                 : ['Eine grüne Tür mit Rahmen, aber ohne Wand. Sie hat vier gelbe Griffe. An jedem hängt ein Zettel: AUF, AUF, ZU und ZU.']),
             ),
@@ -133,6 +157,7 @@ const props: PropDef[] = [
       ],
     },
   },
+  { id: 'lehnt.fluegel', box: box(FLUEGEL_BOX), texture: (s) => (tuerOffen(s) ? RGK.fluegel : null) },
   {
     id: 'rad',
     box: box(RAD_BOX),
@@ -161,13 +186,13 @@ const props: PropDef[] = [
   {
     id: 'staender',
     box: box(STAENDER_BOX),
-    texture: (s) => (zweiteHaelfte(s) ? null : RGK.staender),
+    texture: (s) => (staenderDa(s) ? RGK.staender : null),
     interact: {
       name: 'Garderobenständer',
       points: [{ x: 44, y: 108 }, { x: 28, y: 90 }],
       hotspot: { x: 25, y: 104, z: 44 },
       reach: 13,
-      enabled: (s) => getroffen(s) && !zweiteHaelfte(s),
+      enabled: (s) => getroffen(s) && staenderDa(s),
       verbs: () => [
         look(async (c) =>
           c.say('Ein Garderobenständer mit Hut und grünem Mantel. Wenn man nicht genau hinguckt, könnte er jemand sein.', ...(c.actor('r3mi') ? [RM('„Ich hab mich bei ihm entschuldigt! Er hat es gut aufgenommen!“', 'nervous')] : [])),
@@ -185,7 +210,14 @@ const props: PropDef[] = [
       points: [{ x: 12, y: 92 }],
       hotspot: { x: 0, y: 106, z: 58 },
       reach: 14,
-      verbs: () => [look(async (c) => c.say('BITTE HIER NICHTS ABSTELLEN. Darunter stehen zurzeit: ein Fahrrad, eine Tür, ein Tisch und drei Haufen Nichts.', 'Daran gehalten hat sich nur der Garderobenständer. Der wurde nämlich angelehnt.'))],
+      verbs: () => [
+        look(async (c) => {
+          const s = c.state;
+          // Only what is standing under it right now.
+          const dinge = [...(s.flag('k4.schluss') ? [] : ['ein Fahrrad']), 'eine Tür', 'ein Tisch', ['ein Haufen Nichts', 'zwei Haufen Nichts', 'drei Haufen Nichts'][haufenDa(s) - 1]];
+          await c.say(`BITTE HIER NICHTS ABSTELLEN. Darunter stehen zurzeit: ${dinge.slice(0, -1).join(', ')} und ${dinge[dinge.length - 1]}.`, ...(staenderDa(s) ? ['Daran gehalten hat sich nur der Garderobenständer. Der wurde nämlich angelehnt.'] : []));
+        }),
+      ],
     },
   },
   { id: 'postA', box: box(RGK_POSTA), texture: () => RGK.postA },
@@ -199,19 +231,22 @@ export const rueckgang = k1Room({
   L: RG.L,
   W: RG.W,
   bg: RGK.bg,
+  bgs: { gewendet: RGK.bgGewendet },
   lighting: RG_LIGHTING,
+  // The same lamps all day. Only the wall changes: after the verdict the flats stand the other way round.
+  lightingKey: (s) => (geurteilt(s) ? 'gewendet' : 'an'),
   jobs: rueckgangJobs,
   props,
   solids: (s) => [
     { x0: 34, y0: 0, x1: RG.tuer.x0 + 4, y1: 10 },
     { x0: RG.tuer.x1 - 4, y0: 0, x1: 302, y1: 10 },
-    ...HAUFEN.filter(({ id }) => !(id === 'ordner' ? zweiteHaelfte(s) : id === 'karton' && alleDa(s))).map(({ box: b }) => rect(b)),
+    ...HAUFEN.filter(({ id }) => !haufenWeg(id, s)).map(({ box: b }) => rect(b)),
     { x0: 206, y0: 82, x1: 250, y1: 104 },
-    // The door without a wall: one walks through it, not through its frame.
-    { x0: 90, y0: 95, x1: 97, y1: 107 },
-    { x0: 123, y0: 95, x1: 130, y1: 107 },
+    // The door without a wall: one walks through it, not through its frame (nor through its open wings).
+    { x0: 90, y0: tuerOffen(s) ? FLUEGEL_BOX[1] : 95, x1: 97, y1: 107 },
+    { x0: 123, y0: tuerOffen(s) ? FLUEGEL_BOX[1] : 95, x1: 130, y1: 107 },
     ...(s.flag('k4.schluss') ? [] : [{ x0: 286, y0: 94, x1: 326, y1: 102 }]),
-    ...(zweiteHaelfte(s) ? [] : [{ x0: 19, y0: 99, x1: 29, y1: 109 }]),
+    ...(staenderDa(s) ? [{ x0: 19, y0: 99, x1: 29, y1: 109 }] : []),
     rect(RGK_POSTA),
     rect(RGK_POSTB),
   ],
@@ -245,7 +280,7 @@ export const rueckgang = k1Room({
       name: 'Dunkelkammer',
       box: [RG.dunkel.x0, -1, 0, RG.dunkel.x1, 1, RG.dunkel.h],
       hotspot: { x: 17, y: 0, z: 38 },
-      look: (s) => (fotografiert(s) ? 'Ein schwarzer Vorhang. Unten kommt ein Streifen rotes Licht heraus.' : 'Ein schwarzer Vorhang mit einem roten Streifen am unteren Rand. DUNKELKAMMER steht darüber. Zu entwickeln gibt es noch nichts.'),
+      look: (s) => (fotografiert(s) ? 'Ein schwarzer Vorhang. Unten kommt ein Streifen rotes Licht heraus.' : 'Ein schwarzer Vorhang mit einem roten Streifen am unteren Rand. Darüber leuchtet eine rote Lampe. Zu entwickeln gibt es noch nichts.'),
       closed: () => 'Im Augenblick gibt es noch kein Foto, das man entwickeln könnte.',
     },
     {

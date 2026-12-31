@@ -8,6 +8,7 @@
  * behind them while collision stays on the ground plane.
  */
 
+import { hexOf } from '../../art/palette';
 import Phaser from 'phaser';
 import type { CollisionWorld, Rect } from '../../core/collision';
 import { DepthSorter, updateBounds, type SortBox, type Sortable } from '../../core/depthSort';
@@ -504,15 +505,23 @@ export class WorldScene extends Phaser.Scene {
       // Whoever stands in a screen of four greens is made of four greens.
       ensureMonoSheet(this, 'player', st.monoFolk ?? st.mono);
       this.player.setLightLevel(MONO_LEVEL);
+      // „Sogar der Schatten ist grün“: the patch of shade under every figure takes the darkest of the four.
+      const dunkel = Phaser.Display.Color.HexStringToColor(hexOf(st.mono[0])).color;
+      this.player.shadow.setTintFill(dunkel);
       for (const { actor } of this.actors.values()) {
         ensureMonoSheet(this, `actor.${actor.kind}`, st.monoFolk ?? st.mono);
         actor.setLightLevel(MONO_LEVEL, st.monoFolk ?? st.mono);
+        actor.shadow.setTintFill(dunkel);
       }
       return;
     }
     const level = (x: number, y: number, z = 0) => Math.max(0, Math.min(5, Math.round((lightLevelAt(st, x, y, z + 18).level - 0.2) / 0.2)));
     this.player.setLightLevel(level(this.player.x, this.player.y));
-    for (const { actor } of this.actors.values()) actor.setLightLevel(level(actor.x, actor.y, actor.z));
+    if (this.player.shadow.isTinted) this.player.shadow.clearTint();
+    for (const { actor } of this.actors.values()) {
+      actor.setLightLevel(level(actor.x, actor.y, actor.z));
+      if (actor.shadow.isTinted) actor.shadow.clearTint();
+    }
   }
 
   // ---------------------------------------------------------------- props

@@ -46,7 +46,8 @@ function h1Stage(s: GameState): Stage {
         [H1('„HATZZ hat dem Bus gewinkt. Ohne Hände. Ich habe zugesehen und kann dir trotzdem nicht erklären, wie.“', 'froh')],
       ],
     };
-  if (upstairs(s))
+  // What belongs to the roof and to the platform is only said there: the lift still runs, and one can go down again.
+  if (upstairs(s) && s.room === 'dach')
     return {
       id: 'h1.dach',
       scenes: [
@@ -71,7 +72,7 @@ function h1Stage(s: GameState): Stage {
         ? [[H1('„Bleib ruhig noch ein bisschen. Vor uns hat hier oben noch nie jemand gesessen, ohne etwas zu suchen.“')]]
         : [[H1('„Wo die Dose steckt, sage ich nicht. Ich sage nur so viel: Wenn man ganz oben auf einem Dach steht und trotzdem warme Luft an den Füßen hat, ist man ziemlich nah dran.“')]],
     };
-  if (gathered(s))
+  if (gathered(s) && !upstairs(s) && s.room === 'lichthof')
     return {
       id: 'h1.buehne',
       scenes: [
@@ -81,7 +82,7 @@ function h1Stage(s: GameState): Stage {
           H1('„Siehst du.“'),
         ],
         [
-          H1('„Darf ich dich etwas bitten? Lass mich nicht mit GUN1-BANDE allein. Die beiden gucken mich an, als wäre ich das letzte Stück Kuchen.“'),
+          H1('„Darf ich dich etwas bitten? Lass mich nicht mit GUN1-BANDE allein. Die beiden gucken mich an, als wäre ich der letzte Zwieback in der Packung.“'),
           L('„Wir gucken nur!“'),
           R('„Wir gucken. Und wir haben einen Beutel dabei.“'),
           H1('„Das meine ich.“', 'erstaunt'),
@@ -89,6 +90,7 @@ function h1Stage(s: GameState): Stage {
       ],
       repeats: [[H1('„An der Lastenbühne steht MAX. 2 PERSONEN. Ich habe nachgezählt. Wir sind mehr.“')]],
     };
+  if (gathered(s) || upstairs(s)) return h1Back;
   if (s.room === 'lichthof') {
     if (doorOpen(s))
       return remiOut(s)
@@ -114,9 +116,9 @@ function h1Stage(s: GameState): Stage {
             H1('„Und weil dann immer noch ein Loch frei war, ist er zwischen den beiden letzten hin- und hergelaufen. So schnell er konnte. Die Tür hat es leider gemerkt.“'),
             HZ('„Das war das einzige Mal, dass ich ihn hab RENNEN sehen!“', 'froh'),
             ME('„Und wie seid ihr dann aufs Dach gekommen?“'),
-            H1('„Am letzten Abend kam ein Elektriker vorbei. Er musste oben etwas sehr Großes anschließen, und er hatte zwei Augen übrig.“'),
+            H1('„Am letzten Abend stand sie einfach offen. Daran hing ein Zettel: ‚Oben wird etwas sehr Großes angeschlossen. Die Tür drückt so lange alle vier Augen zu.‘“'),
             ME('„Etwas Großes?“'),
-            HZ('„Mehr hat er nicht verraten! Nur: ‚Das merkt ihr dann schon!‘“', 'froh'),
+            HZ('„Mehr stand nicht drauf! Nur noch: ‚Das merkt ihr dann schon!‘“', 'froh'),
           ],
         ],
         repeats: [
@@ -206,7 +208,8 @@ function h1Stage(s: GameState): Stage {
           ],
           repeats: [[H1('„Ich schließe auf, was immer du willst. Such dir nur vorher gut aus, was.“')]],
         };
-  if (s.room === 'werkstatt')
+  // Once the round door is open the plate has gone up the stairs with B-RADF1SH: nothing here to look small any more.
+  if (s.room === 'werkstatt' && !doorOpen(s))
     return {
       id: 'h1.werkstatt',
       scenes: [
@@ -231,6 +234,19 @@ const h1Way: Stage = {
     ],
   ],
   repeats: [[H1('„Prüfstrecke, Fundbüro, Lichthof. Drei Orte, dann das Dach. Ich habe mir eine Liste gemacht. Sie ist sehr kurz, und ich lese sie trotzdem gern.“', 'froh')]],
+};
+
+/** Everybody else is waiting at the platform or on the roof, and the three have gone off through the house once more. */
+const h1Back: Stage = {
+  id: 'h1.zurueck',
+  scenes: [
+    [
+      H1('„Oben warten jetzt alle auf uns. Ich habe trotzdem nichts dagegen, hier noch einmal nachzusehen. Ich sehe ohnehin alles zweimal nach.“'),
+      ME('„Und wenn es ihnen zu lange dauert?“'),
+      H1('„Dann zählt R-3MI durch, ob noch alle da sind, und kommt auf drei zu wenig. Das beschäftigt ihn eine ganze Weile.“', 'froh'),
+    ],
+  ],
+  repeats: [[H1('„Sieh dich ruhig um. Ich merke mir so lange, wo es wieder nach oben geht. Das ist in diesem Haus nicht selbstverständlich.“')]],
 };
 
 const H1_TOPICS: Topic[] = [
@@ -293,7 +309,8 @@ const H1_TOPICS: Topic[] = [
       const floors = [...new Set(left.map((m) => MANGEL_PLACE[m]))];
       return [
         H1(`„Bis jetzt: ${list(MAENGEL.filter((m) => s.k2.maengel.includes(m)).map((m) => MANGEL_NAME[m]))}.“`),
-        H1(left.length === 1 ? `„Es fehlt noch einer. Mein Gefühl sagt: ${floors[0]}.“` : `„Mein Gefühl sagt, dass es noch ${ZAHL[left.length]} sind. Und mein Gefühl zeigt auf: ${list(floors)}.“`),
+        // The places are written in the accusative: both sentences need them after „zeigt auf“.
+        H1(left.length === 1 ? `„Es fehlt noch einer. Mein Gefühl zeigt auf ${floors[0]}.“` : `„Mein Gefühl sagt, dass es noch ${ZAHL[left.length]} sind. Und mein Gefühl zeigt auf: ${list(floors)}.“`),
         HZ('„Und meins zeigt auf den Aufzug! Aber das macht es immer!“', 'froh'),
       ];
     },
@@ -337,7 +354,7 @@ function hatzzStage(s: GameState): Stage {
       ],
       repeats: [[HZ('„Wo gehen wir als Nächstes hin? Egal! Ich komm mit!“', 'froh')], [HZ('„Ich mach das Schild ab jetzt jeden Abend an! Und morgens mach ich es aus! Und mittags guck ich, ob es noch geht!“', 'froh')]],
     };
-  if (upstairs(s))
+  if (upstairs(s) && s.room === 'dach')
     return {
       id: 'hz.dach',
       scenes: [
@@ -352,7 +369,7 @@ function hatzzStage(s: GameState): Stage {
       ],
       repeats: signed(s) ? [[HZ('„Wir warten jetzt auf die Sonne! Ich kann sehr gut warten! Ist sie schon da? Und jetzt?“')]] : [[HZ('„Du bist noch ganz kalt! Also, bei der Dose! Dir selbst ist hoffentlich warm!“')]],
     };
-  if (gathered(s))
+  if (gathered(s) && !upstairs(s) && s.room === 'lichthof')
     return {
       id: 'hz.buehne',
       scenes: [
@@ -369,6 +386,7 @@ function hatzzStage(s: GameState): Stage {
       ],
       repeats: [[HZ('„R-3MI hat gesagt, er macht bei allem mit, was ich vorhabe! Bei allem! Ich hab noch gar nichts vor, aber gleich!“', 'froh')]],
     };
+  if (gathered(s) || upstairs(s)) return hzBack;
   if (s.room === 'lichthof') {
     if (doorOpen(s))
       return remiOut(s)
@@ -422,6 +440,7 @@ function hatzzStage(s: GameState): Stage {
             [
               HZ('„Wenn ich gegen eine Wand fahre, ist das nicht schlimm! Ich warte dann einfach, und H1 kann aufholen!“'),
               H1('„Dass du einmal freiwillig irgendwo wartest, hätte ich gern schriftlich.“', 'erstaunt'),
+              HZ('„Schreib es auf! Ich unterschreib sofort! Ich warte nur nicht so lange, bis du fertig bist!“', 'froh'),
             ],
           ],
           repeats: [[HZ('„Drück irgendwas! Irgendwas passiert immer! Das ist das Beste an Pulten!“', 'froh')]],
@@ -465,6 +484,18 @@ const hzWay: Stage = {
     ],
   ],
   repeats: [[HZ('„Aufzug oder Aufzug? Ich nehm Aufzug!“', 'froh')]],
+};
+
+const hzBack: Stage = {
+  id: 'hz.zurueck',
+  scenes: [
+    [
+      HZ('„Oben warten alle auf uns! Und wir sind einfach noch mal los! Das ist das Beste am Warten: wenn es die anderen machen!“', 'froh'),
+      H1('„Wir sehen nur kurz etwas nach, HATZZ.“'),
+      HZ('„Ja! Kurz! Und danach noch mal kurz woanders!“', 'froh'),
+    ],
+  ],
+  repeats: [[HZ('„Ich hab oben gesagt, wir sind gleich wieder da! Ich hab nicht gesagt, wie lang gleich ist!“', 'froh')]],
 };
 
 const HATZZ_TOPICS: Topic[] = [
@@ -512,7 +543,7 @@ const HATZZ_TOPICS: Topic[] = [
     label: '„Streitet ihr euch eigentlich oft?“',
     lines: [
       HZ('„Andauernd! Das ist ja das Gute!“', 'froh'),
-      H1('„Wenn einer von uns allein etwas prüft, findet er immer nur die Hälfte.“'),
+      H1('„Wer von uns allein etwas prüft, findet immer nur die Hälfte.“'),
       HZ('„Ich find die lustige Hälfte!“', 'froh'),
       H1('„Und ich die kaputte. Wenn HATZZ sagt: ‚Das ist super!‘, und ich sage: ‚Das ist gefährlich‘, dann haben wir meistens beide recht.“'),
       HZ('„Und dann wird es repariert und ist danach nur noch super!“', 'froh'),
@@ -534,6 +565,19 @@ const HATZZ_TOPICS: Topic[] = [
 export function keyTalk(s: GameState, id: KeyId): { stage: Stage; topics: Topic[] } {
   return id === 'h1' ? { stage: h1Stage(s), topics: H1_TOPICS } : { stage: hatzzStage(s), topics: HATZZ_TOPICS };
 }
+
+/** H1 is off the plate and HATZZ still hangs on it, asleep: here nobody answers for HATZZ. */
+export const H1_HALB: Stage = {
+  id: 'h1.halb',
+  scenes: [
+    [
+      H1('„HATZZ schläft noch. Hörst du das? So klingt es, wenn HATZZ nichts vorhat.“'),
+      ME('„Ist das selten?“'),
+      H1('„Ich höre es zum ersten Mal. Schraub bitte weiter, bevor ich mich daran gewöhne.“'),
+    ],
+  ],
+  repeats: [[H1('„Ich zähle von hier aus mit: jede Schraube, die in die Schale fällt. Bis jetzt fehlt keine.“')]],
+};
 
 // ---------------------------------------------------------------------------
 // B-RADF1SH
@@ -593,6 +637,19 @@ export function bradStage(s: GameState): Stage {
         [BF('„Prüfstrecke für das Siegel. Fundbüro für die Linsen. Danach Lichthof. Und unterwegs nicht hetzen lassen. Außer von HATZZ, dagegen kann man nichts machen.“')],
         [BF('„Ich öle noch die unteren Scharniere. Die oberen beschweren sich lauter, aber die unteren tragen mehr.“')],
       ],
+    };
+  // Both are off the plate, and HATZZ is calling from the lever. (The plate's round stays at 2 after the second sitting.)
+  if (s.k2.platte.solved)
+    return {
+      id: 'bf.frei',
+      scenes: [
+        [
+          BF('„So. Beide draußen. Fünf Monate lang war es hier unten ruhig. Das ist jetzt wohl vorbei.“', 'schmunzeln'),
+          ME('„HATZZ ruft die ganze Zeit vom Hebel herüber.“'),
+          BF('„Mhm. Geh ruhig hin. Von allein hört das nicht auf.“'),
+        ],
+      ],
+      repeats: [[BF('„Geh ruhig rüber zum Hebel. Ich komm nach. Ich leg nur vorher die Schrauben weg, nach Größe.“')]],
     };
   if (s.k2.platte.round === 2)
     return {
@@ -680,7 +737,8 @@ export const BRAD_TOPICS: Topic[] = [
     label: '„Fehlt es dir, dass Türen zu sind?“',
     lines: [
       BF('„Nein.“'),
-      N('Er ölt weiter. Du denkst schon, das war die ganze Antwort.'),
+      // He is asked this at the workbench and on the roof: no oil can in the sentence.
+      N('Er sagt eine Weile nichts mehr. Du denkst schon, das war die ganze Antwort.'),
       BF('„Weißt du, die Leute glauben immer, ich hätte gern zugeschlossen. Hab ich nie. Ich hab gern geprüft, ob es wieder aufgeht.“', 'ernst'),
       ME('„Das ist ein ziemlich großer Unterschied.“'),
       BF('„Mhm. Er hat nur auf keinem Schild gestanden.“', 'schmunzeln'),
@@ -915,7 +973,7 @@ export const GUN_FUND_TOPICS: Topic[] = [
     lines: [
       R('„Dann werden wir versteigert.“'),
       L('„Und wir bieten mit!“'),
-      R('„Links bietet gegen rechts. Wir haben das ausgerechnet. Es wird sehr teuer.“'),
+      R('„Links bietet gegen Rechts. Wir haben das ausgerechnet. Es wird sehr teuer.“'),
       L('„Aber wir gewinnen auf jeden Fall!“'),
     ],
   },
@@ -1052,7 +1110,7 @@ export function remiStage(s: GameState): Stage {
       id: 'rm2.morgen',
       scenes: [
         [
-          RM('„Weißt du, was ich gerade gedacht hab? Dass ich heute Abend zum allerersten Mal irgendwo dabei war, ohne vorher zu wissen, was passiert.“', 'soft'),
+          RM('„Weißt du, was ich gerade gedacht hab? Dass ich heute Nacht zum allerersten Mal irgendwo dabei war, ohne vorher zu wissen, was passiert.“', 'soft'),
           ME('„Und wie war das?“'),
           RM('„Furchtbar! Und dann schön. Und dann war da ein Bus!“', 'happy'),
         ],

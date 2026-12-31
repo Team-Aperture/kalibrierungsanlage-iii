@@ -28,6 +28,9 @@ export function girlandePanel(o: GirlandeOpts): PixelPanel {
   /** For every pennant the place in the heap its letter came from. */
   let da: Array<number | null> = [];
   let done = false;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
   const w = () => WIMPEL[round];
   const frisch = (): void => {
     da = [...w().wort].map(() => null);
@@ -106,7 +109,7 @@ export function girlandePanel(o: GirlandeOpts): PixelPanel {
     }
     done = true;
     o.sfx('solved', { volume: 0.6 });
-    window.setTimeout(
+    spaeter(
       () => {
         if (round === WIMPEL.length - 1) {
           o.onSolved();
@@ -195,5 +198,11 @@ export function girlandePanel(o: GirlandeOpts): PixelPanel {
     reducedMotion: o.reducedMotion,
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

@@ -12,7 +12,7 @@ import { M } from '../../materials';
 import { C } from '../../palette';
 import { bevel, steel } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
-import { eimer, haengeSchild, latte, leuchte, male, schildFlaeche, type SchildLook } from './teile';
+import { eimer, haengeSchild, latte, leuchte, male, schildFlaeche, torBalken, type SchildLook } from './teile';
 
 const { L, W, H } = SL;
 const common = [
@@ -90,7 +90,9 @@ const backShader: Shader = (f) => {
     const u = f.x - t.x;
     const v = f.z - t.z;
     if (u > 1 && u < t.w + 1.4 && v > -1.4 && v < t.h - 1 && !(u >= 0 && u <= t.w && v >= 0 && v <= t.h)) f.alb = 0.1;
-    if (schildFlaeche(f, u, v, t.w, t.h, t.l, 1.75)) return true;
+    // White writing needs a board that stays dark under the lamps: in the bright middle of the wall red
+    // and green would otherwise turn salmon and mint, and the word on them would be gone.
+    if (schildFlaeche(f, u, v, t.w, t.h, t.l, t.l.tinte === C.WHITE ? 3 : 1.75)) return true;
   }
   return true;
 };
@@ -251,7 +253,7 @@ const parts: [string, () => Surface, Box3][] = [
   ...HAENGT.map((_, i): [string, () => Surface, Box3] => [SLK.haengt(i, 1), () => buildHaengt(i, 0), haengtBox(i)]),
   [SLK.postA, () => edgeGatePart(SLK_POSTA, undefined, 4360), SLK_POSTA],
   [SLK.postB, () => edgeGatePart(SLK_POSTB, undefined, 4361), SLK_POSTB],
-  [SLK.lintel, () => edgeGatePart(SLK_LINTEL, 'ZURÜCK', 4362), SLK_LINTEL],
+  [SLK.lintel, () => torBalken(SLK_LINTEL, 'ZURÜCK', 4362), SLK_LINTEL],
 ];
 export const schilderJobs = (): BakeJob[] => [
   { key: SLK.bg, build: buildSchilderBg },

@@ -10,7 +10,7 @@ import { DU } from '../../../content/rooms/k4.layout';
 import { dunkel, leine, ringSchluss } from '../../k4/szenen';
 import type { GameState } from '../../../state/gameState';
 import type { PropDef, Verb } from '../types';
-import { besetzung, box, dahinter, k1Room, leineDone, look, rect, ringDone } from './common';
+import { besetzung, box, dahinter, k1Room, leineDone, look, mitSpiegel, rect, ringDone } from './common';
 
 const haengen = (s: GameState): Verb[] =>
   leineDone(s) ? [] : [{ id: 'use', label: 'Die Fotos aufhängen', primary: true, run: async (c) => (c.state.flag('k4.dunkel') ? leine(c) : dunkel(c)) }];
@@ -45,7 +45,8 @@ const props: PropDef[] = [
             async (c) =>
               c.say(
                 ...(leineDone(c.state)
-                  ? ['Sieben Fotos an einer Leine. Auf jedem ist irgendwo das davor zu sehen, ganz klein.', 'Das erste und das letzte sind dasselbe. Man müsste die Leine eigentlich zusammenknoten.']
+                  ? // Only ever read after the knot: the board ends with it, and the scene about it follows at once.
+                    ['Sieben Fotos an einer Leine. Auf jedem ist irgendwo das davor zu sehen, ganz klein.', 'Das erste und das letzte sind dasselbe. Seit dem Knoten hat die Leine keinen Anfang und kein Ende mehr, auch wenn sie von hier aus ganz gerade aussieht.']
                   : ['Eine Wäscheleine mit sieben Klammern. Sie warten.']),
               ),
             !h.length,
@@ -92,6 +93,7 @@ const props: PropDef[] = [
       hotspot: { x: 0, y: DU.uhr.y, z: DU.uhr.z },
       reach: 14,
       verbs: (c) => [look(async (x) => x.say('Eine Uhr, die nur einen Sekundenzeiger hat. Sie geht vollkommen richtig. Man weiß nur nicht, wann.')), ...dahinter(c, 'uhr')],
+      ...mitSpiegel('uhr'),
     },
   },
   {
@@ -119,7 +121,12 @@ const props: PropDef[] = [
             await c.say(
               N('Für einen Moment ist alles andersherum: Was dunkel war, ist hell, und was hell war, ist dunkel. Dann ist es wieder rot.'),
               ...(!c.state.flag('k4.licht')
-                ? [...(c.actor('r3mi') ? [RM('„Da stand doch NICHT DAS ROTE!“', 'nervous')] : []), PR('„Jetzt haben wir einander kurz als Negativ gesehen. Das kommt nicht oft vor.“', 'OHA...'), ...(c.actor('hatzz') ? [HZ('„H1! Du warst WEISS!“', 'froh'), H1('„Und du warst leise. Einen ganzen Moment lang.“', 'erstaunt')] : [])]
+                ? [
+                    ...(c.actor('r3mi') ? [RM('„Da stand doch NICHT DAS ROTE!“', 'nervous')] : []),
+                    // After the ring nobody is in here any more: then nobody answers, either.
+                    ...(c.actor('pruefer') ? [PR('„Jetzt haben wir einander kurz als Negativ gesehen. Das kommt nicht oft vor.“', 'OHA...')] : []),
+                    ...(c.actor('hatzz') ? [HZ('„H1! Du warst WEISS!“', 'froh'), H1('„Und du warst leise. Einen ganzen Moment lang.“', 'erstaunt')] : []),
+                  ]
                 : []),
             );
             c.setFlag('k4.licht');

@@ -66,6 +66,7 @@ export function reader(o: ReaderOpts): Modal & { done: Promise<void> } {
   });
   const cursor = h('span', { class: 'cursor rest', text: o.paper ? '' : '█' });
   screen.append(cursor);
+  let seen = false;
   const done = (async () => {
     for (const r of rows) {
       if (!skip && o.speed > 0 && !r.blank) {
@@ -73,6 +74,9 @@ export function reader(o: ReaderOpts): Modal & { done: Promise<void> } {
         const end = r.el.offsetTop - screen.offsetTop + r.el.offsetHeight + 18;
         screen.scrollTop = Math.max(screen.scrollTop, end - screen.clientHeight);
         for (let i = 2; i < r.text.length + 2 && !skip; i += 2) {
+          // Closed with Esc: nobody is reading any more, and nothing ticks on behind the scene that follows.
+          if (seen && !el.isConnected) return;
+          seen ||= el.isConnected;
           r.shown.textContent = r.text.slice(0, i);
           r.rest.textContent = r.text.slice(i);
           await new Promise((f) => setTimeout(f, 1000 / o.speed));

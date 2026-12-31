@@ -46,6 +46,12 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
     return { x: x0 + (i % w.cols) * cw, y: y0 + Math.floor(i / w.cols) * ROW_H, w: cw - 2, h: ROW_H - 2 };
   };
   const opened = () => new Set((run ? run.order.slice(0, run.shown) : []).map((x) => x.no));
+  /**
+   * Nothing may be chosen or closed right now: doors are still opening, or the last door of the whole
+   * wall has just opened and the board is about to say so. (Without the second half the win could be
+   * tapped away, or left with Esc, in the beat between the last door and „Alle Fächer sind offen!“.)
+   */
+  const busy = (): boolean => !!run && (run.shown < run.order.length || run.order.length === wall().lockers.length);
 
   /** A small paper tag: number, and for a double lock which half. */
   function tag(b: Buf, t: string, x: number, y: number, hot: boolean): void {
@@ -148,14 +154,14 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
         h: r.h,
         label: `Fach ${l.no}${l.double ? ', zwei Schlösser' : ''}, darin Schlüssel für ${list(l.keys)}`,
         pressed: picks.includes(l.no),
-        disabled: done || (!!run && run.shown < run.order.length),
+        disabled: done || busy(),
         onClick: () => pick(l.no),
       };
     });
   }
 
   function pick(no: number): void {
-    if (done) return;
+    if (done || busy()) return;
     if (run) close();
     info = no;
     if (picks.includes(no)) picks = picks.filter((p) => p !== no);
@@ -224,7 +230,7 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
     const l = wall().lockers.find((x) => x.no === no)!;
     const from = suppliers(wall(), no);
     const need = l.double ? `Fach ${no} hat zwei Schlösser und braucht beide Hälften (${list(needs(l).map((t) => t.toUpperCase()))}).` : `Fach ${no} hat ein Schloss.`;
-    return `${need} ${l.double ? 'Die Schlüssel liegen' : 'Ein Schlüssel liegt'} in Fach ${list(from)}.`;
+    return `${need} ${l.double ? 'Die Schlüssel liegen' : from.length > 1 ? 'Je ein Schlüssel liegt' : 'Ein Schlüssel liegt'} in Fach ${list(from)}.`;
   }
 
   function readout(): Array<string | [string, 'ok' | 'err']> {
@@ -232,13 +238,20 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
     if (run) {
       const n = run.shown;
       const last = run.order[n - 1];
-      if (n < run.order.length || !last) return [last && last.by.length ? `Der Schlüssel aus Fach ${list(last.by)} öffnet Fach ${last.no}.` : `Fach ${last?.no ?? picks[0]} wird von Hand aufgeschlossen.`];
+      // While doors open, and for the last door of a wall that is all open: who opened what.
+      if (busy() || !last) {
+        const two = !!last && last.by.length > 1;
+        return [last && last.by.length ? `${two ? 'Die Schlüssel' : 'Der Schlüssel'} aus Fach ${list(last.by)} ${two ? 'öffnen' : 'öffnet'} Fach ${last.no}.` : `Fach ${last?.no ?? picks[0]} wird von Hand aufgeschlossen.`];
+      }
       const shut = wall()
         .lockers.map((l) => l.no)
         .filter((no) => !run!.order.some((x) => x.no === no));
       return [
         [`Hier geht es nicht weiter. ${shut.length === 1 ? 'Fach' : 'Die Fächer'} ${list(shut)} ${shut.length === 1 ? 'bleibt' : 'bleiben'} zu.`, 'err'],
-        ...shut.slice(0, 3).map((no) => `Für Fach ${no} fehlt ${list(missing(wall(), picks, no).map((t) => t.toUpperCase()))}.`),
+        ...shut.slice(0, 3).map((no) => {
+          const tags = missing(wall(), picks, no).map((t) => t.toUpperCase());
+          return `Für Fach ${no} ${tags.length > 1 ? 'fehlen' : 'fehlt'} ${list(tags)}.`;
+        }),
         'Tipp auf ein anderes Fach, dann gehen alle wieder zu, und ihr versucht es noch einmal.',
       ];
     }
@@ -262,7 +275,15 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
     const ok = picks.filter((p) => sol.includes(p));
     if (w.picks === 1) return `Schließ Fach ${sol[0]} auf.`;
     const rest = sol.filter((s) => !picks.includes(s));
-    return ok.length === 2 ? 'Diese beiden sind richtig. Jetzt aufschließen!' : ok.length === 1 ? `Fach ${ok[0]} ist richtig. Dazu gehört Fach ${rest[0]}.` : `Fang mit Fach ${sol[0]} an. Dann fehlt nur noch eins.`;
+    if (ok.length === 2) return 'Diese beiden sind richtig. Jetzt aufschließen!';
+    if (ok.length === 0) return `Fang mit Fach ${sol[0]} an. Dann fehlt nur noch eins.`;
+    const wrong = picks.find((p) => !sol.includes(p));
+    if (wrong === undefined) return `Fach ${ok[0]} ist richtig. Dazu gehört Fach ${rest[0]}.`;
+    // A tap on a third locker replaces the newer of the two choices. If the newer one is the right one,
+    // the hint has to free the other place first: otherwise it sends the player back and forth for ever.
+    return picks[picks.length - 1] === wrong
+      ? `Fach ${ok[0]} ist richtig, Fach ${wrong} nicht. Dazu gehört Fach ${rest[0]}.`
+      : `Fach ${ok[0]} ist richtig, Fach ${wrong} nicht. Tipp zuerst noch einmal auf Fach ${wrong}: Dann ist es nicht mehr ausgewählt, und es fehlt nur noch Fach ${rest[0]}.`;
   }
 
   const help = helpOf(o, helpText);
@@ -289,7 +310,7 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
         id: 'reset',
         label: run ? 'Alle wieder zu' : 'Auswahl löschen',
         key: 'U',
-        disabled: done || (!run && !picks.length) || (!!run && run.shown < run.order.length),
+        disabled: done || (!run && !picks.length) || busy(),
         onClick: () => {
           if (run) close();
           else {
@@ -308,7 +329,7 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
       o.onClose();
     },
     reducedMotion: o.reducedMotion,
-    finishing: () => done || (!!run && run.shown < run.order.length),
+    finishing: () => done || busy(),
     onFocus: (id) => {
       if (run || done) return;
       const no = id?.startsWith('l.') ? +id.slice(2) : null;
@@ -317,6 +338,13 @@ export function faecherPanel(o: FaecherOpts): PixelPanel {
       panel.update();
     },
   });
+  // However the window goes away (its own button, Esc, the main menu): no door opens and nothing is
+  // booked as solved afterwards.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    window.clearTimeout(timer);
+    destroy();
+  };
   return panel;
 }
 

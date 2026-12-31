@@ -223,7 +223,8 @@ const night: Shader = (f) => {
     const hw = Math.max(0, (top - z) * 0.28) * (0.75 + ((((top - z) % 5) + 5) % 5) * 0.09);
     if (z < top && Math.abs(y - cx) < hw) f.emi = C.S1;
   }
-  if (Math.hypot(y - 164, z - 47) < 1.1) f.emi = C.AMBER;
+  // The lamp of the bus stop, in the middle window: that is the one whose text speaks of it.
+  if (Math.hypot(y - 108, z - 47) < 1.1) f.emi = C.AMBER;
   return true;
 };
 
@@ -352,10 +353,11 @@ const backShader: Shader = (f) => {
       return true;
     }
     if (sign(f, 'LASTENBÜHNE', RD.x - 22, 91, 0.95)) return true;
-    if (sign(f, 'ZUM DACH', RD.x - 16, 85.4, 0.8, M.HAZARD)) return true;
+    // White like the line above: amber letters drowned in the amber light of the raised chandelier.
+    if (sign(f, 'ZUM DACH', RD.x - 16, 85.4, 0.95)) return true;
     return true;
   }
-  // The painted window: outside it is always noon.
+  // The painted window: outside it is always day.
   const w = LH.fake;
   if (x > w.x0 - 3 && x < w.x1 + 3 && z > w.z0 - 3 && z < w.z1 + 3) {
     if (x < w.x0 || x > w.x1 || z < w.z0 || z > w.z1) {
@@ -374,7 +376,9 @@ const backShader: Shader = (f) => {
     }
     f.mat = M.COLD;
     f.alb = 0.84 + (fbm(u * 0.2, v * 0.2, 2522, 2) - 0.5) * 0.2;
-    if (Math.hypot(u - 24, v - 36) < 4.6) {
+    // The sun stands low, in the lower left pane: the raised chandelier hangs in front of the upper ones, and
+    // the sun is how one tells that this window is painted.
+    if (Math.hypot(u - 8, v - 16) < 4.4) {
       f.mat = M.HAZARD;
       f.alb = 1;
     } else if (v < 9 + Math.sin(u * 0.3) * 2) {
@@ -428,8 +432,10 @@ const leftShader: Shader = (f) => {
       return true;
     }
   }
-  if (sign(f, 'BITTE NICHT', W - 219, 74, 0.3, M.STEEL_DARK)) return true;
-  if (sign(f, 'ANLEHNEN', W - 216, 67, 0.3, M.STEEL_DARK)) return true;
+  // Light letters, as on the other walls: dark ones could not be read on this stone. Both lines begin left of
+  // the front window's frame (it reaches y 185), which used to cut the end of the first one off.
+  if (sign(f, 'BITTE NICHT', W - 229, 74, 0.85)) return true;
+  if (sign(f, 'ANLEHNEN', W - 226, 67, 0.85)) return true;
   stone(f, W - y, 2540);
   return true;
 };
@@ -744,7 +750,8 @@ export function buildArrows(): Surface {
       const v = f.v - 4.5;
       if (dir && Math.abs(v) > (dir > 0 ? w - u : u) + 0.4) return false;
       const ink = mat === M.PAPER ? M.STEEL_DARK : M.PAPER;
-      if (sign(f, text, x0 + (dir < 0 ? 8 : 4), z + 7, ink === M.PAPER ? 0.95 : 0.15, ink)) return true;
+      // In the board's own coordinates, like everything else on this face (with room coordinates no letter was ever drawn).
+      if (sign(f, text, dir < 0 ? 8 : 4, 7, ink === M.PAPER ? 0.95 : 0.15, ink)) return true;
       const au = dir === 0 ? u - w + 6 : dir > 0 ? w - u - 5 : u - 5;
       const head = dir === 0 ? v + 3 >= 0 && v < 0.4 && Math.abs(au) < v + 3.4 : au > -2 && au < 1.4 && Math.abs(v) < au + 2;
       if (head || (dir === 0 && Math.abs(au) < 0.7 && v >= 0 && v < 3.4)) {

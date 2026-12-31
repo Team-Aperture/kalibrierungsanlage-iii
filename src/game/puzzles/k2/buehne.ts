@@ -100,8 +100,9 @@ export function replay(r: Round, history: readonly Trip[]): Deck | null {
   return d;
 }
 
+/** The limit is far more than anybody rides: a list that was merely long used to be thrown away after a reload. */
 export function validTrips(r: Round, v: unknown): v is Trip[] {
-  return Array.isArray(v) && v.length <= 200 && v.every((t) => Array.isArray(t) && t.every((w) => typeof w === 'string')) && replay(r, v as Trip[]) !== null;
+  return Array.isArray(v) && v.length <= 5000 && v.every((t) => Array.isArray(t) && t.every((w) => typeof w === 'string')) && replay(r, v as Trip[]) !== null;
 }
 
 export function trips(r: Round, d: Deck): Trip[] {

@@ -317,6 +317,12 @@ export function schraubenPanel(o: SchraubenOpts): PixelPanel {
     animated: () => anim !== null || (sel !== null && !o.reducedMotion),
     finishing: () => done,
   });
+  // The last jump is saved at once, the open clamp only a moment later. Whoever reloads in between
+  // comes back to a clamp that is open already: it goes on from there, without asking for the jump again.
+  if (isOpen(plate(), pegs())) {
+    finish();
+    panel.update();
+  }
   return panel;
 }
 

@@ -9,6 +9,7 @@
 import { Emitter } from '../core/events';
 import type { Facing8 } from '../core/projection';
 import { defaultFile, defaultSave, normalize } from './save';
+import { ECHTE } from './k0';
 import { normalizeK1 } from './k1';
 import { normalizeK2 } from './k2';
 import { normalizeK3 } from './k3';
@@ -94,6 +95,7 @@ export class GameState extends Emitter<StateEvents> {
     // Whoever has finished a chapter can go on to the next one, even while playing this one again.
     const next = CHAPTER_IDS.find((c) => c === ch + 1);
     if (fresh && next && this.file.slots[ch]?.chapterComplete) this.file.slots[next] ??= defaultSave(next);
+    if (fresh && ch === 0) this.keepK0();
     if (fresh || !this.file.slots[ch]) this.file.slots[ch] = defaultSave(ch);
     this.file.current = ch;
     this.emit('change', { kind: 'room', key: this.data.room });
@@ -112,7 +114,28 @@ export class GameState extends Emitter<StateEvents> {
    * the settled complaints and how the player has signed in belong to Kapitel 0's own slot.
    */
   get akte(): K0Data {
-    return this.file.slots[0]?.k0 ?? this.data.k0;
+    // Only a finished Kapitel 0 is a file. One that is being played again is somebody's game in progress: what
+    // Kapitel 1 has read from the old one was copied over when the replay began (`keepK0`).
+    const z = this.file.slots[0];
+    return z?.chapterComplete ? z.k0 : this.data.k0;
+  }
+
+  /**
+   * Kapitel 0 is about to be played again from the top. A Kapitel 1 that is already under way keeps what it has
+   * read in the old file: how the player signed, which complaints were settled, the small jobs and the praise.
+   */
+  private keepK0(): void {
+    const old = this.file.slots[0];
+    const k1 = this.file.slots[1];
+    // Only a Kapitel 1 that has been played has read anything there: an untouched slot follows the new run.
+    if (!old?.chapterComplete || !k1 || !(k1.playTime > 0 || k1.chapterComplete)) return;
+    k1.k0.eintrag ??= old.k0.eintrag;
+    k1.k0.erledigt = ECHTE.filter((id) => k1.k0.erledigt.includes(id) || old.k0.erledigt.includes(id));
+    const praised = Object.keys(k1.flags).some((f) => f.startsWith('k0.lob.') && k1.flags[f]);
+    for (const [f, on] of Object.entries(old.flags)) {
+      if (!on) continue;
+      if (f.startsWith('k0.getan.') || (f.startsWith('k0.lob.') && !praised)) k1.flags[f] = true;
+    }
   }
 
   get k1(): K1Data {

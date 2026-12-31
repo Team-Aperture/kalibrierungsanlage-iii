@@ -26,8 +26,10 @@ async function photoScene(c: ScriptCtx): Promise<void> {
     c.addActor({ id: 'gun', kind: 'gun', x: 8, y: 50, facing: 'se', solid: false });
     c.addActor({ id: 'zottl', kind: 'zottl', x: 10, y: 58, facing: 'se', solid: false });
     c.addActor({ id: 'r3mi', kind: 'r3mi', x: 6, y: 46, facing: 'se', solid: false });
-    c.callout('zottl', '„Foto? Ich bin da!“', 1400);
-    await Promise.all([c.move('gun', 66, 58, 'se'), c.move('zottl', 94, 56, 'sw'), c.move('r3mi', 40, 70, 'ne')]);
+    // No quotation marks in the bubble: the 3 × 5 pixel font has none and would print a question mark for each.
+    c.callout('zottl', 'Foto? Ich bin da!', 1400);
+    // GUN1-BANDE poses left of the player's place at the stand (80/66), clear of it: nobody stands in front of the two heads.
+    await Promise.all([c.move('gun', 56, 62, 'se'), c.move('zottl', 94, 56, 'sw'), c.move('r3mi', 40, 70, 'ne')]);
     await c.say(L('„Ich will mit drauf!“'), R('„Du stehst mir im Bild.“'));
     c.sfx('click', { volume: 0.7 });
     await c.act('gun', 'photo', true);
@@ -42,6 +44,9 @@ async function photoScene(c: ScriptCtx): Promise<void> {
     await c.wait(rm ? 100 : 500);
     await c.say(N('Ein Linkskopf, der sich ins Bild lehnt, ein Rechtskopf, der wegrutscht, und ein Flügel, der beide einfängt. Daneben lugt Z0TTL-77 ins Bild, genau so schief wie das Lächeln.'));
     await showPhoto(c, PHOTO_CAPTION);
+    // The picture is taken: both let go of their poses (a held pose stays until something ends it).
+    c.actor('gun')?.play('idle');
+    c.actor('zottl')?.play('idle');
     await c.say(RM('„Der ist immer noch nicht rund.“'), ZO('„Aber glücklich.“', 'grin'));
     if (k1(c.state).bench.plate) await c.say(ZO('„Auf dem Pult gibt es jetzt ein neues Namensschild. Falls du umbenennen willst.“'));
     else if (p.before) await c.say(ZO('„Ich steck das Foto an den Lift. Dann fährt es mit dem Pult nach oben.“'));
@@ -83,7 +88,7 @@ const props: PropDef[] = [
       hotspot: { x: 80, y: 44, z: 34 },
       verbs: (ctx) => [
         { id: 'use', label: taken(ctx.state) ? 'Foto' : 'Würfel ausrichten', primary: true, run: useStand },
-        say('Ein alter Personal-Fotostand mit Drehteller. Ein Schild: LÄCHELN VORN · HERZ OBEN · SONST KEIN BILD. Darauf ein Werkswürfel, über und über bemalt.'),
+        look(async (c) => c.say('Ein alter Personal-Fotostand mit Drehteller. Ein Schild: LÄCHELN VORN · HERZ OBEN · SONST KEIN BILD. Darauf ein Werkswürfel, über und über bemalt.'), false),
       ],
     },
   },
@@ -100,7 +105,7 @@ const props: PropDef[] = [
         look(async (c) => {
           c.setFlag('k1.graffiti.3');
           await c.say('Jemandes Lieblingswürfel. Ein Bolzen, ein Typenschild, ein Herz, ein Lächeln, ein Streifen, ein Stern. Das Lächeln hat drei kleine Haarsträhnen.');
-        }),
+        }, false),
       ],
     },
   },
@@ -141,7 +146,7 @@ const props: PropDef[] = [
       name: 'Trockengestell',
       points: [{ x: 135, y: 18 }],
       hotspot: { x: 135, y: 4, z: 42 },
-      verbs: () => [say('Ein Trockengestell mit Blechschildern. Herz, Herz, Lächeln, Herz, ein Pfeil mit Herz am Ende. Eines trägt nur ein Wort: NACH DIR.')],
+      verbs: () => [say('Ein Trockengestell mit Blechschildern. Herz, Herz, Lächeln, Herz, ein Pfeil mit Herz am Ende. Auf einem stehen nur zwei Wörter: NACH DIR.')],
     },
   },
   {
@@ -157,13 +162,14 @@ const props: PropDef[] = [
   },
   {
     id: 'wall',
-    box: box([56, -2, 30, 112, 0, 70]),
+    // The pinned photos as they are painted: left of the paper sweep, above the marker shelf (x 8…50, z 56…74).
+    box: box([8, -2, 56, 50, 0, 74]),
     texture: null,
     embedded: true,
     interact: {
       name: 'Fotowand',
-      points: [{ x: 84, y: 24 }],
-      hotspot: { x: 84, y: 0, z: 60 },
+      points: [{ x: 20, y: 20 }],
+      hotspot: { x: 29, y: 0, z: 66 },
       verbs: () => [say('Eine Wand voller kleiner Fotos von bemalten Dingen: eine Tür mit Herz, ein Rohr mit Lächeln, ein Schild NICHT BEMALEN, bemalt. Unter allen dieselbe Handschrift: NUR EIN BISSCHEN.')],
     },
   },

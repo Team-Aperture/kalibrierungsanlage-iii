@@ -79,7 +79,8 @@ export const PRUEFUNGEN: Pruefung[] = [
     regeln: [{ art: 'nur', farbe: 'gelb', hinten: 'name' }],
     schilder: [
       vorn('gelb', 'NICHT DRÄNGELN', 'name', 'FÜR HATZZ'),
-      hinten('leer', '', 'gelb', 'VIELLEICHT'),
+      // The hidden sides keep the rules of the other two checks as well: an empty back is a green sign's.
+      hinten('leer', '', 'gruen', 'NEUES SCHILD'),
       vorn('rot', 'VORSICHT, SCHILD', 'grund', 'STOLPER- GEFAHR'),
       hinten('name', 'FÜR V-TGM', 'gelb', 'KEIN SPIEGEL'),
       hinten('grund', 'FALSCHE TÜR', 'rot', 'KÜCHE'),
@@ -100,7 +101,7 @@ export const PRUEFUNGEN: Pruefung[] = [
       vorn('rot', 'STILLES ÖRTLICH', 'grund', 'KEIN PLATZ MEHR'),
       hinten('leer', '', 'gruen', 'SCHÖN HIER'),
       hinten('grund', 'ZU EHRLICH', 'gelb', 'UMWEG, LOHNT SICH'),
-      vorn('gruen', 'BANK, 3 PLÄTZE', 'name', 'FÜR DAS DACH'),
+      vorn('gruen', 'BANK, 3 PLÄTZE', 'leer'),
     ],
   },
 ];

@@ -9,14 +9,14 @@ import { gridCell, RB } from '../../../content/rooms/k1.layout';
 import { N, ZO } from '../../../content/k1/lines';
 import { ZOTTL_DESK_TOPICS, ZOTTL_TOPICS, zottlDesk } from '../../../content/k1/talks';
 import { talk } from '../../k1/talk';
-import { barrierBox, DESK_C, deskDir, deskLocalBox, deskOffset, HATCH_BOX, LIFT_BOX, LIFT_FRAMES, RB_CRATES, RB_LIGHTING, RBK, rangierJobs } from '../../../art/rooms/k1/rangierboden';
+import { barrierBox, DESK_C, deskDir, deskLocalBox, deskOffset, HATCH_BOX, LIFT_BOX, LIFT_FRAMES, RAIL_BOXES, RB_CRATES, RB_LIGHTING, RBK, rangierJobs } from '../../../art/rooms/k1/rangierboden';
 import { middle, SPERRGUT, type DeskState } from '../../puzzles/sperrgut';
 import type { GameState } from '../../../state/gameState';
 import type { SortBox } from '../../../core/depthSort';
 import { openSperrgut, showPhoto } from '../../k1/panels';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
-import { box, callToPost, eastDone, k1, k1Room, offered, rect, say, westDone, zottlAt } from './common';
+import { box, callToPost, eastDone, k1, k1Room, look, offered, rect, say, westDone, zottlAt } from './common';
 
 const exits: ExitDef[] = [{ id: 'hall', rect: { x0: 0, y0: RB.gate.y0 + 4, x1: 8, y1: RB.gate.y1 - 4 }, approach: { x: 5.5, y: 96 }, to: 'musterhalle', arrival: 'fromRangier' }];
 
@@ -62,12 +62,12 @@ async function intro(c: ScriptCtx): Promise<void> {
         ZO('„Es soll wieder hoch in die Regie, mit dem Lift da hinten. Ich hab die beiden Enden markiert, damit man weiß, wo vorne ist.“'),
       );
       const pick = await c.choose([
-        { id: 'front', label: 'Welches Ende ist vorne?' },
-        { id: 'skip', label: 'Wie bewegt man es?' },
+        { id: 'front', label: '„Welches Ende ist vorne?“' },
+        { id: 'skip', label: '„Wie bewegt man es?“' },
       ]);
       if (pick === 'front') {
         await c.say(ZO('„Das mit dem vollen Herz.“'));
-        await c.choose([{ id: 'other', label: 'Und das leere?' }]);
+        await c.choose([{ id: 'other', label: '„Und das leere?“' }]);
         await c.say(ZO('„Das ist nicht leer.“', 'sorry'), ZO('„Das ist … das frische.“', 'grin'));
       }
       await c.say(
@@ -83,7 +83,8 @@ async function zottlArrives(c: ScriptCtx): Promise<void> {
   c.setFlag('k1.zottl.east');
   await c.cutscene(async () => {
     c.addActor({ id: 'zottl', kind: 'zottl', x: 12, y: 104, facing: 'se', interact: zottlInteract });
-    c.callout('zottl', '„Warte! Ich komm mit!“', 1600);
+    // No quotation marks in the bubble: the 3 × 5 pixel font has none and would print a question mark for each.
+    c.callout('zottl', 'Warte! Ich komm mit!', 1600);
     c.sfx('feet', { volume: 0.4 });
     await c.move('zottl', ZOTTL_SPOT.x, ZOTTL_SPOT.y, 'nw');
   });
@@ -123,7 +124,7 @@ async function handle(c: ScriptCtx): Promise<void> {
       if (turn && !c.state.flag('k1.bell.first')) {
         c.state.setFlag('k1.bell.first');
         c.sfx('bell', { volume: 0.5 });
-        c.callout('zottl', '„Sie hat geklingelt!“', 1800);
+        c.callout('zottl', 'Sie hat geklingelt!', 1800);
       }
     },
     preview: (st) => {
@@ -144,6 +145,9 @@ async function dockScene(c: ScriptCtx): Promise<void> {
   const rm = c.settings.reducedMotion;
   const st = deskState(c.state);
   await c.cutscene(async () => {
+    // The docking is saved already, and from then on the desk has no picture of its own in this room: put it back
+    // on the lift for the ride, or it is gone while the camera turns to the lift and pops up again one step higher.
+    placeDesk(c, st);
     await c.panTo({ x: (RB.lift.x0 + RB.lift.x1) / 2, y: RB.lift.y0, z: 30 }, rm ? 200 : 700);
     c.sfx('lift');
     anim.hatch = true;
@@ -171,11 +175,12 @@ async function dockScene(c: ScriptCtx): Promise<void> {
     await c.say(N('Die Plattform kommt zurück. Fast leer: Ein Zettel liegt darauf.'));
     if (c.actor('zottl')) {
       await c.say(ZO('„Tschüss, Pult!“'), ZO('„Die Regie hat jetzt ein Pult. Mit Herzen.“', 'grin'));
-      if (!westDone(c.state)) {
-        await c.say(ZO('„Ich roll mal rüber ins Magazin. Die zwei Köpfe streiten bestimmt schon.“'));
-        await c.move('zottl', 10, 100, 'nw');
-        c.removeActor('zottl');
-      }
+      if (!westDone(c.state)) await c.say(ZO('„Ich roll mal rüber ins Magazin. Die zwei Köpfe streiten bestimmt schon.“'));
+      // West was first: this was the second wing, and the call to the Hauspost is what sends Z0TTL-77 off.
+      else await callToPost(c);
+      // Either way the story has moved Z0TTL-77 on. Out through the gate, in full view, before the scene ends.
+      await c.move('zottl', 10, 100, 'nw');
+      c.removeActor('zottl');
     }
     await c.followPlayer(rm ? 200 : 700);
     await callToPost(c);
@@ -196,9 +201,13 @@ const props: PropDef[] = [
       enabled: (s) => !eastDone(s),
       verbs: () => [
         { id: 'use', label: 'Rangieren', primary: true, run: handle },
-        say(
-          'Ein altes Hinweispult aus hellem Emaille, drei Felder lang. An einem Ende ein ausgefülltes rotes Herz und eine Metallkerbe, am anderen ein Herz nur im Umriss.',
-          'Obenauf eine kleine Messingglocke und ein Zettel: BITTE NICHT KIPPEN. ICH KLINGLE.',
+        look(
+          async (c) =>
+            c.say(
+              'Ein altes Hinweispult aus heller Emaille, drei Felder lang. An einem Ende ein ausgefülltes rotes Herz und eine Metallkerbe, am anderen ein Herz nur im Umriss.',
+              'Obenauf eine kleine Messingglocke und ein Zettel: BITTE NICHT KIPPEN. ICH KLINGLE.',
+            ),
+          false,
         ),
       ],
     },
@@ -212,7 +221,10 @@ const props: PropDef[] = [
       name: 'Rangiersteuerung',
       points: [CONSOLE],
       hotspot: { x: 93, y: 72, z: 12 },
-      verbs: () => [{ id: 'use', label: 'Steuern', primary: true, run: handle }, say('Ladekontakte mit einer Steuerung: sechs Tasten, zwei Herzen aufgeklebt. Eines voll, eines im Umriss. Handschrift: Z0TTL-77.')],
+      verbs: () => [
+        { id: 'use', label: 'Steuern', primary: true, run: handle },
+        look(async (c) => c.say('Ladekontakte mit einer Steuerung: sechs Tasten, zwei Herzen aufgeklebt. Eines voll, eines im Umriss. Handschrift: Z0TTL-77.'), false),
+      ],
     },
   },
   ...SPERRGUT.obstacles.map(
@@ -226,6 +238,9 @@ const props: PropDef[] = [
           : undefined,
     }),
   ),
+  // The lift's guide rails are things of their own (not painted into the background), so that the barriers, the
+  // desk and whoever walks behind them are drawn behind them.
+  ...RAIL_BOXES.map((b, i): PropDef => ({ id: `rail${i}`, box: box(b), texture: () => RBK.rail(i) })),
   {
     id: 'lift',
     box: box(LIFT_BOX),
@@ -255,9 +270,9 @@ const props: PropDef[] = [
           : photoWaiting(ctx.state)
             ? [
                 { id: 'photo', label: 'Foto ansehen', primary: true, run: (c) => showPhoto(c, 'Das Foto aus der Lacknische. Es wartet in einer Klammer am Lift auf das Pult.') },
-                say('Die Liftplattform. Ein Herz-Umriss mit Kreide auf dem Blech. Und an der Rückwand, in einer Klammer: das Foto aus der Lacknische. Es fährt mit, wenn das Pult kommt.'),
+                look(async (c) => c.say('Die Liftplattform. Ein Herz-Umriss mit Kreide auf dem Blech. Und an der Rückwand, in einer Klammer: das Foto aus der Lacknische. Es fährt mit, wenn das Pult kommt.'), false),
               ]
-            : [say('Die Liftplattform. Gelb-schwarzer Rand, ein Herz-Umriss mit Kreide auf dem Blech, genau da, wo das volle Herz hin soll.')],
+            : [say('Die Liftplattform. Gelb-schwarzer Rand, ein Herz-Umriss mit Kreide auf dem Blech, genau da, wo das volle Herz hinsoll.')],
     },
   },
   {

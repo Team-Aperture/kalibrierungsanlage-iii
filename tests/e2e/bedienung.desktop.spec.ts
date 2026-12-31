@@ -166,11 +166,124 @@ test('two windows: the one that did not save last takes over the newer save and 
 
   // The first window hears of it, stops, and starts again from that save.
   await page.bringToFront();
-  await expect(page.locator('.toast.show')).toContainText('In einem anderen Fenster wurde weitergespielt', { timeout: 15_000 });
+  await expect(page.locator('#main-menu .title-notice')).toContainText('In einem anderen Fenster wurde weitergespielt', { timeout: 15_000 });
   await expect(page.locator('#btn-continue')).toBeVisible();
   expect((await info(page)).room).toBe('schleuse');
   expect(await page.evaluate(() => localStorage.getItem('ka3.save.v2'))).toBe(newer);
   await other.close();
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('two windows: one that is still in an opening film takes the newer save over without touching it', async ({ context, page }) => {
+  const errors = collectErrors(page);
+  await seedStorage(page, nachZwei());
+  await boot(page);
+  await page.locator('#btn-continue').click();
+  await expect(page.locator('.film-skip')).toBeVisible({ timeout: 30_000 });
+
+  // Meanwhile the other window plays Kapitel 2 for half an hour.
+  const other = await context.newPage();
+  await other.goto('./?e2e=1');
+  await other.waitForFunction(() => window.__ka3 && window.__ka3.mode === 'menu', null, { timeout: 60_000 });
+  await other.evaluate(() => window.__ka3.debugK2('werkstatt', { flags: { 'k2.intro': true } }));
+  await other.waitForFunction(() => window.__ka3.mode === 'play' && window.__ka3.scene?.ready, null, { timeout: 60_000 });
+  await other.evaluate(() => {
+    const a = window.__ka3;
+    a.state.data.playTime = 1800;
+    a.persistNow();
+  });
+  const played = () => page.evaluate(() => JSON.parse(localStorage.getItem('ka3.save.v2')!).slots['2']);
+  expect((await played()).playTime).toBe(1800);
+
+  // The first window is told, leaves its film for the title screen and says why. It starts nothing and writes nothing.
+  await page.bringToFront();
+  await expect(page.locator('#main-menu .title-notice')).toContainText('In einem anderen Fenster wurde weitergespielt', { timeout: 15_000 });
+  await expect(page.locator('.film')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect((await info(page)).mode).toBe('menu');
+  const now = await played();
+  expect(now.playTime, 'the half hour is still there').toBe(1800);
+  expect(now.flags['k2.intro']).toBe(true);
+  // And its first button continues that game.
+  await expect(page.locator('#btn-continue')).toContainText('Fortsetzen');
+  await other.close();
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('a key that is held down answers no question and fetches one stage of help, not three', async ({ page }) => {
+  const errors = collectErrors(page);
+  await seedK0(page, 'wartungszelle', ['intro.done', 'k0.laufzettel', 'fuse.taken', 'fuse.inserted']);
+  await play(page);
+  // A line, then a question. Enter goes down on the line and stays down while the keyboard repeats it.
+  const answer = page.evaluate(async () => {
+    const d = window.__ka3.ui.dialogue;
+    await d.say([{ text: 'Eine Zeile vor der Frage.', style: 'system' }]);
+    return d.choose([{ id: 'ja', label: 'Ja' }, { id: 'nein', label: 'Nein' }], { text: 'Wirklich?', style: 'system' });
+  });
+  await expect(page.locator('.dialogue.show')).toBeVisible();
+  // The line has to stand there in full: a first press on a line that is still being typed only finishes it.
+  await page.waitForFunction(() => !(window.__ka3.ui.dialogue as unknown as { typing: boolean }).typing);
+  await page.waitForTimeout(300);
+  await page.keyboard.down('Enter');
+  for (let i = 0; i < 25; i++) {
+    await page.waitForTimeout(40);
+    await page.keyboard.down('Enter');
+  }
+  await expect(page.locator('.dialogue .choices button')).toHaveCount(2);
+  expect(await page.evaluate(() => window.__ka3.ui.dialogue.choosing), 'the question is still open').toBe(true);
+  await page.keyboard.up('Enter');
+  // A fresh press on the second answer takes it.
+  await page.waitForTimeout(350);
+  await page.keyboard.press('2');
+  expect(await answer).toBe('nein');
+
+  // On a board: H held down for half a second is one request for help.
+  await use(page, 'panel', undefined, { panel: true });
+  await expect(page.locator('#k1-kaffee')).toBeVisible();
+  await page.keyboard.down('h');
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(40);
+    await page.keyboard.down('h');
+  }
+  await page.keyboard.up('h');
+  expect((await k0(page)).kaffee.help).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#k1-kaffee')).toHaveCount(0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});
+
+test('Esc closes the window in front first, and Tab during a line does not move the keyboard to „Menü“', async ({ page }) => {
+  const errors = collectErrors(page);
+  await seedK0(page, 'wartungszelle', ['intro.done', 'k0.laufzettel', 'fuse.taken']);
+  await play(page);
+  // An item waits for its target, then the inventory is opened again: Esc belongs to the inventory.
+  await page.evaluate(() => {
+    const a = window.__ka3;
+    a.ui.setPendingItem(a.state.data.inventory[0]);
+  });
+  expect(await page.evaluate(() => window.__ka3.ui.pendingItem)).not.toBeNull();
+  await page.keyboard.press('i');
+  await expect(page.locator('.inventory')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.inventory')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__ka3.ui.pendingItem), 'the item still waits').not.toBeNull();
+  await page.keyboard.press('Escape');
+  expect(await page.evaluate(() => window.__ka3.ui.pendingItem)).toBeNull();
+
+  // Tab while a line is shown, then on through the line: Space afterwards belongs to the room, not to „Menü“.
+  const line = page.evaluate(() => window.__ka3.ui.dialogue.say([{ text: 'Eine Zeile.', style: 'system' }]));
+  await expect(page.locator('.dialogue.show')).toBeVisible();
+  await page.waitForTimeout(450);
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => document.activeElement?.className ?? '')).not.toContain('menu-btn');
+  await page.keyboard.press('e');
+  await page.waitForTimeout(350);
+  await page.keyboard.press('e');
+  await line;
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  expect((await info(page)).mode, 'no pause menu').toBe('play');
+  await play(page);
   expect(errors, errors.join('\n')).toEqual([]);
 });
 

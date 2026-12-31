@@ -16,6 +16,7 @@ import { M } from '../../materials';
 import { C } from '../../palette';
 import { bevel, darkPaint, seam, steel } from '../../shaders';
 import { FACE, type Shader, type Surface } from '../../surface';
+import { gateLintel } from './musterhalle';
 
 const { L, W, H } = VR;
 
@@ -68,7 +69,9 @@ const backShader: Shader = (f) => {
       f.alb = 0.5;
     }
   }
-  if (sign(f, 'SCHLEUSE 0-2 · INNENSEITE', 8, 72, 0.85)) return true;
+  // Between the title band and the skylight's frame. Higher up it ran behind a pipe (3 in front of the wall, it
+  // covers z 68…72) and, from x 49 on, under the skylight itself.
+  if (sign(f, 'SCHLEUSE 0-2 · INNENSEITE', 8, 53, 0.85)) return true;
   // Wall lamp fixture.
   if (Math.abs(x - VR.lampX) < 7 && z > 60 && z < 65) {
     f.mat = z < 61.5 ? M.AMBER_FLAT : M.STEEL;
@@ -135,7 +138,7 @@ const skyShader: Shader = (f) => {
     f.alb = 0.3;
     return true;
   }
-  // Daylight, self-lit: white with a soft dither towards light steel at the bottom.
+  // The lamp outside (it is night), self-lit: white with a soft dither towards light steel at the bottom.
   const t = f.v / 16 + (fbm(f.u * 0.1, f.v * 0.1, 741, 2) - 0.5) * 0.3;
   f.emi = bayer(f.px, f.py) < t ? C.WHITE : bayer(f.px, f.py) < t + 0.5 ? C.S10 : C.S9;
   return true;
@@ -211,7 +214,8 @@ export function buildCorner(): Surface {
 export const GATE_PARTS = {
   postA: () => edgeGatePart(GATE.postA, undefined, 791),
   postB: () => edgeGatePart(GATE.postB, undefined, 792),
-  lintel: () => edgeGatePart(GATE.lintel, 'MUSTERHALLE', 793),
+  // HALLE, because MUSTERHALLE (43 wide) does not fit a lintel of 36.
+  lintel: () => gateLintel(GATE.lintel, 'HALLE', 793),
 };
 
 export const VRK = {

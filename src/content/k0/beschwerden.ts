@@ -92,7 +92,7 @@ export function schonErledigt(n: number): Line[] {
 /** The way to the last stamp: key, locker, crank, gate. */
 export const ZUR_KISTE: Line[] = [
   ME('„Und auf dem letzten Formular stand: ‚Der Schlüssel, der liegt in der Kiste.‘“'),
-  A('DAS WAR KEIN LOB. DAS WAR EIN HINWEIS.', 'text'),
+  A('DAS WAR NICHT NUR EIN LOB. DAS WAR AUCH EIN HINWEIS.', 'text'),
   ME('„Noch besser. Was denn für ein Schlüssel?“'),
   A('DER ZU IHREM SPIND. IM SPIND LIEGT EINE KURBEL FÜR DAS GITTER. HINTER DEM GITTER IST DER AUSGANG. DAS IST STEMPEL 3.', 'gitter'),
   ME('„Und die Kiste?“'),
@@ -126,7 +126,7 @@ export const ECHTE_TEXT: Record<EchteId, Echte> = {
   tasse: {
     nr: 7,
     von: 'Kaffeemaschine',
-    text: 'Ich koche der Testperson jeden Morgen einen Kaffee. Seit 151 Tagen. Sie hat noch keinen einzigen getrunken!',
+    text: 'Ich koche der Testperson jeden Morgen einen Kaffee. Seit 151 Tagen. Getrunken wurde noch kein einziger!',
     wo: 'Zelle 03, Werkbank: Tasse holen. Dann zur Kaffeemaschine',
     fertig: A('NR. 7: ERLEDIGT. DIE KAFFEEMASCHINE BRUMMT EIN LIED.', 'haken'),
   },
@@ -228,9 +228,13 @@ export const WELS_DREHT: Line[] = [
   N('Tief unten platscht es. Es klingt ertappt.'),
 ];
 
+const KAFFEEMASCHINE = 'Eine rote Kaffeemaschine. Sie hat gerade erst wieder angefangen und ist sehr stolz darauf. Eine Kanne gibt es nicht. Man muss eine Tasse darunterstellen';
+/** The same look at the coffee machine for somebody who has brought the cup along. */
+export const KAFFEE_MIT_TASSE: Line[] = [N(`${KAFFEEMASCHINE}.`)];
+
 /** Before anything has been done about them. */
 export const VORHER: Record<SachId, Line[]> = {
-  tasse: [N('Eine rote Kaffeemaschine. Sie hat gerade erst wieder angefangen und ist sehr stolz darauf. Eine Kanne gibt es nicht. Man muss eine Tasse darunterstellen, und du hast keine.')],
+  tasse: [N(`${KAFFEEMASCHINE}, und du hast keine.`)],
   lampe: [
     N('Die Lampe über dem Tisch blinkt. Viermal kurz. Dann einmal kurz und einmal lang. Und so geht es noch eine ganze Weile weiter.'),
     N('Danach ist kurz Ruhe, und dann fängt sie von vorn an. Man könnte wirklich denken, sie will etwas sagen.'),

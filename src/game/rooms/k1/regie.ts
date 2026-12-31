@@ -28,14 +28,21 @@ const GUN_SPOT = { x: 58, y: 40 };
 const ZOTTL_SPOT = { x: 90, y: 22 };
 const R3MI_PIT = hallToRegie(236, 46);
 const VTGM_PIT = hallToRegie(266, 52);
+/** Where the straight way from the button to their places by the bench (hall 104/236 and 138/236) leaves the drawn floor. */
+const R3MI_OUT = { x: 106, y: RG.pitY };
+const VTGM_OUT = { x: 140, y: RG.pitY };
 const BUTTON_PIT = { x: (PIT_BUTTON_BOX[0] + PIT_BUTTON_BOX[3]) / 2, y: PIT_BUTTON_BOX[4] + 10 };
-const DESK_FRONT = { x: 136, y: 52, z: 18 };
+/**
+ * Where the live test's bird ends up: on the desk top at the operator's edge. Everything nearer the glass is
+ * hidden behind the display sill and the birds on it; here the whole bird shows above their heads.
+ */
+const DESK_PERCH = { x: 140, y: 36, z: 18 };
 
 const EN: Record<'A' | 'B' | 'C', string> = { A: 'bell', B: 'cup', C: 'feather' };
 const DE: Record<'A' | 'B' | 'C', string> = { A: 'Glocke', B: 'Tasse', C: 'Feder' };
 const SAMPLE: Head[] = [2, 3, 1, 3, 1, 2];
 
-const anim = { button: false, flap: false };
+const anim = { button: false, flap: false, plate: false };
 let birds: WorldBird[] = [];
 
 const rehearsed = (s: GameState) => s.flag('k1.rehearsal');
@@ -184,6 +191,9 @@ async function giveHint(c: ScriptCtx): Promise<void> {
   const b = build(c.state);
   const t = k.hint.target!;
   await c.cutscene(async () => {
+    // The request is answered: the brass flag goes down now, not only at the next visit (setup shows it down then).
+    anim.flap = false;
+    c.refresh();
     c.sfx('whir');
     await c.say(N('Die Kamera surrt. Unten flackern auf den Sichtgeräten deine zwei Beispiele auf, eines nach dem anderen.'), SYS(hintLine(b, t), 'HINWEIS'));
     await c.panTo({ x: R3MI_PIT.x + 20, y: R3MI_PIT.y, z: R3MI_PIT.z }, rm ? 200 : 800);
@@ -221,9 +231,10 @@ async function liveTest(c: ScriptCtx): Promise<void> {
     c.sfx('whir');
     await c.say(N('Der verdeckte Wähler rattert. Im hohen Sichtgerät erscheint für R-3MI nur eine Kopfbedeckung, im niedrigen für V-TGM nur ein Bauchzeichen.'));
     await c.panTo({ x: R3MI_PIT.x + 20, y: R3MI_PIT.y, z: R3MI_PIT.z }, rm ? 200 : 800);
-    c.callout('r3mi', `„${head.nom}!“`, 1600);
+    // No quotation marks in the bubbles: the 3 × 5 pixel font has none and would print a question mark for each.
+    c.callout('r3mi', `${head.nom}!`, 1600);
     await c.wait(rm ? 200 : 700);
-    c.callout('vtgm', `“${EN[belly][0].toUpperCase()}${EN[belly].slice(1)}.”`, 1600);
+    c.callout('vtgm', `${EN[belly]}.`, 1600);
     await c.wait(rm ? 200 : 900);
     await c.say(
       RM(`„Bei mir ${head.art === 'die' ? 'eine' : 'ein'} ${head.nom}. Das tragen zwei: Nummer ${rCands[0] + 1} und Nummer ${rCands[1] + 1}.“`),
@@ -236,16 +247,21 @@ async function liveTest(c: ScriptCtx): Promise<void> {
     await waddle(c.scene, bird, bird.x, bird.y - 3, bird.z, rm ? 0 : 300, rm);
     await c.followPlayer(rm ? 200 : 600);
     c.sfx('tink', { volume: 0.5 });
-    await waddle(c.scene, bird, DESK_FRONT.x, DESK_FRONT.y, DESK_FRONT.z, rm ? 0 : 900, rm);
+    await waddle(c.scene, bird, DESK_PERCH.x, DESK_PERCH.y, DESK_PERCH.z, rm ? 0 : 900, rm);
+    // The nameplate appears beside the bird (drawn as part of the desk).
+    anim.plate = true;
+    c.refresh();
     // The heads' little motif (L asks, R answers) resolves here, quietly, at the desk.
     c.sfx('motif', { volume: 0.7 });
-    await c.say(N(`Nummer ${pick + 1} watschelt über das Fensterbrett zum Pult und stellt das Namensschild vorn an die Kante: „${k.bench.plate}“.`));
+    await c.say(N(`Nummer ${pick + 1} watschelt über das Fensterbrett zum Pult und stellt das Namensschild neben sich: „${k.bench.plate}“.`));
     await c.act('gun', 'cuddle', true);
     await c.say(N('Die zwei Köpfe von GUN1-BANDE lehnen sich leise aneinander.'));
     k.live.done = true;
     c.persist();
     c.refresh();
     await c.wait(rm ? 300 : 1200);
+    // The quiet moment is over: the held pose ends here, or the heads would lean together for the rest of the visit.
+    c.actor('gun')?.play('idle');
     await c.say(L('„Es hat funktioniert! Dein Test hat funktioniert!“', 'beide_froh'), R('„Geh ruhig runter. Ich glaube, R-3MI möchte dir etwas sagen.“'), L('„Wir passen solange auf das Pult auf.“'));
   });
 }
@@ -258,12 +274,16 @@ async function closeShift(c: ScriptCtx): Promise<void> {
       await c.act('r3mi', 'hold', true);
       await c.say(RM('„Weißt du, was ich gut fand?“', 'soft'), N('Unten dreht R-3MI den kleinen Pinguin in den Händen.'), RM('„Dass du mir nicht einfach den richtigen gezeigt hast.“', 'soft'), VT('“We figured it out ourselves. That was the good part.”', 'Wir sind selbst draufgekommen. Das war das Schöne daran.', 'soft'));
       c.setFlag('k1.quiet');
+      // Both hosts step away from the visitor button and walk towards the bench, where the hall finds them
+      // afterwards. The camera sees them set off and is back in the booth before they reach the edge of what
+      // is drawn of the hall below: from up here that edge is out of the picture, so nobody vanishes in view.
+      const off = Promise.all([c.move('r3mi', R3MI_OUT.x, R3MI_OUT.y, 'sw'), c.move('vtgm', VTGM_OUT.x, VTGM_OUT.y, 'sw')]);
+      await c.wait(rm ? 300 : 1400);
       await c.followPlayer(rm ? 200 : 600);
+      await off;
+      c.removeActor('r3mi');
+      c.removeActor('vtgm');
     }
-    // Both hosts step away from the visitor button.
-    await Promise.all([c.actor('r3mi') ? c.move('r3mi', R3MI_PIT.x - 120, R3MI_PIT.y + 60, 'sw') : Promise.resolve(true), c.actor('vtgm') ? c.move('vtgm', VTGM_PIT.x - 110, VTGM_PIT.y + 64, 'sw') : Promise.resolve(true)]);
-    c.removeActor('r3mi');
-    c.removeActor('vtgm');
     await c.say(
       N('Unten ist der Vorführboden leer. Nur das warme Licht liegt noch quer darüber.'),
       // The reunion's „… Hiii.“ comes back as the note R-3MI rehearsed with.
@@ -325,7 +345,8 @@ async function deskLook(c: ScriptCtx): Promise<void> {
   const k = k1(s);
   const lines = ['Das alte Hinweispult, jetzt an seinem Platz. Volles Herz nach rechts, Glocke obenauf, Mikrofon am Schwanenhals.'];
   if (!reiheDone(s)) lines.push('Der Testaufbau braucht Vögel. Die sitzen noch in der Hauspost.');
-  if (k.bench.plate) lines.push(`Vorn an der Kante das Namensschild: „${k.bench.plate}“.`);
+  // After the live test the plate stands where the picture shows it: beside the bird.
+  if (k.bench.plate) lines.push(liveDone(s) && k.live.target !== null ? `Auf dem Pult steht Nummer ${k.live.target + 1}, daneben das Namensschild: „${k.bench.plate}“.` : `Vorn an der Kante das Namensschild: „${k.bench.plate}“.`);
   lines.push(k.photo.taken ? 'In einer Klammer am Rand steckt das Foto aus der Lacknische.' : 'Am Rand sitzt eine kleine, leere Bilderklammer. Als hätte jemand hier etwas fest eingeplant.');
   if (liveDone(s) && followedGraffiti(s)) lines.push('Auf der Bedienseite, genau da, wo eine ruhende Hand liegen würde, ist ein winziges Herz gemalt. Man sieht es nur, wenn man die Hand wegnimmt.');
   await c.say(...lines);
@@ -351,7 +372,7 @@ const props: PropDef[] = [
   {
     id: 'desk',
     box: box(RG_DESK_BOX),
-    texture: (s) => RGK.desk(k1(s).photo.taken),
+    texture: (s) => RGK.desk(k1(s).photo.taken, liveDone(s) || anim.plate),
     interact: {
       name: 'Hinweispult',
       points: [{ x: 136, y: 24 }],
@@ -414,13 +435,14 @@ const props: PropDef[] = [
   { id: 'viewers', box: box(PIT_VIEWERS_BOX), texture: () => RGK.viewers },
   {
     id: 'monitors',
-    box: box([92, -2, 40, 188, 0, 58]),
+    // The three monitors as they are painted into the back wall (x 20…65, z 40…51).
+    box: box([20, -2, 40, 65, 0, 51]),
     texture: null,
     embedded: true,
     interact: {
       name: 'Monitore',
-      points: [{ x: 140, y: 14 }],
-      hotspot: { x: 140, y: 0, z: 50 },
+      points: [{ x: 42, y: 14 }],
+      hotspot: { x: 42, y: 0, z: 46 },
       verbs: (ctx) => [
         say(
           hintSent(ctx.state)
@@ -503,14 +525,15 @@ export const regie = k1Room({
   setup: (c) => {
     anim.button = false;
     anim.flap = rehearsed(c.state) && !hintSent(c.state);
+    anim.plate = false;
     birds = [];
     if (reiheDone(c.state)) spawnBirds(c, c.state.flag('k1.sample') ? (k1(c.state).bench.slots as Array<Head | 0>) : [0, 0, 0, 0, 0, 0]);
-    // The live test's bird stays at the front of the desk with the nameplate.
+    // The live test's bird stays on the desk, beside the nameplate.
     const t = k1(c.state).live.target;
     if (liveDone(c.state) && t !== null) {
       const b = birds[t];
       b.img.destroy();
-      birds[t] = placeBird(c.scene, 'desk', BELLIES[t], (k1(c.state).bench.slots[t] ?? 0) as HeadPiece, DESK_FRONT.x, DESK_FRONT.y, DESK_FRONT.z, 'se');
+      birds[t] = placeBird(c.scene, 'desk', BELLIES[t], (k1(c.state).bench.slots[t] ?? 0) as HeadPiece, DESK_PERCH.x, DESK_PERCH.y, DESK_PERCH.z, 'se');
     }
     return {
       destroy: () => {

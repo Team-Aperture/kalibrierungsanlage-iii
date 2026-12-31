@@ -229,7 +229,7 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
     const n = trips.length;
     if (done) return [[round === 0 ? `Alle fünf sind oben, nach ${n} Fahrten. Und nichts ist kaputt.` : `Alle sieben sind oben, nach ${n} Fahrten!`, 'ok']];
     if (problem?.rule === 'habit') return [[`Das geht nicht gut: ${WHY[problem.habit.id](PLACE[problem.place])}`, 'err'], 'Es ist noch nichts passiert. Nimm jemand anderen mit.'];
-    if (problem?.rule === 'crank') return [['So fährt nichts: Kurbeln können nur du und V-TGM. Einer von euch muss mit auf die Bühne.', 'err']];
+    if (problem?.rule === 'crank') return [['So fährt nichts: Kurbeln könnt nur ihr zwei, du und V-TGM. Einer von euch muss mit auf die Bühne.', 'err']];
     if (wrongSide) return [[`${cap(WER[wrongSide])} ${wrongSide === 'du' ? 'bist' : 'ist'} gerade ${d.top ? 'unten, aber die Bühne steht oben' : 'oben, aber die Bühne steht unten'}.`, 'err']];
     const out: string[] = [];
     if (n && !deck.length && !anim) out.push(remark(trips[n - 1], n));
@@ -253,7 +253,7 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
     if (stage === 1) return 'Zurückfahren gehört dazu, die Bühne kommt ja nicht von allein wieder herunter. Und manchmal muss jemand noch einmal mit nach unten, der schon oben war. Das sieht nach Umweg aus, ist aber keiner.';
     if (stage === 2)
       return round === 0
-        ? 'Am wichtigsten sind du und H1: Auf HATZZ könnt nur ihr zwei aufpassen, und nur du kannst GUN1-BANDE von H1 ablenken. V-TGM ist hier zum Kurbeln da.'
+        ? 'Am wichtigsten seid ihr beide, du und H1: Auf HATZZ könnt nur ihr zwei aufpassen, und nur du kannst GUN1-BANDE von H1 ablenken. V-TGM ist hier zum Kurbeln da.'
         : 'Schau, wer nie zusammen allein bleiben darf: GUN1-BANDE nicht mit H1 und nicht mit Z0TTL-77, und HATZZ nicht mit R-3MI. H1 und HATZZ dagegen vertragen sich immer, und Z0TTL-77 mit R-3MI auch. So ein Paar kannst du ruhig stehen lassen.';
     const way = solve(r(), state());
     if (!way) return 'Nimm eine Fahrt zurück.';
@@ -270,7 +270,7 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
         if (x.b) face(b, x.b, MOOD[x.b] ?? 'neutral', 28, 0, TILE);
       },
       text: {
-        hatzz: 'HATZZ drückt alles, was rot ist. Nur nicht, wenn H1 oder du dabei ist.',
+        hatzz: 'HATZZ drückt alles, was rot ist. Nur nicht, wenn H1 oder du dabei bist.',
         glanz: 'GUN1-BANDE sammelt Glänzendes, und H1 glänzt. Nur du kannst es den beiden ausreden.',
         ja: 'HATZZ hat Ideen, und R-3MI sagt zu allem Ja. Das geht nur gut, wenn V-TGM dabei ist.',
         deko: 'Z0TTL-77 und GUN1-BANDE dekorieren alles, was stillhält. Nur nicht, wenn V-TGM dabei ist.',
@@ -327,5 +327,11 @@ export function buehnePanel(o: BuehneOpts): PixelPanel {
     animated: () => anim !== null,
     finishing: () => done,
   });
+  // The last ride is saved at once, the arrival only a moment later. Whoever reloads in between
+  // finds everybody upstairs: the board goes on from there, and nobody has to ride down again.
+  if (isDone(r(), state())) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

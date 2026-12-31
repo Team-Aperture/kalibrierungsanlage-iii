@@ -44,6 +44,8 @@ export interface CubeOpts {
   history: MoveId[];
   help: number;
   reducedMotion: boolean;
+  /** „Bildschirmflackern“: without it the shutter does not flash the board white. */
+  flicker: boolean;
   sfx: (n: 'click' | 'clank' | 'beep' | 'solved') => void;
   onChange: (history: MoveId[]) => void;
   onHelp: (stage: number) => void;
@@ -96,6 +98,10 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
   let help = o.help;
   let snapped = false;
   const cur = () => replay(history);
+  // Timers that call back into the game. The board can be torn down under them (leaving to the main menu
+  // closes every window at once): none of them may then fire into a world that is gone.
+  const pending: number[] = [];
+  const later = (fn: () => void, ms: number) => void pending.push(window.setTimeout(fn, ms));
 
   let pointed: MoveId | null = null;
 
@@ -184,9 +190,10 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
         disabled: !goal,
         onClick: () => {
           if (!isGoal(cur())) return;
-          snapped = !o.reducedMotion;
+          // A flash asks both settings, like the one in the room that follows.
+          snapped = !o.reducedMotion && o.flicker;
           panel.update();
-          window.setTimeout(() => o.onShutter(), o.reducedMotion ? 50 : 160);
+          later(() => o.onShutter(), o.reducedMotion ? 50 : 160);
         },
       },
     ];
@@ -239,6 +246,11 @@ export function wuerfelPanel(o: CubeOpts): PixelPanel {
       panel.update();
     },
   });
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    pending.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }
 

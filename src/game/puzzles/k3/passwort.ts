@@ -48,6 +48,6 @@ export const PAGES: Page[] = [
   { id: 'uebung', rules: [R(1, 0, 0, -1), R(0, 1, 0, -1), R(0, 0, 1, 0)], notes: [E(1, 3, 0), E(2, 1, 4), E(4, 2, 1), E(5, 5, 2)], wanted: E(3, 2, 5) },
   // Backwards, with a jump of two, and one letter that adds two things together.
   { id: 'heft', rules: [R(0, -1, 0, 8), R(1, 0, 0, 2), R(0, 0, 2, 0), R(1, 1, 0, 0)], notes: [E(1, 3, 0), E(2, 3, 1), E(3, 1, 3), E(5, 4, 2), E(6, 2, 3)], wanted: E(7, 5, 1) },
-  // The last page: every letter mixes, and the last one checks all the others.
+  // The last page: two letters still stand for one thing each, two mix two of them, and the last one mixes all three.
   { id: 'letzte', rules: [R(1, 0, 0, 0), R(-1, 1, 0, 0), R(0, 0, 1, 3), R(0, 2, 1, 0), R(1, 1, 1, 0)], notes: [E(1, 1, 0), E(2, 1, 0), E(2, 2, 0), E(4, 2, 3), E(5, 4, 3), E(7, 3, 6)], wanted: E(8, 1, 5) },
 ];

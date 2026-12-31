@@ -8,7 +8,7 @@ import { C } from '../../art/palette';
 import { act, allGot, at, isDone, items, replay, SCREENS, solve, startOf, visible, walk, walkable, width, type Act, type Contrast, type Refusal } from '../../game/puzzles/k3/kontrast';
 import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type PixelPanel } from '../k1/panel';
 import { big, helpOf, zahl, type BoardOpts } from '../k2/draw';
-import { spriteC, type Ink } from './draw';
+import { once, spriteC, type Ink } from './draw';
 
 const W = 206;
 const LCD = { x: 5, y: 12, w: 134, h: 100 };
@@ -35,6 +35,8 @@ const HERO = ['...###...', '..#####..', '#########', '..#---#..', '..#-#-#..', '
 const HOUSE = ['....#....', '...###...', '..#####..', '.#######.', '#########', '.#-----#.', '.#-###-#.', '.#-#+#-#.', '.#-###-#.', '.#-###-#.'];
 const SHROOM = ['..####..', '.#--#-#.', '#-#--#-#', '########', '...--...', '..#--#..', '..####..'];
 const HEDGE = ['.##..##.', '########', '##-##-##', '########', '########', '#-####-#', '########', '.######.'];
+/** The same hedge for the cells of the later screens (14 to 19 pixels). Drawn, not stretched: at one and a half its dots came out in four sizes. */
+const HEDGE_MID = ['.####..####.', '############', '############', '###--##--###', '############', '############', '############', '############', '#--######--#', '############', '############', '.##########.'];
 
 export function kontrastPanel(o: KontrastOpts): PixelPanel {
   let round = o.round;
@@ -82,7 +84,7 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
           if (visible(ch, p.k)) {
             const ink: Ink = pale ? { '#': C.G2, '-': C.MINT } : { '#': p.k === 3 ? C.G0 : C.G1, '-': C.G2 };
             const k = g.c >= 20 ? 2 : 1;
-            for (const [dx, dy] of k === 2 ? [[0, 0]] : [[0, 0]]) spriteC(b, HEDGE, X + g.c / 2 + dx, Y + g.c / 2 + dy, { k: k === 2 ? 2 : g.c >= 14 ? 1.5 : 1, ink });
+            spriteC(b, k === 1 && g.c >= 14 ? HEDGE_MID : HEDGE, X + g.c / 2, Y + g.c / 2, { k, ink });
             frame(b, X + 1, Y + 1, g.c - 2, g.c - 2, ink['#']);
           } else ghost(b, X, Y, g.c, C.G1, pale ? 3 : 2);
         }
@@ -250,7 +252,14 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
   function helpText(stage: number): string {
     if (stage === 1) return 'Hecken und Stege wollen das Gegenteil: Eine Hecke ist im Weg, solange man sie sieht. Ein Steg trägt nur, solange man ihn sieht. Schau vor jeder Drehung, was davon als Nächstes kommt.';
     if (stage === 2) return 'Drehen geht nur, wo der Wanderer sicher steht: auf der Wiese, auf dem Startfeld, bei einem Pilz. Zwischen einem Steg und einer Hecke braucht es also immer ein freies Feld. Plan den Weg von einem sicheren Feld zum nächsten.';
+    return third();
+  }
+  /** The third help searches the whole screen, and after a wrong turn every earlier position as well: once per position is enough. */
+  const third = once(() => `${round}:${acts.join('')}`, () => nextLeg());
+  function nextLeg(): string {
     const way = solve(scr(), pos());
+    // He is at home already (the board was closed before the next screen came): there is no next leg to name.
+    if (way && !way.length) return 'Hier ist nichts mehr zu tun: Der Wanderer ist zu Hause.';
     const turns = way?.filter((a) => a === '+' || a === '-').length ?? Infinity;
     if (!way || turns > scr().battery - pos().turns) {
       for (let k = acts.length - 1; k >= 0; k--) {
@@ -367,6 +376,18 @@ export function kontrastPanel(o: KontrastOpts): PixelPanel {
     o.sfx('thud', { volume: 0.25 });
     panel.update();
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): a walk that was tapped ends with it.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    window.clearTimeout(timer);
+    path = [];
+    destroy();
+  };
+  // Saved with the wanderer at home, closed before the next screen came: the screen ends now, by itself.
+  if (isDone(scr(), pos())) {
+    finish();
+    panel.update();
+  }
   void startOf;
   return panel;
 }

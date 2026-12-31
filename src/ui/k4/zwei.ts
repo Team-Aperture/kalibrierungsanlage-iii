@@ -19,7 +19,6 @@ export interface ZweiOpts extends BoardOpts {
 }
 
 const W = 206;
-const TW = 13;
 const TH = 19;
 const H = 128;
 
@@ -31,10 +30,20 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
   let hang = o.hang.slice();
   let sel: number | null = null;
   let done = false;
-  let note: [string, 'ok' | 'err'] | null = null;
+  let note: string | [string, 'ok' | 'err'] | null = null;
+  /** Timers of this board. They end with it, however it is closed. */
+  const timers: number[] = [];
+  const spaeter = (fn: () => void, ms: number): void => void timers.push(window.setTimeout(fn, ms));
 
   const w = () => WAENDE[round];
   const zeilen = () => w().vorn.length;
+  /**
+   * How wide a board is, in dots: as wide as the longest row of the round allows (17, 15 and 13), so that
+   * a finger finds each one on a narrow phone. The fifteen letters of the big wall leave room for 13 only.
+   */
+  const tw = (): number => Math.min(17, Math.floor((W - 2) / Math.max(...w().vorn.map((r) => r.length))));
+  /** The middle column of a board. */
+  const mitte = (): number => (tw() - 1) >> 1;
 
   interface Platz {
     i: number;
@@ -50,8 +59,8 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     const y0 = (hinten ? 63 : 0) + 11 + Math.floor((2 * (TH + 2) - 2 - hoehe) / 2);
     w().vorn.forEach((r, reihe) => {
       const n = r.length;
-      const x0 = Math.floor((W - n * TW) / 2);
-      for (let k = 0; k < n; k++) out.push({ i: at + k, x: x0 + (hinten ? n - 1 - k : k) * TW, y: y0 + reihe * (TH + 2), reihe });
+      const x0 = Math.floor((W - n * tw()) / 2);
+      for (let k = 0; k < n; k++) out.push({ i: at + k, x: x0 + (hinten ? n - 1 - k : k) * tw(), y: y0 + reihe * (TH + 2), reihe });
       at += n;
     });
     return out;
@@ -75,13 +84,14 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     const c = hinten ? brett.hinten : brett.vorn;
     const falsch = !hinten && brett.vorn !== soll.vorn;
     const bg = hinten ? C.PEACH : falsch ? C.RED_D : p.reihe ? C.G0 : C.S3;
+    const TW = tw();
     rect(b, p.x, p.y, TW, TH, C.VOID);
     rect(b, p.x, p.y, TW - 1, TH - 1, bg);
     rect(b, p.x, p.y, TW - 1, 1, hinten ? C.WHITE : falsch ? C.RED : p.reihe ? C.G2 : C.S6);
     // From behind, a green foot says: this letter is where it belongs. (Not in the round whose sentence is to be found.)
     if (hinten) rect(b, p.x, p.y + TH - 2, TW - 1, 1, round !== 1 && brett.hinten === soll.hinten ? C.G2 : C.OCHRE);
-    rect(b, p.x + 6, p.y + 2, 1, 1, hinten ? C.RED : C.S9);
-    if (c !== ' ') big(b, c, p.x + 3, p.y + 6, hinten ? (p.reihe ? C.RED_D : C.VOID) : falsch ? C.WHITE : p.reihe ? C.MINT : C.WHITE, 2);
+    rect(b, p.x + mitte(), p.y + 2, 1, 1, hinten ? C.RED : C.S9);
+    if (c !== ' ') big(b, c, p.x + mitte() - 3, p.y + 6, hinten ? (p.reihe ? C.RED_D : C.VOID) : falsch ? C.WHITE : p.reihe ? C.MINT : C.WHITE, 2);
     const zeig = focus === `v.${p.i}` || focus === `h.${p.i}`;
     if (sel === p.i) {
       frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.WHITE);
@@ -91,7 +101,7 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     else if (sel !== null && !done && bretter(w())[hang[sel]].vorn === brett.vorn) frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.MINT);
     if (!done && help.stage() >= 3 && tipp()?.includes(p.i)) {
       frame(b, p.x - 1, p.y - 1, TW + 1, TH + 1, C.CYAN);
-      rect(b, p.x + 4, p.y - 2, 4, 2, C.CYAN);
+      rect(b, p.x + mitte() - 2, p.y - 2, 4, 2, C.CYAN);
     }
   }
 
@@ -117,7 +127,7 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     if (an !== null && !done) {
       const p = orte(false).find((q) => q.i === an)!;
       const q = orte(true).find((r) => r.i === an)!;
-      const [x0, y0, x1, y1] = [p.x + 6, p.y + TH, q.x + 6, q.y - 1];
+      const [x0, y0, x1, y1] = [p.x + mitte(), p.y + TH, q.x + mitte(), q.y - 1];
       for (let y = y0; y <= y1; y++) if (y % 3 < 2) rect(b, Math.round(x0 + ((x1 - x0) * (y - y0)) / Math.max(1, y1 - y0)), y, 1, 1, sel === an ? C.AMBER : C.S8);
     }
     for (const p of orte(false)) tafel(b, p, false, focus);
@@ -126,8 +136,8 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
 
   function finish(): void {
     done = true;
-    window.setTimeout(() => o.sfx('solved', { volume: 0.7 }), 350);
-    window.setTimeout(
+    spaeter(() => o.sfx('solved', { volume: 0.7 }), 350);
+    spaeter(
       () => {
         if (round === WAENDE.length - 1) {
           o.onSolved();
@@ -162,6 +172,8 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     } else {
       const b = bretter(w());
       const gleich = b[hang[sel]].vorn === b[hang[i]].vorn;
+      // Some boards exist twice, back and all: changing those two changes nothing at all.
+      const dasselbe = gleich && b[hang[sel]].hinten === b[hang[i]].hinten;
       const vorher = vornRichtig(w(), hang);
       hang = tausche(hang, sel, i);
       sel = null;
@@ -169,6 +181,7 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
       o.onChange(round, hang);
       if (fertig(w(), hang)) finish();
       else if (!vornRichtig(w(), hang) && vorher) note = ['Jetzt stimmt es vorn nicht mehr. Die roten Buchstaben sind am falschen Platz.', 'err'];
+      else if (dasselbe) note = 'Diese beiden Tafeln sind vorn und hinten gleich. Es hat sich nichts geändert.';
       else if (gleich && vornRichtig(w(), hang)) note = ['Vorn sieht man keinen Unterschied. Hinten schon!', 'ok'];
     }
     panel.update();
@@ -184,7 +197,7 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
           id: `${hinten ? 'h' : 'v'}.${p.i}`,
           x: p.x,
           y: p.y,
-          w: TW,
+          w: tw(),
           h: TH + 1,
           label: `${hinten ? 'Von hinten' : 'Von vorn'}, Reihe ${p.reihe + 1}: vorn ${zeige(b.vorn)}, hinten ${zeige(b.hinten)}`,
           pressed: sel === p.i,
@@ -209,7 +222,9 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
       );
     }
     out.push([`${vornRichtig(w(), hang) ? '✓' : '✗'} Vorn steht: ${vorn}`, vornRichtig(w(), hang) ? 'ok' : 'err']);
-    out.push([`✗ Hinten steht: ${hinten}${round === 2 ? ` (${hintenRichtig(w(), hang)} von ${plaetze(w())} richtig)` : ''}`, 'err']);
+    // The back can be right while the front is not: then it gets its tick, and the front line says what is left.
+    const hintenOk = l.hinten.every((r, i) => r === w().hinten[i]);
+    out.push([`${hintenOk ? '✓' : '✗'} Hinten steht: ${hinten}${round === 2 ? ` (${hintenRichtig(w(), hang)} von ${plaetze(w())} richtig)` : ''}`, hintenOk ? 'ok' : 'err']);
     return out;
   }
 
@@ -217,7 +232,7 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     if (stage === 1) return 'Such zwei Tafeln, auf denen vorn derselbe Buchstabe steht. Wenn die beiden tauschen, sieht man vorn keinen Unterschied. Hinten schon.';
     if (stage === 3) return tipp() ? 'Ich habe dir zwei Tafeln markiert, vorn und hinten. Tausch die beiden.' : 'Es stimmt schon alles.';
     return [
-      'Hinten soll HALLO stehen. Das zweite L und das A sind vertauscht. Vorn steht auf beiden ein T.',
+      'Hinten soll HALLO stehen. Das erste L und das A sind vertauscht. Vorn steht auf beiden ein T.',
       'Hinten wird es ein Satz mit drei Wörtern. Er fängt mit DU an und hört mit MIR auf.',
       'Hinten muss genau das stehen, was auf dem Foto zu lesen ist: NOCH EINE, und darunter RUNDE MIT DIR ?',
     ][round];
@@ -268,5 +283,16 @@ export function zweiPanel(o: ZweiOpts): PixelPanel {
     reducedMotion: o.reducedMotion,
     finishing: () => done,
   });
+  // However the board goes away (its own button, Esc, or the main menu closing everything): nothing of it runs on.
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
+  // Closed or reloaded in the beat after the last swap: the wall is right already, so it goes on from there.
+  if (fertig(w(), hang)) {
+    finish();
+    panel.update();
+  }
   return panel;
 }

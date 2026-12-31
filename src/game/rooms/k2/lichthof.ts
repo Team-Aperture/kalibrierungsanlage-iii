@@ -71,7 +71,7 @@ async function arrival(c: ScriptCtx): Promise<void> {
       ME('„Ist das … eine Gießkanne?“'),
       H1('„Und ein Gummistiefel. Und ein Teekessel. Eigentlich sollte es Kristall werden. Aber Kristall war aus, und im Fundbüro war noch so viel übrig.“'),
       HZ('„Da ist eine BOWLINGKUGEL dran! Das ist der beste Leuchter, den ich kenne!“', 'froh'),
-      H1('„Beim Vorab-Lauf hat HATZZ noch darunter durchgepasst. Seitdem ist er weitergerutscht. Und leider ist dahinter die Tür.“', 'skeptisch'),
+      H1('„Beim Vorab-Lauf hat HATZZ noch darunter durchgepasst. Seitdem ist der Leuchter weitergerutscht. Und leider ist dahinter die Tür.“', 'skeptisch'),
       N('Hinter dem Leuchter sieht man ein Stück von einer runden Tür. Ungefähr ein Drittel. Der Rest ist Gießkanne.'),
       ME('„Kann man ihn nicht einfach hochziehen?“'),
     );
@@ -196,6 +196,20 @@ async function insert(c: ScriptCtx): Promise<void> {
 
 async function peep(c: ScriptCtx): Promise<void> {
   if (await openSchloss(c)) await rollAside(c);
+}
+
+/** What the door says as long as the seal or the lenses are missing. */
+async function refuse(c: ScriptCtx): Promise<void> {
+  const s = c.state;
+  c.sfx('deny');
+  await c.say(SYS(hasSeal(s) ? 'SIEGEL VORHANDEN. LINSEN FEHLEN.' : hasLenses(s) ? 'LINSEN VORHANDEN. PRÜFSIEGEL FEHLT.' : 'PRÜFSIEGEL FEHLT. LINSEN FEHLEN.', 'RUNDE TÜR'));
+  await c.say(
+    hasSeal(s)
+      ? H1('„Die Linsen liegen im Fundbüro. Ebene eins, bei Z0TTL-77.“')
+      : hasLenses(s)
+        ? HZ('„Das Siegel! Wir müssen noch auf die Prüfstrecke! Ebene null!“', 'froh')
+        : H1('„Das Prüfsiegel gibt es auf der Prüfstrecke, Ebene null. Und die Linsen im Fundbüro, Ebene eins. Die Reihenfolge ist egal.“'),
+  );
 }
 
 async function rollAside(c: ScriptCtx): Promise<void> {
@@ -522,7 +536,8 @@ async function plan(c: ScriptCtx): Promise<void> {
     c.refresh();
     troupe(c).crew?.setVisible(false);
     c.sfx('ratchet');
-    await c.say(N(`Nach ${n} Fahrten ist unten niemand mehr außer dir und der Kurbel. Der rote Knopf ist noch heil, H1 ist noch da, und am Geländer klebt genau ein sehr kleines Herz.`));
+    // The last ride has taken you up as well, and the crank is on the platform.
+    await c.say(N(`Nach ${n} Fahrten ist unten niemand mehr. Der rote Knopf ist noch heil, H1 ist noch da, und am Geländer klebt genau ein sehr kleines Herz.`));
     await c.changeRoom('dach', 'fromStage');
   });
 }
@@ -535,7 +550,8 @@ function outside(s: GameState): [string, string, string] {
   if (dawn(s))
     return [
       `Draußen liegt der Teich in der Morgensonne. Mitten darin zieht ${wer} einen sehr langsamen Kreis. Andere frühstücken um diese Zeit.`,
-      'An der Haltestelle ist die Lampe ausgegangen. Der erste Bus ist gerade vorbeigefahren. Er hat nicht gehalten, aber er hat gehupt.',
+      // As the sunrise film told it: he stopped, switched the engine off and flashed his lights twice.
+      'An der Haltestelle ist die Lampe ausgegangen. Der erste Bus ist schon weiter. Vorhin hat er dort gehalten, den Motor ausgemacht und zweimal mit dem Fernlicht geblinkt.',
       'Die Sterne sind weg. Auf dem Fensterbrett liegt noch der Zettel: „41“ und „NEIN, MEHR!!!“. Darunter steht jetzt: „1. Aber sehr nah.“',
     ];
   return [
@@ -603,25 +619,15 @@ const props: PropDef[] = [
         const see = look(async (c) => c.say('Eine runde Stahltür, größer als du, mit vier Gucklöchern und einer Kupferscheibe. Unten steht: NUR MIT VIER AUGEN. Von Hand ergänzt: „Zwei reichen nicht. Haben wir probiert. H1“.'), !(hasSeal(s) && hasLenses(s)));
         if (fitted(s)) return [{ id: 'use', label: 'Durch die Gucklöcher sehen', primary: true, run: peep }, see];
         if (hasSeal(s) && hasLenses(s)) return [{ id: 'use', label: 'Siegel und Linsen einsetzen', primary: true, run: insert }, see];
-        return [
-          {
-            id: 'use',
-            label: 'Öffnen',
-            primary: true,
-            run: async (c) => {
-              c.sfx('deny');
-              await c.say(SYS(hasSeal(s) ? 'SIEGEL VORHANDEN. LINSEN FEHLEN.' : hasLenses(s) ? 'LINSEN VORHANDEN. PRÜFSIEGEL FEHLT.' : 'PRÜFSIEGEL FEHLT. LINSEN FEHLEN.', 'RUNDE TÜR'));
-              await c.say(
-                hasSeal(s)
-                  ? H1('„Die Linsen liegen im Fundbüro. Ebene eins, bei Z0TTL-77.“')
-                  : hasLenses(s)
-                    ? HZ('„Das Siegel! Wir müssen noch auf die Prüfstrecke! Ebene null!“', 'froh')
-                    : H1('„Das Prüfsiegel gibt es auf der Prüfstrecke, Ebene null. Und die Linsen im Fundbüro, Ebene eins. Die Reihenfolge ist egal.“'),
-              );
-            },
-          },
-          { ...see, primary: false },
-        ];
+        return [{ id: 'use', label: 'Öffnen', primary: true, run: refuse }, { ...see, primary: false }];
+      },
+      // The lenses say themselves where they belong: taking them (or the seal) out of the bag and to the door does what the door's own verb does.
+      accepts: (s, item) => (item === 'siegel' || item === 'linsen') && !fitted(s),
+      onItem: async (c, item) => {
+        if ((item !== 'siegel' && item !== 'linsen') || fitted(c.state)) return false;
+        if (hasSeal(c.state) && hasLenses(c.state)) await insert(c);
+        else await refuse(c);
+        return true;
       },
     },
   },
@@ -759,24 +765,37 @@ const props: PropDef[] = [
   },
   {
     id: 'lean',
-    box: box([-2, 180, 58, 0, 222, 86]),
+    // Around the two lines of lettering, which stand between the front window and the end of the wall.
+    box: box([-2, 184, 58, 0, 232, 86]),
     texture: null,
     embedded: true,
     interact: {
       name: 'Schild',
       points: [{ x: 13, y: 186 }],
-      hotspot: { x: 0, y: 200, z: 88 },
+      hotspot: { x: 0, y: 207, z: 88 },
       reach: 14,
       verbs: () => [say('BITTE NICHT ANLEHNEN.', 'Du lehnst dich an. Die Wand ist angenehm warm und genau im richtigen Winkel. Jetzt verstehst du das Schild.')],
     },
   },
 ];
 
-/** Paints an index picture once and puts it over the room. */
-function overlay(c: ScriptCtx, key: string, o: { idx: Uint8Array; w: number; h: number; ox: number; oy: number }, depth: number): Phaser.GameObjects.Image {
+/** Where the pictures below lie over the room. Their textures outlive the room, and so does this. */
+const placed = new Map<string, { ox: number; oy: number }>();
+
+/**
+ * Paints an index picture once and puts it over the room. `make` is only asked while the texture is
+ * missing: the beams alone cost a few dozen milliseconds, and the room is entered many times.
+ */
+function overlay(c: ScriptCtx, key: string, make: () => { idx: Uint8Array; w: number; h: number; ox: number; oy: number }, depth: number): Phaser.GameObjects.Image {
   const { textures } = c.scene;
-  if (!textures.exists(key)) textures.addCanvas(key, indicesToCanvas(o.idx, o.w, o.h, PALETTE_U32))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  return c.scene.addOverlay(key, o.ox, o.oy).setDepth(depth);
+  let at = placed.get(key);
+  if (!at || !textures.exists(key)) {
+    const o = make();
+    if (!textures.exists(key)) textures.addCanvas(key, indicesToCanvas(o.idx, o.w, o.h, PALETTE_U32))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    at = { ox: o.ox, oy: o.oy };
+    placed.set(key, at);
+  }
+  return c.scene.addOverlay(key, at.ox, at.oy).setDepth(depth);
 }
 
 export const lichthof = k2Room({
@@ -809,7 +828,7 @@ export const lichthof = k2Room({
   setup: (c) => {
     if (through(c.state)) placeLeaf(c, 1);
     if (raised(c.state)) placeChandelier(c, 1);
-    const dim = overlay(c, 'lh.beams.dim', moonbeams(0.5), 8800);
+    const dim = overlay(c, 'lh.beams.dim', () => moonbeams(0.5), 8800);
     let lit: Phaser.GameObjects.Image | null = null;
     let spots: Phaser.GameObjects.Image[] = [];
     let t = 0;
@@ -819,9 +838,9 @@ export const lichthof = k2Room({
       dim.setVisible(!on);
       if (!on || lit) return;
       const day = dawn(c.state);
-      if (day) overlay(c, 'lh.panes', morningPanes(), 1);
-      lit = overlay(c, day ? 'lh.beams.day' : 'lh.beams.lit', day ? moonbeams(0.24, SUNBEAMS) : moonbeams(0.3), 8800);
-      spots = ([0, 1, 2] as const).map((p) => overlay(c, `lh.dapples.${p}`, dapples(p), 4).setVisible(false));
+      if (day) overlay(c, 'lh.panes', morningPanes, 1);
+      lit = overlay(c, day ? 'lh.beams.day' : 'lh.beams.lit', () => (day ? moonbeams(0.24, SUNBEAMS) : moonbeams(0.3)), 8800);
+      spots = ([0, 1, 2] as const).map((p) => overlay(c, `lh.dapples.${p}`, () => dapples(p), 4).setVisible(false));
     };
     follow();
     return {

@@ -100,37 +100,116 @@ export function replay(s: Stage, gos: readonly Go[]): Duo | null {
   return d;
 }
 
-export function validGos(s: Stage, v: unknown, max = 500): v is Go[] {
+/** Far more than anybody walks in one picture: a list that was merely long used to be thrown away after a reload. */
+export const MAX_GOS = 5000;
+export function validGos(s: Stage, v: unknown, max = MAX_GOS): v is Go[] {
   return Array.isArray(v) && v.length <= max && v.every((g) => GOS.includes(g as Go)) && replay(s, v as Go[]) !== null;
 }
 
-/** Shortest way for both through the door, or null. */
-export function solve(s: Stage, from: Duo = startOf(s), limit = 400_000): Go[] | null {
-  const key = (d: Duo) => `${d.me}|${d.crow}|${d.done}|${d.trail.join(',')}`;
-  const seen = new Set([key(from)]);
-  let layer: Array<{ d: Duo; prev: unknown; go: Go | null }> = [{ d: from, prev: null, go: null }];
-  while (layer.length && seen.size < limit) {
-    const next: typeof layer = [];
-    for (const n of layer) {
+/**
+ * What the rest of a picture depends on. Where he walks in the player's footsteps, it does not matter which
+ * cells those were, only what they are: floor, a plate, a gate, the door, or the same cell once more (a wait).
+ * Two positions that agree in this go on in exactly the same way, whatever the player does, so the search
+ * treats them as one. (With the cells themselves in the key every detour was a position of its own, and a search
+ * that started behind a waiting N3-CR0W ran out of budget before it found a way of fourteen steps.)
+ */
+function shape(s: Stage, d: Duo): string {
+  if (s.mode === 'route') return `${d.me}|${d.done}`;
+  const here = d.crow === null ? '-' : at(s, d.crow);
+  let out = `${d.me}|${isPlate(here) || here === 'Z' || here === '-' ? here : '.'}|`;
+  let prev = d.crow;
+  for (const c of d.trail) {
+    const ch = at(s, c);
+    out += c === prev ? '=' : isPlate(ch) || isGate(ch) || ch === 'Z' ? ch : '.';
+    prev = c;
+  }
+  return out;
+}
+
+/** Steps to the door from every cell, as if all gates stood open. */
+function toDoor(s: Stage): number[] {
+  const w = width(s);
+  const n = w * s.rows.length;
+  const out = new Array<number>(n).fill(Infinity);
+  const door = find(s, 'Z');
+  out[door] = 0;
+  const queue = [door];
+  for (const c of queue)
+    for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+      const x = (c % w) + dx;
+      const y = Math.floor(c / w) + dy;
+      if (x < 0 || y < 0 || x >= w || y >= s.rows.length) continue;
+      const to = y * w + x;
+      if (at(s, to) === '#' || out[to] !== Infinity) continue;
+      out[to] = out[c] + 1;
+      queue.push(to);
+    }
+  return out;
+}
+
+/**
+ * Shortest way for both through the door. `complete` says whether everything was looked at: only then does
+ * "no way" mean that there is none (among the ways on which he falls at most fourteen steps further behind).
+ *
+ * The search goes for the door first: no way can be shorter than the player's own way to the door plus the
+ * steps N3-CR0W then still has to walk in the player's footprints. Positions are taken in the order of what
+ * they have cost plus that estimate, so the first way that arrives is still a shortest one.
+ */
+export function search(s: Stage, from: Duo = startOf(s), limit = 400_000): { way: Go[] | null; complete: boolean } {
+  // Falling hopelessly behind is not worth searching. Counted from where he is now, not from the start.
+  const far = Math.max(s.delay ?? 0, from.trail.length) + 14;
+  const door = s.mode === 'trail' ? toDoor(s) : null;
+  const least = (d: Duo): number => {
+    if (!door) return 0;
+    if (d.crow !== null && at(s, d.crow) === 'Z') return door[d.me];
+    const z = d.trail.findIndex((c) => at(s, c) === 'Z');
+    return z < 0 ? door[d.me] + d.trail.length : Math.max(door[d.me], z + 1);
+  };
+  interface Node {
+    d: Duo;
+    prev: Node | null;
+    go: Go | null;
+    cost: number;
+  }
+  const seen = new Set([shape(s, from)]);
+  const open: Node[][] = [];
+  const put = (n: Node): void => {
+    const f = n.cost + least(n.d);
+    if (Number.isFinite(f)) (open[f] ??= []).push(n);
+  };
+  put({ d: from, prev: null, go: null, cost: 0 });
+  let cut = false;
+  for (let f = 0; f < open.length; f++) {
+    const row = open[f];
+    if (!row) continue;
+    // A row may grow while it is read: a step that costs one and brings the door one step nearer stays in it.
+    for (let i = 0; i < row.length; i++) {
+      const n = row[i];
       if (isDone(s, n.d)) {
         const out: Go[] = [];
-        for (let e = n as (typeof layer)[number] | null; e?.go; e = e.prev as typeof e) out.unshift(e.go);
-        return out;
+        for (let e: Node | null = n; e?.go; e = e.prev) out.unshift(e.go);
+        return { way: out, complete: true };
       }
+      if (seen.size >= limit) return { way: null, complete: false };
       for (const go of GOS) {
         const d = step(s, n.d, go);
-        // Falling hopelessly behind is not worth searching.
-        if (typeof d === 'string' || d.trail.length > (s.delay ?? 0) + 14) continue;
-        const k = key(d);
+        if (typeof d === 'string') continue;
+        if (d.trail.length > far) {
+          cut = true;
+          continue;
+        }
+        const k = shape(s, d);
         if (seen.has(k)) continue;
         seen.add(k);
-        next.push({ d, prev: n, go });
+        put({ d, prev: n, go, cost: n.cost + 1 });
       }
     }
-    layer = next;
   }
-  return null;
+  return { way: null, complete: !cut };
 }
+
+/** Shortest way for both through the door, or null. */
+export const solve = (s: Stage, from: Duo = startOf(s), limit = 400_000): Go[] | null => search(s, from, limit).way;
 
 /** Where the player can still get to while N3-CR0W stands where he stands. */
 function reach(s: Stage, d: Duo): Set<number> {

@@ -140,6 +140,19 @@ describe('Rätsel 2: Stichprobe', () => {
     for (const p of T.PRUEFUNGEN) for (const s of p.schilder) for (const r of p.regeln) expect(T.erlaubt(r, s.farbe, s.hinten), `${p.id} ${s.vorn}`).toBe(true);
   });
 
+  it('keeps the rules of the other checks as well: it is one store, and in the end „die Regeln stimmen alle“', () => {
+    const alle = T.PRUEFUNGEN.flatMap((p) => p.regeln);
+    for (const p of T.PRUEFUNGEN)
+      for (const s of p.schilder)
+        for (const r of alle) {
+          // Written out once more, without the game's own `erlaubt`.
+          const bricht = r.art === 'jedes' ? s.farbe === r.farbe && s.hinten !== r.hinten : s.hinten === r.hinten && s.farbe !== r.farbe;
+          expect(bricht, `${p.id}: ${s.vorn} against „${r.art} ${r.farbe} ${r.hinten}“`).toBe(false);
+        }
+    // A back with nothing on it has no text, and every other back has one.
+    for (const p of T.PRUEFUNGEN) for (const s of p.schilder) expect(s.text === '', `${p.id} ${s.vorn}`).toBe(s.hinten === 'leer');
+  });
+
   it('only accepts choices that exist', () => {
     const p = T.PRUEFUNGEN[0];
     expect(T.gueltigeWahl(p, [1, 2])).toBe(true);

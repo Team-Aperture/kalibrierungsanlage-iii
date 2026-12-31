@@ -2,7 +2,8 @@
  * KAPITEL 1 · PLACE 7 – HAUSPOST. After both wings the team calls the player here: a
  * postal carriage brings six wind-up penguins, and the two heads disagree about how
  * to unpack them (puzzle "Die letzte Reihe"). Afterwards the birds ride the rail up
- * to the Regie in their original order, and the stairs behind the door open.
+ * to the Regie in their original order, out through the wall slot the carriage came
+ * from, and the stairs behind the door open.
  */
 
 import { HP } from '../../../content/rooms/k1.layout';
@@ -28,10 +29,20 @@ const ZOTTL_SPOT = { x: 150, y: 70 };
 const BIRD = (i: number) => ({ x: 79 + i * 10, y: 72, z: TABLE_BOX[5] });
 const PARK_X = 24;
 const TABLE_X = 92;
-const SLOT_X = HP.rail.x1;
+/** The middle of the wall slot as it is painted (EINWURF, x 4…24): there the carriage leaves the room. */
+const SLOT_X = 14;
 
 const birdsHere = (s: GameState) => bothWings(s) && s.flag('k1.post.seen') && !reiheDone(s);
 let birds: WorldBird[] = [];
+/** The carriage has left through the slot with the birds (set in setup, and at the end of its last ride). */
+let carriageGone = false;
+/**
+ * Marker and standing point of the carriage: they ride along with it (see placeCarriage). The marker sits on
+ * the carriage's own middle (its box is 10 wide), so that pointing at the marker means the carriage and not the
+ * wall slot it is parked under.
+ */
+const carriageHot = { x: PARK_X + 5, y: HP.rail.y, z: 32 };
+const carriageAt = { x: PARK_X, y: 30 };
 
 function carriageBox(x: number) {
   const b = CARRIAGE_BOX;
@@ -39,6 +50,8 @@ function carriageBox(x: number) {
 }
 
 function placeCarriage(c: ScriptCtx, x: number): void {
+  carriageHot.x = x + 5;
+  carriageAt.x = x;
   c.scene.movePropTo('carriage', carriageBox(x), HPK.carriage, { dx: x, dy: x / 2 });
 }
 
@@ -122,7 +135,10 @@ async function solvedScene(c: ScriptCtx): Promise<void> {
       c.sfx('chirpL', { volume: 0.3 });
     }
     clearBirds();
+    // Back the way it came: into the slot under the sign EINWURF, and out of sight.
     await rideCarriage(c, TABLE_X, SLOT_X, rm ? 200 : 1600);
+    carriageGone = true;
+    c.refresh();
     c.sfx('thud', { volume: 0.4 });
     await c.say(
       N('Der Wagen verschwindet im Einwurf. Oben, hinter der Tür, ratterts kurz.'),
@@ -186,18 +202,19 @@ const props: PropDef[] = [
       hotspot: { x: 104, y: 72, z: 26 },
       verbs: (ctx) => [
         { id: 'use', label: birdsHere(ctx.state) ? 'Aufteilen' : 'Benutzen', primary: true, run: useTable },
-        say('Ein Sortiertisch mit sechs flachen Mulden. Auf dem Rand eingebrannt: ERST DENKEN, DANN NEHMEN. Daneben, mit Kreide: ODER UMGEKEHRT.'),
+        look(async (c) => c.say('Ein Sortiertisch mit sechs flachen Mulden. Auf dem Rand eingebrannt: ERST DENKEN, DANN NEHMEN. Daneben, mit Kreide: ODER UMGEKEHRT.'), false),
       ],
     },
   },
   {
     id: 'carriage',
     box: carriageBox(PARK_X),
-    texture: () => HPK.carriage,
+    texture: () => (carriageGone ? null : HPK.carriage),
     interact: {
       name: 'Postwagen',
-      points: [{ x: 60, y: 30 }],
-      hotspot: { x: 60, y: 6, z: 32 },
+      points: [carriageAt],
+      hotspot: carriageHot,
+      enabled: () => !carriageGone,
       verbs: () => [say('Ein kleiner Postwagen an der Deckenschiene. An der Seite ein Schild: HAUSPOST · NICHT MITFAHREN. Darunter ein Kratzer, der verdächtig nach einem Schnabel aussieht.')],
     },
   },
@@ -230,25 +247,27 @@ const props: PropDef[] = [
   },
   {
     id: 'board',
-    box: box([28, -2, 36, 76, 0, 70]),
+    // The framed chart as it is painted on the back wall (x 120…168, z 44…70).
+    box: box([120, -2, 44, 168, 0, 70]),
     texture: null,
     embedded: true,
     interact: {
       name: 'Streckenplan',
-      points: [{ x: 52, y: 24 }],
-      hotspot: { x: 52, y: 0, z: 58 },
+      points: [{ x: 144, y: 24 }],
+      hotspot: { x: 144, y: 0, z: 58 },
       verbs: () => [say('Ein Streckenplan der Hauspost. Eine Linie führt von hier über die Decke in die Regie. Eine zweite endet im Nichts, mit dem Vermerk: STILLGELEGT. NICHT FRAGEN.')],
     },
   },
   {
     id: 'slot',
-    box: box([150, -2, 22, 172, 0, 40]),
+    // The dark slot under the sign EINWURF, at the left end of the rail (x 4…24, z 24…40).
+    box: box([4, -2, 24, 24, 0, 40]),
     texture: null,
     embedded: true,
     interact: {
       name: 'Einwurf',
-      points: [{ x: 160, y: 24 }],
-      hotspot: { x: 161, y: 0, z: 34 },
+      points: [{ x: 16, y: 24 }],
+      hotspot: { x: 14, y: 0, z: 34 },
       verbs: () => [say('Ein Wandschlitz, durch den die Schiene läuft. EINWURF. Dahinter geht es steil nach oben.')],
     },
   },
@@ -300,7 +319,8 @@ export const hauspost = k1Room({
   ],
   setup: (c) => {
     birds = [];
-    placeCarriage(c, birdsHere(c.state) ? TABLE_X : reiheDone(c.state) ? SLOT_X : PARK_X);
+    carriageGone = reiheDone(c.state);
+    if (!carriageGone) placeCarriage(c, birdsHere(c.state) ? TABLE_X : PARK_X);
     if (birdsHere(c.state)) spawnBirds(c);
     return { destroy: () => clearBirds() };
   },

@@ -96,6 +96,26 @@ export function solve(c: Crypt, from: Party = startOf(c)): Fight[] | null {
   return go(from);
 }
 
+/** The most hearts that any way of raising everybody leaves over (-1 if there is none). */
+export function mostHearts(c: Crypt, from: Party = startOf(c)): number {
+  const known = new Map<string, number>();
+  const go = (p: Party): number => {
+    if (allRaised(c, p)) return p.hearts;
+    const key = `${p.raised}|${p.helper}|${p.hearts}`;
+    const k = known.get(key);
+    if (k !== undefined) return k;
+    let best = -1;
+    for (const room of open(c, p))
+      for (const take of [1, 0] as const) {
+        const q = fight(c, p, [room, take]);
+        if (q) best = Math.max(best, go(q));
+      }
+    known.set(key, best);
+    return best;
+  };
+  return go(from);
+}
+
 // ---------------------------------------------------------------- the three crypts
 
 export const CRYPTS: Crypt[] = [

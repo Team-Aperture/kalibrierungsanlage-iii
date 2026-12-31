@@ -420,6 +420,38 @@ export function buildPlate(left: boolean, right: boolean): Surface {
   return s;
 }
 
+/**
+ * What is left on the wall once B-RADF1SH has carried the plate up the stairs: four screw holes, and a
+ * rectangle of paint that five months of workshop air never reached. Only a face, flat on the wall.
+ */
+export function buildPlateGone(): Surface {
+  const s = surfaceFor([PLATE_BOX]);
+  const w = PL.x1 - PL.x0;
+  s.box(
+    PL.x0 + 1.5,
+    0,
+    PL.z0 + 1.5,
+    PL.x1 - 1.5,
+    0.4,
+    PL.z1 - 1.5,
+    (f) => {
+      // The seam of the wall panels and its rivets run on through the clean patch (the wall has one every 34).
+      if (((f.x % 34) + 34) % 34 < 4) return false;
+      steel(f, 0.6, 2063);
+      const u = f.x - PL.x0;
+      const v = f.z - PL.z0;
+      for (const [sx, sy] of [[4, 4], [w - 4, 4], [4, w - 4], [w - 4, w - 4]])
+        if (Math.hypot(u - sx, v - sy) < 1.3) {
+          f.mat = M.STEEL_DARK;
+          f.alb = 0.06;
+        }
+      return true;
+    },
+    2,
+  );
+  return s;
+}
+
 // ---------------------------------------------------------------------------
 // Lever
 // ---------------------------------------------------------------------------
@@ -607,6 +639,7 @@ export const WSK = {
   plate2: 'ws.plate2',
   plate1: 'ws.plate1',
   plate0: 'ws.plate0',
+  plateGone: 'ws.plateGone',
   leverUp: 'ws.leverUp',
   leverDown: 'ws.leverDown',
   bench: 'ws.bench',
@@ -622,6 +655,7 @@ export function werkstattJobs(): BakeJob[] {
     { key: WSK.plate2, build: () => buildPlate(true, true) },
     { key: WSK.plate1, build: () => buildPlate(false, true) },
     { key: WSK.plate0, build: () => buildPlate(false, false) },
+    { key: WSK.plateGone, build: buildPlateGone },
     { key: WSK.leverUp, build: () => buildLever(false) },
     { key: WSK.leverDown, build: () => buildLever(true) },
     { key: WSK.bench, build: buildBench },

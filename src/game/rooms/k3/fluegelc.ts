@@ -10,7 +10,7 @@ import { DOOR_BOX, FCK, FCRATES_BOX, FC_LIGHTING, FEGG_BOX, fluegelJobs, FTAPE_B
 import type { GameState } from '../../../state/gameState';
 import type { ScriptCtx } from '../../script';
 import type { PropDef } from '../types';
-import { box, eggProp, fly, front, inside, k3Room, look, rect, right, staged, vorbei, withEgg } from './common';
+import { abend, box, eggProp, fly, front, inside, k3Room, look, rect, right, staged, vorbei, withEgg } from './common';
 
 const AT_DOOR = { x: 26, y: 48 };
 
@@ -282,8 +282,10 @@ export const fluegelc = k3Room({
   L: FC.L,
   W: FC.W,
   bg: FCK.bg,
+  bgs: { abend: FCK.bgNight },
   lighting: FC_LIGHTING,
-  lightingKey: (s) => (inside(s) ? 'offen' : 'zu'),
+  // When it is evening in the hall, it is evening out here as well.
+  lightingKey: (s) => (abend(s) ? 'abend' : inside(s) ? 'offen' : 'zu'),
   jobs: fluegelJobs,
   props,
   solids,

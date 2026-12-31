@@ -1,6 +1,6 @@
 /** What the seven rooms of Kapitel 4 share: everybody's posts, and the mirror on a stick. */
 
-import { RUECK, RUECK_FERTIG } from '../../../content/k4/rueckseiten';
+import { RUECK, RUECK_FERTIG, SAEULE_GEWENDET } from '../../../content/k4/rueckseiten';
 import { stage4, topics4 } from '../../../content/k4/talks';
 import { NAME } from '../../../content/k4/name';
 import { RUECKSEITEN, type RueckId } from '../../../state/k4';
@@ -9,9 +9,9 @@ import { talk } from '../../k1/talk';
 import { turn } from '../../k2/crew';
 import { hutVerbs } from '../../k2/hutVerbs';
 import { platz, type Wer4 } from '../../k4/posten';
-import { hatSpiegel } from '../../k4/story';
+import { hatSpiegel, ringDone } from '../../k4/story';
 import type { ScriptCtx } from '../../script';
-import type { Verb } from '../types';
+import type { InteractDef, Verb } from '../types';
 import type { CastSpot } from '../k1/common';
 
 export { around, box, front, k1Room, look, rect, right, say, top } from '../k1/common';
@@ -58,11 +58,25 @@ export function dahinter(c: ScriptCtx, id: RueckId): Verb[] {
   return hatSpiegel(c.state) ? [{ id: 'back', label: 'Dahinterschauen', run: (x) => schauDahinter(x, id) }] : [];
 }
 
+/**
+ * The same with the mirror taken out of the bag and held to the thing („Benutzen mit …“): that is what the
+ * inspector tells the player to do with it.
+ */
+export const mitSpiegel = (id: RueckId): Pick<InteractDef, 'accepts' | 'onItem'> => ({
+  accepts: (_s, item) => item === 'spiegel',
+  onItem: async (c, item) => {
+    if (item !== 'spiegel') return false;
+    await schauDahinter(c, id);
+    return true;
+  },
+});
+
 async function schauDahinter(c: ScriptCtx, id: RueckId): Promise<void> {
   const k = c.state.k4;
   const neu = !k.rueckseiten.includes(id);
   c.sfx('tink', { volume: 0.5, rate: 1.4 });
-  await c.say(...RUECK[id]);
+  // In the evening the column stands the other way round: what was its back faces the foyer now.
+  await c.say(...(id === 'saeule' && ringDone(c.state) ? SAEULE_GEWENDET : RUECK[id]));
   if (id === 'textkasten') await dose(c);
   if (!neu || k.rueckseiten.includes(id)) return;
   k.rueckseiten = RUECKSEITEN.filter((r) => r === id || k.rueckseiten.includes(r));

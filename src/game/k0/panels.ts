@@ -10,13 +10,15 @@ import { knickPanel } from '../../ui/k0/knick';
 import { wellePanel } from '../../ui/k0/welle';
 import { helpTo, showPanel } from '../k1/panels';
 import type { ScriptCtx } from '../script';
+import { szeneOffen, type StempelId } from './story';
 
 interface Board {
   help: number;
   solved: boolean;
 }
 
-async function board(c: ScriptCtx, d: Board, make: (base: BoardOpts, solved: () => void) => PixelPanel): Promise<boolean> {
+/** `stempel` is the stamp the board earns: its scene is owed from the moment the board is solved (see `szeneOffen`). */
+async function board(c: ScriptCtx, d: Board, stempel: StempelId, make: (base: BoardOpts, solved: () => void) => PixelPanel): Promise<boolean> {
   const { app } = c;
   let solved = false;
   await showPanel(app, (close) =>
@@ -34,6 +36,7 @@ async function board(c: ScriptCtx, d: Board, make: (base: BoardOpts, solved: () 
       () => {
         solved = true;
         d.solved = true;
+        c.state.setFlag(szeneOffen(stempel));
         c.state.k0Changed('board');
         app.persist();
         close();
@@ -45,9 +48,10 @@ async function board(c: ScriptCtx, d: Board, make: (base: BoardOpts, solved: () 
 
 export function openKaffee(c: ScriptCtx): Promise<boolean> {
   const d = c.state.k0.kaffee;
-  return board(c, d, (base, solved) =>
+  return board(c, d, 'strom', (base, solved) =>
     kaffeePanel({
       ...base,
+      flicker: c.app.settings.flicker,
       round: d.round,
       on: d.on,
       onChange: (round, on) => {
@@ -63,7 +67,7 @@ export function openKaffee(c: ScriptCtx): Promise<boolean> {
 
 export function openKnick(c: ScriptCtx): Promise<boolean> {
   const d = c.state.k0.knick;
-  return board(c, d, (base, solved) =>
+  return board(c, d, 'beschwerden', (base, solved) =>
     knickPanel({
       ...base,
       round: d.round,
@@ -82,7 +86,7 @@ export function openKnick(c: ScriptCtx): Promise<boolean> {
 
 export function openWelle(c: ScriptCtx): Promise<boolean> {
   const d = c.state.k0.welle;
-  return board(c, d, (base, solved) =>
+  return board(c, d, 'ausgang', (base, solved) =>
     wellePanel({
       ...base,
       round: d.round,

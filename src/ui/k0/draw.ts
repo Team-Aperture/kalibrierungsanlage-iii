@@ -44,6 +44,25 @@ export function urteil(b: Buf, farbe: Farbe, cx: number, cy: number, ok: boolean
   else glyph(b, ['##...##', '.##.##.', '..###..', '..###..', '.##.##.', '##...##'], x + 2, y + 2, C.SALMON);
 }
 
+/**
+ * Timers that end with their board. Esc and „Schließen“ wait while a board finishes, but the main menu tears it
+ * down at once (closeAll): whatever was still due then (a sound, the next round, booking the solution) must not
+ * happen to a board that is gone. `bind` hangs the clean-up onto the panel's own destroy.
+ */
+export function boardTimers(): { later: (fn: () => void, ms: number) => void; bind: (panel: { destroy: () => void }) => void } {
+  const ids: number[] = [];
+  return {
+    later: (fn, ms) => void ids.push(window.setTimeout(fn, ms)),
+    bind: (panel) => {
+      const destroy = panel.destroy;
+      panel.destroy = () => {
+        ids.forEach((id) => window.clearTimeout(id));
+        destroy();
+      };
+    },
+  };
+}
+
 /** A rubber stamp mark, slightly crooked: a frame with a tick in it. */
 export function stempelAbdruck(b: Buf, cx: number, cy: number, c: number, schief = 0): void {
   const rows = ['.#########.', '#.........#', '#.......#.#', '#......##.#', '#.#...##..#', '#.##.##...#', '#..###....#', '#...#.....#', '#.........#', '.#########.'];

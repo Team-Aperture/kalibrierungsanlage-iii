@@ -1,6 +1,7 @@
 /**
  * PUZZLE "Sperrgut" handling strip, docked along the bottom edge so the desk stays
- * visible in the room above. Left: the floor plan with the desk, the crates and a
+ * visible in the room above. Left: the floor plan with the desk, the bolted barriers
+ * (drawn as crossed boxes; the room calls them „Absperrbock“, and so do the texts here) and a
  * green outline of the desk where it has to end up. Right: the carrier's six keys;
  * each one draws its own before (grey) and after (white), turned the way the desk
  * really lies. Pointing at a key previews the move in the plan and, through
@@ -71,6 +72,10 @@ export function sperrgutPanel(o: SperrOpts): PixelPanel {
   let blocked: MoveId | null = null;
   let done = isDocked(st);
   const history: DeskState[] = [];
+  // Timers that call back into the game. The board can be torn down under them (leaving to the main menu
+  // closes every window at once): none of them may then fire into a world that is gone.
+  const pending: number[] = [];
+  const later = (fn: () => void, ms: number) => void pending.push(window.setTimeout(fn, ms));
 
   function box(s: DeskState): { x: number; y: number; w: number; h: number } {
     const cs = cells(s);
@@ -265,7 +270,7 @@ export function sperrgutPanel(o: SperrOpts): PixelPanel {
     if (isDocked(st)) {
       done = true;
       panel.update();
-      window.setTimeout(() => o.onDocked(), o.reducedMotion ? 300 : 900);
+      later(() => o.onDocked(), o.reducedMotion ? 300 : 900);
       return;
     }
     panel.update();
@@ -277,7 +282,7 @@ export function sperrgutPanel(o: SperrOpts): PixelPanel {
   function reason(m: MoveId): string {
     const bad = tryMove(st, m).sweep.filter((p) => obstacle(p) || outside(p));
     const wall = bad.every(outside);
-    const what = wall ? 'Hier ist der Boden zu Ende' : bad.filter(obstacle).length > 1 ? 'Da stehen Kisten im Weg' : 'Da steht eine Kiste im Weg';
+    const what = wall ? 'Hier ist der Boden zu Ende' : bad.filter(obstacle).length > 1 ? 'Da stehen Absperrböcke im Weg' : 'Da steht ein Absperrbock im Weg';
     return isTurn(m) ? `Drehen geht hier nicht: Das ganze rot umrandete Feld müsste frei sein. ${what}.` : `Schieben geht hier nicht. ${what}.`;
   }
 
@@ -313,7 +318,7 @@ export function sperrgutPanel(o: SperrOpts): PixelPanel {
   }
 
   function helpText(stage: number): string {
-    if (stage === 1) return 'Such dir zuerst eine Stelle, an der drei mal drei Felder ohne Kiste sind. Nur dort kann das Pult gedreht werden. Dorthin kommst du mit Schieben.';
+    if (stage === 1) return 'Such dir zuerst eine Stelle, an der drei mal drei Felder ohne Absperrbock sind. Nur dort kann das Pult gedreht werden. Dorthin kommst du mit Schieben.';
     if (stage === 2) {
       const n = movesToDock(st);
       return `Manchmal muss das Pult erst vom Lift weg, um Platz zum Drehen zu haben. Achte dabei auf das volle Herz: Am Ende muss es rechts sein. ${n === null ? '' : n === 1 ? 'Von hier aus ist es noch ein Zug.' : `Von hier aus sind es noch ${n} Züge.`}`;
@@ -351,7 +356,7 @@ export function sperrgutPanel(o: SperrOpts): PixelPanel {
         o.sfx('beep');
         if (help >= 3) {
           const m = helpfulMove(st);
-          if (m) window.setTimeout(() => panel.focusHit(`k.${m}`), 50);
+          if (m) later(() => panel.focusHit(`k.${m}`), 50);
         }
       },
     },
@@ -371,5 +376,10 @@ export function sperrgutPanel(o: SperrOpts): PixelPanel {
       o.onPreview(r && r.ok && !done ? r.next : null);
     },
   });
+  const destroy = panel.destroy;
+  panel.destroy = () => {
+    pending.forEach((t) => window.clearTimeout(t));
+    destroy();
+  };
   return panel;
 }

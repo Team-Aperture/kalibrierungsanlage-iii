@@ -96,9 +96,9 @@ export async function dunkel(c: ScriptCtx): Promise<void> {
     await zeigeFoto(c, 'fundbuero', true);
     await c.say(
       HZ('„Das FUNDBÜRO! Da sind WIR! H1! Da bist DU! Und da bin ICH!“', 'froh'),
-      H1('„Und da ist diese Uhr. Ich habe mich den ganzen Tag gewundert, warum sie dreizehn Stunden hat.“', 'skeptisch'),
+      H1('„Und da ist diese Uhr. Ich habe mich die ganze Nacht gewundert, warum sie dreizehn Stunden hat.“', 'skeptisch'),
       PR('„Ich hatte mich verzählt.“', 'UHR'),
-      H1('„Wir haben wegen Ihnen zweimal Mittag gegessen.“'),
+      H1('„Wegen Ihnen war es in der Nacht zweimal Mitternacht: einmal um zwölf und einmal um dreizehn.“'),
     );
     await zeigeFoto(c, 'halle', true);
     await c.say(
@@ -580,7 +580,8 @@ async function abschied(c: ScriptCtx): Promise<void> {
       N('V-TGM sieht ihn eine Weile an.'),
       VT('“Leave it on.”', 'Lass es an.', 'soft'),
     );
-    const film = c.app.film('Mitternacht', MITTERNACHT);
+    // After the last film comes the ending card, and the room's music stays out.
+    const film = c.app.film('Mitternacht', MITTERNACHT, undefined, { music: 'none' });
     window.setTimeout(() => {
       if (c.alive) c.setFlag('k4.schluss');
     }, 700);

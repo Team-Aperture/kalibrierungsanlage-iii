@@ -127,12 +127,24 @@ export const HUT_HATZZ_ARCHIV = topic('hz.hut3', '„Wie gefällt es deinem Hut 
   HZ('„Das wissen wir noch nicht! Aber wir finden es bestimmt mit dem Kopf raus!“', 'froh'),
 ]);
 
-/** For those who have been on the roof already and never looked up at the shelf. */
-export const HUT_VERGESSEN: Topic = topic('hz.vergessen', '„Haben wir irgendwas vergessen?“', [
-  HZ('„JA! Die Hüte! Unten im Fundbüro, im Regal, ganz oben bei den fröhlichen Sachen! Ich hab die ganze Nacht an die gedacht!“', 'froh'),
-  H1('„Das kann ich bestätigen. HATZZ hat im Stehen geschlafen und ‚Hut‘ gesagt.“'),
-  HZ('„Können wir noch mal runter? Die Lastenbühne fährt doch auch nach unten! Bitte! Es dauert auch gar nicht lange! Also, vielleicht doch!“', 'froh'),
-], (s) => s.flag('k2.schluss') && !hutGefunden(s));
+/**
+ * For those who have been on the roof already and never looked up at the shelf. The question can
+ * be asked on every floor, so the way to the hats is told from wherever the three stand.
+ */
+export const HUT_VERGESSEN: Topic = {
+  id: 'hz.vergessen',
+  label: '„Haben wir irgendwas vergessen?“',
+  when: (s) => s.flag('k2.schluss') && !hutGefunden(s),
+  lines: (s) => {
+    const wo = s.room === 'fundbuero' ? 'Da oben im Regal, bei den fröhlichen Sachen!' : `${s.room === 'dach' ? 'Unten im' : 'Im'} Fundbüro, im Regal, ganz oben bei den fröhlichen Sachen!`;
+    const bitte = s.room === 'fundbuero' ? 'Guck da mal nach!' : s.room === 'dach' ? 'Können wir noch mal runter? Die Lastenbühne fährt doch auch nach unten!' : 'Können wir da noch mal hin? Der Aufzug fährt doch sowieso!';
+    return [
+      HZ(`„JA! Die Hüte! ${wo} Ich hab die ganze Nacht an die gedacht!“`, 'froh'),
+      H1('„Das kann ich bestätigen. HATZZ hat im Stehen geschlafen und ‚Hut‘ gesagt.“'),
+      HZ(`„${bitte} Bitte! Es dauert auch gar nicht lange! Also, vielleicht doch!“`, 'froh'),
+    ];
+  },
+};
 
 export const HUT_REMI = topic('rm2.hut', '„Fällt dir an den beiden etwas auf?“', [
   RM('„An wem? … OH! Das sind ja H1 und HATZZ! Ich hab gedacht, das wären Säulen!“', 'happy'),

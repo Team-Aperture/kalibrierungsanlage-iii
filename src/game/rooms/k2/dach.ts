@@ -11,7 +11,7 @@ import { DA } from '../../../content/rooms/k2.layout';
 import { BF, H1, HZ, L, ME, N, R, RM, VT } from '../../../content/k1/lines';
 import { ENTRIES, pageFor, TRADE_LABEL, TRADE_NAME } from '../../../content/k2/logbuch';
 import { bradStage, BRAD_TOPICS, gunStage, GUN_TOPICS, REMI_TOPICS, remiStage, VTGM_TOPICS, vtgmStage, zottlStage, ZOTTL_TOPICS } from '../../../content/k2/talks';
-import { dachJobs, DAK, DA_LIGHTING, DBENCH_BOX, HATCH_BOX, PLATTE_BOX, PLATTE_OFF, roofSky, STAIRS_BOX, TANK_BOX, TIN_BOX, WING_WINDOW } from '../../../art/rooms/k2/dach';
+import { dachJobs, DAK, DA_LIGHTING, DBENCH_BOX, HATCH_BOX, PLATTE_BOX, PLATTE_OFF, roofSky, SKY, STAIRS_BOX, TANK_BOX, TIN_BOX, WING_WINDOW } from '../../../art/rooms/k2/dach';
 import { indicesToCanvas } from '../../../art/light';
 import { C, PALETTE_U32, rgbNumber } from '../../../art/palette';
 import { MORGEN } from '../../../film/umlauf';
@@ -172,7 +172,7 @@ async function arrival(c: ScriptCtx): Promise<void> {
       H1('„Da steht KALIBRIERUNGSANLAGE. Aber von der anderen Seite.“'),
       HZ('„Auf UNSERER Seite steht EGAL!“', 'froh'),
       BF('„Es war schon an, als ich hochkam. Dabei war es noch nie an. Nicht ein einziges Mal, in all den Jahren.“', 'offen'),
-      H1('„Beim Vorab-Lauf war hier oben mal ein Elektriker. Er hat etwas sehr Großes angeschlossen und wollte uns nicht sagen, was. Er hat nur gesagt: ‚Das merkt ihr dann schon.‘“'),
+      H1('„Am letzten Abend vom Vorab-Lauf hing an der runden Tür ein Zettel: ‚Oben wird etwas sehr Großes angeschlossen.‘ Was, stand nicht dabei. Nur noch: ‚Das merkt ihr dann schon.‘“'),
       N('H1 macht das Auge zu und denkt nach. Man kann fast dabei zusehen.'),
       H1('„Ein Summen. Ganz weit oben, ganz kurz. Unten in der Werkstatt, als HATZZ …“', 'erstaunt'),
       HZ('„… Der HEBEL!“', 'erstaunt'),
@@ -325,7 +325,8 @@ async function sunrise(c: ScriptCtx): Promise<void> {
       R('„Das stimmt leider. Links hat mal einen ganzen Nachmittag lang nichts gemacht. Ich war dabei.“'),
       N('Die Thermoskanne geht einmal herum. Dann noch einmal, in die andere Richtung. Und irgendwann merkst du, dass man die Bäume wieder einzeln sehen kann.'),
     );
-    const film = c.app.film('Sonnenaufgang', MORGEN);
+    // The film starts the roof's piece, and it simply plays on into the morning.
+    const film = c.app.film('Sonnenaufgang', MORGEN, undefined, { music: 'dach' });
     // The light changes while nobody is looking at the roof.
     window.setTimeout(() => {
       if (c.alive) c.setFlag('k2.morgen');
@@ -719,11 +720,21 @@ const blinkers = new WeakMap<ScriptCtx, (on: boolean) => void>();
 const PULSES = [0, 0.5, 1.5, 2, 2.25, 3.5];
 const WARMTH = ['EISKALT!', 'KALT!', 'WÄRMER!', 'WARM!', 'HEISS!'];
 
-function sky(c: ScriptCtx, day: 0 | 1): Phaser.GameObjects.Image {
+/**
+ * The texture of one of the two skies. The picture takes a quarter of a second to compute, so that
+ * is done once and never while somebody is watching.
+ */
+function skyKey(c: ScriptCtx, day: 0 | 1): string {
   const key = `da.sky.${day}`;
-  const o = roofSky(day);
-  if (!c.scene.textures.exists(key)) c.scene.textures.addCanvas(key, indicesToCanvas(o.idx, o.w, o.h, PALETTE_U32))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
-  return c.scene.addOverlay(key, o.ox, o.oy).setDepth(-1);
+  if (!c.scene.textures.exists(key)) {
+    const o = roofSky(day);
+    c.scene.textures.addCanvas(key, indicesToCanvas(o.idx, o.w, o.h, PALETTE_U32))!.setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+  return key;
+}
+
+function sky(c: ScriptCtx, day: 0 | 1): Phaser.GameObjects.Image {
+  return c.scene.addOverlay(skyKey(c, day), SKY.ox, SKY.oy).setDepth(-1);
 }
 
 export const dach = k2Room({
@@ -756,6 +767,8 @@ export const dach = k2Room({
     c.scene.movePropTo('platte', box(PLATTE_BOX), over(c.state) ? DAK.platte1 : DAK.platte0, PLATTE_OFF);
     let day: 0 | 1 = dawn(c.state) ? 1 : 0;
     let img = sky(c, day);
+    // The morning comes in the middle of a film: its sky is ready before, so that the film only has to swap a picture.
+    if (!day) skyKey(c, 1);
     // Down in the pond somebody is wearing a hat.
     if (welsHut(c.state)) for (const [x, y, w, h] of [[-181, 17, 8, 1], [-179, 5, 4, 12]]) c.scene.add.rectangle(x, y, w, h, rgbNumber(C.S1)).setOrigin(0, 0).setDepth(1);
     // The window in Flügel C.
@@ -805,6 +818,8 @@ export const dach = k2Room({
         gap = 1.3;
         c.callout('hatzz', colder && now > 0 ? 'KÄLTER!' : WARMTH[now], 1500);
       },
+      // The roof's theme stays on the roof: it goes neither down the hatch nor into the menu or another chapter.
+      destroy: () => c.app.audio.music('none'),
     };
   },
   onEnter: async (c) => {

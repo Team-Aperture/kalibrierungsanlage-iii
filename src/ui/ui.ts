@@ -10,7 +10,7 @@ import { iconCanvas } from '../art/icons';
 import type { ItemId, Settings } from '../state/types';
 import { Dialogue } from './dialogue';
 import { emblemMark } from './brand';
-import { button, h, keyHome, trapFocus } from './dom';
+import { button, h, keyHome, setText, trapFocus } from './dom';
 import { Joystick } from './joystick';
 
 export interface FocusInfo {
@@ -85,6 +85,15 @@ export class UI {
     document.body.classList.toggle('touch', this.touch);
 
     window.addEventListener('keydown', (e) => this.bringKeysBack(e), true);
+    // A key that is held down presses nothing new: the button that has just appeared under it (a preselected
+    // „Fortsetzen“, the first answer) was not meant by it.
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement | null)?.closest?.('button')) e.preventDefault();
+      },
+      true,
+    );
 
     // HUD (top bar).
     this.menuBtn = button('Menü', () => this.handlers.pause(), { key: 'Esc', aria: 'Pausenmenü öffnen' });
@@ -351,7 +360,7 @@ export class UI {
   }
 
   toast(text: string, ms = 2600): void {
-    this.toastEl.textContent = text;
+    setText(this.toastEl, text);
     this.toastEl.classList.add('show');
     window.clearTimeout(this.toastTimer);
     this.toastTimer = window.setTimeout(() => this.toastEl.classList.remove('show'), ms);

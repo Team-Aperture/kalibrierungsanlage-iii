@@ -72,6 +72,9 @@ export type SfxName =
 
 export type Ambience = 'none' | 'hum' | 'humLit' | 'hall' | 'hallQuiet' | 'rain' | 'drive' | 'water' | 'wind';
 
+/** Sounds whose recipe has no pitch of its own: `rate` is applied to all their frequencies. */
+const PITCHED: ReadonlySet<string> = new Set(['bubbles', 'bump', 'clank', 'coin', 'gate', 'hiss', 'klingel', 'organ', 'paper', 'ratchet', 'relay', 'signal', 'step', 'sticker', 'switch', 'thud', 'thunder', 'type', 'whir']);
+
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -84,6 +87,9 @@ export class AudioEngine {
   private amb: { stop: () => void; name: Ambience } | null = null;
   private wantAmb: Ambience = 'none';
   private stepAlt = false;
+  /** Factor on every frequency of the sound being built (see `sfx`). */
+  private pitch = 1;
+  private filmBus: GainNode | null = null;
   volume = 0.7;
   muted = false;
 
@@ -98,6 +104,8 @@ export class AudioEngine {
         return;
       }
       this.master = this.ctx.createGain();
+      // At the setting from the first sample on: it used to start at full volume and glide down, also when muted.
+      this.master.gain.value = this.muted ? 0 : this.volume * this.volume;
       this.master.connect(this.ctx.destination);
       this.sfxBus = this.ctx.createGain();
       this.sfxBus.connect(this.master);
@@ -145,6 +153,35 @@ export class AudioEngine {
     this.score?.play(track);
   }
 
+  /** What is asked for right now: a film puts both back when it is over. */
+  get wantedMusic(): Track {
+    return this.wantTrack;
+  }
+
+  get wantedAmbience(): Ambience {
+    return this.wantAmb;
+  }
+
+  /** Where a film's own sounds go, so that they can end with the film. */
+  private filmOut(): GainNode {
+    if (!this.filmBus) {
+      this.filmBus = this.ctx!.createGain();
+      this.filmBus.connect(this.sfxBus!);
+    }
+    return this.filmBus;
+  }
+
+  /** The film is over (or skipped): whatever it was still playing fades within a quarter of a second. */
+  endFilm(): void {
+    const g = this.filmBus;
+    this.filmBus = null;
+    if (!g || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + 0.25);
+    window.setTimeout(() => g.disconnect(), 8000);
+  }
+
   suspend(): void {
     void this.ctx?.suspend();
   }
@@ -159,7 +196,8 @@ export class AudioEngine {
     const d = buf.getChannelData(0);
     let seed = 1234567;
     for (let i = 0; i < d.length; i++) {
-      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      // Math.imul: as doubles the product loses its low bits, and the „noise“ repeated every 0.2 seconds.
+      seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
       d[i] = (seed / 0x7fffffff) * 2 - 1;
     }
     return buf;
@@ -178,6 +216,8 @@ export class AudioEngine {
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = type;
+    f0 *= this.pitch;
+    f1 *= this.pitch;
     o.frequency.setValueAtTime(f0, t);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
     this.env(g, t, attack, peak, dur);
@@ -193,8 +233,8 @@ export class AudioEngine {
     src.loop = true;
     const f = ctx.createBiquadFilter();
     f.type = filterType;
-    f.frequency.setValueAtTime(freq, t);
-    if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    f.frequency.setValueAtTime(freq * this.pitch, t);
+    if (f1) f.frequency.exponentialRampToValueAtTime(f1 * this.pitch, t + dur);
     f.Q.value = q;
     const g = ctx.createGain();
     this.env(g, t, 0.004, peak, dur);
@@ -203,11 +243,13 @@ export class AudioEngine {
     src.stop(t + dur + 0.1);
   }
 
-  sfx(name: SfxName, opts: { volume?: number; rate?: number } = {}): void {
+  sfx(name: SfxName, opts: { volume?: number; rate?: number; film?: boolean } = {}): void {
     if (!this.ctx || !this.sfxBus || this.ctx.state !== 'running') return;
     const t = this.ctx.currentTime + 0.01;
     const v = opts.volume ?? 1;
-    const out = this.sfxBus;
+    const out = opts.film ? this.filmOut() : this.sfxBus;
+    // `rate` shifts the pitch. Ten sounds work it into their recipe themselves; for these it used to be dropped.
+    this.pitch = PITCHED.has(name) ? (opts.rate ?? 1) : 1;
     switch (name) {
       case 'step': {
         this.stepAlt = !this.stepAlt;
@@ -526,8 +568,9 @@ export class AudioEngine {
     const ctx = this.ctx;
     const t = ctx.currentTime;
     const out = ctx.createGain();
-    out.gain.setValueAtTime(0.0001, t);
-    out.gain.exponentialRampToValueAtTime(1, t + 2.5);
+    // In a straight line: rising from −80 dB it was not to be heard for the first two seconds, a hole at every change.
+    out.gain.setValueAtTime(0, t);
+    out.gain.linearRampToValueAtTime(1, t + 1.5);
     out.connect(this.ambBus);
     const nodes: AudioScheduledSourceNode[] = [];
     const osc = (type: OscillatorType, f: number, gain: number) => {
@@ -551,7 +594,8 @@ export class AudioEngine {
       const g = ctx.createGain();
       g.gain.value = gain;
       src.connect(f).connect(g).connect(out);
-      src.start();
+      // Each layer from its own place in the buffer, or two layers hiss in step.
+      src.start(0, Math.random() * 1.5);
       nodes.push(src);
     };
     if (name === 'hum') {
@@ -580,11 +624,12 @@ export class AudioEngine {
       osc('sine', 92, 0.04);
       noise(260, 0.7, 0.09, 'lowpass');
     } else if (name === 'water') {
-      noise(420, 1.4, 0.045);
-      noise(180, 0.7, 0.05, 'lowpass');
+      // (Water and wind were 20 dB under rain and hall, next to the music not there at all: now 12 dB more.)
+      noise(420, 1.4, 0.18);
+      noise(180, 0.7, 0.2, 'lowpass');
     } else if (name === 'wind') {
-      noise(340, 2.2, 0.05);
-      noise(160, 0.7, 0.05, 'lowpass');
+      noise(340, 2.2, 0.2);
+      noise(160, 0.7, 0.2, 'lowpass');
     }
     this.amb = {
       name,
@@ -592,8 +637,8 @@ export class AudioEngine {
         const tt = ctx.currentTime;
         out.gain.cancelScheduledValues(tt);
         out.gain.setValueAtTime(out.gain.value, tt);
-        out.gain.exponentialRampToValueAtTime(0.0001, tt + 1.2);
-        for (const n of nodes) n.stop(tt + 1.3);
+        out.gain.setTargetAtTime(0, tt, 0.2);
+        for (const n of nodes) n.stop(tt + 1.6);
       },
     };
   }

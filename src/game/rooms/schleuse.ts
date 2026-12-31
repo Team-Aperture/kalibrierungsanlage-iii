@@ -20,12 +20,12 @@ import { drawText } from '../../art/font';
 import { drawScreenEmblem } from '../../art/brand/screens';
 import { C } from '../../art/palette';
 import { drawMesswert, type Messwert } from '../../art/rooms/k0/zettel';
-import { LIGHTING, M3_FACE, PENDANTS, PISTON_FRAMES, SENSOR_EYE, T07_SCREEN, WALKWAY_BOX } from '../../art/rooms/schleuse';
+import { LIGHTING, M3_FACE, PENDANTS, PISTON_FRAMES, SENSOR_EYE, T07_SCREEN, TUBE_Z, WALKWAY_BOX } from '../../art/rooms/schleuse';
 import { bakeSchleuse, DOOR2_FRAMES, GATE_FRAMES, SLK, slArt } from '../../art/rooms/schleuseBake';
 import { BEIDE, G, L, N, R } from '../../content/k1/lines';
 import type { GameState } from '../../state/gameState';
 import { openWelle } from '../k0/panels';
-import { akteGelesen, eingetragen, getan, hatLaufzettel, signalDa, spindAuf, stempel } from '../k0/story';
+import { akteGelesen, eingetragen, getan, hatLaufzettel, signalDa, spindAuf, stempel, szeneOffen } from '../k0/story';
 import { akteLesen, amBildschirm, anmelden, bestaetigungLesen, einmal, kamera9, laufzettelLesen, sache, stempeln, tell, unterschreiben } from '../k0/szenen';
 import type { ScriptCtx } from '../script';
 import type { PropDef, RoomDef, Verb } from './types';
@@ -212,7 +212,8 @@ const props: PropDef[] = [
     texture: (s) => SLK.locker(lockerState(s)),
     interact: {
       name: 'Spind 3',
-      points: [{ x: 66, y: 22 }],
+      // In front of the right half of the door: further left one stands behind the post of the crane.
+      points: [{ x: 72, y: 22 }],
       hotspot: { x: 66, y: 6, z: 50 },
       verbs: (ctx) => {
         const s = ctx.state;
@@ -291,8 +292,8 @@ const props: PropDef[] = [
         const s = ctx.state;
         if (gateOpen(s)) return [tell(Z.KASTEN_FERTIG)];
         if (s.flag('crank.in')) return [{ id: 'use', label: 'Scheiben einstellen', primary: true, run: welle }, tell(Z.KASTEN_WELLE, false)];
-        if (s.has('kurbel')) return [{ id: 'use', label: 'Kurbel einsetzen', primary: true, run: kurbelEinsetzen }, tell(Z.KASTEN_ZETTEL, false)];
-        return [tell(Z.KASTEN_ZETTEL)];
+        if (s.has('kurbel')) return [{ id: 'use', label: 'Kurbel einsetzen', primary: true, run: kurbelEinsetzen }, tell(Z.kastenZettel, false)];
+        return [tell(Z.kastenZettel)];
       },
       accepts: (s, item) => item === 'kurbel' && !s.flag('crank.in'),
       onItem: async (ctx, item) => {
@@ -357,7 +358,8 @@ const props: PropDef[] = [
       points: [{ x: 195, y: 25 }],
       hotspot: { x: 195, y: 12, z: 8 },
       enabled: (s) => !getan(s, 'haken'),
-      aside: true,
+      // Last in the action bar only (the wall it belongs to comes first there): a finger on the wrench means the wrench.
+      aside: 'bar',
       verbs: sache('haken', 'Aufheben und aufhängen'),
     },
   },
@@ -420,7 +422,7 @@ const props: PropDef[] = [
             await c.app.openReader('T-07 · KANALÜBERWACHUNG', t07Lines(s));
           },
         },
-        tell((s) => [N(signalDa(s) ? 'T-07 zeigt nur noch eine Zeile: SIGNAL GESPEICHERT.' : 'T-07. Ein breiter, dunkler Schirm, auf dem ganz klein zwei Wörter stehen: WER DA? Das Gehäuse ist warm.')], false),
+        tell((s) => [N(signalDa(s) ? 'T-07 zeigt das gespeicherte Signal. Ganz unten steht: WEITERLEITUNG: GESPERRT.' : 'T-07. Ein breiter, dunkler Schirm, auf dem ganz klein zwei Wörter stehen: WER DA? Das Gehäuse ist warm.')], false),
       ],
     },
   },
@@ -466,7 +468,7 @@ const props: PropDef[] = [
   ...SL.lamps.map(
     (x, i): PropDef => ({
       id: `tube${i}`,
-      box: { x0: x - 10, y0: 0, z0: 66, x1: x + 10, y1: 4, z1: 74 },
+      box: { x0: x - 10, y0: 0, z0: TUBE_Z - 2, x1: x + 10, y1: 4, z1: TUBE_Z + 4 },
       texture: (s) => SLK.tube(i, lightOn(s, `tube${i}`)),
     }),
   ),
@@ -524,9 +526,15 @@ async function kurbelEinsetzen(ctx: ScriptCtx): Promise<void> {
 
 /** Three discs on one shaft; then the gate goes up by hand, which was never intended. */
 async function welle(ctx: ScriptCtx): Promise<void> {
-  if (!(await openWelle(ctx))) return;
+  if (await openWelle(ctx)) await gitterHoch(ctx);
+}
+
+/** The scene after the shaft. onEnter tells it again if the game was closed before it was over. */
+async function gitterHoch(ctx: ScriptCtx): Promise<void> {
   await ctx.cutscene(async () => {
     const rm = ctx.settings.reducedMotion;
+    // Told again, the gate is up already: it starts from the bottom like the first time.
+    anim.gate = 0;
     ctx.setFlag('crank.used');
     ctx.state.setDoor('schott02', 'UNLOCKED');
     await ctx.panTo({ x: 172, y: 20, z: 22 }, rm ? 200 : 700);
@@ -544,6 +552,8 @@ async function welle(ctx: ScriptCtx): Promise<void> {
     await ctx.say(...Z.GITTER_OFFEN);
     await ctx.followPlayer(rm ? 200 : 700);
     await stempeln(ctx, 'ausgang');
+    // Told to the end: from here on a reload has nothing to catch up on.
+    ctx.setFlag(szeneOffen('ausgang'), false);
   });
 }
 
@@ -606,8 +616,8 @@ async function signalEvent(ctx: ScriptCtx): Promise<void> {
     t07.mode = 'saved';
     await ctx.wait(slow(900));
     await ctx.say(...STILLE);
-    // One lamp is still on.
-    await ctx.panTo({ x: 24, y: 10, z: 24 }, slow(2400));
+    // One lamp is still on: the one over the ladder, and its light falls in through Schleuse 0-1.
+    await ctx.panTo({ x: 8, y: 20, z: 24 }, slow(2400));
     await ctx.wait(slow(500));
     await ctx.say(...LICHT_AN);
     // And M-3, which has only just learned to say 0, goes on counting.
@@ -665,7 +675,7 @@ async function openingK1(ctx: ScriptCtx): Promise<void> {
       await ctx.wait(700);
       await ctx.say(
         N('Das Licht ist wieder an. Der große Lüfter dreht sich noch, sonst nichts. Die Kolben stehen.'),
-        N('T-07 zeigt eine einzige Zeile: SIGNAL GESPEICHERT · 00:00:06 · WEITERLEITUNG GESPERRT.'),
+        N('T-07 zeigt immer noch dasselbe: SIGNAL GESPEICHERT · 00:00:06 · WEITERLEITUNG GESPERRT.'),
       );
       ctx.setFlag('k1.intro');
     }
@@ -731,7 +741,9 @@ export const schleuse: RoomDef = {
       : [{ x0: SL.door2.x0, y0: 0, x1: SL.door2.x1, y1: 5 }]),
     rect(SL.crates),
   ],
-  lightingKey: (s) => (s.flag('signal.active') && !signalDa(s) ? 'dark' : 'hall'),
+  // From the signal on the hall is dark, and it stays dark for whoever looks into the finished Kapitel 0 again: its
+  // lamps are drawn switched off (`lightOn`). Kapitel 1 has no 'signal.active', there the light is back on.
+  lightingKey: (s) => (s.flag('signal.active') ? 'dark' : 'hall'),
   arrivals: {
     start: { x: SL.spawn.x, y: SL.spawn.y, facing: 'SE' },
     fromZelle: { x: SL.spawn.x, y: SL.spawn.y, facing: 'SE' },
@@ -782,6 +794,9 @@ export const schleuse: RoomDef = {
     if (s.chapter !== 0 || s.data.chapterComplete) return;
     if (signalDa(s)) await ctx.app.chapterComplete();
     else if (eingetragen(s)) await signalEvent(ctx);
+    // The shaft is solved, but the game was closed (or left for the menu) before the gate had gone up and the third
+    // stamp was given: that scene is told again.
+    else if (s.flag(szeneOffen('ausgang'))) await gitterHoch(ctx);
   },
   setup: (ctx) => setup(ctx),
 };
@@ -937,14 +952,16 @@ function setup(ctx: ScriptCtx) {
         }
       }
       for (const em of steam) em.emitting = anim.pistons;
-      // Beacons rotate (blink) while the hall runs; during the signal they pulse in its rhythm.
+      // Beacons rotate (blink) while the hall runs; during the signal they pulse in its rhythm. Calm (reduced motion
+      // or no flicker) nothing blinks: they are simply on for as long.
       beaconTimer += dt;
-      const pulse = anim.pattern ? [0, 0.5, 1.5, 2, 2.25, 3.5].some((d) => Math.abs(((time / 1000) % 4) - d) < 0.12) : false;
+      const pulse = anim.pattern ? calm || [0, 0.5, 1.5, 2, 2.25, 3.5].some((d) => Math.abs(((time / 1000) % 4) - d) < 0.12) : false;
       beacons.forEach((b, i) => {
-        const on = anim.pattern ? pulse : anim.pistons && Math.floor(beaconTimer * 2.2 + i * 0.7) % 2 === 0;
+        const on = anim.pattern ? pulse : anim.pistons && (calm || Math.floor(beaconTimer * 2.2 + i * 0.7) % 2 === 0);
         b.setTexture(SLK.beacon(i, on));
       });
-      doorLamp.setAlpha(anim.pattern ? (pulse ? 1 : 0.2) : 0.6 + 0.4 * Math.abs(Math.sin(time / 700)));
+      // The lamp of Schleuse 0-2 breathes. Calm it simply shines.
+      doorLamp.setAlpha(anim.pattern ? (pulse ? 1 : 0.2) : calm ? 1 : 0.6 + 0.4 * Math.abs(Math.sin(time / 700)));
       // The sensor's eye follows the player.
       const dx = Math.max(-1, Math.min(1, Math.round((scene.player.x - SENSOR_EYE.x) / 40)));
       eye.setPosition(Math.round(eyeBase.sx) + dx - 1, Math.round(eyeBase.sy));

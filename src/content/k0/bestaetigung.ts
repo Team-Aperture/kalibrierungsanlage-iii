@@ -3,6 +3,7 @@
  * It has taken its time, and there is a postscript.
  */
 
+import { eintrag, inAkte } from '../../game/k0/story';
 import type { GameState } from '../../state/gameState';
 import type { Line } from '../../ui/dialogue';
 import { A, G, L, ME, N, R, Z } from '../k1/lines';
@@ -25,7 +26,11 @@ const ALS: Line[][] = [
   [A('ANGEMELDET ALS: TESTPERSON AUSSER DIENST. ERSTER RÜCKFALL: NACH ELF MINUTEN.', 'uhr'), ME('„Was denn für ein Rückfall?“'), A('SIE HABEN AN DER SCHLEUSE GERÜTTELT, OB SICH ETWAS BEWEGT.', 'auge')],
   [A('ANGEMELDET ALS: ICH. VERWECHSLUNGSGEFAHR: KEINE.', 'person'), ME('„Das ist ja fast ein Kompliment.“'), A('FÜR KOMPLIMENTE IST KEIN FORMULAR VORGESEHEN. BITTE KNICKEN SIE DEN STREIFEN.', 'formular')],
 ];
-const gelobt = (s: GameState) => LOB.find((x) => s.file.slots[0]?.flags[`k0.lob.${x.id}`]) ?? null;
+/**
+ * Whom the player has praised. As with the signature, a note in the slot being played comes before Kapitel 0's own,
+ * and a Kapitel 0 that is being played again is not asked at all.
+ */
+const gelobt = (s: GameState) => LOB.find((x) => s.flag(`k0.lob.${x.id}`)) ?? (inAkte(s) ? LOB.find((x) => s.file.slots[0]?.flags[`k0.lob.${x.id}`]) : undefined) ?? null;
 const DANK = (s: GameState): Line[] => {
   const x = gelobt(s);
   return x ? [A(`IHR LOB AN: ${x.an}. ${x.dank}`, 'haken')] : [];
@@ -36,7 +41,7 @@ const PS: Line[] = [
   ME('„Dann richten Sie ihnen bitte schöne Grüße aus. Allen 109.“'),
   A('WIRD ERLEDIGT. TÜREN ZUERST.', 'haken'),
 ];
-export const bestaetigung = (s: GameState): Line[] => [...KOMMT, ...(ALS[s.akte.eintrag ?? 0] ?? ALS[0]), ...DANK(s), ...PS];
+export const bestaetigung = (s: GameState): Line[] => [...KOMMT, ...(ALS[eintrag(s) ?? 0] ?? ALS[0]), ...DANK(s), ...PS];
 export const BESTAETIGUNGEN = { KOMMT, ALS, PS };
 
 export function streifenText(s: GameState): string[] {
@@ -44,7 +49,7 @@ export function streifenText(s: GameState): string[] {
   return [
     '~BESTÄTIGUNG IHRER ANMELDUNG',
     '',
-    `Angemeldet als: ${EINTRAG_ALS[s.akte.eintrag ?? 0]}`,
+    `Angemeldet als: ${EINTRAG_ALS[eintrag(s) ?? 0]}`,
     'Dauer Ihrer Abwesenheit: 14 Sekunden',
     'Offene Tests: 0',
     ...(x ? ['', `Ihr Lob an: ${x.an}`] : []),

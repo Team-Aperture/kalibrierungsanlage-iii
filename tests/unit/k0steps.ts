@@ -22,7 +22,8 @@ export const K0_STEPS: Array<{ name: string; room: RoomId; apply: (d: D) => void
   { name: 'gate', room: 'schleuse', apply: (d) => ((d.k0.welle.solved = true), set(d, 'crank.used'), void (d.doors.schott02 = 'OPEN')) },
   { name: 'file', room: 'schleuse', apply: (d) => set(d, 'k0.akte') },
   { name: 'signed in again', room: 'schleuse', apply: (d) => void (d.k0.eintrag = 1) },
-  { name: 'signal', room: 'schleuse', apply: (d) => (set(d, 'signal.started', 'signal.done'), void (d.chapterComplete = true)) },
+  // 'signal.active' stays set for good (the hall never gets its light back in Kapitel 0), so the step carries it too.
+  { name: 'signal', room: 'schleuse', apply: (d) => (set(d, 'signal.started', 'signal.active', 'signal.done'), void (d.chapterComplete = true)) },
 ];
 export const k0Step = (name: string): number => K0_STEPS.findIndex((s) => s.name === name);
 

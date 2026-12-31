@@ -7,12 +7,11 @@
 
 import { WS } from '../../../content/rooms/k2.layout';
 import { BF, H1, HZ, ME, N } from '../../../content/k1/lines';
-import { bradStage, BRAD_TOPICS, WAKE_TOPICS } from '../../../content/k2/talks';
+import { bradStage, BRAD_TOPICS, H1_HALB, WAKE_TOPICS } from '../../../content/k2/talks';
 import { BENCH_BOX, CRATES_BOX, DRUMS_BOX, LEVER_BOX, LOCK_BOX, PLATE_BOX, STOOL_BOX, WS_LIGHTING, WSK, werkstattJobs } from '../../../art/rooms/k2/werkstatt';
 import type { GameState } from '../../../state/gameState';
 import { ask, talk } from '../../k1/talk';
 import { openAbdruck, openPlatte } from '../../k2/panels';
-import { keyTalk } from '../../../content/k2/talks';
 import type { ScriptCtx } from '../../script';
 import type { PropDef, Verb } from '../types';
 import { awake, box, doorOpen, front, k2Room, look, mangel, rect, right, say, staged, underway, type K1RoomSpec } from './common';
@@ -41,8 +40,8 @@ const talkTo = (id: 'h1' | 'hatzz'): Verb[] => [
       c.faceActor(id);
       if (id === 'hatzz') return void (await c.say(HZ('„Komm her, komm her, komm her! Guck dir den Hebel an! Er ist SO ein Hebel!“', 'froh')));
       if (awake(c.state)) return void (await c.say(H1('„HATZZ hat einen Hebel gefunden. Ich würde mich an deiner Stelle ein bisschen beeilen.“', 'skeptisch')));
-      const { stage } = keyTalk(c.state, 'h1');
-      await talk(c, stage, []);
+      // HATZZ is still asleep on the plate. What the two say as companions is kept for later.
+      await talk(c, H1_HALB, []);
     },
   },
 ];
@@ -344,7 +343,7 @@ async function pullLever(c: ScriptCtx): Promise<void> {
     void c.act('brad', 'schulter');
     await c.wait(rm ? 400 : 1100);
     if (s.k2.hebel === 'nein') await c.say(HZ('„Ich hab mich nur angelehnt!“', 'erstaunt'));
-    await c.say(N('KLACK. Alle ziehen den Kopf ein. Auch die beiden, die gar keinen haben.'));
+    await c.say(N('KLACK. Alle ziehen den Kopf ein. Auch die beiden, die gar keinen Hals haben.'));
     await c.wait(rm ? 500 : 1800);
     c.look('hatzz', { x: 48, y: 74 });
     await c.say(
@@ -507,7 +506,8 @@ const props: PropDef[] = [
   {
     id: 'plate',
     box: box(PLATE_BOX),
-    texture: (s) => (goneUp(s) ? null : awake(s) ? WSK.plate0 : h1Free(s) ? WSK.plate1 : WSK.plate2),
+    // Once the plate has gone up the stairs, the wall shows where it hung (as the look text says).
+    texture: (s) => (goneUp(s) ? WSK.plateGone : awake(s) ? WSK.plate0 : h1Free(s) ? WSK.plate1 : WSK.plate2),
     interact: {
       name: 'Ruheplatte',
       points: [
@@ -558,6 +558,8 @@ const props: PropDef[] = [
       reach: 14,
       verbs: (ctx) => {
         const s = ctx.state;
+        // On the roof everybody has learnt what it switched on.
+        if (s.flag('k2.da')) return [say('Der Hebel ist unten, und inzwischen weißt du, was er einschaltet. An dem Rahmen hängt immer noch kein Schild. Du wüsstest jetzt, was draufstehen müsste.')];
         if (underway(s)) return [say('Der Hebel ist unten. An dem Rahmen für das Schild hängt immer noch kein Schild. Du horchst. Es passiert weiterhin nichts, und zwar sehr gründlich.')];
         const lk = look(async (c) => c.say('Ein großer Hebel mit rotem Griff und gelb-schwarzen Streifen. Darüber ist ein Rahmen für ein Schild, aber das Schild fehlt. Er glänzt, so gut ist er geölt.'), !s.flag('k2.hatzzwach'));
         return s.flag('k2.hatzzwach')

@@ -53,9 +53,10 @@ const BLAETTER = {
     rand: 'NACHTS',
     altVorn: 'Die Regie aus Kapitel 1. R-3MI, V-TGM, GUN1-BANDE und Z0TTL-77 schauen hinter einem Tisch mit sechs kleinen Pinguinen hervor. Am Rand steht ein Mast mit einer runden weißen Scheibe. Darauf steht: SIGNAL.',
   }),
+  // Kapitel 2 was one long night: Z0TTL-77 behind the counter, H1 and HATZZ in front of it, the moon over the Lichthof.
   fundbuero: (): FotoBlatt => ({
     vorn: foto('fundbuero'),
-    rand: 'MITTAGS',
+    rand: 'NACHTS',
     altVorn: 'Das Fundbüro aus Kapitel 2. Z0TTL-77 steht hinter dem Tresen, H1 und HATZZ schweben davor. An der Wand hängt eine runde weiße Uhr ohne Zeiger, mit dreizehn Strichen. Darauf steht: UHR.',
   }),
   halle: (): FotoBlatt => ({
@@ -104,8 +105,9 @@ export function stueckliste(s: GameState): PlanOpts['liste'] {
   return [
     { text: 'Ein Schild, auf dem BITTE LEISE steht. Z0TTL-77 hat links im Rückgang ein ganzes Lager voll.', done: s.flag('k4.schild') },
     { text: 'Vier gelbe Griffe. H1 und HATZZ stehen im Rückgang am Tapeziertisch.', done: s.flag('k4.griffe') },
-    { text: `Eine Trittleiter. R-3MI ist im alten Sektor, hinten rechts.${zwei ? '' : ' Die Tür geht auf, sobald Schild und Griffe da sind.'}`, done: s.flag('k4.leiter') },
-    { text: `Eine Wand voller Buchstaben. N3-CR0W hängt sie auf der Bühne auf, ganz rechts.${zwei ? '' : ' Auch die ist noch zu.'}`, done: s.flag('k4.wand') },
+    // Until half time nobody knows (or admits) where these two are to be found: the list says no more than the scenes have.
+    { text: zwei ? 'Eine Trittleiter. R-3MI ist im alten Sektor, hinten rechts.' : 'Eine Trittleiter. R-3MI sagt, im alten Sektor steht keine. Die Tür hinten rechts geht auf, sobald Schild und Griffe da sind.', done: s.flag('k4.leiter') },
+    { text: zwei ? 'Eine Wand voller Buchstaben. N3-CR0W hängt sie auf der Bühne auf, ganz rechts.' : 'Eine Wand voller Buchstaben. Woher, weiß noch niemand. Die Bühne ganz rechts ist auch noch zu.', done: s.flag('k4.wand') },
     ...(alleDa(s) ? [{ text: 'Alle auf ihren Plätzen, so wie auf dem Foto. Der Boden auf der Bühne ist noch nass.', done: plaetzeDone(s) }] : []),
     ...(geprobt(s)
       ? [
@@ -118,8 +120,14 @@ export function stueckliste(s: GameState): PlanOpts['liste'] {
   ];
 }
 
-function planFor(app: GameApp, onClose: () => void): PixelPanel {
-  const s = app.state;
+/**
+ * `danach`: a flag the running scene will set at its end. The plan is then read as if that had happened
+ * already, because it is handed over in the middle of the first meeting: the store it sends the player to
+ * is open on it, and „Als Nächstes“ is the line that will stand at the top of the screen afterwards.
+ */
+function planFor(app: GameApp, onClose: () => void, danach?: string): PixelPanel {
+  // The same state with one more flag that counts. Only read from: nothing is changed, so nothing in the room follows it.
+  const s = danach === undefined ? app.state : (Object.create(app.state, { flag: { value: (key: string) => key === danach || app.state.flag(key) } }) as GameState);
   const zwei = zweiteHaelfte(s);
   return planPanel({
     hier: s.room,
@@ -139,10 +147,10 @@ export function lageplan(app: GameApp): void {
   app.ui.openModal(p);
 }
 
-/** Somebody holds the Lageplan up in the middle of a scene; the script goes on when it is put away. */
-export async function zeigePlan(c: ScriptCtx): Promise<void> {
+/** Somebody holds the Lageplan up in the middle of a scene; the script goes on when it is put away. `danach`: see planFor. */
+export async function zeigePlan(c: ScriptCtx, danach?: string): Promise<void> {
   c.sfx('paper');
-  await showPanel(c.app, (close) => planFor(c.app, close));
+  await showPanel(c.app, (close) => planFor(c.app, close, danach));
 }
 
 /** Holds a photo up to the player. */

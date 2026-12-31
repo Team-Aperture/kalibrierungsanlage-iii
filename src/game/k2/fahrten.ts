@@ -11,7 +11,7 @@ import { fahrtHut, fahrtOben, fahrtOffen, fahrtUnten, type Lage } from '../../fi
 import type { GameState } from '../../state/gameState';
 import type { RoomId } from '../../state/types';
 import { hutAuf } from './hut';
-import { dawn, doorOpen, gathered, level, levelOf, remiOut, underway, upstairs } from './story';
+import { dawn, doorOpen, gathered, hasLenses, level, levelOf, remiOut, underway, upstairs } from './story';
 
 export interface Plan {
   /** Up on the left (0), down on the right (1). */
@@ -23,7 +23,8 @@ export interface Plan {
 
 /** Who is where right now, as the rooms have it, and what the house looks like. */
 export function lage(s: GameState): Lage {
-  const look = { plate: 0 as const, chandelier: level(s), sign: dawn(s) };
+  // (The number stand follows the room's own rule: NR 47, NR 48 once the lockers are open, ALLE when R-3MI has left.)
+  const look = { plate: 0 as const, chandelier: level(s), sign: dawn(s), queue: remiOut(s) ? 'ALLE' : hasLenses(s) ? 'NR 48' : 'NR 47' };
   const brad = !doorOpen(s);
   if (upstairs(s)) return { who: { vtgm: null, zottl: null, gun: null, brad }, look };
   const both = gathered(s) ? 'hof' : remiOut(s) ? null : 'fund';

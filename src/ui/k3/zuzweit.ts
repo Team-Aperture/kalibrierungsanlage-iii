@@ -5,7 +5,7 @@
  */
 
 import { C } from '../../art/palette';
-import { at, isDone, isPlate, lost, openGates, replay, solve, STAGES, startOf, step, width, type Duo, type Go, type Stage } from '../../game/puzzles/k3/zuzweit';
+import { at, isDone, isPlate, lost, openGates, replay, search, STAGES, startOf, step, width, type Duo, type Go, type Stage } from '../../game/puzzles/k3/zuzweit';
 import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type Legend, type PixelPanel } from '../k1/panel';
 import { helpOf, zahl, type BoardOpts } from '../k2/draw';
 import { CROW, HOOD, INK, sprite, type Ink } from './draw';
@@ -155,7 +155,7 @@ function gate(b: Buf, L: Look, X: number, Y: number, c: number, ch: string, up: 
     return;
   }
   rect(b, X, Y + c - 4, c, 2, L.gate);
-  rect(b, X + m - 4, Y + m - 4, 9, 9, C.VOID);
+  rect(b, X + m - 4, Y + m - 4, 9, 9, L.who ? C.G0 : C.VOID);
   frame(b, X + m - 4, Y + m - 4, 9, 9, L.who ? C.MINT : col);
   textC(b, ch, X + m + 1, Y + m - 2, L.who ? C.MINT : col);
 }
@@ -200,7 +200,9 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
         const m = g.c / 2;
         if (isPlate(ch)) plate(b, L, X, Y, g.c, ch, d.me === i || d.crow === i);
         else if (ch === 'Z') {
-          bevel(b, X + 3, Y + 1, g.c - 6, g.c - 1, C.BR3, L.door, C.BR1, C.VOID);
+          // The green picture has its four greens and nothing else, the door included.
+          if (L.who) bevel(b, X + 3, Y + 1, g.c - 6, g.c - 1, C.G2, L.door, C.G1, C.G0);
+          else bevel(b, X + 3, Y + 1, g.c - 6, g.c - 1, C.BR3, L.door, C.BR1, C.VOID);
           rect(b, X + 5, Y + 3, g.c - 10, g.c - 4, round === 0 ? C.MINT : C.WHITE);
           for (let k = 0; k < 3; k++) arrowHead(b, X + m, Y + 6 + k * 4, 0, -1, L.door, 2);
         } else if (ch >= 'A' && ch <= 'C') gate(b, L, X, Y, g.c, ch, open.has(ch));
@@ -274,7 +276,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     });
     if (done) {
       const y = FIELD.y + FIELD.h / 2 - 13;
-      rect(b, 44, y, W - 88, 24, C.VOID);
+      rect(b, 44, y, W - 88, 24, L.who ? C.G0 : C.VOID);
       frame(b, 45, y + 1, W - 90, 22, C.MINT);
       textC(b, round === STAGES.length - 1 ? 'ENDE' : 'BEIDE DURCH!', W / 2, y + 9, C.MINT);
     }
@@ -373,13 +375,52 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
       return s.mode === 'route'
         ? 'Es geht abwechselnd: Erst hält er dir ein Tor auf, dann musst du für ihn auf einer Platte stehen bleiben, bis er durch sein Tor gegangen ist. Er wartet vor einem Tor auf dich. Auf einer Platte wartet er nicht, da musst du rechtzeitig am Tor sein.'
         : 'Hinter dem Tor braucht er dich: Stell dich dort auf eine Platte mit demselben Buchstaben und drück WARTEN, bis er durch ist. Wer schon im Tor steht, wird nie eingeklemmt und darf weitergehen.';
-    const way = solve(s, duo(), 150_000);
-    if (!way) {
-      for (let k = gos.length - 1; k >= 0; k--) if (solve(s, replay(s, gos.slice(0, k))!, 40_000)) return `Von hier kommt ihr nicht mehr beide durch. Nimm ${gos.length - k === 1 ? 'einen Schritt' : `${gos.length - k} Schritte`} zurück.`;
-      return 'Fangt noch einmal von vorn an.';
+    return nextSteps();
+  }
+
+  /** What the third help said last, and where: the panel asks for every open help again with each redraw. */
+  let hint: { at: string; text: string } | null = null;
+  /** The way the last search found and the position it starts from. Whoever follows it needs no new search. */
+  let plan: { round: number; from: string; way: Go[] } | null = null;
+  const WORD: Record<Go, string> = { l: 'links', r: 'rechts', u: 'hoch', d: 'runter', w: 'warten' };
+
+  /** The third help: worked out once per position, and never more certain than the search behind it. */
+  function nextSteps(): string {
+    const here = gos.join('');
+    const key = `${round}:${here}`;
+    if (hint?.at !== key) hint = { at: key, text: work(here) };
+    return hint.text;
+  }
+  function work(here: string): string {
+    const s = st();
+    const d = duo();
+    if (isDone(s, d)) return 'Ihr steht beide in der Tür. Hier ist nichts mehr zu tun.';
+    const n = (k: number) => (k === 1 ? 'einen Schritt' : `${k} Schritte`);
+    // What is certain is said in the words of the board.
+    if (lost(s, d)) return `Von hier kommt ihr nicht mehr beide durch. Nimm ${n(tooFar())} zurück.`;
+    let way: Go[] | null;
+    const onPlan = plan && plan.round === round && here.startsWith(plan.from) && plan.way.join('').startsWith(here.slice(plan.from.length));
+    if (plan && onPlan) way = plan.way.slice(here.length - plan.from.length);
+    else {
+      way = search(s, d, 20_000).way;
+      plan = way ? { round, from: here, way } : null;
     }
-    const first = way.slice(0, 4).map((g) => ({ l: 'links', r: 'rechts', u: 'hoch', d: 'runter', w: 'warten' })[g]);
-    return `Die nächsten Schritte: ${first.join(', ')}.${way.length > 4 ? ` Danach sind es noch ${way.length - 4}.` : ''}`;
+    if (!way) {
+      if (!gos.length) return 'Fangt noch einmal von vorn an.';
+      // Nothing found is not the same as nothing there: the search gives up on ways that get too long. From the
+      // start there always is one, so the last place it finds one from can be named without claiming more.
+      let lo = 0;
+      let hi = gos.length - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (search(s, replay(s, gos.slice(0, mid))!, 5_000).way) lo = mid;
+        else hi = mid - 1;
+      }
+      return `Von hier aus findet sich kein kurzer Weg mehr zur Tür. Nimm ${n(gos.length - lo)} zurück: Von dort aus gibt es wieder einen.`;
+    }
+    const first = way.slice(0, 4).map((g) => WORD[g]);
+    const rest = way.length - 4;
+    return `Die nächsten Schritte: ${first.join(', ')}.${rest === 1 ? ' Danach ist es noch einer.' : rest > 1 ? ` Danach sind es noch ${zahl(rest)}.` : ''}`;
   }
 
   const back = (n: number) => {
@@ -435,6 +476,11 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     const d = ({ KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', Period: 'w' } as const)[e.code as 'KeyW'];
     if (d) press(d);
   });
+  // Saved with both in the door, closed before the next picture came: the picture ends now, by itself.
+  if (isDone(st(), duo())) {
+    finish();
+    panel.update();
+  }
   void startOf;
   return panel;
 }

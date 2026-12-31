@@ -79,7 +79,8 @@ export function replay(c: Course, history: readonly Dir[]): Pair {
   return p;
 }
 
-export function validHistory(v: unknown, max = 400): v is Dir[] {
+/** `max` is far more than anybody walks: a list that was merely long used to be thrown away after a reload. */
+export function validHistory(v: unknown, max = 5000): v is Dir[] {
   return Array.isArray(v) && v.length <= max && v.every((d) => DIRS.includes(d as Dir));
 }
 

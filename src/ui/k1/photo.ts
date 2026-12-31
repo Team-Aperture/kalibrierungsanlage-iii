@@ -71,19 +71,35 @@ export function photoCanvas(scale = 4): HTMLCanvasElement {
 
 /** A small modal showing the photograph (keyboard and touch closable). */
 export function photoModal(caption: string, onClose: () => void): Modal {
-  const scale = Math.max(2, Math.min(5, Math.floor(Math.min(window.innerWidth - 60, 520) / PW)));
-  const cv = photoCanvas(scale);
+  /** The largest picture the window's width allows … */
+  const widest = () => Math.max(2, Math.min(5, Math.floor(Math.min(window.innerWidth - 60, 520) / PW)));
+  // … and, for the first frame, a guess at what its height allows (caption and button need about 190 px).
+  const cv = photoCanvas(Math.max(2, Math.min(widest(), Math.floor((window.innerHeight - 190) / PH))));
   cv.setAttribute('role', 'img');
   cv.setAttribute('aria-label', 'Foto: der Würfel mit Lächeln vorn und Herz oben, GUN1-BANDE umarmt sich selbst, Z0TTL-77 lugt daneben ins Bild.');
-  const el = h(
-    'div',
-    { class: 'overlay', id: 'k1-photo' },
-    h('div', { class: 'panel photo', role: 'dialog', 'aria-label': 'Foto aus der Lacknische', tabindex: '-1', 'data-autofocus': '' }, h('div', { class: 'photo-wrap' }, cv), h('p', { class: 'photo-caption', text: caption }), h('div', { class: 'button-row' }, button('Schließen', onClose, { key: 'Esc' }))),
-  );
+  const panel = h('div', { class: 'panel photo', role: 'dialog', 'aria-label': 'Foto aus der Lacknische', tabindex: '-1', 'data-autofocus': '' }, h('div', { class: 'photo-wrap' }, cv), h('p', { class: 'photo-caption', text: caption }), h('div', { class: 'button-row' }, button('Schließen', onClose, { key: 'Esc' })));
+  const el = h('div', { class: 'overlay', id: 'k1-photo' }, panel);
+  // On a phone held sideways the width would allow a picture that pushes caption and button below the fold,
+  // and nothing says that the window scrolls. So the picture shrinks until all of the window is in view.
+  const fit = (): void => {
+    if (!el.isConnected) return window.removeEventListener('resize', fit);
+    for (let scale = widest(); scale >= 2; scale--) {
+      cv.style.width = `${PW * scale}px`;
+      cv.style.height = `${PH * scale}px`;
+      if (panel.scrollHeight <= panel.clientHeight + 1) break;
+    }
+  };
+  requestAnimationFrame(fit);
+  window.addEventListener('resize', fit);
   // It comes up in the middle of a conversation: whoever is just pressing on still gets to see it.
   const from = performance.now() + READ_MS;
-  onGoKey(el, () => {
+  const go = (): void => {
     if (performance.now() >= from) onClose();
+  };
+  onGoKey(el, go);
+  // A finger on the picture carries on like a key does (the button may be the only other way out).
+  panel.addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('button')) go();
   });
   return { el, closable: true };
 }

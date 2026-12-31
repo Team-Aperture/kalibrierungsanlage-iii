@@ -5,7 +5,7 @@
  */
 
 import Phaser from 'phaser';
-import { AudioEngine, type Ambience } from '../audio/audio';
+import { AudioEngine, type Ambience, type Track } from '../audio/audio';
 import { GameState } from '../state/gameState';
 import { clearSave, defaultFile, defaultSave, loadSave, SAVE_KEY, writeSave } from '../state/save';
 import { ECHTE, validateK0 } from '../state/k0';
@@ -58,6 +58,10 @@ export class GameApp {
   private saveFailed = false;
   /** Another tab of this browser has saved since: this one must not write its older state over it. */
   private outdated = false;
+  /** Counts visits to the title screen (see `film` and `beginChapter`). */
+  private menuEpoch = 0;
+  /** Said once on the title screen: why the game is suddenly there. */
+  private menuNotice = '';
   private persistTimer = 0;
   private pauseModal: HTMLElement | null = null;
   private lastTick = performance.now();
@@ -214,6 +218,8 @@ export class GameApp {
   // ------------------------------------------------------------------ menus
 
   showMainMenu(): void {
+    // Whatever was waiting for a film or a window that this closes must not go on as if nothing had happened.
+    this.menuEpoch++;
     this.mode = 'menu';
     this.ui.closeAll();
     this.ui.setInGame(false);
@@ -234,12 +240,15 @@ export class GameApp {
     const ziel = weiter ?? ch;
     const menu = mainMenu({
       hasSave: this.hasSave,
+      notice: this.menuNotice || undefined,
+      unsaved: this.saveFailed,
       saveInfo: info,
       chapterLine: `${ziel.label} — ${ziel.name}`,
       continueLabel: weiter ? `Weiter: Kapitel ${weiter.id}` : undefined,
       signal: this.hasSave && ch0done,
       chapters: this.hasSave && CHAPTERS.length > 1 && chapterUnlocked(this.state.file, 1),
       onContinue: () => {
+        this.menuNotice = '';
         this.ui.closeModal(menu.el);
         // Through the same door as the chapter list: a chapter that was left during its opening film starts with it again.
         this.resumeChapter(ziel.id);
@@ -315,9 +324,9 @@ export class GameApp {
       },
       onFilm: (id) => {
         this.ui.closeModal(panel.el);
+        const menus = this.menuEpoch;
         void this.film('Vorspann', OPENINGS[id]!).then(() => {
-          this.audio.duck(true);
-          this.openChapters(menuEl);
+          if (this.menuEpoch === menus) this.openChapters(menuEl);
         });
       },
       onClose: () => this.ui.closeModal(panel.el),
@@ -341,14 +350,22 @@ export class GameApp {
       // The first room is baked while the film runs, so nothing has to load afterwards.
       const host = this.scene ?? (this.game.scene.getScene('boot') as Phaser.Scene);
       if (!isBaked(room)) void bakeRoom(host, room);
-      await this.film('Vorspann', opening);
+      // An opening brings its own sound and leaves silence: the room that follows sets what it needs. (Coming from
+      // the card of the chapter before, that chapter's last piece used to play on under the film.)
+      this.audio.music('none');
+      const menus = this.menuEpoch;
+      await this.film('Vorspann', opening, undefined, { music: 'none', ambience: 'none' });
+      // The film was taken away by the title screen: the chapter does not begin, and above all nothing of the
+      // newer save is reset (starting it here used to wipe the chapter the other window had just played).
+      if (this.menuEpoch !== menus) return;
     }
     this.startChapter(id, true);
   }
 
   /** Plays a film in front of everything. Resolves false when it was skipped. */
-  async film(title: string, shots: Shot[], at?: { shot: number; beat: number; hold?: boolean }): Promise<boolean> {
+  async film(title: string, shots: Shot[], at?: { shot: number; beat: number; hold?: boolean }, after?: { music?: Track; ambience?: Ambience }): Promise<boolean> {
     const before = this.mode;
+    const menus = this.menuEpoch;
     this.mode = 'film';
     this.audio.duck(false);
     const world = this.game.scene.isActive('world');
@@ -363,9 +380,15 @@ export class GameApp {
       open: (m) => this.ui.openModal(m),
       close: (el) => this.ui.closeModal(el),
       at,
+      after,
     });
+    // Closed from outside, because the game went back to the title screen (another window has saved): the title
+    // screen has set everything already, and nobody goes on from here as if the film had been watched.
+    if (this.menuEpoch !== menus) return false;
     if (world) this.game.scene.resume('world');
     this.mode = before;
+    // Back at the title screen its room is in the background again, as quiet as before.
+    if (before === 'menu') this.audio.duck(true);
     return watched;
   }
 
@@ -458,12 +481,13 @@ export class GameApp {
 
   private onAction(a: GameAction): void {
     if (a === 'pause') {
-      if (this.ui.pendingItem) {
-        this.ui.setPendingItem(null);
-        return;
-      }
+      // The window in front first: Esc is printed on its button. The item that waits behind it comes after.
       if (this.ui.hasModal) {
         this.ui.closeTop();
+        return;
+      }
+      if (this.ui.pendingItem) {
+        this.ui.setPendingItem(null);
         return;
       }
       // Pausing works mid-conversation too; the line waits behind the pause menu.
@@ -744,13 +768,14 @@ export class GameApp {
     const imMenue = this.mode === 'menu';
     this.state.load(res.file);
     this.hasSave = true;
-    // The title screen is up already: „Fortsetzen“ leads into the newer state, and the menu is not built again
-    // every time the other window saves.
-    if (imMenue) return;
+    // The title screen is up and has said so already: „Fortsetzen“ leads into the newer state, and the menu is not
+    // built again every few seconds while the other window goes on saving.
+    if (imMenue && this.menuNotice) return;
     this.pauseModal = null;
     if (this.game.scene.isPaused('world')) this.game.scene.resume('world');
+    // Said on the title screen itself (a notice of the game's own would be hidden there with the rest of its bar).
+    this.menuNotice = 'In einem anderen Fenster wurde weitergespielt. Hier geht es mit dem neueren Stand weiter.';
     this.showMainMenu();
-    this.ui.toast('In einem anderen Fenster wurde weitergespielt. Hier geht es jetzt mit dem neueren Stand weiter.', 7000);
   }
 
   /** Test hook: jump to a room of Kapitel 0 with the prerequisites for being there. */

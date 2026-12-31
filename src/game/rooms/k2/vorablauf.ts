@@ -21,6 +21,8 @@ const LANE_B = (VL.lanes.b.y0 + VL.lanes.b.y1) / 2;
 /** The track: nobody walks across it who has feet. */
 const TRACK = { x0: VL.lanes.x0 - 3, y0: VL.lanes.a.y0 - 3, x1: VL.lanes.x1 + 3, y1: VL.lanes.b.y1 + 3 };
 const aside = (s: GameState): boolean => s.flag('k2.regal');
+/** In front of the two chamber doors. */
+const DOORS_AT = (VL.doors.y0 + VL.doors.y1) / 2;
 const shelfRect = (s: GameState) => {
   const r = rect(SHELF_BOX);
   return aside(s) ? { ...r, y0: r.y0 - VL.shelfAside, y1: r.y1 - VL.shelfAside } : r;
@@ -332,7 +334,7 @@ const props: PropDef[] = [
       reach: 14,
       verbs: (ctx) =>
         aside(ctx.state)
-          ? [say('Ein Regal voller Ordner. Es steht jetzt ein Stück weiter links, und das war offenbar alles, was gefehlt hat.')]
+          ? [say('Ein Regal voller Ordner. Es steht jetzt ein Stück weiter rechts, und das war offenbar alles, was gefehlt hat.')]
           : [
               look(
                 memory(
@@ -405,7 +407,7 @@ const props: PropDef[] = [
     box: box([-2, VL.doors.y0, 0, 0, VL.doors.y1, VL.doors.h]),
     texture: null,
     embedded: true,
-    interact: { name: 'Kammern 12 und 14', points: [{ x: 16, y: 60 }], hotspot: { x: 0, y: 60, z: 52 }, reach: 14, verbs: () => [look((c) => mangel(c, 'nummer'))] },
+    interact: { name: 'Kammern 12 und 14', points: [{ x: 16, y: DOORS_AT }], hotspot: { x: 0, y: DOORS_AT, z: 52 }, reach: 14, verbs: () => [look((c) => mangel(c, 'nummer'))] },
   },
 ];
 

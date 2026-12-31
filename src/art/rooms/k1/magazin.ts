@@ -13,6 +13,7 @@ import type { LightingState } from '../../light';
 import { M } from '../../materials';
 import { bevel, darkPaint, hazard, seam, steel, stencil } from '../../shaders';
 import { FACE, TAG, type Shader, type Surface } from '../../surface';
+import { gateLintel } from './musterhalle';
 
 /** Rack geometry shared by both views. */
 export const RACK = { bays: 6, depths: 4, rise: 4 } as const;
@@ -42,6 +43,9 @@ export const RS_LIGHTING: Record<string, LightingState> = {
     lamp(128, -30, 64, 100, 0.7, 'neutral'),
     lamp(150, 24, 76, 110, 1.0, 'neutral'),
     lamp(rearGuideX(), 20, 46, 60, 0.55, 'neutral'),
+    // The hatch to the hall and its red latch look at the camera from the room's east edge: a lamp on their side,
+    // or the word on the hatch and the latch itself stay black.
+    lamp(RS.L + 16, 26, 40, 64, 1.0, 'neutral'),
     lamp(160, 200, 90, 300, 0.35, 'cold', { wrap: 0.85 }),
   ]),
 };
@@ -194,8 +198,10 @@ const mgBack: Shader = (f) => {
     if (x < r.x0 - 5 || x > r.x0 + 144 + 5) f.alb = 0.2;
     return true;
   }
-  if (sign(f, 'SCHRÄGMAGAZIN · LADEGUT: BLENDE 1', 40, 108, 0.88)) return true;
-  if (z > 101 && z < 110) {
+  // The lettering strip hangs between the rack's frame (up to z 94) and the rows the ceiling pipe covers
+  // (5 in front of the wall, it hides z 105…113, where the strip used to be).
+  if (sign(f, 'SCHRÄGMAGAZIN · LADEGUT: BLENDE 1', 40, 100.5, 0.88)) return true;
+  if (z > 94 && z < 102) {
     steel(f, 0.52, 1111);
     return true;
   }
@@ -262,6 +268,23 @@ export function buildHood(right: boolean): Surface {
     if (stencil(f, right ? 'R' : 'L', f.w / 2 - 1.5, f.h - 0.5)) f.alb = 0.2;
     return true;
   });
+  // What the two heads are told apart by, and what the look texts name: a polished brass ring around the left
+  // hood's pane, and a notch filed into the upper rim of the right one, as wide as a beak.
+  s.quad({ x: x0, y: y1 - 4, z: z1 - 14 }, { x: x1 - x0, y: 0, z: 0 }, { x: 0, y: 0, z: 14 }, (f) => {
+    if (right) {
+      // A dark gap between two flanks of bare, freshly filed metal: dark on dark it could not be seen.
+      const off = Math.abs(f.u - f.w / 2);
+      if (f.v < f.h - 3.5 || off > 2.5) return false;
+      f.mat = off > 1.2 ? M.STEEL : M.STEEL_DARK;
+      f.alb = off > 1.2 ? 0.95 : 0.05;
+      return true;
+    }
+    const rim = Math.min(f.u, f.v, f.w - f.u, f.h - f.v);
+    if (rim < 1.2 || rim > 2.6) return false;
+    f.mat = M.COPPER;
+    f.alb = 0.9;
+    return true;
+  }, FACE.LEFT, 0.5);
   return s;
 }
 
@@ -330,7 +353,7 @@ export function magazinJobs(): BakeJob[] {
     { key: MGK.shelf, build: buildMgShelf },
     { key: MGK.postA, build: () => edgeGatePart(MG_GATE.postA, undefined, 1170) },
     { key: MGK.postB, build: () => edgeGatePart(MG_GATE.postB, undefined, 1171) },
-    { key: MGK.lintel, build: () => edgeGatePart(MG_GATE.lintel, 'HALLE', 1172) },
+    { key: MGK.lintel, build: () => gateLintel(MG_GATE.lintel, 'HALLE', 1172) },
   ];
 }
 
@@ -401,30 +424,66 @@ export function buildRueckstegBg(): Surface {
   return s;
 }
 
-/** The latch on the Rücksteg's gate frame (one way, opened from here). */
+/** The gate frame at the Rücksteg's east end: a hatch that is shut until its latch is opened from this side. */
 export const RS_GATE = edgeGateBoxes(RS.L, RS.gate);
-export const LATCH_BOX: Box3 = [RS.L - 7, RS.gate.y1 - 2, 18, RS.L - 1, RS.gate.y1 + 4, 30];
+
+/** The shut hatch: a steel slab in the frame. Its wide face looks at the camera and carries the word. */
+export const RS_HATCH_BOX: Box3 = [RS.L - 3, RS.gate.y0, 0, RS.L - 1, RS.gate.y1, RS.gate.h];
+export function buildRsHatch(): Surface {
+  const [x0, y0, z0, x1, y1, z1] = RS_HATCH_BOX;
+  const s = surfaceFor([RS_HATCH_BOX]);
+  s.box(x0, y0, z0, x1, y1, z1, (f) => {
+    steel(f, 0.5, 1220);
+    if (f.tag === FACE.RIGHT) {
+      if (seam(f.u, 12, 0.8) || f.v < 1) f.alb -= 0.12;
+      if (stencil(f, 'HALLE', f.w / 2 - 10, 36)) {
+        f.mat = M.PAPER;
+        f.alb = 0.92;
+      }
+    }
+    return true;
+  });
+  return s;
+}
+
+/**
+ * The red latch sits on the frame's post, right beside the hatch, on the face one sees (inside the post it
+ * could not be seen at all). Shut, its bar lies across the hatch; open, it stands up.
+ */
+export const LATCH_BOX: Box3 = [RS.L, RS.gate.y1 - 1, 20, RS.L + 2.5, RS.gate.y1 + 5, 30];
+const LATCH_BAR: Box3 = [RS.L - 0.5, RS.gate.y1 - 10, 23.5, RS.L + 1.5, RS.gate.y1 - 1, 26.5];
+const LATCH_BAR_UP: Box3 = [RS.L + 0.5, RS.gate.y1 + 1, 30, RS.L + 2, RS.gate.y1 + 3, 39];
 export function buildLatch(open: boolean): Surface {
-  const s = surfaceFor([LATCH_BOX, [RS.L - 7, RS.gate.y0, 0, RS.L, RS.gate.y1, RS.gate.h]]);
-  // The hatch itself fills the frame while shut.
-  if (!open) {
-    s.box(RS.L - 3, RS.gate.y0, 0, RS.L - 1, RS.gate.y1, RS.gate.h, (f) => {
-      steel(f, 0.5, 1220);
-      if (f.tag === FACE.LEFT && (seam(f.u, 12, 0.8) || f.v < 1)) f.alb -= 0.12;
-      if (f.tag === FACE.LEFT && stencil(f, 'HALLE', f.w / 2 - 10, 36)) f.alb = 0.85;
-      return true;
-    });
-  }
+  const bar = open ? LATCH_BAR_UP : LATCH_BAR;
+  const s = surfaceFor([LATCH_BOX, LATCH_BAR, LATCH_BAR_UP]);
   const [x0, y0, z0, x1, y1, z1] = LATCH_BOX;
   s.box(x0, y0, z0, x1, y1, z1, (f) => {
     f.mat = M.RED_PAINT;
-    f.alb = 0.6;
-    if (f.tag === FACE.TOP) f.alb = 0.8;
+    f.alb = f.tag === FACE.TOP ? 0.98 : 0.85;
     bevel(f, 0.2);
     return true;
   });
-  const hz = open ? z1 + 4 : z0 - 4;
-  s.box(x0 + 2, y0 + 1, Math.min(hz, z1), x1 - 2, y1 - 1, Math.max(hz, z0), (f) => (steel(f, 0.75, 1221), true));
+  s.box(bar[0], bar[1], bar[2], bar[3], bar[4], bar[5], (f) => (steel(f, 0.8, 1221), true));
+  return s;
+}
+
+/**
+ * The chalk cross on the welded guide. The bracket itself sits a row deep behind a bay divider; what one sees of
+ * the guide from the walkway is the end of its cable bundle, and that is where the cross is drawn.
+ */
+export const CROSS_BOX: Box3 = [rearGuideX() - 5.25, rearView.depthY(2) + 11, mountZ(2) - 4, rearGuideX() + 1.75, rearView.depthY(2) + 12.2, mountZ(2) + 3];
+export function buildChalkCross(): Surface {
+  const [x0, , z0, x1, y1, z1] = CROSS_BOX;
+  const s = surfaceFor([CROSS_BOX]);
+  s.quad({ x: x0, y: y1, z: z0 }, { x: x1 - x0, y: 0, z: 0 }, { x: 0, y: 0, z: z1 - z0 }, (f) => {
+    // Two strokes, one of them a little too long and not quite straight: drawn by hand.
+    const a = Math.abs(f.u - f.v) < 0.95;
+    const b = Math.abs(f.u + f.v * 0.8 - 6.2) < 0.95;
+    if (!a && !b) return false;
+    f.mat = M.PAPER;
+    f.alb = 0.95;
+    return true;
+  }, FACE.LEFT, 1);
   return s;
 }
 
@@ -432,6 +491,8 @@ export const CHALK_POS = { x: rearGuideX(), y: rearView.depthY(2), z: mountZ(2) 
 
 export const RSK = {
   bg: 'rs.bg',
+  hatch: 'rs.hatch',
+  cross: 'rs.cross',
   latch: (o: boolean) => `rs.latch.${o ? 'open' : 'shut'}`,
   postA: 'rs.gate.a',
   postB: 'rs.gate.b',
@@ -444,6 +505,8 @@ export const RS_CRATES: Box3 = [20, 36, 0, 36, 46, 12];
 export function rueckstegJobs(): BakeJob[] {
   return [
     { key: RSK.bg, build: buildRueckstegBg },
+    { key: RSK.hatch, build: buildRsHatch },
+    { key: RSK.cross, build: buildChalkCross },
     { key: RSK.latch(false), build: () => buildLatch(false) },
     { key: RSK.latch(true), build: () => buildLatch(true) },
     { key: RSK.postA, build: () => edgeGatePart(RS_GATE.postA, undefined, 1230) },
@@ -467,6 +530,7 @@ export const PREVIEW = {
     light === 'dim'
       ? [
           { key: RSK.bg, build: buildRueckstegBg, bg: true },
+          { key: 'hatch', build: buildRsHatch, box: B(RS_HATCH_BOX) },
           { key: 'latch', build: () => buildLatch(false), box: B(LATCH_BOX) },
           { key: 'pa', build: () => edgeGatePart(RS_GATE.postA), box: B(RS_GATE.postA) },
           { key: 'pb', build: () => edgeGatePart(RS_GATE.postB), box: B(RS_GATE.postB) },
@@ -481,7 +545,7 @@ export const PREVIEW = {
           { key: 'shelf', build: buildMgShelf, box: B([0, 120, 0, 34, 156, 40]) },
           { key: 'pa', build: () => edgeGatePart(MG_GATE.postA), box: B(MG_GATE.postA) },
           { key: 'pb', build: () => edgeGatePart(MG_GATE.postB), box: B(MG_GATE.postB) },
-          { key: 'pl', build: () => edgeGatePart(MG_GATE.lintel, 'HALLE'), box: B(MG_GATE.lintel) },
+          { key: 'pl', build: () => gateLintel(MG_GATE.lintel, 'HALLE', 1172), box: B(MG_GATE.lintel) },
         ],
 };
 

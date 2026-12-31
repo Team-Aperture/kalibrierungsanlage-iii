@@ -608,8 +608,11 @@ export function buildDoor(lift: number, bolts: number): Surface {
   s.box(120, 0, openH, 164, 7, WZ.door.lintel, (f) => {
     steel(f, 0.52, 53);
     if (f.tag === FACE.LEFT) {
-      if (stencil(f, 'SCHLEUSE 0-1', 0, 8)) {
-        f.alb = 0.95;
+      // Only the number, left of the lamp housing: the whole name was wider than the lintel. Its own flat colour
+      // keeps it readable under the red and the green light of the lamp, which dither everything else here.
+      if (stencil(f, '0-1', 4, 8)) {
+        f.mat = M.AMBER_FLAT;
+        f.alb = 0.9;
         return true;
       }
       if (f.v < 1) f.alb -= 0.15;
@@ -998,13 +1001,18 @@ export function buildFan(frame: number): Surface {
 /** Hanging lamp fixture with cable. `on` lights the bulb (emissive). */
 export function buildHangingLamp(lx: number, ly: number, lz: number, on: boolean): Surface {
   const s = Surface.forBoxes([[lx - 7, ly - 7, lz - 3, lx + 7, ly + 7, lz + 64]]);
+  // Cable, socket and shade are lit by nothing but the bulb below them, so they carry their own colours (as the
+  // lamp in the break room does). Shaded like the wall, they were black on black: six bright pixels in the air.
   s.cylV(lx, ly, 0.5, lz + 8, lz + 64, (f) => {
     f.mat = M.RUBBER;
     f.alb = 0.3;
+    // The cable shows near the lamp and is lost in the dark further up.
+    if (f.z < lz + 26) f.emi = f.z < lz + 16 ? C.S5 : C.S3;
     return true;
   }, false);
   s.cylV(lx, ly, 2, lz + 5, lz + 8, (f) => {
     darkPaint(f, 0.5, 121);
+    f.emi = f.tag === TAG.CYL_SIDE ? C.S5 : C.S6;
     return true;
   });
   // Conical shade approximated by stacked rings.
@@ -1012,7 +1020,9 @@ export function buildHangingLamp(lx: number, ly: number, lz: number, on: boolean
     const r = 6 - i * 1.1;
     s.cylV(lx, ly, r, lz + i * 1.3, lz + (i + 1) * 1.3, (f) => {
       steel(f, 0.5 + i * 0.05, 122);
-      if (i === 0 && f.v < 0.8) f.alb += 0.2;
+      const side = f.tag === TAG.CYL_SIDE ? f.x - f.y - (lx - ly) : 0;
+      if (f.tag !== TAG.CYL_SIDE) f.emi = C.S7;
+      else f.emi = i === 0 && f.v < 0.8 ? (on ? C.PEACH : C.S8) : side < -r * 0.3 || side > r * 0.9 ? C.S5 : C.S7;
       return true;
     }, i === 3);
   }
@@ -1153,7 +1163,7 @@ export const LIGHTING: Record<string, LightingState> = {
       doorLight('green', 0.9),
       lampLight(WZ.lampA, 1.55),
       flood(182, 8, 60, -0.35, 1, -0.9, 1.75),
-      flood(8, 82, 60, 1, 0.1, -0.85, 1.6),
+      flood(8, 104, 60, 1, 0.1, -0.85, 1.6),
       { x: 96, y: 84, z: 26, radius: 70, intensity: 0.95, hue: 'amber', wrap: 0.5 },
       { x: 142, y: -20, z: 40, radius: 50, intensity: 0.9, hue: 'cold', wrap: 0.4 },
       { x: 172, y: 101, z: 66, radius: 40, intensity: 0.45, hue: 'amber', wrap: 0.5 },

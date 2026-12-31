@@ -80,7 +80,8 @@ export const VL = {
   shelf: [0, 92, 0, 14, 132, 62] as Box3,
   /** How far the shelf goes towards the back wall once somebody finally pushes it aside. */
   shelfAside: 14,
-  doors: { y0: 44, y1: 76, h: 46 },
+  /** Kammer 14 and Kammer 12. They end well before y = 64: from there on the pushed shelf stands in front of the wall. */
+  doors: { y0: 24, y1: 56, h: 46 },
   crates: [22, 162, 0, 60, 188, 24] as Box3,
   arrivals: { fromLift: LIFT.arrival },
 } as const;

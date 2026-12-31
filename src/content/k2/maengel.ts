@@ -8,16 +8,20 @@ import type { Line } from '../../ui/dialogue';
 import type { MangelId } from '../../state/k2';
 import { H1, HZ } from '../k1/lines';
 
-/** What H1 calls them on the list, and where each one is. */
+/**
+ * What H1 calls them on the list, and where each one is. The names are read out as one list
+ * („a, b und c“): no commas inside them, and short enough that six of them fit into one line.
+ */
 export const MANGEL_NAME: Record<MangelId, string> = {
   kalender: 'der 31. November',
   nummer: 'die fehlende Kammer 13',
   schild: 'das Schild mit den vertauschten Buchstaben',
   uhr: 'die Uhr mit dreizehn Stunden',
-  pfeil: 'der Pfeil zum Dach, der nach unten zeigt',
-  stufe: 'die Stufe, die es nicht gibt',
+  pfeil: 'der Abwärtspfeil zum Dach',
+  stufe: 'die Stufe ohne Stufe',
   fenster: 'das gemalte Fenster',
 };
+/** In the accusative: H1's feeling „zeigt auf“ them. */
 export const MANGEL_PLACE: Record<MangelId, string> = {
   kalender: 'die Werkstatt',
   nummer: 'die Prüfstrecke',
@@ -77,7 +81,8 @@ export const MANGEL_TEXT: Record<MangelId, { look: string; keys: Line[] }> = {
     ],
   },
   fenster: {
-    look: 'Eins der Fenster ist nur aufgemalt. Man merkt es daran, dass dahinter die Sonne scheint. Mitten in der Nacht.',
+    // Read at night and, after the ending, in the morning as well.
+    look: 'Eins der Fenster ist nur aufgemalt. Man merkt es daran, dass dahinter immer die Sonne scheint. Auch mitten in der Nacht.',
     keys: [
       HZ('„Ich mag das. Da ist immer schönes Wetter.“', 'froh'),
       H1('„Ich habe beim Vorab-Lauf eine halbe Stunde versucht, es zu öffnen.“'),

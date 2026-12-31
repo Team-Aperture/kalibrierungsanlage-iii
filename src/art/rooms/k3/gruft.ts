@@ -180,7 +180,7 @@ export function buildGTable(): Surface {
     return true;
   });
   s.box(x0 + 6, y0 + 5, 0, x1 - 6, y1 - 5, z1 - 4, (f) => (planks(f, 3443, 40, 0.3), true));
-  for (const [x, y, h] of [[x0 + 4, y0 + 4, 7], [x1 - 4, y0 + 5, 9], [x1 - 4, y1 - 4, 5]] as const) {
+  for (const [x, y, h] of [[x0 + 4, y0 + 4, 7], [x1 - 4, y0 + 5, 9], [x1 - 4, y1 - 4, 5], [x0 + 4, y1 - 4, 6]] as const) {
     s.cylV(x, y, 1.6, z1, z1 + h, (f) => ((f.mat = M.PAPER), (f.alb = 0.85), true));
     for (let k = 0; k < 4; k++) s.point(x, y, z1 + h + k, M.PAPER, 1, k < 2 ? C.WHITE : C.AMBER);
   }

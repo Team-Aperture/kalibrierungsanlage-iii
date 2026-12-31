@@ -106,10 +106,12 @@ export function normalizeK1(k: K1Data): K1Data {
     k.sperr.h = [SPERRGUT.dock.h[0], SPERRGUT.dock.h[1]];
     k.sperr.d = [SPERRGUT.dock.d[0], SPERRGUT.dock.d[1]];
   } else if (isDocked({ h: k.sperr.h, d: k.sperr.d })) k.sperr.docked = true;
-  // The proof: solved exactly when both trays are proven.
+  // The proof: a solved flag needs both trays proven. The other way round nothing is repaired: a finished proof
+  // that was never booked (the page was reloaded while the last round still played itself) is booked by the
+  // sorting table when it is used next, and only that plays the scene in which the birds are sent upstairs.
   if (k.reihe.solved && !proofComplete(k.reihe)) {
     k.reihe = { opening: 'L', trayL: 'R', trayR: 'L', solved: true, help: k.reihe.help };
-  } else if (proofComplete(k.reihe)) k.reihe.solved = true;
+  }
   // The bench: "fair" is a property of the build, never a stored claim.
   k.bench.fair = isFair(k.bench.slots as Array<0 | 1 | 2 | 3>);
   // The cube: solved follows the replayed history.

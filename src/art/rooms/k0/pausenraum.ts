@@ -180,6 +180,15 @@ const backShader: Shader = (f) => {
     }
     return true;
   }
+  // The sign under the clock, which its look text reads out: a yellow sheet like the ones on the board.
+  const nu = f.x - (k.x - 4.5);
+  const nv = f.z - (k.z - 17);
+  if (nu > 0 && nu < 9 && nv > 0 && nv < 6.5) {
+    f.mat = M.HAZARD;
+    f.alb = 0.95;
+    if ((Math.abs(nv - 4.4) < 0.5 && nu > 1 && nu < 8) || (Math.abs(nv - 2.4) < 0.5 && nu > 1 && nu < 6)) f.alb = 0.46;
+    return true;
+  }
   // The list of what was really meant, on a clipboard under the screen.
   if (f.x > l.x0 && f.x < l.x1 && f.z > l.z0 && f.z < l.z1) {
     const u = f.x - l.x0;

@@ -6,7 +6,7 @@
 
 import { RS } from '../../../content/rooms/k1.layout';
 import { N, ZO } from '../../../content/k1/lines';
-import { CHALK_POS, LATCH_BOX, RS_CRATES, RS_GATE, RS_LIGHTING, RSK, rueckstegJobs } from '../../../art/rooms/k1/magazin';
+import { CHALK_POS, CROSS_BOX, LATCH_BOX, RS_CRATES, RS_GATE, RS_HATCH_BOX, RS_LIGHTING, RSK, rueckstegJobs } from '../../../art/rooms/k1/magazin';
 import type { GameState } from '../../../state/gameState';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
@@ -27,7 +27,12 @@ const exits: ExitDef[] = [
   },
 ];
 
+/** While the player is still on the way to draw the cross, it is saved already but not yet on the weld. */
+const anim = { drawing: false };
+
 const ZOTTL_SPOT = { x: CHALK_POS.x + 4, y: 20 };
+/** Where one stands at the crate with the chalk. */
+const CRATE_POINT = { x: 28, y: 30 };
 
 async function markGuide(c: ScriptCtx): Promise<void> {
   const withZottl = !!c.actor('zottl');
@@ -42,8 +47,8 @@ async function markGuide(c: ScriptCtx): Promise<void> {
         ZO('„Die da ist zu. Ganz zu. Da passt kein Haken rein.“'),
       );
       const pick = await c.choose([
-        { id: 'mark', label: 'Markier sie.' },
-        { id: 'count', label: 'Welches Fach ist das, von vorn gezählt?' },
+        { id: 'mark', label: '„Markier sie.“' },
+        { id: 'count', label: '„Welches Fach ist das, von vorn gezählt?“' },
       ]);
       if (pick === 'count') await c.say(ZO('„Von hinten ist es das zweite von links. Also von vorn … das fünfte. Dritte Reihe.“'), ZO('„Ich mal trotzdem ein Kreuz. Kreuze kann man nicht verzählen.“'));
       await c.act('zottl', 'draw');
@@ -59,25 +64,41 @@ async function markGuide(c: ScriptCtx): Promise<void> {
       }
       return;
     }
+    // Nobody is here to mark the weld, so the player does it, with the chalk from the crate by the door.
+    // Later texts speak of the cross, and of who drew it: 'k1.chalk.self' is set only on this way.
+    // The mark is saved at once (a reload in the middle of the scene must not lose it); the cross itself only
+    // appears on the weld when it is drawn.
+    anim.drawing = true;
+    c.state.setFlag('k1.chalk.self');
     c.setFlag('k1.chalk');
     c.refresh();
     await c.say(
       'Eine Führung, von hinten mit einer dicken Naht zugeschweißt. Von vorn sieht man davon nichts.',
       'Von hier ist es das zweite Fach von links, dritte Reihe. Von vorn gezählt: Fach 5. Dort kann kein Haken sitzen.',
+      'Auf der Kiste bei der Tür liegt ein Stück Kreide.',
     );
+    await c.walkTo(CRATE_POINT.x, CRATE_POINT.y);
+    await c.walkTo(CHALK_POS.x, 20);
+    c.scene.player.faceTowards(CHALK_POS.x, CHALK_POS.y);
+    c.sfx('paper', { volume: 0.4 });
+    anim.drawing = false;
+    c.refresh();
+    await c.say('Du malst ein Kreuz auf die Naht. Es wird schief.');
   });
 }
 
 const props: PropDef[] = [
   {
     id: 'guide',
-    box: box([CHALK_POS.x - 10, -40, CHALK_POS.z - 8, CHALK_POS.x + 10, 0, CHALK_POS.z + 8]),
+    // What one sees of the guide from here is the end of its cable bundle in the opening of bay 5 (the bracket
+    // sits a row deeper, behind a divider): marker and pick volume are there, not in the neighbouring bay.
+    box: box([CHALK_POS.x - 10, -12, CHALK_POS.z - 8, CHALK_POS.x + 10, 0, CHALK_POS.z + 6]),
     texture: null,
     embedded: true,
     interact: {
       name: 'Verschweißte Führung',
       points: [{ x: CHALK_POS.x, y: 20 }],
-      hotspot: { x: CHALK_POS.x, y: CHALK_POS.y, z: CHALK_POS.z },
+      hotspot: { x: (CROSS_BOX[0] + CROSS_BOX[3]) / 2, y: CROSS_BOX[4], z: CROSS_BOX[5] + 1 },
       verbs: (ctx) => [
         chalk(ctx.state)
           ? say('Die verschweißte Führung mit dem schiefen Kreidekreuz. Von vorn gezählt: Fach 5, dritte Reihe.')
@@ -101,7 +122,7 @@ const props: PropDef[] = [
         look(async (c) => {
           await c.say(
             'Die Rückseite des Regals. Von hier liegt alles verkehrt herum: Fach 6 links, Fach 1 rechts.',
-            'Ganz rechts unten, wo von vorn Fach 2 ist, gähnt eine leere Halterung. Der fehlende Schuh.',
+            'Rechts unten, im zweiten Fach von rechts (von vorn gezählt Fach 2), gähnt eine leere Halterung. Der fehlende Schuh.',
           );
           if (!chalk(c.state)) await markGuide(c);
         }),
@@ -115,7 +136,7 @@ const props: PropDef[] = [
     interact: {
       name: 'Riegel',
       points: [{ x: RS.L - 12, y: 34 }],
-      hotspot: { x: RS.L - 4, y: 43, z: 26 },
+      hotspot: { x: (LATCH_BOX[0] + LATCH_BOX[3]) / 2, y: (LATCH_BOX[1] + LATCH_BOX[4]) / 2, z: LATCH_BOX[5] + 2 },
       verbs: (ctx) =>
         latched(ctx.state)
           ? [
@@ -141,14 +162,19 @@ const props: PropDef[] = [
     texture: () => RSK.crates,
     interact: {
       name: 'Kiste',
-      points: [{ x: 28, y: 30 }],
+      points: [CRATE_POINT],
       hotspot: { x: 28, y: 41, z: 14 },
       verbs: () => [say('Eine flache Kiste. Darauf ein Stück Kreide, an einem Ende angespitzt. Jemand hat damit schon geübt: lauter kleine Kreuze, und ein Herz.')],
     },
   },
-  { id: 'postA', box: box(RS_GATE.postA), texture: () => RSK.postA },
-  { id: 'postB', box: box(RS_GATE.postB), texture: () => RSK.postB },
-  { id: 'lintel', box: box(RS_GATE.lintel), texture: () => RSK.lintel },
+  // The chalk cross, once somebody has drawn it.
+  { id: 'cross', box: box(CROSS_BOX), texture: (s) => (chalk(s) && !anim.drawing ? RSK.cross : null) },
+  // The shut hatch and the gate frame stand between the camera and whoever walks up to them: `tall` lets the
+  // player's outline show through instead of the figure vanishing at the latch.
+  { id: 'hatch', box: box(RS_HATCH_BOX), texture: (s) => (latched(s) ? RSK.hatch : null), tall: true },
+  { id: 'postA', box: box(RS_GATE.postA), texture: () => RSK.postA, tall: true },
+  { id: 'postB', box: box(RS_GATE.postB), texture: () => RSK.postB, tall: true },
+  { id: 'lintel', box: box(RS_GATE.lintel), texture: () => RSK.lintel, tall: true },
 ];
 
 export const ruecksteg = k1Room({
@@ -170,11 +196,15 @@ export const ruecksteg = k1Room({
       name: 'Klappe zur Halle',
       box: [RS.L - 4, RS.gate.y0, 0, RS.L, RS.gate.y1 - 4, RS.gate.h],
       hotspot: { x: RS.L, y: 22, z: 40 },
-      look: (s) => (latched(s) ? 'Eine Klappe mit der Aufschrift HALLE. Verriegelt; der Riegel sitzt rechts daneben.' : 'Die offene Klappe zur Halle.'),
+      look: (s) => (latched(s) ? 'Eine Klappe mit der Aufschrift HALLE. Verriegelt; der rote Riegel sitzt gleich daneben.' : 'Die offene Klappe zur Halle.'),
       closed: () => 'Verriegelt. Der rote Riegel sitzt gleich daneben.',
     },
   ],
   status: (s) => `SEKTOR 1 · RÜCKSTEG · ${chalk(s) ? 'BEFUND: FÜHRUNG 5/3 VERSCHWEISST' : 'BEFUND: —'}`,
+  setup: () => {
+    anim.drawing = false;
+    return {};
+  },
   cast: [
     {
       id: 'zottl',

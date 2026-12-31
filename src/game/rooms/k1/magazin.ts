@@ -12,7 +12,7 @@ import { EYEPIECE_BOX, LEVER_BOX, MG_GATE, MG_LIGHTING, MG_SHELF_BOX, MGK, magaz
 import { openDoppelblick } from '../../k1/panels';
 import type { ScriptCtx } from '../../script';
 import type { ExitDef, PropDef } from '../types';
-import { box, callToPost, front, gunAt, k1, k1Room, look, offered, rect, say, westDone, zottlAt } from './common';
+import { box, callToPost, eastDone, front, gunAt, k1, k1Room, look, offered, rect, say, westDone, zottlAt } from './common';
 
 const exits: ExitDef[] = [
   { id: 'hall', rect: { x0: MG.L - 8, y0: MG.gate.y0 + 4, x1: MG.L, y1: MG.gate.y1 - 4 }, approach: { x: MG.L - 5.5, y: 102 }, to: 'musterhalle', arrival: 'fromMagazin' },
@@ -47,7 +47,7 @@ async function talkGun(c: ScriptCtx): Promise<void> {
 
 async function talkZottl(c: ScriptCtx): Promise<void> {
   c.faceActor('zottl');
-  await talk(c, zottlMagazin(), ZOTTL_TOPICS);
+  await talk(c, zottlMagazin(c.state), ZOTTL_TOPICS);
 }
 
 async function solved(c: ScriptCtx): Promise<void> {
@@ -65,12 +65,21 @@ async function solved(c: ScriptCtx): Promise<void> {
       R('„Von links allein hätte es nicht gestimmt. Von rechts allein auch nicht.“'),
       L('„Geh in die Halle und guck dir das Fenster an! Wir kommen gleich nach.“'),
     );
+    // Everybody who is here leaves through the gate, and the scene waits until the last one is through:
+    // its end takes away whoever the story has moved on, and nobody is to vanish in mid-step.
+    const leaving: Array<Promise<unknown>> = [];
     if (c.actor('zottl')) {
-      await c.say(ZO('„Ich hab beim Ziehen die Augen zugemacht. Hat das geholfen?“'), R('„Nein.“'), L('„Ja!“'), ZO('„Ich roll dann mal rüber in den Rangierboden. Da steht etwas Großes, das sich nicht bewegen will.“'));
-      void c.move('zottl', MG.L - 10, 102, 'se').then(() => c.removeActor('zottl'));
+      await c.say(
+        ZO('„Ich hab beim Ziehen die Augen zugemacht. Hat das geholfen?“'),
+        R('„Nein.“'),
+        L('„Ja!“'),
+        // With the east wing done first the desk is upstairs already: nothing big is left over there.
+        ...(eastDone(c.state) ? [] : [ZO('„Ich roll dann mal rüber auf den Rangierboden. Da steht etwas Großes, das sich nicht bewegen will.“')]),
+      );
+      leaving.push(c.move('zottl', MG.L - 10, 102, 'se').then(() => c.removeActor('zottl')));
     }
-    await c.move('gun', MG.L - 12, 98, 'se');
-    c.removeActor('gun');
+    leaving.push(c.move('gun', MG.L - 12, 98, 'se').then(() => c.removeActor('gun')));
+    await Promise.all(leaving);
     await callToPost(c);
   });
 }
@@ -81,7 +90,8 @@ async function useEyepiece(c: ScriptCtx): Promise<void> {
     return;
   }
   if (westDone(c.state)) {
-    await c.say('Durch das Okular: vier Haken, vier Griffe, alle gezogen. Das Regal ist leer bis auf das Kreidekreuz.');
+    // The cross is only there if somebody has drawn it: the rack can be solved without the Rücksteg.
+    await c.say(`Durch das Okular: vier Haken, vier Griffe, alle gezogen. ${c.state.flag('k1.chalk') ? 'Das Regal ist leer bis auf das Kreidekreuz.' : 'Das Regal ist leer.'}`);
     return;
   }
   if (await openDoppelblick(c)) await solved(c);
@@ -98,7 +108,7 @@ const props: PropDef[] = [
       hotspot: { x: 120, y: 52, z: 32 },
       verbs: () => [
         { id: 'use', label: 'Hineinsehen', primary: true, run: useEyepiece },
-        say('Ein Okular auf einem Ständer. Zwei Spiegelrohre führen hinauf zu den Hauben: Links mit Messingring, rechts mit Kerbe. Wer hier hineinsieht, sieht beides übereinander.'),
+        look(async (c) => c.say('Ein Okular auf einem Ständer. Zwei Spiegelrohre führen hinauf zu den Hauben: links mit Messingring, rechts mit Kerbe. Wer hier hineinsieht, sieht beides übereinander.'), false),
       ],
     },
   },
@@ -181,9 +191,10 @@ const props: PropDef[] = [
       verbs: () => [say('Drei Lackdosen. Eine ist offen. Rosa. Am Deckelrand ein winziger Radabdruck.')],
     },
   },
-  { id: 'postA', box: box(MG_GATE.postA), texture: () => MGK.postA },
-  { id: 'postB', box: box(MG_GATE.postB), texture: () => MGK.postB },
-  { id: 'lintel', box: box(MG_GATE.lintel), texture: () => MGK.lintel },
+  // The gate frame stands in front of whoever walks through it: `tall` shows the player's outline there.
+  { id: 'postA', box: box(MG_GATE.postA), texture: () => MGK.postA, tall: true },
+  { id: 'postB', box: box(MG_GATE.postB), texture: () => MGK.postB, tall: true },
+  { id: 'lintel', box: box(MG_GATE.lintel), texture: () => MGK.lintel, tall: true },
 ];
 
 export const magazin = k1Room({
