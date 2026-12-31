@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { defaultSave } from '../../src/state/save';
 import type { SaveFile } from '../../src/state/types';
-import { boot, collectErrors, info } from './helpers';
+import { boot, collectErrors, info, newGame } from './helpers';
 import { k0, seedK0 } from './k0helpers';
 import { play, use, waitReady } from './k1helpers';
 import { seedStorage } from './k2helpers';
@@ -199,3 +199,59 @@ test.describe('a small phone', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 });
+
+/** Device pixels per art pixel of every visible canvas that matches; a whole number means even pixels. */
+const scales = (page: Page, selector: string) =>
+  page.evaluate((sel) => {
+    const d = window.devicePixelRatio;
+    return [...document.querySelectorAll<HTMLCanvasElement>(sel)]
+      .filter((c) => c.offsetWidth > 0)
+      .map((c) => {
+        const r = c.getBoundingClientRect();
+        return { was: `${c.parentElement?.className ?? ''} ${c.className}`.trim(), x: (r.width * d) / c.width, y: (r.height * d) / c.height };
+      });
+  }, selector);
+const whole = (v: number) => Math.abs(v - Math.round(v)) < 0.02 && Math.round(v) >= 1;
+
+for (const [name, screen] of [
+  ['a desktop', {}],
+  ['a phone with 2.625 device pixels per pixel', { viewport: { width: 412, height: 839 }, deviceScaleFactor: 2.625, hasTouch: true, isMobile: true }],
+  ['a phone with 2 device pixels per pixel', { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }],
+  ['a window zoomed to 125 %', { viewport: { width: 1024, height: 576 }, deviceScaleFactor: 1.25 }],
+] as const) {
+  test.describe(name, () => {
+    test.use(screen);
+
+    test('portraits, emblems and banners are drawn in whole device pixels', async ({ page }) => {
+      const errors = collectErrors(page);
+      await boot(page);
+      const title = await scales(page, '#main-menu .brand-mark canvas');
+      expect(title.length, 'banner and emblem on the title screen').toBeGreaterThanOrEqual(2);
+      for (const m of title) expect(whole(m.x) && whole(m.y), `title: ${m.was} at ${m.x.toFixed(3)} x ${m.y.toFixed(3)}`).toBe(true);
+
+      await newGame(page);
+      // Any line with a face: the frame holds exactly the picture, and the picture has even pixels.
+      await page.evaluate(() => void window.__ka3.ui.dialogue.say([{ who: 'crow', text: '„Ein Satz, damit ein Gesicht zu sehen ist.“', mood: 'neutral' }]));
+      await expect(page.locator('.dialogue.has-portrait .portrait canvas').first()).toBeVisible();
+      const [face] = await scales(page, '.dialogue .portrait canvas:not(.hut)');
+      expect(whole(face.x) && whole(face.y), `portrait at ${face.x.toFixed(3)} x ${face.y.toFixed(3)}`).toBe(true);
+      const frame = await page.evaluate(() => {
+        const f = document.querySelector<HTMLElement>('.dialogue .portrait')!;
+        const c = f.querySelector('canvas')!.getBoundingClientRect();
+        return { inner: f.clientWidth, canvas: c.width };
+      });
+      expect(Math.abs(frame.inner - frame.canvas), 'the line of the frame runs round the picture, not through it').toBeLessThan(0.6);
+      await play(page);
+
+      await page.evaluate(() => void window.__ka3.chapterComplete());
+      await expect(page.locator('#ending .button-row.show')).toBeVisible({ timeout: 20_000 });
+      const ending = await scales(page, '#ending .brand-mark canvas');
+      expect(ending.length, 'banner and emblem on the ending card').toBe(2);
+      for (const m of ending) expect(whole(m.x) && whole(m.y), `ending: ${m.was} at ${m.x.toFixed(3)} x ${m.y.toFixed(3)}`).toBe(true);
+      // And the buttons are still inside the window.
+      const row = (await page.locator('#ending .button-row').boundingBox())!;
+      expect(row.y + row.height).toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
+      expect(errors, errors.join('\n')).toEqual([]);
+    });
+  });
+}

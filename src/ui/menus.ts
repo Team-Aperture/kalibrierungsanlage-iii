@@ -2,7 +2,7 @@
 
 import { PALETTE_HEX } from '../art/palette';
 import type { ChapterId, Settings } from '../state/types';
-import { emblemMark } from './brand';
+import { crispScale, emblemMark } from './brand';
 import { bannerMark } from './brandBanner';
 import { button, h } from './dom';
 import type { Modal } from './ui';
@@ -42,12 +42,6 @@ const IDLE_LINES = [
   'Hinweis: Hinweise erscheinen hier in unregelmäßigen Abständen. Dies war einer.',
 ];
 
-/** Largest scale ≤ `max` at which every art pixel covers whole device pixels. */
-function crispScale(max: number): number {
-  const dpr = window.devicePixelRatio || 1;
-  return Math.max(1, Math.floor(max * dpr)) / dpr;
-}
-
 function bracket(label: string, onClick: () => void, opts: { id?: string; primary?: boolean } = {}): HTMLButtonElement {
   return button(label, onClick, { cls: `ka-btn ${opts.primary ? 'primary' : ''}`, id: opts.id });
 }
@@ -66,7 +60,7 @@ export function mainMenu(o: MainMenuOpts): Modal {
     h('span', { class: 'sys-right' }, 'KANAL 0: ', h('span', { class: o.signal ? 'amber' : 'dim', text: o.signal ? 'SIGNAL GESPEICHERT' : 'KEIN SIGNAL' })),
   );
 
-  const banner = bannerMark({ cls: 'hero-banner' });
+  const banner = bannerMark({ cls: 'hero-banner', sized: true });
   const logoWrap = h('div', { class: 'hero-logo-wrap' }, h('span', { class: 'hero-light l', 'aria-hidden': 'true' }), banner, h('span', { class: 'hero-light r', 'aria-hidden': 'true' }), h('span', { class: 'hero-scanbar', 'aria-hidden': 'true' }));
   const hero = h(
     'section',

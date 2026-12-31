@@ -759,35 +759,37 @@ export class GameApp {
   }
 
   /** Test hook: start Kapitel 0 in a room with a given story state. */
-  debugK0(room: RoomId, patch: { flags?: Record<string, boolean>; k0?: Record<string, unknown>; arrival?: string } = {}): void {
-    this.debugChapter(0, room, patch.flags, patch.k0, patch.arrival);
+  debugK0(room: RoomId, patch: { flags?: Record<string, boolean>; k0?: Record<string, unknown>; arrival?: string; complete?: boolean } = {}): void {
+    this.debugChapter(0, room, patch.flags, patch.k0, patch.arrival, [], patch.complete);
   }
 
   /**
    * Test hook: start chapter 1 in a room with a given story state. `k1` is merged one
    * level deep into the chapter data (e.g. `{ sperr: { docked: true } }`).
    */
-  debugK1(room: RoomId, patch: { flags?: Record<string, boolean>; k1?: Record<string, unknown>; arrival?: string } = {}): void {
-    this.debugChapter(1, room, patch.flags, patch.k1, patch.arrival);
+  debugK1(room: RoomId, patch: { flags?: Record<string, boolean>; k1?: Record<string, unknown>; arrival?: string; complete?: boolean } = {}): void {
+    this.debugChapter(1, room, patch.flags, patch.k1, patch.arrival, [], patch.complete);
   }
 
   /** The same for chapter 2. */
-  debugK2(room: RoomId, patch: { flags?: Record<string, boolean>; k2?: Record<string, unknown>; arrival?: string } = {}): void {
-    this.debugChapter(2, room, patch.flags, patch.k2, patch.arrival);
+  debugK2(room: RoomId, patch: { flags?: Record<string, boolean>; k2?: Record<string, unknown>; arrival?: string; complete?: boolean } = {}): void {
+    this.debugChapter(2, room, patch.flags, patch.k2, patch.arrival, [], patch.complete);
   }
 
   /** And for chapter 3. */
-  debugK3(room: RoomId, patch: { flags?: Record<string, boolean>; k3?: Record<string, unknown>; arrival?: string } = {}): void {
-    this.debugChapter(3, room, patch.flags, patch.k3, patch.arrival);
+  debugK3(room: RoomId, patch: { flags?: Record<string, boolean>; k3?: Record<string, unknown>; arrival?: string; complete?: boolean } = {}): void {
+    this.debugChapter(3, room, patch.flags, patch.k3, patch.arrival, [], patch.complete);
   }
 
   /** And for chapter 4. */
-  debugK4(room: RoomId, patch: { flags?: Record<string, boolean>; k4?: Record<string, unknown>; arrival?: string; inventory?: ItemId[] } = {}): void {
-    this.debugChapter(4, room, patch.flags, patch.k4, patch.arrival, patch.inventory);
+  debugK4(room: RoomId, patch: { flags?: Record<string, boolean>; k4?: Record<string, unknown>; arrival?: string; inventory?: ItemId[]; complete?: boolean } = {}): void {
+    this.debugChapter(4, room, patch.flags, patch.k4, patch.arrival, patch.inventory, patch.complete);
   }
 
-  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string, inventory: ItemId[] = []): void {
+  private debugChapter(id: ChapterId, room: RoomId, flags: Record<string, boolean> = {}, data: Record<string, unknown> = {}, arrival?: string, inventory: ItemId[] = [], complete = false): void {
     const d = defaultSave(id);
+    // A chapter that has been played to its end and is only being looked at again.
+    d.chapterComplete = complete;
     d.inventory.push(...inventory);
     Object.assign(d.flags, flags);
     const k = [d.k0, d.k1, d.k2, d.k3, d.k4][id] as unknown as Record<string, unknown>;

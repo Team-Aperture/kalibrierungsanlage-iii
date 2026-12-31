@@ -584,8 +584,11 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
 .dialogue .portrait {
   display: none;
   flex: none;
-  width: 64px;
-  height: 64px;
+  /* The line runs round the picture, not through it. Its size comes from the script: 32 art pixels, each
+     covering a whole number of device pixels, like the game's own picture. */
+  box-sizing: content-box;
+  width: var(--portrait, 64px);
+  height: var(--portrait, 64px);
   border: 1px solid var(--line);
   background: #0b0e16;
 }
@@ -595,8 +598,8 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
 }
 
 .dialogue .portrait canvas {
-  width: 64px;
-  height: 64px;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
   display: block;
 }
@@ -701,11 +704,6 @@ body.reduce-motion .dialogue .portrait canvas.hut.pop {
 .dialogue.who-player .speaker { color: var(--cyan); }
 
 @media (max-width: 520px) {
-  .dialogue .portrait,
-  .dialogue .portrait canvas {
-    width: 44px;
-    height: 44px;
-  }
   .dialogue .sub {
     font-size: 13px;
   }

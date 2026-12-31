@@ -19,6 +19,14 @@ export interface MarkOpts {
   crt?: boolean;
   cls?: string;
   label?: string;
+  /** Whoever mounts it sizes the canvas itself (the two banners, which take whatever room there is). */
+  sized?: boolean;
+}
+
+/** Largest scale ≤ `max` at which every art pixel covers whole device pixels. */
+export function crispScale(max: number): number {
+  const dpr = window.devicePixelRatio || 1;
+  return Math.max(1, Math.floor(max * dpr)) / dpr;
 }
 
 const BOOT_MS = 1150;
@@ -68,13 +76,61 @@ function track(m: Live): void {
   if (!raf) raf = requestAnimationFrame(tick);
 }
 
+/**
+ * Shows a mark at the size the style sheet (or `scale`) asks for, moved to the nearest size at which every art
+ * pixel covers a whole number of device pixels. A 47-pixel emblem at 96 CSS pixels, or a banner at 1.8, has
+ * columns of uneven width; the game's own picture never does.
+ */
+const snapped = new Set<HTMLCanvasElement>();
+function snap(cv: HTMLCanvasElement): void {
+  // What is wanted: the style sheet's size where it sets one, else the `scale` the mark was mounted with.
+  cv.style.removeProperty('width');
+  cv.style.removeProperty('height');
+  const css = cv.offsetWidth;
+  const want = css > 0 && css !== cv.width ? css : Number(cv.dataset.want) || css;
+  if (!(want > 0)) return;
+  const dpr = window.devicePixelRatio || 1;
+  const exact = (want * dpr) / cv.width;
+  // The nearest whole number, but never much larger than asked for: the sizes for small screens are limits.
+  let n = Math.round(exact);
+  if ((cv.width * n) / dpr > want * 1.15) n = Math.floor(exact);
+  n = Math.max(1, n);
+  // (Above a style sheet rule that insists on its size, as the one for the boot screen on short phones does.)
+  cv.style.setProperty('width', `${(cv.width * n) / dpr}px`, 'important');
+  cv.style.setProperty('height', `${(cv.height * n) / dpr}px`, 'important');
+}
+let watching = false;
+function keepCrisp(cv: HTMLCanvasElement): void {
+  snapped.add(cv);
+  // The first layout, and a mark that only becomes visible later.
+  if (typeof ResizeObserver !== 'undefined') {
+    let last = 0;
+    new ResizeObserver(() => {
+      if (cv.offsetWidth === last) return;
+      snap(cv);
+      last = cv.offsetWidth;
+    }).observe(cv);
+  }
+  if (watching) return;
+  watching = true;
+  // A turned phone, another zoom, a style sheet rule for narrow windows.
+  window.addEventListener('resize', () => {
+    for (const c of snapped) {
+      if (c.isConnected) snap(c);
+      else snapped.delete(c);
+    }
+  });
+}
+
 export function mount(kind: 'emblem' | 'banner', first: IndexedPixels, render: (t: number, bootP: number) => IndexedPixels, o: MarkOpts): HTMLElement {
   const cv = paint(first);
   cv.className = 'brand-canvas';
   if (o.scale) {
+    cv.dataset.want = String(first.w * o.scale);
     cv.style.width = `${first.w * o.scale}px`;
     cv.style.height = `${first.h * o.scale}px`;
   }
+  if (!o.sized) keepCrisp(cv);
   const wrap = h('span', {
     class: `brand-mark brand-${kind} ${o.crt ? 'crt' : ''} ${o.cls ?? ''}`.trim(),
     role: 'img',

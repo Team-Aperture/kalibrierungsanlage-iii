@@ -1,6 +1,6 @@
 /** Chapter completion screen (any chapter). */
 
-import { emblemMark } from './brand';
+import { crispScale, emblemMark } from './brand';
 import { bannerMark } from './brandBanner';
 import { button, h } from './dom';
 import type { Modal } from './ui';
@@ -30,7 +30,7 @@ export function fmtTime(s: number): string {
 
 export function endingPanel(o: EndingOpts): Modal {
   const l1 = h('div', { class: 'line1', text: `${o.label} ABGESCHLOSSEN` });
-  const l2 = h('div', { class: 'line2' }, bannerMark({ cls: 'ending-banner', label: 'Die Kalibrierungsanlage III – Die Übergabe' }), h('span', { class: 'sr-only', text: 'DIE KALIBRIERUNGSANLAGE III' }));
+  const l2 = h('div', { class: 'line2' }, bannerMark({ cls: 'ending-banner', sized: true, label: 'Die Kalibrierungsanlage III – Die Übergabe' }), h('span', { class: 'sr-only', text: 'DIE KALIBRIERUNGSANLAGE III' }));
   const credit = h('div', { class: 'credit' }, emblemMark('simple', { cls: 'ending-emblem', boot: 4700 * (o.reducedMotion ? 0.25 : 1) }), h('span', { text: 'TEAM_APERTURE' }));
   const stats = h('div', { class: 'stats', text: [o.name, `SPIELZEIT ${fmtTime(o.playTime)}`, ...o.stats].join(' · ') });
   const buttons: HTMLButtonElement[] = [];
@@ -44,6 +44,20 @@ export function endingPanel(o: EndingOpts): Modal {
   parts.push(stats, credit, row);
   const wrap = h('div', { class: 'ending', role: 'dialog', 'aria-label': `${o.label} abgeschlossen` }, ...parts);
   const el = h('div', { class: 'overlay opaque', id: 'ending' }, wrap);
+  // The banner as on the title screen: as large as fits, in whole device pixels per art pixel. At most twice its
+  // size, 92 % of the width and a third of the height (a quarter on a short screen, where the buttons need the room).
+  let shown = false;
+  const fitBanner = (): void => {
+    shown ||= el.isConnected;
+    if (shown && !el.isConnected) return window.removeEventListener('resize', fitBanner);
+    const cv = l2.querySelector('canvas');
+    if (!cv) return;
+    const s = crispScale(Math.min(2, (window.innerWidth * 0.92) / cv.width, (window.innerHeight * (window.innerHeight <= 520 ? 0.255 : 0.34)) / cv.height));
+    cv.style.width = `${cv.width * s}px`;
+    cv.style.height = `${cv.height * s}px`;
+  };
+  fitBanner();
+  window.addEventListener('resize', fitBanner);
   const d = o.reducedMotion ? 0.25 : 1;
   setTimeout(() => l1.classList.add('show'), 300 * d);
   setTimeout(() => l2.classList.add('show'), 2600 * d);

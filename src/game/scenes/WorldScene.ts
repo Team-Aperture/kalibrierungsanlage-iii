@@ -307,6 +307,8 @@ export class WorldScene extends Phaser.Scene {
       const cv = document.createElement('canvas');
       cv.width = cv.height = 32;
       const g = cv.getContext('2d')!;
+      // Made smaller without blending: the picture keeps its hard pixels and its 28 colours.
+      g.imageSmoothingEnabled = false;
       kinds.forEach((k, i) => {
         const p = portraitCanvas(k, l.mood ?? 'neutral');
         if (p) g.drawImage(p, i ? 11 : -4, i ? 7 : -5, 25, 25);

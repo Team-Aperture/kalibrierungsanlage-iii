@@ -111,6 +111,15 @@ export class Dialogue {
     this.portraitEl = document.createElement('div');
     this.portraitEl.className = 'portrait';
     this.portraitEl.setAttribute('aria-hidden', 'true');
+    // A portrait is 32 art pixels. Each of them covers a whole number of device pixels, as in the game's own
+    // picture: 44 CSS pixels on a phone with 2.6 device pixels each made stripes of three and four.
+    const fitPortrait = (): void => {
+      const dpr = window.devicePixelRatio || 1;
+      const want = window.innerWidth <= 520 ? 44 : 64;
+      this.el.style.setProperty('--portrait', `${(Math.max(1, Math.round((want * dpr) / 32)) * 32) / dpr}px`);
+    };
+    fitPortrait();
+    window.addEventListener('resize', fitPortrait);
     const body = document.createElement('div');
     body.className = 'body';
     this.speakerEl = document.createElement('div');

@@ -136,9 +136,11 @@ for (const { n, steps, at, orte } of KAPITEL)
       for (const name of names) {
         expect(steps, room).toContain(name);
         const d = at(steps.indexOf(name)).data;
+        // After its last scene a chapter is finished: whoever comes back only looks round (and whoever closed the
+        // game during the last film gets the card first, which is not what is measured here).
         await page.evaluate(
-          ([n, room, flags, data, inventory]) => window.__ka3[`debugK${n}`](room, { flags, [`k${n}`]: data, inventory, arrival: 'saved' }),
-          [n, room, d.flags, d[`k${n}`], d.inventory] as const,
+          ([n, room, flags, data, inventory, complete]) => window.__ka3[`debugK${n}`](room, { flags, [`k${n}`]: data, inventory, arrival: 'saved', complete }),
+          [n, room, d.flags, d[`k${n}`], d.inventory, name === 'the end'] as const,
         );
         const da = page.waitForFunction((room) => {
           const a = window.__ka3;
