@@ -4,6 +4,8 @@ import { emblemPixels, type EmblemVariant } from '../../src/art/brand/emblem';
 import { bootFrame, DOWN, scanlines, stepped, UP } from '../../src/art/brand/fx';
 import { brandPulse, EMBLEM_SIZE, emblemBoot, PULSE_PERIOD, STILL } from '../../src/art/brand/index';
 import { C, RAMP } from '../../src/art/palette';
+import { ICON_MAPS } from '../../src/art/icons';
+import { ITEMS } from '../../src/content/items';
 
 const VARIANTS: Array<[EmblemVariant, number, number]> = [
   ['full', 95, 96],
@@ -158,5 +160,26 @@ describe('brand effects', () => {
 
   it('reduced motion is a fixed resting state', () => {
     expect(brandPulse(0, true)).toEqual(brandPulse(12345, true));
+  });
+});
+
+describe('item icons', () => {
+  it('every thing one can carry has a picture, sixteen by sixteen, in colours that exist', () => {
+    for (const id of Object.keys(ITEMS)) {
+      const m = ICON_MAPS[id];
+      expect(m, `${id} has an icon`).toBeDefined();
+      expect(m.rows.length, id).toBe(16);
+      let painted = 0;
+      for (const row of m.rows) {
+        expect(row.length, `${id}: „${row}“`).toBe(16);
+        for (const ch of row) {
+          if (ch === '.') continue;
+          expect(m.colors[ch], `${id}: colour for „${ch}“`).toBeGreaterThanOrEqual(0);
+          expect(m.colors[ch], `${id}: colour for „${ch}“`).toBeLessThan(28);
+          painted++;
+        }
+      }
+      expect(painted, `${id} is not an empty tile`).toBeGreaterThan(30);
+    }
   });
 });

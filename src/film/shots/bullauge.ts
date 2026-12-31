@@ -17,7 +17,8 @@ export function bullauge(s: Size): Draw {
   const low = s.portrait ? H : s.safe;
   const r = Math.round(Math.min(s.portrait ? W * 0.36 : low * 0.36, 66));
   const px = Math.round(W * (s.portrait ? 0.56 : 0.62));
-  const py = r + (s.portrait ? 26 : 12);
+  // Upright the window sits a third of the way down, so that the picture is not half empty below the floor.
+  const py = s.portrait ? Math.round(H * 0.36) : r + 12;
   // The flap sits right under the window, the cabin's floor a little lower.
   const flap = { x: px - 15, y: py + r + 15, w: 30, h: 15 };
   const floor = Math.min(low - 6, flap.y + flap.h + 14);

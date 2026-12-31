@@ -82,7 +82,7 @@ es stimmt. Warum es stimmt, ist eine andere Abteilung.“
   Er siezt alle. Was die Klappen zeigen, ist ehrlicher als das, was er sagt, und hat höchstens sechs Buchstaben (das prüft ein Test).
 * Wofür SDBH-R steht, wird nicht verraten. Das Kapitel erfindet nichts über die Person dahinter. Seinen Titel hatte er schon in KA-II,
   allerdings nur im Quelltext: „EXTERNER PRÜFER · UNBEANSTANDET“.
-* **GUN1-BANDE** (links) duzt ihn von Anfang an, **R-3MI** und **HATZZ** erst, als sie es vor Freude vergessen. Alle anderen bleiben beim „Sie“.
+* **GUN1-BANDE** (links), **HATZZ** und **Z0TTL-77** duzen ihn von Anfang an, **R-3MI** erst, als er es vor Freude vergisst. Alle anderen bleiben beim „Sie“.
 * **V-TGM** sagt in diesem Kapitel einen einzigen Satz auf Deutsch, und zwar ins Mikrofon.
 * Sonst gelten die Regeln aus [Kapitel 2](KAPITEL2.md#regeln-für-die-figuren) und [Kapitel 3](KAPITEL3.md#regeln-für-die-figuren).
 

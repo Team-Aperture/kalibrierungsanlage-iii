@@ -37,9 +37,10 @@ export interface ActorFrames {
 // ---------------------------------------------------------------------------------------------
 
 const T = 255;
-const FW = 23;
+// One column more on each side: the raised marker no longer touches the edge of the picture.
+const FW = 25;
 const FH = 22;
-const AX = 11;
+const AX = 12;
 const AY = 20;
 
 interface Img {

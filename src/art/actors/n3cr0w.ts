@@ -7,14 +7,23 @@
  * se/sw show the face, ne/nw the back.
  */
 
-import { each, hash, img, mirrorX, outline, over, put, T, type Img } from './pix';
+import { each, hash, img, outline, over, put, T, type Img } from './pix';
+
+/** Mirrored about his feet (not about the middle of the picture), so that he does not jump sideways when he turns. */
+function turned(a: Img): Img {
+  const o = img(a.w, a.h);
+  for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) put(o, 2 * AX - x, y, a.p[y * a.w + x]);
+  return o;
+}
 import { C } from '../palette';
 import type { ActorAnim, ActorFrames } from './index';
 
+// Four rows above his head for the aerial when the staff goes up; the feet one column right of the old place,
+// so that the staff still fits when the picture is mirrored about them.
 const FW = 54;
-const FH = 56;
-const AX = 24;
-const AY = 52;
+const FH = 60;
+const AX = 25;
+const AY = 56;
 
 type Mood = 'ruhig' | 'zu' | 'trocken' | 'ernst' | 'freude' | 'staunen';
 
@@ -434,7 +443,7 @@ export function buildCrow(): ActorFrames {
       if (seated && back) continue;
       const ids: number[] = [];
       for (const pic of back ? rear : front) {
-        frames.push((f === 'sw' || f === 'nw' ? mirrorX(pic) : pic).p);
+        frames.push((f === 'sw' || f === 'nw' ? turned(pic) : pic).p);
         ids.push(frames.length - 1);
       }
       anims[`${name}_${f}`] = { frames: ids, fps: d.fps, loop: d.loop };

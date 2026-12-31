@@ -95,8 +95,13 @@ function unbroken(text: string): Array<string | HTMLElement> {
 
 /** Comfortable reading time for a caption (ms). */
 export function readingTime(text: string, textSpeed: number): number {
+  return Math.max(2600, lesezeit(text.length, textSpeed));
+}
+
+/** How long so many characters take to read at the chosen „Textgeschwindigkeit“, without the floor for short lines. */
+function lesezeit(zeichen: number, textSpeed: number): number {
   const perChar = textSpeed <= 0 ? 42 : textSpeed > 70 ? 48 : textSpeed < 45 ? 74 : 58;
-  return Math.max(2600, 1300 + text.length * perChar);
+  return 1300 + zeichen * perChar;
 }
 
 /** Plays a film; resolves with false when it was skipped. */
@@ -136,7 +141,8 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const portrait = isPortraitViewport(vw, vh);
-      const l = computeLayout({ width: vw, height: portrait ? Math.min(vh * 0.62, vw * 1.3) : vh }, window.devicePixelRatio || 1, portrait);
+      // Upright, the caption stands under the picture: the picture leaves it room for seven lines (band, gap, 7 × 27 px).
+      const l = computeLayout({ width: vw, height: portrait ? Math.max(160, Math.min(vh * 0.62, vw * 1.3, vh - 290)) : vh }, window.devicePixelRatio || 1, portrait);
       el.classList.toggle('portrait', portrait);
       el.style.setProperty('--px', `${l.cssPx}px`);
       stage.style.width = `${l.cssW}px`;
@@ -268,7 +274,9 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
         return;
       }
       const b = s.beats[beat];
-      const hold = b.ms ?? (b.text ? readingTime((b.who ?? '') + b.text, o.textSpeed) : 2000);
+      const lang = b.text ? ((b.who ?? '') + b.text).length : 0;
+      // A beat with its own time keeps it as a minimum; „Textgeschwindigkeit“ may only ever add to it.
+      const hold = b.ms !== undefined ? Math.max(b.ms, lang ? lesezeit(lang, o.textSpeed) : 0) : lang ? readingTime((b.who ?? '') + b.text!, o.textSpeed) : 2000;
       if (!o.at?.hold && bt * 1000 >= hold) next();
     };
 

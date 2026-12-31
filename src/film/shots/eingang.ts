@@ -185,7 +185,7 @@ export function nachtschicht(s: Size): Draw {
     // Beat 3: light behind the door, and people who carry things past the windows.
     const an = n.beat > 3 ? 1 : n.ease(3, 0.5, 0.9);
     if (an > 0) {
-      const flacker = n.still || n.beat > 3 || n.bt > 2.2 ? 1 : Math.floor(n.bt * 9) % 3 ? 1 : 0.35;
+      const flacker = n.still || !n.blitz || n.beat > 3 || n.bt > 2.2 ? 1 : Math.floor(n.bt * 9) % 3 ? 1 : 0.35;
       g.globalAlpha = an * flacker;
       for (const x of wx) g.drawImage(hell, x, wy);
       g.globalAlpha = 1;

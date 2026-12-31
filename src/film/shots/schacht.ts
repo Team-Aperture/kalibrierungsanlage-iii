@@ -109,8 +109,9 @@ export function schacht(s: Size): Draw {
   const lid = layer(SHAFT + 8, 8, (p) => p.block(0, 0, SHAFT + 8, 7, C.S6, C.S9, C.S2).rect(10, 2, 12, 2, C.S3));
   return (g, n) => {
     const fall = n.ease(3, 0.35, 2.2);
-    const out = n.beat >= 4 && (n.still || n.bt > 1.1);
-    const flick = n.beat === 4 && !n.still && n.bt > 0.35 && n.bt <= 1.1 && Math.floor(n.bt * 16) % 3 !== 0;
+    // The lamp stutters before it dies. Without „Bildschirmflackern“ it simply goes out.
+    const out = n.beat >= 4 && (n.still || n.bt > (n.blitz ? 1.1 : 0.35));
+    const flick = n.blitz && n.beat === 4 && !n.still && n.bt > 0.35 && n.bt <= 1.1 && Math.floor(n.bt * 16) % 3 !== 0;
     const k = n.ease(1, 5.2) * 0.42 + n.ease(2, 6.4) * 0.38 + n.ease(3, 2.6) * 0.2;
     const y = lerp(top - 4, floor, k);
     const cam = Math.round(clamp01((y - H * 0.42) / (T - H)) * (T - H));

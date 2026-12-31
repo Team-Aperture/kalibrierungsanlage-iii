@@ -35,6 +35,16 @@
   --tap: 44px;
 }
 
+/* Windows that scroll get a thin dark bar instead of the browser's white one. */
+:root {
+  color-scheme: dark;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) transparent;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -182,6 +192,15 @@ body.no-flicker .crt-layer::after {
 }
 
 /* Readable over a bright wall or the roof in the morning, too. */
+/* Upright phones: the status may take two lines instead of losing its end, which is the part that changes. */
+@media (max-width: 520px) {
+  .hud-top .status {
+    white-space: normal;
+    line-height: 13px;
+    max-height: 26px;
+  }
+}
+
 .hud-top .status .plate {
   padding: 5px 10px;
   background: rgba(8, 10, 16, 0.78);
@@ -374,6 +393,15 @@ body.touch .btn .key {
   text-overflow: ellipsis;
 }
 
+/* On a narrow screen a notice may take two lines: its end is usually the part that says what to do. */
+@media (max-width: 560px) {
+  .toast {
+    white-space: normal;
+    text-align: center;
+    width: max-content;
+  }
+}
+
 .toast.show {
   opacity: 1;
 }
@@ -469,6 +497,16 @@ body.touch.cinematic #hud .hud-top > .menu-btn {
   border-top: 1px solid var(--line);
   pointer-events: auto;
   overflow-y: auto;
+}
+
+/* A long line keeps its whole frame (the dock scrolls instead), and the item buttons, which do nothing
+   during a conversation anyway, make room for it. */
+#app.portrait #dock > .dialogue {
+  flex-shrink: 0;
+}
+
+#app.portrait #dock:has(.dialogue.show) .item-strip {
+  display: none;
 }
 
 .actions {
@@ -748,11 +786,13 @@ body.reduce-motion .btn.attention {
   border: 1px solid var(--text);
 }
 
+/* Upright, the stick sits in the lower left corner of the picture: the dock under it is opaque and full of text. */
 #app.portrait .joystick {
-  position: fixed;
-  left: auto;
-  right: calc(var(--safe-right) + 14px);
-  bottom: calc(var(--safe-bottom) + 14px);
+  left: calc(var(--safe-left) + 10px);
+  bottom: 10px;
+  width: 96px;
+  height: 96px;
+  z-index: 4;
 }
 
 /* ---------------------------------------------------------------- modal overlays */
@@ -949,6 +989,9 @@ body.reduce-motion .btn.attention {
   max-height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
+  /* Room for the focus frame of the outer buttons, which the scroll box would cut off. */
+  padding: 6px;
+  box-sizing: border-box;
 }
 
 .title-screen .hero {
@@ -1048,12 +1091,15 @@ body.reduce-motion .btn.attention {
   90%, 100% { transform: translateX(calc(var(--scan-w, 1200px) + 20px)); }
 }
 
+/* The room of the save stands behind the menu, and it may be a bright one: the small lines get a dark plate. */
 .title-screen .subtitle {
   font-size: 13px;
   letter-spacing: 0.42em;
   color: var(--mint);
   text-align: center;
   text-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+  padding: 2px 10px;
+  background: rgba(8, 10, 16, 0.78);
 }
 
 .title-screen .meta {
@@ -1063,6 +1109,8 @@ body.reduce-motion .btn.attention {
   text-align: center;
   max-width: 560px;
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+  padding: 2px 10px;
+  background: rgba(8, 10, 16, 0.78);
 }
 
 .title-menu {
@@ -1087,6 +1135,14 @@ body.reduce-motion .btn.attention {
   letter-spacing: 0.2em;
   color: var(--text-hi);
   transition: border-color 0.12s, color 0.12s, background 0.12s;
+}
+
+/* Five buttons in one row instead of four and one, on windows between a phone and a desktop. */
+@media (min-width: 561px) and (max-width: 980px) {
+  .ka-btn {
+    padding: 0 10px;
+    letter-spacing: 0.12em;
+  }
 }
 
 .ka-btn > span:first-child::before {
@@ -1117,12 +1173,7 @@ body.reduce-motion .btn.attention {
   color: var(--mint-dark);
 }
 
-@media (hover: hover) {
-  .ka-btn.primary:hover {
-    background: rgba(82, 211, 156, 0.1);
-    color: var(--text-hi);
-  }
-}
+/* The filled main button keeps its dark lettering under the mouse (off-white on light mint could not be read). */
 
 .ka-btn:active {
   transform: translateY(1px);
@@ -1131,10 +1182,12 @@ body.reduce-motion .btn.attention {
 .title-screen .foot {
   font-size: 10px;
   letter-spacing: 0.1em;
-  color: var(--text-dim);
+  color: var(--text);
   text-align: center;
   max-width: 520px;
   text-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+  padding: 2px 10px;
+  background: rgba(8, 10, 16, 0.78);
   animation: menuIn 0.6s ease 0.8s both;
 }
 
@@ -1287,7 +1340,8 @@ body.reduce-motion .hero-logo-wrap::before,
 body.reduce-motion .hero-light,
 body.reduce-motion .hero-scanbar::before,
 body.reduce-motion .blink,
-body.reduce-motion .boot-cursor {
+body.reduce-motion .boot-cursor,
+body.reduce-motion .terminal-view .cursor {
   animation: none;
 }
 
@@ -1385,9 +1439,10 @@ body.reduce-motion .ka-btn {
   text-align: right;
 }
 
+/* Both sliders have the same length and the same left edge, however long their labels are. */
 .setting input[type='range'] {
-  flex: 1;
-  max-width: 220px;
+  flex: 0 0 min(220px, 45%);
+  margin-left: auto;
   accent-color: var(--mint);
   height: 32px;
 }
@@ -1446,7 +1501,8 @@ body.reduce-motion .ka-btn {
 
 .terminal-view .screen {
   padding: 14px 18px 18px;
-  font-size: clamp(16px, 2.6vw, 22px);
+  /* Sized by the width, so that the 54 columns of a form fit on a 360-px phone as well. */
+  font-size: clamp(13px, calc((100vw - 62px) / 21.6), 22px);
   line-height: 1.12;
   white-space: pre-wrap;
   overflow-y: auto;
@@ -2478,6 +2534,16 @@ body.reduce-motion .k4-karte.gewendet .seite.hinten {
   color: var(--text-hi);
 }
 
+.inventory .item:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+
+/* A chapter that cannot be played yet does not look like one that can. */
+.chapter-row.locked .title {
+  color: var(--text-dim);
+}
+
 .inventory .item canvas {
   width: 48px;
   height: 48px;
@@ -2545,6 +2611,11 @@ body.reduce-motion .k4-karte.gewendet .seite.hinten {
   visibility: hidden;
   transition: opacity 1s;
   margin-top: 28px;
+  /* A card taller than the window scrolls, and the buttons stay in sight at its lower edge. */
+  position: sticky;
+  bottom: 0;
+  background: var(--void);
+  padding: 8px 0 2px;
 }
 
 .ending .show {
@@ -2664,7 +2735,7 @@ body.reduce-motion .k4-karte.gewendet .seite.hinten {
 
 .boot-lines {
   min-height: 13.2em;
-  font-size: 18px;
+  font-size: min(18px, 4.6vw);
   line-height: 1.1;
   color: var(--mint);
   letter-spacing: 0.04em;

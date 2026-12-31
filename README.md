@@ -41,6 +41,7 @@ No backend: the game is a static site. Progress and settings are stored in `loca
 | Walk | WASD / arrow keys, or click the floor | Tap the floor (optional virtual joystick in *Einstellungen*) |
 | Use / interact | Click an object, or **E** / Enter / Space | Tap an object |
 | Inspect | Right click, or **Q** | Long press |
+| Further verbs | **1** to **9**, as shown on the buttons | Tap the button |
 | Inventory | **I** | *Inventar* button / item strip (portrait) |
 | Highlight objects | **Tab** | ◇ button |
 | Pause | **Esc** | *Menü* button |

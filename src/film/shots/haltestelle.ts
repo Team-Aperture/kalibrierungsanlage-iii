@@ -504,8 +504,9 @@ export function heute(s: Size): Draw {
         rain(g, s.W, 0, st.road + 20, n.t, Math.round(s.W / 5));
       }
     };
-    if (n.beat < 3) draw();
-    else zoom(g, s, st, at.door - 9, draw);
+    // Framed as the camera has stood since October: on the bus door. No bicycle is in this picture any more,
+    // which is what the caption before and the conversation after both say.
+    zoom(g, s, st, at.door - 9, draw);
     cam(g, n, n.beat < 1 ? undefined : n.beat < 3 ? 0 : 1);
     if (n.beat >= 4) {
       // Fourteen times in one minute, one on top of the other.

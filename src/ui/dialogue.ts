@@ -74,6 +74,8 @@ export class Dialogue {
   private textEl: HTMLDivElement;
   private subEl: HTMLDivElement;
   private moreEl: HTMLDivElement;
+  /** Read out by a screen reader: every line once and whole, instead of letter by letter as it is typed. */
+  private liveEl: HTMLDivElement;
   private choicesEl: HTMLDivElement;
   private queue: Line[] = [];
   private resolve: (() => void) | null = null;
@@ -105,7 +107,6 @@ export class Dialogue {
     this.el = document.createElement('div');
     this.el.className = 'dialogue';
     this.el.setAttribute('role', 'dialog');
-    this.el.setAttribute('aria-live', 'polite');
     this.el.tabIndex = -1;
     this.portraitEl = document.createElement('div');
     this.portraitEl.className = 'portrait';
@@ -125,7 +126,10 @@ export class Dialogue {
     this.moreEl = document.createElement('div');
     this.moreEl.className = 'more';
     this.moreEl.textContent = '▼ WEITER';
-    body.append(this.speakerEl, this.textEl, this.subEl, this.choicesEl, this.moreEl);
+    this.liveEl = document.createElement('div');
+    this.liveEl.className = 'sr-only';
+    this.liveEl.setAttribute('aria-live', 'polite');
+    body.append(this.speakerEl, this.textEl, this.subEl, this.choicesEl, this.moreEl, this.liveEl);
     this.el.append(this.portraitEl, body);
     parent.append(this.el);
     this.el.addEventListener('click', (e) => {
@@ -238,6 +242,8 @@ export class Dialogue {
     this.full = line.text;
     this.shown = 0;
     this.typing = true;
+    this.liveEl.textContent = `${label ? `${label}: ` : ''}${line.text}${line.sub ? ` – ${line.sub}` : ''}`;
+    this.textEl.setAttribute('aria-hidden', 'true');
     this.moreEl.classList.add('hidden');
     this.onLine?.(line);
     const cps = this.speed();
@@ -262,6 +268,7 @@ export class Dialogue {
     window.clearTimeout(this.timer);
     if (this.current) this.onTyped?.(this.current);
     this.textEl.textContent = this.full;
+    this.textEl.removeAttribute('aria-hidden');
     this.textEl.style.display = this.full ? '' : 'none';
     if (this.pendingChoices && this.queue.length === 0) {
       this.showChoices();
@@ -301,7 +308,11 @@ export class Dialogue {
     });
     this.choicesEl.style.display = '';
     this.el.classList.add('choosing');
-    window.setTimeout(() => (this.choicesEl.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true }), 0);
+    window.setTimeout(() => {
+      (this.choicesEl.querySelector('button') as HTMLButtonElement | null)?.focus({ preventScroll: true });
+      // On an upright phone the dock scrolls: the last answer comes into sight, the question stays above it.
+      this.choicesEl.lastElementChild?.scrollIntoView({ block: 'nearest' });
+    }, 0);
   }
 
   private pick(id: string): void {

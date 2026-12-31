@@ -60,7 +60,7 @@ export function haltZwei(s: Size): Draw {
     g.restore();
     cam(g, n);
     // Kamera 9 blinks.
-    if (i === 4 && !n.still && n.bt < 0.16) fill(g, C.VOID, 0, 0, s.W, s.H);
+    if (n.blitz && i === 4 && !n.still && n.bt < 0.16) fill(g, C.VOID, 0, 0, s.W, s.H);
   };
 }
 
@@ -171,7 +171,9 @@ export function hintenherum(s: Size): Draw {
   const gy = Math.round(portrait ? H * 0.76 : s.safe - 14);
   const rx = Math.round(W * (portrait ? 0.4 : 0.38));
   // Where he is at the end of each beat, in dots along the way. He stops next to the catfish, not in front of it.
-  const ZIEL = [300, 590, 820, TEICH + 70 - rx - 38];
+  // The first stop depends on the width of the picture: he stands between the two signs (EINGANG ends at 398, HIER
+  // begins at 486), not with his head in front of one of them.
+  const ZIEL = [442 - rx, 590, 820, TEICH + 70 - rx - 38];
   const L = ZIEL[3] + W + 4;
   const hv = Math.min(portrait ? 136 : 96, gy - 54);
   const hr = Math.min(portrait ? 112 : 78, gy - 66);
@@ -364,7 +366,8 @@ export function fussmatte(s: Size): Draw {
       // Left, right, left, right. Very thoroughly.
       const putzt = n.beat === 1 && !n.still && n.bt > 0.4 && n.bt < 3.4;
       const dx = putzt ? Math.round(Math.sin(n.bt * 9) * 2) : 0;
-      const k = n.beat ? 1 : n.ease(0, 2.6, 3.2);
+      // In the still version he waits beside the mat for the first caption: it is about the word on it.
+      const k = n.beat ? 1 : n.still ? 0 : n.ease(0, 2.6, 3.2);
       drawActor(g, 'pruefer', k > 0 && k < 1 ? 'walk_ne' : 'idle_ne', n.still ? 0 : n.t, lerp(m - 34, m + 1, k) + dx, by + 18 - 1);
       g.restore();
       return;

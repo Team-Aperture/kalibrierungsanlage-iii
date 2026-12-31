@@ -964,3 +964,20 @@ describe('the slot of Kapitel 4', () => {
     expect(g.k4.versteck.solved).toBe(true);
   });
 });
+
+describe('a scene that was left half way', () => {
+  it('the main menu repairs what a reload would repair: a solved board has its door open', () => {
+    const s = new GameState(fileOf(defaultSave(0)));
+    // Board 1 books its solution the moment it closes; the scene that opens the door only at its end was
+    // still talking when the player chose „Speichern & Hauptmenü“.
+    s.data.flags['intro.done'] = true;
+    s.data.k0.kaffee.solved = true;
+    s.data.doors.schleuse01 = 'LOCKED';
+    s.repair();
+    expect(s.data.doors.schleuse01).toBe('OPEN');
+    // And it is what loading the same file gives.
+    const again = new GameState(JSON.parse(JSON.stringify(s.file)) as SaveFile);
+    expect(again.data.doors).toEqual(s.data.doors);
+    expect(again.data.flags).toEqual(s.data.flags);
+  });
+});

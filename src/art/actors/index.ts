@@ -7,7 +7,7 @@
 
 import type Phaser from 'phaser';
 import { stepped } from '../brand/fx';
-import { PALETTE_U32 } from '../palette';
+import { C, PALETTE_U32 } from '../palette';
 import { buildBrad } from './bradf1sh';
 import { buildGunibande } from './gunibande';
 import { buildR3mi } from './r3mi';
@@ -45,10 +45,12 @@ export interface ActorFrames {
 export type ActorKind = 'r3mi' | 'vtgm' | 'gun' | 'zottl' | 'h1' | 'hatzz' | 'brad' | 'crow' | 'pruefer';
 
 const BUILDERS: Record<ActorKind, () => ActorFrames> = {
-  r3mi: buildR3mi,
-  vtgm: buildVtgm,
-  gun: buildGunibande,
-  zottl: buildZottl,
+  // Their eyes shine by themselves: a dim hall does not put them out.
+  r3mi: () => ({ ...buildR3mi(), glow: [C.G1, C.G2, C.MINT, C.CYAN] }),
+  vtgm: () => ({ ...buildVtgm(), glow: [C.RED_D, C.RED, C.SALMON, C.PEACH] }),
+  // Orange feet, a brass ring, a yellow marker: colours that matter are not bleached by bright rooms.
+  gun: () => ({ ...buildGunibande(), maxStep: 0 }),
+  zottl: () => ({ ...buildZottl(), maxStep: 0 }),
   h1: buildH1,
   hatzz: buildHatzz,
   brad: buildBrad,

@@ -62,6 +62,8 @@ export class UI {
   private loadEl: HTMLElement;
   private modals: Array<Modal & { release: () => void }> = [];
   private focus: FocusInfo | null = null;
+  /** Digit shown on a button of the action bar → the verb it runs. */
+  private readonly verbKeys = new Map<string, string>();
   private toastTimer = 0;
   private hintTimer = 0;
   private movedOnce = false;
@@ -121,7 +123,10 @@ export class UI {
     this.dock.addEventListener('click', (e) => {
       if (this.dialogue.open && !this.hasModal && !(e.target as HTMLElement).closest('button')) this.dialogue.advance();
     });
-    this.dialogue.onOpenChange = () => this.renderActions();
+    this.dialogue.onOpenChange = () => {
+      this.renderActions();
+      this.syncDock();
+    };
 
     this.joystick = new Joystick(this.stage);
 
@@ -169,7 +174,7 @@ export class UI {
     } else {
       this.stage.style.height = '';
       layout = computeLayout({ width: vw - safe.left - safe.right, height: vh - safe.top - safe.bottom }, dpr, false);
-      document.documentElement.style.setProperty('--dock-h', `${Math.max(0, this.dock.offsetHeight - 8)}px`);
+      this.syncDock();
     }
     this.layout = layout;
     this.gameWrap.style.width = `${layout.cssW}px`;
@@ -288,6 +293,7 @@ export class UI {
   private renderActions(): void {
     const a = this.actions;
     a.innerHTML = '';
+    this.verbKeys.clear();
     if (!this.inGame || this.cinematic || this.dialogue.open) {
       if (this.app.classList.contains('portrait') && this.inGame && !this.dialogue.open) a.append(h('div', { class: 'idle-help', text: ' ' }));
       return;
@@ -311,10 +317,29 @@ export class UI {
     }
     a.append(h('div', { class: 'name' }, h('span', { text: f.name })));
     const sorted = [...f.verbs].sort((x, y) => Number(y.primary) - Number(x.primary));
+    // E runs the first main verb (or simply the first), Q looks. Everything else gets a digit, so that the
+    // keyboard reaches every verb, and no two buttons claim the same key.
+    const e = sorted.find((v) => v.primary) ?? sorted[0];
+    let digit = 1;
     for (const v of sorted) {
-      const key = v.primary ? 'E' : v.id === 'look' ? 'Q' : undefined;
+      const key = v === e ? 'E' : v.id === 'look' ? 'Q' : digit <= 9 ? String(digit++) : undefined;
+      if (key && key !== 'E' && key !== 'Q') this.verbKeys.set(key, v.id);
       a.append(button(v.label, () => this.handlers.verb(v.id), { cls: v.primary ? 'mint' : '', key }));
     }
+  }
+
+  /**
+   * Sideways the stick stands above the dock. Measured without an open conversation: a phone turned in the
+   * middle of one must not leave the stick lifted by the height of that line of text.
+   */
+  private syncDock(): void {
+    if (this.app.classList.contains('portrait') || this.dialogue.open) return;
+    document.documentElement.style.setProperty('--dock-h', `${Math.max(0, this.dock.offsetHeight - 8)}px`);
+  }
+
+  /** The verb behind a digit key of the action bar, if there is one right now. */
+  verbForKey(digit: string): string | null {
+    return this.focus ? (this.verbKeys.get(digit) ?? null) : null;
   }
 
   // ------------------------------------------------------------------ feedback

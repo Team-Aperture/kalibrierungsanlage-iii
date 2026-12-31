@@ -325,7 +325,8 @@ export function knopf(s: Size): Draw {
   const cw = Math.min(230, W - 44);
   const ch = Math.min(82, Math.round(s.safe * 0.5));
   const x0 = Math.round((W - cw) / 2);
-  const y0 = Math.round(s.safe * 0.08);
+  // Upright, screen and button stand in the upper middle instead of at the very top.
+  const y0 = s.portrait ? Math.round((s.safe - ch - 66) * 0.4) : Math.round(s.safe * 0.08);
   const by = y0 + ch + 34;
   const bg = layer(W, H, (p) => {
     p.each(0, 0, W, H, (x, y) => quantize(0.24 + (fbm(x * 0.03, y * 0.05, 5, 3) - 0.5) * 0.12 + clamp01(1 - Math.hypot((x - W / 2) / 150, (y - y0 - ch / 2) / 100)) * 0.18, RAMP.steelDark, x, y));

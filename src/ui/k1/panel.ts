@@ -253,6 +253,8 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
   // (they would overlap). Arrows move the highlighted spot, „Wählen“ presses it.
   const pad = h('div', { class: 'cursor-pad', role: 'group', 'aria-label': 'Auswahl auf dem Brett bewegen' });
   const padMove = (key: string) => {
+    // A board that steers with the arrow keys itself (a disc is turned, a fold is moved): the pad is those keys.
+    if (spec.onArrow) return spec.onArrow(key.slice(5).toLowerCase() as 'up' | 'down' | 'left' | 'right');
     setKbd(true);
     const cur = focus && hits.find((x) => x.id === focus) ? focus : hits[0]?.id;
     if (!cur) return;
@@ -268,7 +270,7 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     ['▼', 'ArrowDown', 'Auswahl nach unten'],
     ['▶', 'ArrowRight', 'Auswahl nach rechts'],
   ] as const) {
-    const b = h('button', { class: 'btn pad-btn', type: 'button', 'aria-label': aria, text: label }) as HTMLButtonElement;
+    const b = h('button', { class: 'btn pad-btn', type: 'button', 'aria-label': spec.onArrow ? aria.replace('Auswahl', 'Pfeiltaste') : aria, text: label }) as HTMLButtonElement;
     // Keep the board button focused while the pad is used.
     b.addEventListener('pointerdown', (e) => e.preventDefault());
     b.addEventListener('click', () => padMove(key));
@@ -281,7 +283,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     if (cur && !cur.disabled) cur.onClick();
     else if (!focus && hits[0]) hitEls.get(hits[0].id)?.focus({ preventScroll: true });
   });
-  pad.append(pick);
+  // Where the arrows act by themselves there is nothing left to confirm.
+  if (!spec.onArrow) pad.append(pick);
+  else pad.setAttribute('aria-label', 'Pfeiltasten für das Brett');
   pad.style.display = 'none';
 
   const titleOf = () => (typeof spec.title === 'function' ? spec.title() : spec.title);
@@ -311,7 +315,9 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
     const portrait = window.innerHeight > window.innerWidth;
     const low = !portrait && window.innerHeight <= 500;
     // Boards full of small spots on a phone held sideways: the text stays beside them for as long as there is any room for it.
-    const narrow = portrait || window.innerWidth < (spec.exact && low ? 700 : 760);
+    // A phone held sideways is low, not narrow: there the board stands beside its text at full size (stacked it was
+    // drawn at half size). Only boards full of small spots still stack on the very small ones.
+    const narrow = portrait || (low ? spec.exact === true && window.innerWidth < 700 : window.innerWidth < 760);
     if (spec.quer && low !== quer) drehe(low);
     root.classList.toggle('stack', narrow && !spec.dock);
     let maxW: number;
@@ -653,7 +659,12 @@ export function pixelPanel(spec: PanelSpec): PixelPanel {
 
   return {
     el: overlay,
-    closable: () => !spec.finishing?.(),
+    // Esc goes the same way as the button with „Esc“ printed on it: through the board's own closing
+    // (which saves what is on it, stops its timers and then takes the window away itself).
+    closable: () => {
+      if (!spec.finishing?.()) spec.onClose();
+      return false;
+    },
     destroy: () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', layout);

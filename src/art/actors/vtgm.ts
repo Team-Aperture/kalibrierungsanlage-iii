@@ -335,7 +335,8 @@ function eyeColor(f: Face, u: number, v: number, detail = false): number {
   const ou = u - f.lookU, ov = v - f.lookV;
   const orr = Math.hypot(ou, ov);
   if (orr >= f.optic) return VISOR;
-  if (f.shut) return Math.abs(ov + 0.02) < 0.07 && Math.abs(ou) < f.optic * 0.85 ? 17 : VISOR;
+  // Wide enough to stay one unbroken line on the tilted sphere: a broken lid looked like two eyes.
+  if (f.shut) return Math.abs(ov + 0.02) < 0.11 && Math.abs(ou) < f.optic * 0.85 ? 17 : VISOR;
   if (v > f.lidTop + f.lidTilt * u - f.arch * u * u || v < f.lidLow + f.arch * u * u) return VISOR;
   if (Math.hypot(ou + f.optic * 0.42, ov - f.optic * 0.42) < f.optic * 0.24) return f.pulse < 0 ? 19 : 20;
   const k = orr / f.optic;

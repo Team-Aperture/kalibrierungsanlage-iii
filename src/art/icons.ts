@@ -239,6 +239,28 @@ const MAPS: Record<string, { rows: string[]; colors: Record<string, number> }> =
     colors: { k: 1, s: 9, w: 27, c: 25, m: 24, a: 15, b: 13 },
   },
   // The oldest photo: Kammer 04 from behind, in eleven by seven dots.
+  // The Lageplan: a sheet with the outlines of the rooms, and the amber frame that says where one stands.
+  plan: {
+    rows: [
+      '................',
+      '..kkkkkkkkkkkk..',
+      '.kwwwwwwwwwwwwk.',
+      '.kwsssswsssswwk.',
+      '.kwswwswswwswwk.',
+      '.kwswwsssswswwk.',
+      '.kwswwwwwwwswwk.',
+      '.kwsssswaaaswwk.',
+      '.kwwwwswawaswwk.',
+      '.kwsssswaaaswwk.',
+      '.kwswwwwwwwwwwk.',
+      '.kwsssssssswwwk.',
+      '.kwwwwwwwwwwwwk.',
+      '.kwwmmmwwwwwwwk.',
+      '..kkkkkkkkkkkk..',
+      '................',
+    ],
+    colors: { k: 1, w: 27, s: 6, a: 26, m: 24 },
+  },
   foto: {
     rows: [
       '................',
@@ -261,6 +283,9 @@ const MAPS: Record<string, { rows: string[]; colors: Record<string, number> }> =
     colors: { k: 1, w: 27, o: 16, n: 3, b: 13, s: 8, p: 20, g: 23, c: 25, r: 18, m: 7 },
   },
 };
+
+/** The pictures as written above, for the test that every item has one. */
+export const ICON_MAPS: Readonly<Record<string, { rows: string[]; colors: Record<string, number> }>> = MAPS;
 
 export function iconCanvas(id: string): HTMLCanvasElement {
   const def = MAPS[id];

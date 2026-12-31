@@ -15,9 +15,10 @@ import type { ActorAnim, ActorFrames } from './index';
 import { flaps } from './klappen';
 import { each, img, outline, over, put, T, type Img } from './pix';
 
-const FW = 52;
+// Wide enough for the mirror on its stick at full stretch, in every facing.
+const FW = 68;
 const FH = 52;
-const AX = 24;
+const AX = 34;
 const AY = 49;
 export const R = 13.9;
 

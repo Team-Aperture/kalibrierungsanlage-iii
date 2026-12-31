@@ -570,6 +570,8 @@ export function haus(size: Size, ride: Ride): (g: G, n: Now) => void {
       [1, m + R - 1],
     ] as const)
       for (let q = TOP - CH + (dir > 0 ? off : 6 - off); q < BOTTOM + 8; q += 6) if (q > cam - 6 && q < cam + H) fill(g, C.S6, x, q - cam, 1, 3);
+    // The two notices hang on the wall behind the shaft: cabins and riders pass in front of them.
+    for (const q of [floorY(2) - PITCH + 24, floorY(-1) + 18]) g.drawImage(notice, m - 28, q - cam);
     ride.extras?.(g, n, m, y);
     for (let i = 0; i < CABINS; i++) {
       const q = along(s0 - i * SPACING);
@@ -591,7 +593,6 @@ export function haus(size: Size, ride: Ride): (g: G, n: Now) => void {
       }
       for (const r of ride.riders) if (r.cabin === i) r.draw(g, X, Y, n);
     }
-    for (const q of [floorY(2) - PITCH + 24, floorY(-1) + 18]) g.drawImage(notice, m - 28, q - cam);
     ride.over?.(g, n, m, y);
   };
 }

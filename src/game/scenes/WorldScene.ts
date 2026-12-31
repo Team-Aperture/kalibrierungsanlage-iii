@@ -813,7 +813,10 @@ export class WorldScene extends Phaser.Scene {
     const def = e?.prop?.interact;
     if (!e || !def || !this.isInteractive(e)) return;
     const token = ++this.walkToken;
-    if (!this.nearInteract(e.prop!)) {
+    // Looking at a door must not carry the player through it: where one stands to use it lies inside the exit.
+    // So a door is looked at from wherever one is.
+    const tuer = verbId === 'look' && def.points.length > 0 && def.points.every((p) => (this.room.exits ?? []).some((x) => p.x >= x.rect.x0 && p.x <= x.rect.x1 && p.y >= x.rect.y0 && p.y <= x.rect.y1));
+    if (!tuer && !this.nearInteract(e.prop!)) {
       const r = await this.walkToInteract(e.prop!);
       if (token !== this.walkToken || r === 'cancelled') return;
       if (r !== 'arrived') {
@@ -1266,7 +1269,10 @@ export class WorldScene extends Phaser.Scene {
         // His face is a display: whoever reads out what he thinks has to see it.
         if (l.who === 'pruefer' && !actor.keepsBack && actor.facing[0] === 'n') actor.face(actor.facing === 'ne' ? 'se' : 'sw');
         const act = actor.kind === 'gun' ? (l.side === 'rechts' ? 'talkR' : 'talkL') : 'talk';
-        if (actor.hasAction(act)) actor.play(act);
+        // Only out of standing about (or talking already): a gesture or a held pose that a scene has just
+        // started for this very line is not thrown away by the line itself.
+        const frei = actor.currentAction === 'idle' || actor.currentAction.startsWith('talk');
+        if (frei && actor.hasAction(act)) actor.play(act);
       } else if (actor.currentAction.startsWith('talk')) actor.play('idle');
     }
   }

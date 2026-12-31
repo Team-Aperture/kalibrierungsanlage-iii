@@ -13,6 +13,8 @@ export interface MainMenuOpts {
   saveInfo?: string;
   /** "KAPITEL 1 — NACH DIR" for the chapter "Fortsetzen" resumes. */
   chapterLine?: string;
+  /** Says something else than „Fortsetzen“ on the first button: the current chapter is finished, and this leads on. */
+  continueLabel?: string;
   /** Chapter 0 finished (the stored signal shows up in the system texts). */
   signal?: boolean;
   /** Offer the chapter select. */
@@ -34,7 +36,7 @@ const IDLE_LINES = [
   'Umgebungstemperatur unter Sollwert. Seit längerem.',
   'Lüfter W-01 dreht sich. Stromaufnahme: null.',
   'Seit 0 Tagen kein Zwischenfall. Der Zähler selbst gilt als Zwischenfall.',
-  'Es liegen keine Beschwerden vor. Das Formular dafür liegt ebenfalls nicht vor.',
+  'Beschwerden bitte nur auf dem dafür vorgesehenen Formular. Lob ebenfalls.',
   'Bitte bewahren Sie Ruhe. Sie wird im weiteren Verlauf noch benötigt.',
   'Diese Anzeige dient der Beruhigung. Bitte fühlen Sie sich beruhigt.',
   'Hinweis: Hinweise erscheinen hier in unregelmäßigen Abständen. Dies war einer.',
@@ -77,7 +79,7 @@ export function mainMenu(o: MainMenuOpts): Modal {
 
   const buttons = h('nav', { class: 'title-menu', 'aria-label': 'Hauptmenü' });
   if (o.hasSave) {
-    const b = bracket('Fortsetzen', o.onContinue, { primary: true, id: 'btn-continue' });
+    const b = bracket(o.continueLabel ?? 'Fortsetzen', o.onContinue, { primary: true, id: 'btn-continue' });
     b.dataset.autofocus = '';
     buttons.append(b);
   }
@@ -228,17 +230,18 @@ export function settingsPanel(o: SettingsOpts): Modal {
       { v: 0, t: 'SOFORT' },
     ];
     let idx = Math.max(0, speeds.findIndex((x) => x.v === s.textSpeed));
-    const b = h('button', { class: 'btn toggle', type: 'button', 'aria-label': 'Textgeschwindigkeit', text: speeds[idx].t });
+    const b = h('button', { class: 'btn toggle', type: 'button', 'aria-label': `Textgeschwindigkeit: ${speeds[idx].t}`, text: speeds[idx].t });
     b.addEventListener('click', () => {
       idx = (idx + 1) % speeds.length;
       s.textSpeed = speeds[idx].v;
       b.textContent = speeds[idx].t;
+      b.setAttribute('aria-label', `Textgeschwindigkeit: ${speeds[idx].t}`);
       commit();
     });
     rows.push(h('div', { class: 'setting' }, h('span', { text: 'Textgeschwindigkeit' }), b));
   }
   if (o.fullscreen.supported) {
-    const b = h('button', { class: 'btn toggle', type: 'button', 'aria-pressed': String(o.fullscreen.active()), text: o.fullscreen.active() ? 'AN' : 'AUS' });
+    const b = h('button', { class: 'btn toggle', type: 'button', 'aria-label': 'Vollbild', 'aria-pressed': String(o.fullscreen.active()), text: o.fullscreen.active() ? 'AN' : 'AUS' });
     b.addEventListener('click', () => {
       o.fullscreen.toggle();
       setTimeout(() => {
@@ -277,7 +280,8 @@ export function aboutPanel(onClose: () => void): Modal {
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 1 · NACH DIR' }), h('p', { text: 'Hinter Schleuse 0-2 liegt die Werkstatt, in der früher Tests gebaut wurden. Zwei alte Bekannte, drei neue – und ein Knopf, der auf einmal auf der anderen Seite klingelt.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 2 · VIER AUGEN' }), h('p', { text: 'Zwei Schlüssel, die festklemmen, ein Aufzug, der nie anhält, und ganz oben etwas, das schon lange darauf wartet, dass es jemand findet.' })),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 3 · NOCH EINE RUNDE' }), h('p', { text: 'Ein Archiv für Spiele, fünf Räume für fünf Generationen und ein Totenbeschwörer in Teilzeit, der kein einziges davon zu Ende gespielt hat.' })),
-    h('div', { class: 'section' }, h('div', { class: 'title', text: 'DARSTELLUNG' }), h('p', { text: 'Alles im Bild ist Code: 28 gesperrte Farben, Bayer-8×8-Dithering, gebackenes Licht. Isometrische Projektion 2:1, Tiefensortierung nach Bodenfläche, ganzzahlige Pixelskalierung. Auch das Emblem und das Logo werden aus diesen 28 Farben gebaut.' }), strip),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'KAPITEL 4 · BITTE WENDEN' }), h('p', { text: 'Morgen soll die Anlage öffnen, also steht über Nacht ein Foyer aus Sperrholz. Dann meldet sich ein Prüfer an, und der sieht sich immer zuerst die Rückseite an.' })),
+    h('div', { class: 'section' }, h('div', { class: 'title', text: 'DARSTELLUNG' }), h('p', { text: 'Alles im Bild ist Code: eine feste Palette aus 28 Farben, Bayer-8×8-Dithering, gebackenes Licht. Isometrische Projektion 2:1, Tiefensortierung nach Bodenfläche, ganzzahlige Pixelskalierung. Auch das Emblem und das Logo werden aus diesen 28 Farben gebaut.' }), strip),
     h('div', { class: 'section' }, h('div', { class: 'title', text: 'TEAM_APERTURE' }), h('p', { text: 'Ein kleiner roter und ein großer grüner Roboter, die sich abklatschen. Ton synthetisch erzeugt · Schriften: Share Tech Mono, Space Mono, VT323 (SIL OFL).' })),
     h('div', { class: 'button-row' }, close),
   );
@@ -327,5 +331,7 @@ export function chapterPanel(o: { chapters: ChapterRow[]; onPlay: (id: ChapterId
   const close = button('Zurück', o.onClose, { key: 'Esc' });
   if (!next) close.dataset.autofocus = '';
   const panel = h('div', { class: 'panel', role: 'dialog', 'aria-label': 'Kapitel' }, h('h2', { text: 'KAPITEL' }), ...rows, h('div', { class: 'button-row' }, close));
+  // On a small window the list opens at the chapter one is in, not at Kapitel 0.
+  window.setTimeout(() => panel.querySelector('[data-autofocus]')?.scrollIntoView({ block: 'center' }), 0);
   return { el: h('div', { class: 'overlay', id: 'chapters' }, panel), closable: true };
 }

@@ -9,6 +9,8 @@ export type GameAction = 'primary' | 'look' | 'inventory' | 'pause' | 'markers' 
 
 export interface InputEvents extends Record<string, unknown> {
   action: GameAction;
+  /** A digit key: the verb of the action bar that shows this digit. */
+  verb: string;
 }
 
 const MOVE: Record<string, [number, number]> = {
@@ -63,6 +65,12 @@ export class InputManager extends Emitter<InputEvents> {
     if (MOVE[e.code]) {
       this.pressed.add(e.code);
       e.preventDefault();
+      return;
+    }
+    // 1 to 9: the further verbs of whatever is in reach (E and Q have the first two).
+    if (/^(Digit|Numpad)[1-9]$/.test(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      this.emit('verb', e.code.slice(-1));
       return;
     }
     const a = ACTIONS[e.code];

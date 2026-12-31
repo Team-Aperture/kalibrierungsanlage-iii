@@ -285,7 +285,8 @@ export function niemandDa(s: Size): Draw {
   });
   const pfeil = layer(13, 17, (p) => PFEIL.forEach((r, y) => [...r].forEach((q, x) => q !== ' ' && p.set(x, y, q === '1' ? C.VOID : C.WHITE))));
   // The last picture belongs to whoever sits in front of a screen somewhere.
-  const nah = portrait ? 1.25 : 2;
+  // As close as the height allows, in quarter steps: the whole page stays in the picture, its last line included.
+  const nah = portrait ? 1.25 : Math.min(2, Math.max(1, Math.floor((H / PH) * 4) / 4));
   const mx = W / 2;
   const kx = portrait ? 96 : 96;
   const ky = portrait ? 64 : Math.min(64, H / nah / 2);

@@ -153,6 +153,6 @@ export function ruecken(s: Size): Draw {
     drawActor(g, 'crow', !n.still && n.beat >= 1 && n.bt % 4 < 1.4 ? 'spielen_ne' : 'idle_ne', n.t, m + 21, gy + 13, night === 3 ? -1 : 0);
     // The others have settled down behind them.
     drawActor(g, 'h1', 'idle_nw', n.t, m + 58, gy + 22 + (n.still ? 0 : Math.round(Math.sin(n.t * 2) * 1)), night === 3 ? -1 : 0);
-    if (n.beat >= 1) drawActor(g, 'hatzz', n.beat === 1 ? 'idle_nw' : 'schlaf_nw', n.t, m + 76, gy + 28 + (n.still ? 0 : Math.round(Math.sin(n.t * 2 + 1) * 1)), night === 3 ? -1 : 0);
+    if (n.beat >= 1) drawActor(g, 'hatzz', 'idle_nw', n.t, m + 76, gy + 28 + (n.still ? 0 : Math.round(Math.sin(n.t * 2 + 1) * 1)), night === 3 ? -1 : 0);
   };
 }

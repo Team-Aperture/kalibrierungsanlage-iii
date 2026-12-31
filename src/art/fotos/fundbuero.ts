@@ -20,7 +20,8 @@ function szene(p: Pix): void {
   p.rect(12, 18, 16, 9, C.VOID).rect(13, 19, 14, 8, C.OCHRE).rect(13, 19, 14, 1, C.AMBER).rect(34, 21, 20, 6, C.VOID).rect(35, 22, 18, 5, C.BR4).rect(35, 22, 18, 1, C.OCHRE);
   // The sign.
   p.rect(66, 8, 62, 15, C.VOID).rect(67, 9, 60, 13, C.RED_D).rect(67, 9, 60, 1, C.SALMON).rect(68, 21, 58, 1, C.BR0);
-  text5(p, 'FUNDBÜRO', Math.round(97 - width5('FUNDBÜRO') / 2), 12, C.WHITE);
+  // Spelled as Z0TTL-77 painted it over the counter in Kapitel 2.
+  text5(p, 'FUNDBÜOR', Math.round(97 - width5('FUNDBÜOR') / 2), 12, C.WHITE);
   // Lockers.
   p.rect(140, 22, 50, 79, C.VOID).rect(141, 23, 49, 77, C.G0);
   for (let j = 0; j < 4; j++) for (let i = 0; i < 3; i++) { const x = 142 + i * 16; const y = 24 + j * 19; p.block(x, y, 15, 18, C.G2, C.MINT, C.G1).rect(x + 3, y + 3, 8, 6, C.WHITE).rect(x + 11, y + 11, 2, 3, C.AMBER); p.text(String(j * 3 + i + 1), x + (j * 3 + i + 1 > 9 ? 3 : 5), y + 3, C.G0); }

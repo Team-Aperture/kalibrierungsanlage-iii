@@ -141,7 +141,8 @@ export function replay(history: MoveId[]): Orientation {
 }
 
 export function validHistory(v: unknown): v is MoveId[] {
-  return Array.isArray(v) && v.length <= 200 && v.every((m) => MOVES.includes(m as MoveId));
+  // Far more than anybody turns: a list that was merely long used to be thrown away after a reload.
+  return Array.isArray(v) && v.length <= 5000 && v.every((m) => MOVES.includes(m as MoveId));
 }
 
 /**

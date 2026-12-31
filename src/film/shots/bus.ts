@@ -104,7 +104,9 @@ export function busfahrt(s: Size): Draw {
   });
   const light = beam(110, 24, [3, 13, 15, 16, 26, 20], 0.8);
   const v0 = 92;
-  const bx = Math.round(W * 0.46 - BW / 2);
+  // Upright the picture is narrow: the bus stops further left, so that the stop sign and ENDE are in it.
+  const mitte = W * (s.portrait ? 0.38 : 0.46);
+  const bx = Math.round(mitte - BW / 2);
   const by = road + 14 - 51;
   let braked = -1;
   return (g, n) => {
@@ -135,7 +137,7 @@ export function busfahrt(s: Size): Draw {
       const x = ((((i * 62 - driven) % 496) + 496) % 496) - 40;
       fill(g, C.S6, x, road + 26, 26, 2);
     }
-    const sx = Math.round(W * 0.46 + 46 + rest);
+    const sx = Math.round(mitte + 46 + rest);
     if (sx < W + 10) g.drawImage(stop, sx, road - 88);
     const away = n.beat < 3 || n.still ? 0 : Math.max(0, n.bt - 1) ** 2 * 26;
     const out = n.beat >= 3;

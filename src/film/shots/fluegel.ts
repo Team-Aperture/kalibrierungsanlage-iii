@@ -3,7 +3,7 @@
 import { C, RAMP } from '../../art/palette';
 import { drawActor, drawPlayer } from '../cast';
 import { bayer, fbm, hash2, layer, quantize, type Pix } from '../raster';
-import { clamp01, fill, fir, hills, lerp, mirrored, moon, wall, wallLamp } from '../scenery';
+import { clamp01, fill, fir, hills, lerp, moon, wall, wallLamp } from '../scenery';
 import type { Draw, Now, Size } from '../film';
 
 const SKY_DAY = [C.S7, C.S8, C.S9, C.S9, C.S10, C.S10, C.PEACH, C.WHITE];
@@ -204,7 +204,8 @@ export function lichter(s: Size): Draw {
     const dots = n.still ? 3 : 1 + (Math.floor(n.t * 1.4) % 3);
     for (let i = 0; i < 3; i++) fill(g, i < dots ? C.MINT : C.G1, t.x + 3 + i * 5, t.y + 12, 2, 2);
     const k = n.ease(0, 30, 0.6);
-    const x = lerp(start, 26, k);
+    // They stop well inside the picture: HATZZ walks 24 px ahead and speaks last.
+    const x = lerp(start, 60, k);
     const talk = n.beat === 3 ? 'hatzz' : n.beat === 4 ? 'h1' : null;
     drei(g, n, h, x, -1, k > 0 && k < 1 && !talk, { talk, level: 0.62, steps: -1 });
   };
@@ -335,7 +336,8 @@ export function aussentuer(s: Size): Draw {
         p.line(m - DW / 2, gy - DH, m - DW / 2 + 14, gy - DH + 14, C.S10);
       }
       wallLamp(p, m + DW / 2 + 22, gy - DH + 16, false);
-      mirrored(p, 'C', m - 2, gy - DH - 16, C.S9, 2);
+      // Seen from outside, in front of the door: the letter stands the right way round.
+      p.text('C', m - 3, gy - DH - 16, C.S9, 2);
       p.each(0, gy, W, H - gy, (x, y) => {
         const d = (y - gy) / Math.max(1, H - gy);
         const path = Math.abs(x - m) < 34 + d * 60;

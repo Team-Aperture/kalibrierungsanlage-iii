@@ -7,7 +7,7 @@
 import Phaser from 'phaser';
 import { AudioEngine, type Ambience } from '../audio/audio';
 import { GameState } from '../state/gameState';
-import { clearSave, defaultFile, defaultSave, loadSave, writeSave } from '../state/save';
+import { clearSave, defaultFile, defaultSave, loadSave, SAVE_KEY, writeSave } from '../state/save';
 import { ECHTE, validateK0 } from '../state/k0';
 import { validateK1 } from '../state/k1';
 import { MAENGEL, validateK2 } from '../state/k2';
@@ -54,6 +54,10 @@ export class GameApp {
   /** Boot screen shown by main.ts while textures bake. */
   bootScreen: BootScreen | null = null;
   private saveNotice = '';
+  /** The browser refused to store the save (blocked site data, no room left). Said once, and on the title screen. */
+  private saveFailed = false;
+  /** Another tab of this browser has saved since: this one must not write its older state over it. */
+  private outdated = false;
   private persistTimer = 0;
   private pauseModal: HTMLElement | null = null;
   private lastTick = performance.now();
@@ -76,6 +80,10 @@ export class GameApp {
     this.input.joy = this.ui.joystick.value;
     this.input.blocked = () => this.mode !== 'play' || this.ui.blocking || !!this.scene?.inputLocked || this.transitioning;
     this.input.on('action', (a) => this.onAction(a));
+    this.input.on('verb', (digit) => {
+      const id = this.mode === 'play' ? this.ui.verbForKey(digit) : null;
+      if (id) this.scene?.focusAction(id);
+    });
     this.applySettings(this.settings, false);
     this.state.on('change', ({ kind }) => {
       if (kind === 'item' || kind === 'room') {
@@ -93,7 +101,16 @@ export class GameApp {
         this.persistNow();
         if (this.mode === 'play' && !this.ui.hasModal) this.pause();
         this.audio.suspend();
-      } else if (this.mode !== 'boot') this.audio.resume();
+      } else if (this.mode !== 'boot') {
+        this.audio.resume();
+        if (this.outdated) this.takeNewerSave();
+      }
+    });
+    // Fires only in the other tabs of this browser: somebody has played on over there.
+    window.addEventListener('storage', (e) => {
+      if (e.key !== SAVE_KEY || !e.newValue || this.mode === 'boot') return;
+      this.outdated = true;
+      if (!document.hidden) this.takeNewerSave();
     });
     window.addEventListener('pagehide', () => this.persistNow());
     // First gesture anywhere unlocks audio (autoplay policy).
@@ -201,23 +218,31 @@ export class GameApp {
     this.ui.closeAll();
     this.ui.setInGame(false);
     this.audio.duck(true);
+    // A room's music belongs to that room. The title screen has none, and from here one can walk into any chapter:
+    // the rooms that have a piece start it again on entry, the others stay quiet (it used to follow the player).
+    this.audio.music('none');
     // Whoever comes here in the middle of a scene finds the game as a reload would leave it: nothing half done.
     this.state.repair();
     this.startWorld({ roomId: this.state.room, arrival: 'saved', attract: true });
     const ch = chapterDef(this.state.chapter);
     const info = this.hasSave
-      ? `SPIELSTAND: ${ch.label} · ${ROOMS[this.state.room].title.toUpperCase()}${this.state.data.chapterComplete ? ' · ABGESCHLOSSEN' : ''}`
+      ? `SPIELSTAND: ${ch.label} · ${ROOMS[this.state.room].title.toUpperCase()}${this.state.data.chapterComplete ? ' · ABGESCHLOSSEN' : ''}${this.saveFailed ? ' · WIRD NICHT GESPEICHERT' : ''}`
       : this.saveNotice || undefined;
     const ch0done = !!this.state.slot(0)?.chapterComplete;
+    // Nobody comes back for a chapter that is finished: the first button leads on to the next one that is not.
+    const weiter = this.hasSave && this.state.data.chapterComplete ? CHAPTERS.find((c) => c.id > ch.id && chapterUnlocked(this.state.file, c.id) && !this.state.slot(c.id)?.chapterComplete) : undefined;
+    const ziel = weiter ?? ch;
     const menu = mainMenu({
       hasSave: this.hasSave,
       saveInfo: info,
-      chapterLine: `${ch.label} — ${ch.name}`,
+      chapterLine: `${ziel.label} — ${ziel.name}`,
+      continueLabel: weiter ? `Weiter: Kapitel ${weiter.id}` : undefined,
       signal: this.hasSave && ch0done,
       chapters: this.hasSave && CHAPTERS.length > 1 && chapterUnlocked(this.state.file, 1),
       onContinue: () => {
         this.ui.closeModal(menu.el);
-        this.continueGame();
+        // Through the same door as the chapter list: a chapter that was left during its opening film starts with it again.
+        this.resumeChapter(ziel.id);
       },
       onNew: () => {
         if (!this.hasSave) {
@@ -698,9 +723,34 @@ export class GameApp {
   persistNow(): void {
     window.clearTimeout(this.persistTimer);
     if (this.mode === 'menu' || this.mode === 'boot') return;
+    if (this.outdated) return;
     if (this.scene && !this.scene.attract && !this.transitioning) this.scene.savePlayer();
-    writeSave(this.state.file);
+    const ok = writeSave(this.state.file);
     this.hasSave = true;
+    if (!ok && !this.saveFailed) {
+      // Playing on works, from memory. But nobody should find out about it only after closing the page.
+      this.saveFailed = true;
+      this.ui.toast('Dieser Browser speichert nichts. Der Spielstand geht verloren, wenn du die Seite schließt.', 9000);
+    }
+    if (ok) this.saveFailed = false;
+  }
+
+  /** Another tab has played on: its save is the newer one, and this tab starts again from it. */
+  private takeNewerSave(): void {
+    this.outdated = false;
+    const res = loadSave();
+    if (!res.ok) return;
+    window.clearTimeout(this.persistTimer);
+    const imMenue = this.mode === 'menu';
+    this.state.load(res.file);
+    this.hasSave = true;
+    // The title screen is up already: „Fortsetzen“ leads into the newer state, and the menu is not built again
+    // every time the other window saves.
+    if (imMenue) return;
+    this.pauseModal = null;
+    if (this.game.scene.isPaused('world')) this.game.scene.resume('world');
+    this.showMainMenu();
+    this.ui.toast('In einem anderen Fenster wurde weitergespielt. Hier geht es jetzt mit dem neueren Stand weiter.', 7000);
   }
 
   /** Test hook: jump to a room of Kapitel 0 with the prerequisites for being there. */

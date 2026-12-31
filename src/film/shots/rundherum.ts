@@ -58,7 +58,8 @@ export function rundherum(s: Size): Draw {
   const rot = tisch();
   // At rest every dot of a photo is one or two dots of the picture, never one and a half.
   const k = !portrait && s.safe >= 188 ? 2 : 1;
-  const oben: Record<Bild, number> = { kammer: 4, halle: 1, fundbuero: 11, regie: 9, haltestelle: 17, sektor: 14 };
+  // (The photo of the Wartungssektor carries two lines of text at its lower edge: it sits high enough for the caption.)
+  const oben: Record<Bild, number> = { kammer: 4, halle: 1, fundbuero: 11, regie: 9, haltestelle: 17, sektor: 27 };
   const ruhe = (b: Bild): [number, number] => [(FW - W / k) / 2, k === 2 ? oben[b] : (FH - s.safe) / 2];
 
   const out = document.createElement('canvas');
@@ -187,6 +188,8 @@ export function rundherum(s: Size): Draw {
     g.drawImage(rand, 0, 0);
     // Six times larger, and larger again. And then it looks once more and starts from the beginning.
     const z = i === 6 && ruht && (n.still || n.bt > 4.6) ? 0 : i === 7 ? 0 : Math.min(6, Math.round(pos));
-    g.drawImage(schilder[z], 9, portrait ? 7 : s.safe - 13);
+    // Sideways it stands at the lower right, over the table: at the lower left it lay on the last line of a photo,
+    // and the upper corners belong to the key hint and the skip button.
+    g.drawImage(schilder[z], portrait ? 9 : W - schilder[z].width - 9, portrait ? 7 : s.safe - 13);
   };
 }

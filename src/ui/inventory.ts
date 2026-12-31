@@ -36,6 +36,8 @@ export function inventoryPanel(o: InventoryOpts): Modal {
       b.addEventListener('click', () => {
         selected = id;
         render();
+        // The list was built anew: the keyboard stays on what was just chosen.
+        (grid.querySelector('[aria-selected="true"]') as HTMLElement | null)?.focus({ preventScroll: true });
       });
       b.addEventListener('dblclick', () => o.onUse(id));
       grid.append(b);

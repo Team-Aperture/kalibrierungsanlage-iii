@@ -52,7 +52,8 @@ export function endingPanel(o: EndingOpts): Modal {
   setTimeout(() => credit.classList.add('show'), 4500 * d);
   setTimeout(() => {
     row.classList.add('show');
-    buttons[0].focus({ preventScroll: true });
+    // With the scroll: on a small window the buttons come into sight with the focus.
+    buttons[0].focus();
   }, 4800 * d);
   return { el, closable: false };
 }
