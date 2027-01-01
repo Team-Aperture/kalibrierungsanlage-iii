@@ -314,6 +314,7 @@ Welcher der beiden Abzüge von Kammer 04 vorn hängt, ist egal. Danach die beide
 * **Rotlicht:** Die Dunkelkammer benutzt `mono` aus Kapitel 3 mit einer Reihe von Rottönen, von Schwarz bis fast Weiß. Wer im falschen
   Moment die Tür aufmacht, sieht den Raum kurz als Negativ.
 * **Drei Tageszeiten:** Das Foyer hat mittags, abends und nachts eine andere Glastür (`bgs`: ein eigener Hintergrund je Lichtstimmung).
+  Der Rückgang benutzt dasselbe für das Urteil: Ab da zeigt sein zweiter Hintergrund die bemalten Seiten der Kulissen.
 * **Fotos im Foto:** Jedes Foto wird aus Punkten gemalt, 192 × 128. Das winzige Bild darauf ist aus dem echten Bild davor
   berechnet, nicht nachgemalt. Deshalb kann man die Leine wirklich lösen, indem man vergleicht.
 * **Klappen:** `src/art/actors/klappen.ts` ist eine Fallblattanzeige mit sechs Stellen. Die Wörter kommen aus den Gesprächen (`PR(text, WORT)`).
