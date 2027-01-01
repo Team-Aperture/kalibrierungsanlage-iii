@@ -369,3 +369,22 @@ for (const [name, screen] of [
     });
   });
 }
+
+test('a window that just stands open writes nothing; whatever changes is saved within seconds', async ({ page }) => {
+  const errors = collectErrors(page);
+  await seedK0(page, 'wartungszelle', ['intro.done']);
+  await play(page);
+  await page.evaluate(() => window.__ka3.persistNow());
+  const stamp = () => page.evaluate(() => JSON.parse(localStorage.getItem('ka3.save.v2')!).savedAt as number);
+  const first = await stamp();
+  // Nobody touches anything for longer than two regular saves.
+  await page.waitForTimeout(9500);
+  expect(await stamp(), 'nothing was written').toBe(first);
+  // Something changes that no script announces: the next regular save writes it.
+  await page.evaluate(() => {
+    window.__ka3.state.data.flags['test.nur.so'] = true;
+  });
+  await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('ka3.save.v2')!).slots['0'].flags['test.nur.so'] === true), { timeout: 12_000 }).toBe(true);
+  expect(await stamp()).toBeGreaterThan(first);
+  expect(errors, errors.join('\n')).toEqual([]);
+});

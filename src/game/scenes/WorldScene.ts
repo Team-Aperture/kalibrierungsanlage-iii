@@ -1048,15 +1048,8 @@ export class WorldScene extends Phaser.Scene {
       this.saveTimer += dt;
       if (this.saveTimer > 4) {
         this.saveTimer = 0;
-        // Only somebody who has moved is saved again. A window that just stands open used to write the save every
-        // four seconds, and every write sends a second window, in which the game is really being played, back to
-        // the title screen („In einem anderen Fenster wurde weitergespielt“).
-        const war = this.app.state.data.player;
-        const steht = war && Math.round(war.x) === Math.round(this.player.x) && Math.round(war.y) === Math.round(this.player.y) && war.facing === this.player.facing;
-        if (!steht) {
-          this.app.state.setPlayer(this.player.x, this.player.y, this.player.facing);
-          this.app.persist(true);
-        }
+        this.app.state.setPlayer(this.player.x, this.player.y, this.player.facing);
+        this.app.persistIfChanged();
       }
     }
   }

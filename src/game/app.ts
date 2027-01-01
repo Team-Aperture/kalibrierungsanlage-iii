@@ -14,7 +14,7 @@ import { MAENGEL, validateK2 } from '../state/k2';
 import { EIER, validateK3 } from '../state/k3';
 import { RUECKSEITEN, validateK4 } from '../state/k4';
 import { loadSettings, saveSettings } from '../state/settings';
-import type { ChapterId, ItemId, RoomId, Settings } from '../state/types';
+import type { ChapterId, ItemId, RoomId, SaveFile, Settings } from '../state/types';
 import { chapterDef, chapterUnlocked, CHAPTERS, nextChapter } from './chapters';
 import { playFilm, type Shot } from '../film/film';
 import { findShot, OPENINGS } from '../film/films';
@@ -35,6 +35,9 @@ import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneData } from './scenes/WorldScene';
 
 type Mode = 'boot' | 'menu' | 'film' | 'play' | 'paused' | 'ending';
+
+/** A save as text without what the clock alone changes: time played and the moment of saving. */
+const standOhneUhr = (file: SaveFile): string => JSON.stringify(file, (k, v) => (k === 'playTime' || k === 'savedAt' ? undefined : v));
 
 export class GameApp {
   readonly state = new GameState();
@@ -63,6 +66,8 @@ export class GameApp {
   /** Said once on the title screen: why the game is suddenly there. */
   private menuNotice = '';
   private persistTimer = 0;
+  /** What was written last, without the clock (see `persistIfChanged`). */
+  private geschrieben = '';
   private pauseModal: HTMLElement | null = null;
   private lastTick = performance.now();
   private transitioning = false;
@@ -744,12 +749,24 @@ export class GameApp {
     this.persistTimer = window.setTimeout(() => this.persistNow(), quiet ? 50 : 250);
   }
 
+  /**
+   * The regular save of a room (every four seconds): only if something other than the clock has changed since the
+   * last write. A window that just stands open used to write every time, and every write sends a second window, in
+   * which the game is really being played, back to the title screen („In einem anderen Fenster wurde
+   * weitergespielt“).
+   */
+  persistIfChanged(): void {
+    if (this.mode === 'menu' || this.mode === 'boot' || this.outdated) return;
+    if (standOhneUhr(this.state.file) !== this.geschrieben) this.persist(true);
+  }
+
   persistNow(): void {
     window.clearTimeout(this.persistTimer);
     if (this.mode === 'menu' || this.mode === 'boot') return;
     if (this.outdated) return;
     if (this.scene && !this.scene.attract && !this.transitioning) this.scene.savePlayer();
     const ok = writeSave(this.state.file);
+    if (ok) this.geschrieben = standOhneUhr(this.state.file);
     this.hasSave = true;
     if (!ok && !this.saveFailed) {
       // Playing on works, from memory. But nobody should find out about it only after closing the page.
