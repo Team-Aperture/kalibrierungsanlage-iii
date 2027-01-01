@@ -193,7 +193,8 @@ test('two windows: one that is still in an opening film takes the newer save ove
     a.persistNow();
   });
   const played = () => page.evaluate(() => JSON.parse(localStorage.getItem('ka3.save.v2')!).slots['2']);
-  expect((await played()).playTime).toBe(1800);
+  // (What one window writes reaches the other a moment later: they are two processes.)
+  await expect.poll(async () => (await played())?.playTime, { timeout: 10_000 }).toBe(1800);
 
   // The first window is told, leaves its film for the title screen and says why. It starts nothing and writes nothing.
   await page.bringToFront();

@@ -68,6 +68,10 @@ test('one chapter after the other in a single sitting: 1 into 2, 2 into 3, 3 int
     await use(page, 'fernseher', undefined, { choose: ['mehr'], until: ended(page), ...LONG });
     await expect(page.locator('#ending')).toContainText('KAPITEL 3 ABGESCHLOSSEN');
     await page.click('#btn-next', PRESS);
+    // Until the opening scene has been told to its end: while the first room of a chapter is still being drawn
+    // behind its loading note nothing is said and nobody is busy, which is not the same as being done.
+    await play(page, { ...LONG, until: () => flag(page, 'k4.intro') });
+    // … and until the scene has let go of the camera.
     await play(page, LONG);
     expect((await info(page)).room).toBe('foyer');
     expect(await flag(page, 'k4.intro')).toBe(true);
