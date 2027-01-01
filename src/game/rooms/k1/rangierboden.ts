@@ -358,3 +358,6 @@ export const rangierboden = k1Room({
     if (!s.flag('k1.rb.seen')) await intro(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+rangierboden.guests = ['zottl'];

@@ -312,3 +312,6 @@ export const rueckgang = k1Room({
     if (beides(s) && !zweiteHaelfte(s)) return halbzeit(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+rueckgang.guests = ['zottl', 'r3mi', 'crow'];

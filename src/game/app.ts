@@ -31,6 +31,7 @@ import type { DisplayLayout } from './display';
 import { InputManager, type GameAction } from './input';
 import { ROOMS } from './rooms';
 import { bakeRoom, isBaked, prewarm } from './rooms/bakeQueue';
+import type { ExitDef } from './rooms/types';
 import { BootScene } from './scenes/BootScene';
 import { WorldScene, type WorldSceneData } from './scenes/WorldScene';
 
@@ -190,8 +191,13 @@ export class GameApp {
     if (this.cardTurn) void this.turnPicture(false).then(() => (this.cardTurn = null));
     // Whatever was in reach in the last room is not in reach here.
     this.ui.setFocus(null);
-    // Pre-warm the rooms next door while this one is being played.
-    if (!scene.attract) scene.time.delayedCall(1500, () => prewarm(scene, scene.room.id));
+    // Pre-warm the rooms next door while this one is being played: those one can walk into as things are, and only
+    // while nothing moves (baking holds the picture for a moment now and then, see bakeQueue).
+    if (!scene.attract) {
+      const open = (e: ExitDef): boolean => !e.active || e.active(this.state);
+      const quiet = (): boolean => this.mode === 'play' && this.scene === scene && !this.transitioning && !document.hidden && scene.calm;
+      scene.time.delayedCall(1500, () => prewarm(scene, scene.room.id, open, quiet));
+    }
     this.ui.setStatus(scene.room.status(this.state));
     this.ui.setGoal(scene.attract ? null : goalFor(this.state));
     this.ui.setInventoryCount(this.state.data.inventory.length);
@@ -352,9 +358,10 @@ export class GameApp {
     const opening = OPENINGS[id];
     if (opening) {
       const room = chapterDef(id).start.room;
-      // The first room is baked while the film runs, so nothing has to load afterwards.
+      // The first room is baked while the film runs, so nothing has to load afterwards. Whoever walks in with its
+      // first scene is drawn now as well: the film covers for that, too (in the room it would stop the scene).
       const host = this.scene ?? (this.game.scene.getScene('boot') as Phaser.Scene);
-      if (!isBaked(room)) void bakeRoom(host, room);
+      void bakeRoom(host, room, undefined, true);
       // An opening brings its own sound and leaves silence: the room that follows sets what it needs. (Coming from
       // the card of the chapter before, that chapter's last piece used to play on under the film.)
       this.audio.music('none');

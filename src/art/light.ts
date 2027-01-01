@@ -145,9 +145,19 @@ const brightness = (c: number): number => {
 
 export function shade(surf: Surface, state: LightingState): Uint8Array {
   const out = new Uint8Array(surf.w * surf.h).fill(255);
+  shadeRows(surf, state, out, 0, surf.h);
+  return out;
+}
+
+/**
+ * The same for the rows y0 … y1 − 1 only, written into `out` (which starts out as 255 everywhere). Every pixel is
+ * worked out by itself, so a large surface can be lit a few rows at a time, with the page getting a turn in between,
+ * and comes out exactly as in one go.
+ */
+export function shadeRows(surf: Surface, state: LightingState, out: Uint8Array, y0: number, y1: number): void {
   const lights = state.lights;
   const tintGain = state.tintGain ?? 1.6;
-  for (let py = 0; py < surf.h; py++) {
+  for (let py = y0; py < y1; py++) {
     for (let px = 0; px < surf.w; px++) {
       const i = py * surf.w + px;
       const m = surf.mat[i];
@@ -217,7 +227,6 @@ export function shade(surf: Surface, state: LightingState): Uint8Array {
       out[i] = mat.flat ? quantizeFlat(v, ramp) : quantize(v, ramp, sx, sy);
     }
   }
-  return out;
 }
 
 /** Indices → RGBA canvas. */

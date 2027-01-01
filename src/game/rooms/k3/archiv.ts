@@ -444,3 +444,6 @@ export const archiv = k3Room({
     if (vorbei(s) && !s.data.chapterComplete) return abschluss(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+archiv.guests = ['crow', 'r3mi', 'vtgm', 'gun', 'zottl'];

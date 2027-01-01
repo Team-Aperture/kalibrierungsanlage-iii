@@ -862,3 +862,6 @@ export const lichthof = k2Room({
     if (doorOpen(s) && !through(s)) await rollAside(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+lichthof.guests = ['r3mi', 'vtgm', 'zottl', 'gun'];

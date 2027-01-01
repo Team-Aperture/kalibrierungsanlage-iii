@@ -399,3 +399,6 @@ export const gruft = k3Room({
     if (gruftDone(s) && !s.flag('k3.m2')) return nachher(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+gruft.guests = ['r3mi', 'vtgm'];

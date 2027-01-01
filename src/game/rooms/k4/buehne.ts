@@ -261,3 +261,6 @@ export const buehne = k1Room({
     if (kreuzDone(s) && !s.flag('k4.kreuz')) return werWar(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+buehne.guests = ['r3mi', 'vtgm', 'gun', 'h1', 'hatzz', 'zottl', 'crow', 'pruefer'];

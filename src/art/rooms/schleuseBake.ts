@@ -2,7 +2,7 @@
 
 import type Phaser from 'phaser';
 import { SL } from '../../content/rooms/schleuse.layout';
-import { addCanvasTexture, bakeSurface, nextFrame } from '../bake';
+import { addCanvasTexture, bakeClock, bakeSurfaceInBands } from '../bake';
 import { M } from '../materials';
 import { C } from '../palette';
 import { FaceMapper, lightCone, maskOverlay } from '../overlay';
@@ -96,19 +96,22 @@ export async function bakeSchleuse(scene: Phaser.Scene, progress: (p: number) =>
 
   const surfaces = new Map<string, Surface>();
   let done = 0;
+  // By the clock, as in the room kit: the background, the walkway and the railing in two lights each used to be
+  // one piece of work, and that piece stopped the Wartungszelle next door for a second.
+  const turn = bakeClock();
   for (const job of jobs) {
     const surf = job.build();
     surfaces.set(job.key, surf);
+    await turn();
     const lights: readonly string[] = job.lights ?? SL_LIGHTS;
-    for (const light of lights) if (light !== 'dark') bakeSurface(scene, `${job.key}@${light}`, surf, A.LIGHTING[light]);
+    for (const light of lights) if (light !== 'dark') await bakeSurfaceInBands(scene, `${job.key}@${light}`, surf, A.LIGHTING[light], turn);
     // The dark state comes last: what glows by itself in the lit hall is taken back first (see blackout).
     if (lights.includes('dark')) {
       A.blackout(surf);
-      bakeSurface(scene, `${job.key}@dark`, surf, A.LIGHTING.dark);
+      await bakeSurfaceInBands(scene, `${job.key}@dark`, surf, A.LIGHTING.dark, turn);
     }
     done++;
     progress(done / jobs.length);
-    if (done % 3 === 0) await nextFrame();
   }
 
   // Terminal T-07 screen mapping.

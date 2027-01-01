@@ -973,3 +973,6 @@ function setup(ctx: ScriptCtx) {
     },
   };
 }
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+schleuse.guests = ['gun'];

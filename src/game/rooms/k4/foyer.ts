@@ -309,3 +309,6 @@ export const foyer = k1Room({
     if (vorbei(s) && !s.data.chapterComplete) return abschluss(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+foyer.guests = ['crow'];

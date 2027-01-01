@@ -185,6 +185,8 @@ export class WorldScene extends Phaser.Scene {
   private solidKey = '';
   /** What the inspector's portrait shows. */
   private gesicht = new Reel(NAME);
+  /** A line is being typed right now (from the dialogue's `onLine` to its `onTyped`). */
+  private typing = false;
 
   constructor() {
     super('world');
@@ -217,6 +219,20 @@ export class WorldScene extends Phaser.Scene {
     this.hooks = {};
     this.ghostImg = null;
     this.down = null;
+    this.typing = false;
+  }
+
+  /**
+   * Nobody walks, no line is being typed, no window is open and no scene is moving anything: work that holds the
+   * picture for a moment would not be noticed now. (The rooms next door are baked in such moments, see bakeQueue.)
+   */
+  get calm(): boolean {
+    if (!this.ready || this.attract || this.leaving || this.typing || this.app.ui.hasModal) return false;
+    // A scene only stands still while one of its lines waits to be read on.
+    if (this.busy && !this.app.ui.dialogue.open) return false;
+    if (this.player.moving || this.player.following) return false;
+    for (const { actor } of this.actors.values()) if (actor.walking) return false;
+    return true;
   }
 
   /**
@@ -629,7 +645,8 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private setupPointer(): void {
-    this.input.mouse?.disableContextMenu();
+    // The context menu is switched off once, when the game is made (`disableContextMenu` in app.ts). Asking again
+    // here put one more listener on the canvas with every room, for good.
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       // Tapping the game view advances open dialogue (one-handed play on phones).
       if (this.app.ui.dialogue.open && !this.app.ui.hasModal) {
@@ -1272,6 +1289,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private actOnLine(l: Line): void {
+    this.typing = true;
     const kinds = l.who ? WHO_KIND[l.who] : undefined;
     if (l.who === 'pruefer') this.zeigt(l.mood ?? NAME);
     for (const { actor } of this.actors.values()) {
@@ -1295,6 +1313,7 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private stopTalking(_l: Line | null): void {
+    this.typing = false;
     for (const { actor } of this.actors.values()) if (actor.currentAction.startsWith('talk')) actor.play('idle');
   }
 

@@ -6,7 +6,8 @@
 import { DU, type Box3 } from '../../../content/rooms/k4.layout';
 import { fbm, hash2 } from '../../../core/rng';
 import type { Bild } from '../../../game/puzzles/k4/leine';
-import { punkte } from '../../fotos';
+import { actorFrames, type ActorKind } from '../../actors';
+import { foto, punkte } from '../../fotos';
 import { buildShell, lamp, lighting, planks, sign, surfaceFor, type BakeJob } from '../../kit';
 import type { LightingState } from '../../light';
 import { M } from '../../materials';
@@ -179,9 +180,17 @@ const parts: [string, () => Surface, Box3][] = [
   [DUK.hocker, buildHocker, HOCKER_BOX],
   [DUK.leine(true), () => buildLeine(true), LEINE_BOX],
 ];
+/** Everybody who stands on one of the photos (the inspector is painted there by other means). */
+const AUF_DEN_FOTOS: readonly ActorKind[] = ['r3mi', 'vtgm', 'gun', 'zottl', 'h1', 'hatzz', 'crow'];
+/**
+ * What the line needs before it is built, each piece by itself: first whoever is on the photos and has not been
+ * drawn yet, then the six photos. Painted inside the one job of the line, all of that was the longest piece of
+ * work of the whole chapter.
+ */
+const entwickeln = [...AUF_DEN_FOTOS.map((wer) => (): void => void actorFrames(wer)), ...[...new Set(HAENGER)].map((bild) => (): void => void foto(bild))];
 export const dunkelJobs = (): BakeJob[] => [
   { key: DUK.bg, build: buildDunkelBg },
-  ...parts.map(([key, build]) => ({ key, build })),
+  ...parts.map(([key, build]) => (key === DUK.leine(true) ? { key, build, prepare: entwickeln } : { key, build })),
   { key: DUK.leine(false), build: () => buildLeine(false) },
 ];
 export const PREVIEW = {

@@ -710,3 +710,6 @@ export const musterhalle = k1Room({
   },
 });
 
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+musterhalle.guests = ['gun', 'zottl'];

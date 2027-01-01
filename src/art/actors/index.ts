@@ -6,6 +6,7 @@
  */
 
 import type Phaser from 'phaser';
+import { withoutCopy } from '../bake';
 import { stepped } from '../brand/fx';
 import { C, PALETTE_U32 } from '../palette';
 import { buildBrad } from './bradf1sh';
@@ -128,22 +129,30 @@ export function ensureMonoSheet(scene: Phaser.Scene, base: string, four: readonl
     old.refresh();
     return;
   }
-  const tex = scene.textures.addCanvas(key, cv)!;
+  const tex = withoutCopy(scene.textures.addCanvas(key, cv))!;
   for (const name of src.getFrameNames()) {
     const f = src.frames[name as keyof typeof src.frames] as Phaser.Textures.Frame;
     tex.add(Number(name), 0, f.cutX, f.cutY, f.cutWidth, f.cutHeight);
   }
 }
 
-/** Builds (once) the sprite sheets of an actor for every light level. */
-export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): ActorFrames {
+/**
+ * Builds (once) the sprite sheets of an actor for every light level, in pieces: first all the frames are drawn,
+ * then one sheet per level is put together, and after every piece the caller may give the page a turn. A room
+ * draws the guests of its scenes ahead like this (rooms/bakeQueue); drawn in one go at the moment somebody walks
+ * in, N3-CR0W alone held a scene for more than a second.
+ */
+export function* drawActorTextures(scene: Phaser.Scene, kind: ActorKind): Generator<void, ActorFrames> {
+  const fresh = !cache.has(kind);
   const a = actorFrames(kind);
-  if (scene.textures.exists(actorTexture(kind, 0))) return a;
+  if (fresh) yield;
   const cols = Math.min(16, a.frames.length);
   const rows = Math.ceil(a.frames.length / cols);
   // Kept outside the canvas: asking it for its width once per pixel costs more than painting the pixel.
   const width = cols * a.w;
-  ACTOR_LIGHT_STEPS.forEach((steps, level) => {
+  for (const [level, steps] of ACTOR_LIGHT_STEPS.entries()) {
+    // Asked for every level: somebody may have walked in while the sheets were still being made.
+    if (scene.textures.exists(actorTexture(kind, level))) continue;
     const cv = document.createElement('canvas');
     cv.width = width;
     cv.height = rows * a.h;
@@ -158,10 +167,20 @@ export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): Actor
       for (let y = 0, k = 0; y < a.h; y++) for (let x = 0; x < a.w; x++, k++) u32[at + y * width + x] = lit[f[k]];
     });
     ctx.putImageData(img, 0, 0);
-    const tex = scene.textures.addCanvas(actorTexture(kind, level), cv)!;
+    const tex = withoutCopy(scene.textures.addCanvas(actorTexture(kind, level), cv))!;
     a.frames.forEach((_f, i) => tex.add(i, 0, (i % cols) * a.w, Math.floor(i / cols) * a.h, a.w, a.h));
-  });
+    yield;
+  }
   return a;
+}
+
+/** The same at once: whoever is placed in a room needs all of it now. */
+export function ensureActorTextures(scene: Phaser.Scene, kind: ActorKind): ActorFrames {
+  const pieces = drawActorTextures(scene, kind);
+  for (;;) {
+    const piece = pieces.next();
+    if (piece.done) return piece.value;
+  }
 }
 
 /** A 32×32 portrait as a canvas (for the dialogue box), or null. */

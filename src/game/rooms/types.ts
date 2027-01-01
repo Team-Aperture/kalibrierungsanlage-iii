@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { Rect } from '../../core/collision';
 import type { SortBox } from '../../core/depthSort';
 import type { Facing8, Vec2, Vec3 } from '../../core/projection';
+import type { ActorKind } from '../../art/actors';
 import type { LightingState } from '../../art/light';
 import type { GameState } from '../../state/gameState';
 import type { ItemId, RoomId, Settings } from '../../state/types';
@@ -111,6 +112,12 @@ export interface RoomDef {
   zones?: Zone[];
   /** Who can be found here, and when (the script places them; films and tests ask, too). */
   cast?: Array<{ id: string; when: (s: GameState) => boolean }>;
+  /**
+   * Who only comes in with one of this room's scenes (`addActor`). Their pictures are drawn ahead, in quiet moments
+   * or while the chapter's opening film runs (see bakeQueue): drawn on first appearance they stopped the scene
+   * they came in with.
+   */
+  guests?: readonly ActorKind[];
   exits?: ExitDef[];
   /** Ambient sound for this room (set on enter). */
   ambience?: (s: GameState) => import('../../audio/audio').Ambience;

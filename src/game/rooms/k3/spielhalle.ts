@@ -481,3 +481,6 @@ export const spielhalle = k3Room({
     if (s.k3.dunkel.solved && !s.flag('k3.dunkel.ende')) return dunkelEnde(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+spielhalle.guests = ['vtgm', 'r3mi'];

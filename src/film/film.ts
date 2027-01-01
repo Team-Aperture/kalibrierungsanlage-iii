@@ -141,6 +141,8 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
     let acc = 0;
     let raf = 0;
     let done = false;
+    /** A shot has been started, so there is a picture that a new size has to paint again. */
+    let begun = false;
     const timers: number[] = [];
 
     const layout = () => {
@@ -157,7 +159,9 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       canvas.width = l.gameW;
       canvas.height = l.gameH;
       size = { W: l.gameW, H: l.gameH, portrait, safe: portrait ? l.gameH - 6 : l.gameH - 46 };
-      draw = o.shots[shot].make(size);
+      // Before the first shot has begun there is nothing to paint again: `startShot` paints it for this size.
+      // (Every film used to paint its first picture twice and throw one of the two away.)
+      if (begun) draw = o.shots[shot].make(size);
     };
 
     const later = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, ms));
@@ -187,6 +191,7 @@ export function playFilm(o: FilmOpts): Promise<boolean> {
       started = [];
       for (let i = 0; i < beat; i++) started[i] = 0;
       for (const id of timers.splice(0)) window.clearTimeout(id);
+      begun = true;
       draw = s.make(size);
       if (s.ambience) o.audio.ambience(s.ambience);
       if (s.music) o.audio.music(s.music);

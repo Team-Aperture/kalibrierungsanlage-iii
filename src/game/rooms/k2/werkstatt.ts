@@ -797,3 +797,6 @@ export const werkstatt = k2Room({
     else if (awake(s) && !s.flag('k2.hatzzwach')) await hatzzWakes(c);
   },
 });
+
+/** Who comes in with a scene of this room (`addActor`): drawn ahead of it (see bakeQueue), not in the middle of that scene. */
+werkstatt.guests = ['h1', 'hatzz'];

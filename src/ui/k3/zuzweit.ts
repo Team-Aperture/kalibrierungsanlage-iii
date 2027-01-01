@@ -5,7 +5,7 @@
  */
 
 import { C } from '../../art/palette';
-import { at, isDone, isPlate, lost, openGates, replay, search, STAGES, startOf, step, width, type Duo, type Go, type Stage } from '../../game/puzzles/k3/zuzweit';
+import { at, isDone, isPlate, lost, openGates, search, STAGES, startOf, step, width, type Duo, type Go, type Stage } from '../../game/puzzles/k3/zuzweit';
 import { arrowHead, bevel, dither, frame, pixelPanel, px, rect, text, textC, type Buf, type Hit, type Legend, type PixelPanel } from '../k1/panel';
 import { helpOf, zahl, type BoardOpts } from '../k2/draw';
 import { CROW, HOOD, INK, sprite, type Ink } from './draw';
@@ -169,7 +169,45 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
   let before: Duo | null = null;
 
   const st = () => STAGES[round];
-  const duo = () => replay(st(), gos)!;
+  /**
+   * Where the two stand after a list of steps, and what has been found out about that place. All of it depends
+   * on the steps alone, so it is worked out once and kept under them: the panel asks for the readout, the buttons
+   * and every open help again with each redraw, and the board itself is painted many times a second. That goes
+   * for the answers of the searches too. A place the help has searched from is not searched from again, whether
+   * the player walks on past it, steps back to it or comes the same way once more (every step used to search
+   * the whole way behind it anew).
+   */
+  interface Stand {
+    d: Duo;
+    /** Certain that the two cannot both get through any more (`lost`). */
+    lost?: boolean;
+    /** The way the help found from here, or null if its search found none. */
+    way?: Go[] | null;
+    /** Whether the short search that looks for the last good place finds a way from here. */
+    near?: boolean;
+  }
+  /** Every place of this picture the two have been to, by the steps that lead there. */
+  const known = new Map<string, Stand>();
+  function standAt(steps: string, d: () => Duo): Stand {
+    let e = known.get(steps);
+    if (!e) known.set(steps, (e = { d: d() }));
+    return e;
+  }
+  /** The way so far: the start and then the place after every step taken. */
+  let spur: Stand[] = [];
+  function retrace(): void {
+    known.clear();
+    let steps = '';
+    spur = [standAt(steps, () => startOf(st()))];
+    for (const go of gos) {
+      const from = spur[spur.length - 1].d;
+      spur.push(standAt((steps += go), () => step(st(), from, go) as Duo));
+    }
+  }
+  retrace();
+  const stand = (k = gos.length): Stand => spur[k];
+  const duo = (): Duo => stand().d;
+  const isLost = (k = gos.length): boolean => (stand(k).lost ??= lost(st(), stand(k).d));
   const geo = (s: Stage) => {
     const w = width(s);
     const h = s.rows.length;
@@ -286,8 +324,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
   const boxedIn = (d: Duo): boolean => (['u', 'd', 'l', 'r'] as const).every((go) => typeof step(st(), d, go) === 'string');
   /** How many steps have to go until both can still get through. */
   function tooFar(): number {
-    const s = st();
-    for (let k = gos.length; k >= 0; k--) if (!lost(s, replay(s, gos.slice(0, k))!)) return gos.length - k;
+    for (let k = gos.length; k >= 0; k--) if (!isLost(k)) return gos.length - k;
     return gos.length;
   }
 
@@ -307,6 +344,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     before = d;
     moved = performance.now();
     gos.push(go);
+    spur.push(standAt(gos.join(''), () => n));
     o.sfx('blip', { volume: 0.3, rate: go === 'w' ? 0.6 : 1 });
     const was = openGates(st(), d);
     const now = openGates(st(), n);
@@ -329,6 +367,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
         round++;
         help.fresh();
         gos = [];
+        retrace();
         before = null;
         done = false;
         o.onChange(round, []);
@@ -343,7 +382,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     const s = st();
     const d = duo();
     const out: Array<string | [string, 'ok' | 'err']> = [];
-    if (lost(s, d)) {
+    if (isLost()) {
       const n = tooFar();
       const why = s.mode === 'route' && at(s, d.crow!) === 'Z' ? 'N3-CR0W steht schon in der Tür und kann dir kein Tor mehr aufhalten.' : s.mode === 'route' ? 'N3-CR0W ist schon zu weit, er kommt an den Platten nicht mehr vorbei.' : 'N3-CR0W steht vor einem Tor, und du kommst an keine passende Platte mehr heran.';
       return [[`So schafft ihr es nicht mehr beide zur Tür: ${why} Mit „Zurück, bis es wieder geht“ nimmst du ${n === 1 ? 'den letzten Schritt' : `die letzten ${n} Schritte`} zurück.`, 'err']];
@@ -379,16 +418,16 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
   }
 
   /** What the third help said last, and where: the panel asks for every open help again with each redraw. */
-  let hint: { at: string; text: string } | null = null;
+  let hint: { at: Stand; text: string } | null = null;
   /** The way the last search found and the position it starts from. Whoever follows it needs no new search. */
   let plan: { round: number; from: string; way: Go[] } | null = null;
   const WORD: Record<Go, string> = { l: 'links', r: 'rechts', u: 'hoch', d: 'runter', w: 'warten' };
 
   /** The third help: worked out once per position, and never more certain than the search behind it. */
   function nextSteps(): string {
-    const here = gos.join('');
-    const key = `${round}:${here}`;
-    if (hint?.at !== key) hint = { at: key, text: work(here) };
+    // Asked for again only when the two have moved: a step, a step back, the next picture.
+    const here = stand();
+    if (hint?.at !== here) hint = { at: here, text: work(gos.join('')) };
     return hint.text;
   }
   function work(here: string): string {
@@ -397,12 +436,14 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     if (isDone(s, d)) return 'Ihr steht beide in der Tür. Hier ist nichts mehr zu tun.';
     const n = (k: number) => (k === 1 ? 'einen Schritt' : `${k} Schritte`);
     // What is certain is said in the words of the board.
-    if (lost(s, d)) return `Von hier kommt ihr nicht mehr beide durch. Nimm ${n(tooFar())} zurück.`;
+    if (isLost()) return `Von hier kommt ihr nicht mehr beide durch. Nimm ${n(tooFar())} zurück.`;
     let way: Go[] | null;
     const onPlan = plan && plan.round === round && here.startsWith(plan.from) && plan.way.join('').startsWith(here.slice(plan.from.length));
     if (plan && onPlan) way = plan.way.slice(here.length - plan.from.length);
     else {
-      way = search(s, d, 20_000).way;
+      const e = stand();
+      if (e.way === undefined) e.way = search(s, d, 20_000).way;
+      way = e.way;
       plan = way ? { round, from: here, way } : null;
     }
     if (!way) {
@@ -413,7 +454,8 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
       let hi = gos.length - 1;
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
-        if (search(s, replay(s, gos.slice(0, mid))!, 5_000).way) lo = mid;
+        const e = stand(mid);
+        if ((e.near ??= !!search(s, e.d, 5_000).way)) lo = mid;
         else hi = mid - 1;
       }
       return `Von hier aus findet sich kein kurzer Weg mehr zur Tür. Nimm ${n(gos.length - lo)} zurück: Von dort aus gibt es wieder einen.`;
@@ -425,6 +467,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
 
   const back = (n: number) => {
     gos = gos.slice(0, Math.max(0, gos.length - n));
+    spur.length = gos.length + 1;
     before = null;
     no = null;
     o.sfx('click');
@@ -460,7 +503,7 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     hits,
     readout,
     actions: () => [
-      ...(done || !lost(st(), duo()) ? [] : [{ id: 'retten', label: '↶ Zurück, bis es wieder geht', primary: true, onClick: () => back(tooFar()) }]),
+      ...(done || !isLost() ? [] : [{ id: 'retten', label: '↶ Zurück, bis es wieder geht', primary: true, onClick: () => back(tooFar()) }]),
       { id: 'undo', label: '↶ Rückgängig', key: 'U', disabled: !gos.length || done, onClick: () => back(1) },
       { id: 'reset', label: 'Von vorn', disabled: !gos.length || done, onClick: () => back(gos.length) },
     ],
@@ -481,6 +524,5 @@ export function zuzweitPanel(o: ZuzweitOpts): PixelPanel {
     finish();
     panel.update();
   }
-  void startOf;
   return panel;
 }

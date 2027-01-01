@@ -9,7 +9,7 @@
 
 import type Phaser from 'phaser';
 import { fbm, hash2, valueNoise } from '../core/rng';
-import { bakeSurface, nextFrame } from './bake';
+import { bakeClock, bakeSurfaceInBands } from './bake';
 import type { Hue, Light, LightingState, Occluder } from './light';
 import { M } from './materials';
 import { bevel, darkPaint, grime, hazard, rivets, rustStreaks, seam, stencil, steel } from './shaders';
@@ -532,6 +532,34 @@ export interface BakeJob {
   build: () => Surface;
   /** Lighting states to bake (default: all of the room's). */
   lights?: readonly string[];
+  /**
+   * Work the build needs done first and that can be done in pieces (the photos on a washing line, each of them a
+   * painting of its own): the page gets a turn between two of them. The build must come out the same without it.
+   */
+  prepare?: ReadonlyArray<() => void>;
+}
+
+const BUFFERS = ['mat', 'alb', 'emi', 'depth', 'pos', 'nrm', 'owner'] as const;
+
+/**
+ * Lets go of a baked surface's G-buffer: 37 bytes for every pixel, 282 MB over the whole game, and once the pictures
+ * are baked all that is asked of a surface is where it lies and how big it is. Whoever does want the buffer once
+ * more (a screen mapped onto one of its faces when the room is set up) gets it built again, exactly as it was.
+ */
+function shelve(surf: Surface, again: () => Surface): void {
+  const back = (): void => {
+    const fresh = again();
+    for (const k of BUFFERS) Object.defineProperty(surf, k, { value: fresh[k], writable: true, enumerable: true, configurable: true });
+  };
+  for (const k of BUFFERS)
+    Object.defineProperty(surf, k, {
+      enumerable: true,
+      configurable: true,
+      get: () => {
+        back();
+        return surf[k];
+      },
+    });
 }
 
 /** Runs bake jobs, yielding to the browser between steps; returns the surfaces. */
@@ -544,19 +572,26 @@ export async function runJobs(
   const surfaces = new Map<string, Surface>();
   const ids = Object.keys(states);
   let done = 0;
-  let since = performance.now();
+  // The page gets its turn by the clock, inside a job as well: one job is a surface built and then lit once for
+  // every lighting state, and for a large background each of those alone used to hold the picture.
+  const turn = bakeClock();
   for (const job of jobs) {
-    const surf = job.build();
-    clearMask(surf);
+    for (const step of job.prepare ?? []) {
+      step();
+      await turn();
+    }
+    const make = (): Surface => {
+      const s = job.build();
+      clearMask(s);
+      return s;
+    };
+    const surf = make();
     surfaces.set(job.key, surf);
-    for (const light of job.lights ?? ids) bakeSurface(scene, `${job.key}@${light}`, surf, states[light]);
+    await turn();
+    for (const light of job.lights ?? ids) await bakeSurfaceInBands(scene, `${job.key}@${light}`, surf, states[light], turn);
+    shelve(surf, make);
     done++;
     progress(done / jobs.length);
-    // By the clock, not by the count: three heavy jobs in a row held the picture (and the music) for a second.
-    if (performance.now() - since > 12) {
-      await nextFrame();
-      since = performance.now();
-    }
   }
   return surfaces;
 }
